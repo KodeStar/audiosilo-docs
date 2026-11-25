@@ -23,17 +23,16 @@ forwards every call to the route in use, and forwards only that route's snapshot
 route is the device's own engine or, while a Cast session is connected, a
 **`CastPlaybackService`** (`src/cast/cast-service.ts`).
 
-So `book-queue.ts` and `progress-sync.ts` drive a cast exactly as they drive the phone.
-`store.ts` nearly does too: saves, the resume floor, the stall watchdog and the chapter
-UI work unchanged. The store asks about the route in one place, the download hot-swap
-(`switchCurrentBookToLocal`). It checks `isCasting()`, and while casting it only hands
-the route the phone's local copy (`rememberLoad`) instead of reloading, since the
-receiver streams from the server whatever the phone holds. It hands it over, and
-commits the copy's queue, only when the download holds the receiver's files in the
-receiver's order, because the receiver's track indices are read through the store's
-queue. Any other copy changes nothing, and the next start uses it. While a session
-is handed back to the phone, the route's own `swapTo` refuses such a copy too, as it
-refuses a copy of a book no longer loaded. `adoptLoaded` also hands the route the
+`book-queue.ts` and `progress-sync.ts` use the same service on both routes.
+The store reads the receiver's snapshots for chapter changes and progress saves.
+
+When a download finishes during a cast, `switchCurrentBookToLocal` checks
+`isCasting()`. The receiver streams from the server, so the store hands the route
+the phone's local copy (`rememberLoad`) for the return to the phone. The store
+accepts that copy only when its files match the receiver's queue in order,
+because track indices refer to that queue. Otherwise the download waits until
+the next start. During hand-back, `swapTo` checks the track order and that the
+same book is still loaded. `adoptLoaded` also hands the route the
 adopted book's queue (`rememberLoad`). `isCasting` and `rememberLoad` are
 optional `PlaybackService` members that only the route switch implements.
 
@@ -45,12 +44,11 @@ Switching routes is a pause on one side and a paused load on the other:
   and plays it when the phone was playing. A book that can't be cast stays on the
   device, paused, and `onCastFailed` explains why and ends the session. The phone
   then loads the copy the route last remembered for that book, so a download that
-  landed while the receiver was asked plays from the device. A start the receiver
-  refuses mid-session (`load`) does the same.
-- **`endCast`** runs when the session ends. It reads the receiver's last place once more
-  while the session can still answer. That place comes back as a `paused` snapshot and
-  is loaded into the local engine there. The device never starts playing by itself
-  when a cast ends.
+  landed while the receiver was asked plays from the device.
+- **`endCast`** hands the book back to the local engine paused. As the session
+  ends, `refresh({ final: true })` reads the receiver once more. During a hold,
+  the phone takes back the held place. The final read cancels the timers and
+  prevents a pending token request from reloading the receiver.
 
 `CastPlaybackService` implements the engine contract over one session's
 `CastRemote`. `load` sends the receiver a queue with **one item per track**, in the
@@ -64,8 +62,8 @@ The queue goes in an `audioBook` container, starting at `(startIndex, startTime)
 the store's `playbackRate`.
 
 The receiver's status maps back into the same per-track snapshot (`castTrackIndex`,
-`castState`). A `buffering` while playing stays `playing`, so the watchdog never calls a
-normal LAN buffer a dead stream. A move that nobody here asked for, from the TV remote,
+`castState`). A short buffer during play keeps the `playing` state.
+A move that nobody here asked for, from the TV remote,
 Google Home or the Cast notification, is reported through `onRemoteMove`. The native
 engines report the lock screen's moves the same way, so the store lowers its resume
 floor and saves, in the same order as the native engines (see
@@ -86,8 +84,8 @@ These guards keep a route switch correct:
 
 - **Stale work is dropped.** The router's switches (`beginCast`, the hand-back) and
   the session sync's event handling each carry a generation. A switch or event that a
-  newer one overtook while it awaited does nothing when it resumes. A receiver status
-  that arrives while a load of ours is in flight is not trusted as the book's place.
+  newer one overtook while it awaited does nothing when it resumes. A status from
+  the queue a load replaced cannot change the new book's place.
 - **Foreign media is left alone.** The route tells our media apart by stream identity
   or by the book a receiver item names. `streamIdentity` in `cast-media.ts` compares the
   URL's route and its `path` and `transcode` parameters, ignoring the address, `token=`
@@ -97,15 +95,12 @@ These guards keep a route switch correct:
   (`endCastForCar`) and a book that can't be cast (`onCastFailed`) end it with
   `endSession(true)`, which stops whatever the receiver plays, another sender's book
   included.
-- **An early end of the last file is not the book's end.** `isEarlyTranscodeEnd` is the
-  web engine's rule. It applies when the receiver says the last file `finished` well
-  before its end, from a transcoded stream that the server or a proxy closed, or a
-  dropped direct one. If the book was seen playing just now, the queue is loaded again
-  there and plays on. If it was seen long ago, the book comes back paused there and the
-  next play reloads it. A stream that ends again without real progress past the reload
-  is the end after all. On an earlier file, a `finished` is the receiver moving on to
-  the next item, so an early end there is not caught and the rest of that file is
-  skipped.
+- **The receiver can finish while the sender is suspended.** When the last file
+  reports `finished`, `endedEarly` checks whether the receiver could have reached
+  the end since its last report at its playback speed. If it could, the book
+  ends. If the stream ended early, a recent play reloads at the last reported
+  place. An older play leaves the book paused there until the next Play. A second
+  early end without progress past the reload counts as the end.
 - **The car wins.** A CarPlay or Android Auto play request while a book is on a
   receiver ends the cast first (`endCastForCar`). It reads the receiver's place, brings
   the book back paused there, then ends the session. So the car's play starts on this
@@ -153,8 +148,7 @@ The pure rules are `cast-media.ts`:
   AC-3 family, DTS, TrueHD, WMA, AMR). Such a book casts with `?transcode=1` when the
   server has `transcode`. The receiver can't seek a transcoded stream, so a start or
   seek inside one asks for the stream from that point (`&t=`, `itemStartingAt`). A full
-  transcoder (`503`) makes the receiver report an error. That reaches the store as the
-  engine's `error` state, which shows the player's Retry.
+  transcoder (`503`) can also cause the receiver to report a refusal.
 
 The web player's Remote Playback prompt (`el.remote.prompt()`) was **removed** for this
 reason. It hands the receiver the element's own URL, which carries the session token.
@@ -167,109 +161,87 @@ Safari, and the media output panel on Android.
 
 ### A receiver refused its token
 
-The server keeps a bounded number of cast tokens per sending device and ends the
-least recently used one, which a receiver may still be playing with (see
-[Cast tokens](../server/auth-and-security.md#cast-tokens)). So
-`CastPlaybackService` treats a refusal as a reason to mint once more:
+The server can evict a cast token while the sender still has it cached. A
+receiver error can be the first sign, even after the SDK acknowledged the load.
+The receiver can also skip straight to a later file without sending the error.
 
-- **A load the receiver refuses** is sent once more with a new token (`freshToken`).
-  An error while a load of ours is in flight counts as a refusal
-  (`ReceiverRefused`), and the load is sent again at the same place.
-- **A later file playing first is a refusal too.** When the receiver plays or
-  pauses a later file before it has played or paused the one asked for
-  (`skippedPast`), it was refused that file and skipped on, perhaps to a file in
-  its cache, whether or not its errors reached the phone. That counts while the
-  load is in flight, or within `ASKED_MOVE_MS` of the move once the load
-  answered, since later a file the receiver played unseen may have run on into
-  the next. Two statuses don't count, so a move with a valid token mints
-  nothing:
-  - a buffering or loading one, since a new media session's first status can
-    still name the media it replaces, and the native SDK's status carries no
-    session id to tell them apart;
-  - one on the file the receiver was on when the move was asked, at or past its
-    place then (`Intent.from`), since that is the replaced media playing on. On a
-    cast started or recast, that place is unknown (`from` is null), and the
-    receiver's earlier media can be on any file. Then any status counts as that
-    media until the receiver says it is gone (`replacedGone`): an idle that is not
-    a file's end, or a status naming the asked file. So a recast with a valid
-    token mints nothing, also onto an earlier file than the one the receiver
-    plays.
-- **The asked place is held.** A queue sent puts the snapshot at the place it
-  asks for at once, as a local engine's file load does. While the queue's load
-  is in flight, until the receiver plays or pauses there (`landInFlight`) and
-  for at most `ASKED_MOVE_MS` after the move (`holdingAsked`), no status it sends
-  or tick moves the snapshot. Those statuses are the
-  media the queue replaces (its `interrupted` stop at its file's start, or a
-  later file), and the replaced media never becomes the book's place. Otherwise
-  the store would save that place, end the listening span the move began there,
-  raise its resume floor past the asked place so that every save below it is
-  refused, or read a later file as the engine running off the asked one.
-- **The replaced media is not followed once the queue answered.** Until the
-  asked place lands, a stop of the media a queue replaced (`replacedStop`: an
-  `interrupted` one, or one on another file) is neither a place nor a stop the
-  next play must reload. Its `finished` on another file (`replacedEnd`) is not
-  followed as the book moving on, and its playing or paused status
-  (`replacedMedia`) says nothing about the play intent. So a recast of another
-  book leaves the old book's statuses out until the new one lands.
-- **An idle receiver is not a place.** The Android SDK answers a queue load
-  before the receiver has tried its file. A receiver refused that file then
-  reports idle with no reason on a later file, at 0. While the asked place has
-  not landed on another file, such a status (`betweenItems`) and the ticks before
-  the landing are not the place. Read as one, the store would see the engine run
-  off the asked file, fault and pause the book (`engineFault`), and the reload
-  with a new token would land paused. An idle receiver's 0 on the file the
-  snapshot holds is never the place either (`idleAtZero`), so a reload after its
-  error starts where the book was, not at the file's start.
-- **A skip on from a stalled file is held back** (`stalledPlace`). The Default
-  Media Receiver retries a refused range for about half a minute, then goes on to
-  the next file. So a later file reported within `ASKED_MOVE_MS` of leaving a
-  file the receiver was buffering, at most `STALL_MS` (60 s) after it began, is
-  not the place, and its ticks are dropped (`skippingStalled`). An error then is
-  the stalled file's, and that file is reloaded where it was. With no error, the
-  move is followed after `ASKED_MOVE_MS`: the next tick reads the receiver's
-  status (`refresh`), since a tick can't say which file plays. A queue sent from
-  this phone clears the hold. A seek during it sends the queue again at the shown
-  place, because a seek would move the later file.
-- **A receiver that stops on an error mid-book** is loaded again with a new token,
-  playing on when it was. This happens only as the error arrives; an error already
-  shown is the listener's to retry, since the receiver repeats it on every status
-  read.
-- **The reload goes where the phone meant the receiver to be.** The Default Media
-  Receiver skips a refused queue item and tries the next, so its error names the
-  last file it tried. The service keeps `intended`: the place its own load, seek or
-  file jump asked for, or the next file's start once one ended, until the receiver
-  plays or pauses there. The reload goes there (`refusedPlace`). When the error comes
-  `ASKED_MOVE_MS` (8 s) or more after the move, it goes to where the receiver was
-  last seen in that file, if that is further on. In that case, a receiver that
-  settled on another file meanwhile is followed instead: the reload goes to the
-  error's own file.
-- **Stale statuses are hidden for a bounded time.** While the queue is sent again,
-  the files the receiver skips on to are not the book's place, for at most
-  `ASKED_MOVE_MS` after the error, so a load never answered hides nothing for good.
-  An error of the queue the new one replaces is ignored: one naming a URL with the
-  token from before the mint, or a status read begun before the new queue was sent.
-- **A book load refused to the end still stands**, at the place it asked for until
-  a status says where, because the receiver holds the book and a failed load would
-  hand it back to the phone while the receiver plays on. A seek, file jump or play
-  refused that way fails.
-- **Mints are capped.** Within `REMINT_EVERY_MS` (a minute) of a book's last mint,
-  another comes only when the receiver has played with the last token at the
-  intended place, and never a third. A token that never played gets one more mint
-  a minute after it was minted. The count is kept across loads and resets, and
-  another book may mint at once. So a failure with another cause never mints on
-  every try, since each mint can end another receiver's token. A queue refused
-  while a mint is on its way waits on that mint and is sent again after it.
+`CastPlaybackService` keeps the requested file and time in `intended`. While a
+queue loads, it ignores statuses from the media it replaces. A playing or paused
+status for the requested item can confirm the load before the SDK answers.
+A later file playing first can signal a refusal during the load or within the
+eight-second move window (`ASKED_MOVE_MS`). On a refusal, the sender retries
+the queue once with a fresh token at the intended place.
 
-**Play or pause after a reload** follows `playIntent`, the latest settled word
-from either side: this phone's `play`, or its `pause` or `load` (sent paused), or
-the receiver's own `playing`, `paused` or stop (the TV remote, Google Home) or the
-book's end, read when no load of ours is in flight. A session it did not load
-starts from the play state it was taken over in (`adoptQueue`). A queue sent again
-after a refusal, a seek or a skip plays by it, since the receiver reads `buffering`
-or `loading` while it takes one. A queue carries the play intent as it stands when
-it is sent, since a play or pause may come while a token is minted. A play or
-pause given while the queue is on its way reaches the media it replaces, so it is
-sent again once the receiver has taken the queue.
+`remintDue` allows at most two replacements per book in a minute. The second
+requires proof that the receiver played the intended file with the first
+replacement. Concurrent retries of the same queue share the token request.
+A reload uses the latest play or pause from the phone or receiver
+(`playIntent`). If the receiver starts a later file after rejecting a pause,
+the sender resends the pause unless a newer command superseded it.
+
+## When the receiver skips a file
+
+The receiver can report each file it tries, including files it never plays.
+If it leaves a file mid-stream and buffers on a later one, `stalledPlace` holds
+the original file at its last reported time. If the receiver was within ten
+seconds of the file's end and moves on without an error, `endedThere` treats
+the transition as a normal file end.
+If the receiver cannot start that next file, the hold belongs to it at zero.
+A pause during the hold reloads the held file paused. A seek acts on that file too.
+
+An idle report at zero can mean the receiver has stopped reporting a time.
+The sender keeps the known place in that file. The receiver can also name a new
+file while still reporting the time from the previous one. After a refused
+retry, `takeSkippedFile` follows the later file and `playsThere` treats a time
+too far ahead to have played as the new file's start.
+
+Hold deadlines use the monotonic clock (`performance.now()`), so changing the
+device clock cannot shorten or extend them. The sender allows 60 seconds for
+the receiver to settle after the first skip and eight seconds after the last
+unsettled report in that window, up to about 68 seconds in total. When the hold
+expires, the sender follows confirmed playback on the later file or reads the
+receiver before retrying the held place. If the app was suspended, a playing or
+paused report on a later file takes precedence once `HOLD_LIMIT_MS` (93 seconds
+from the first skip) has elapsed.
+
+After the fresh-token retry, the sender checks what the receiver still has to play.
+
+- If the receiver is loading or playing a later file of the book, the cast stays
+  connected. The player follows that file's place and its play and pause controls.
+- If the receiver has none of the book left to play and never played any of it,
+  `returnUnplayable` ends the cast and restores the book on the phone paused.
+- If the receiver runs out of playable files after playing part of this book,
+  the player stays connected and offers **Retry** at the failed place. A retry
+  of the same book preserves `bookPlayed`.
+
+## Receiver progress and stalled streams
+
+A progress tick asks for the receiver's current status. The native driver calls
+`requestStatus()`, then takes `streamPosition` from `getMediaStatus()`. The web
+driver calls `getStatus()` and reads `currentTime` from the same media session.
+Both bound the read to 1.5 seconds. Native callers share an outstanding request
+and can start a new one if it is still pending after 10 seconds. A newer status
+event takes precedence over a poll that was already in flight.
+
+Only receiver-reported progress advances the saved place and listening spans.
+On a file change, `store.ts` closes the old file's span at its last reported
+position before publishing the new file. If the receiver plays on, the next
+span starts at its place in the new file. The unheard end of the old file and
+any skipped files contribute no listening time.
+
+A receiver can keep reporting `playing` at a frozen time, keep buffering, or
+stay idle between files. After 60 seconds without progress the sender checks
+its status. If the receiver is still stuck, the sender reports `loading` at
+the last confirmed place. The store then offers **Retry** after its three-second
+grace period. If the last status said `playing` and the read times out, the
+sender waits for another report at that place before declaring a stall.
+
+A reload has a separate deadline so the store can give the receiver time to
+take the queue. A reload meant to play shows `playing` while the sender gets
+the token and sends the queue. If the receiver neither answers nor starts the
+requested file within 20 seconds (`LOAD_ANSWER_MS`), the sender shows
+`loading`. The same applies if the receiver acknowledges the reload, then
+sends no status event and never confirms the requested place for 20 seconds.
 
 ## The drivers
 
@@ -285,9 +257,6 @@ in two cases:
 - This binary has no Cast module, as in a store build older than the JS bundle. Nothing
   touches the library then.
 - On Android, Google Play services isn't available.
-
-Status comes from the `RemoteMediaClient` events, with reads bounded to 1.5 s, because
-an Android getter can hang.
 
 The load request (`nativeLoadRequest`, `sdk-shapes.ts`) carries the place twice: in
 the queue data (`startIndex`, `startTime`) and as a top-level `startTime`, as the web
@@ -432,11 +401,6 @@ where the TV got to when it comes back (`refresh`).
 
 ## Known limits
 
-- **Tested on one real Cast setup only.** Every rule above is unit-tested. Only an
-  Android phone (a Pixel 6a) casting to a Default Media Receiver has been run
-  against a real Cast device, and that run showed how the receiver skips a refused
-  queue item. The iOS sender, its background behaviour and the web sender have not
-  been run against one.
 - iOS: the sender is suspended in the background (above), and there are no iOS
   lock-screen controls for a cast.
 - The receiver shows no chapter list.
@@ -452,5 +416,13 @@ The tests in `src/cast/` are `cast-media.test.ts` (the pure rules),
 `routed-service.test.ts`, `cast-session.test.ts`, `cast-store.test.ts`,
 `cast-button-model.test.ts`, `cast-button.test.tsx`, `driver.native.test.ts`,
 `driver.web.test.ts` (one tab owns a session), `sdk-shapes.test.ts` and
-`web-sender.test.ts`. `plugins/withCast.test.ts` covers the config plugin. A pass with a
-real Cast device is still owed (see [Known limits](#known-limits)).
+`web-sender.test.ts`. `plugins/withCast.test.ts` covers the config plugin.
+
+`cast-store.test.ts` checks the saved place and **Retry** against a receiver
+whose time has frozen. It also checks the controls after a refused file and the
+paused return to the phone. `src/playback/store-listening.test.ts` checks both
+span endpoints when a receiver skips the rest of a file.
+
+Hardware checks have used the Android sender with a TV and a Cast speaker.
+The iOS sender's behaviour after suspension and the web sender still need
+checks with a receiver.

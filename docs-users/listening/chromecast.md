@@ -3,7 +3,7 @@ title: Cast to a speaker or TV
 description: "Play a book on a Chromecast, a TV with Google Cast or a Nest speaker, with your phone or computer as the remote."
 ---
 
-AudioSilo can play a book on a **Chromecast** or another Google Cast device: a TV with Chromecast built in, a Google TV, or a Nest speaker. Your phone or computer becomes the remote, and your place keeps saving to your server.
+Play a book on a **Chromecast**, a TV with Google Cast or a Nest speaker. Your phone or computer controls playback and saves your place to your server.
 
 ## The Cast button
 
@@ -48,7 +48,7 @@ Most audio formats cast directly. Formats a Cast device can't play, such as Appl
 - Chapters, skipping and speed all work, and your place keeps saving.
 - Smart speed, Voice boost and auto-rewind don't apply while casting.
 - The sleep timer pauses the Cast device when it runs out.
-- You can also pause and play with the TV's remote or the Google Home app. Whichever you pressed last, on your phone or on the TV, counts. After a skip or a jump on your phone, the book plays or stays paused as you last left it.
+- You can also pause and play with the TV remote or Google Home. After a skip on your phone, the book plays or stays paused as you last left it on either device.
 - If you [start playback in another browser tab](playback.md#switch-between-browser-tabs), the Cast device pauses. If AudioSilo says it couldn't pause it, use the TV remote or the Google Home app.
 
 **On an iPhone or iPad**, keep the app open while casting. iOS stops AudioSilo soon after you leave it, so your place only saves up to then. When you come back, it catches up.
@@ -57,11 +57,15 @@ Most audio formats cast directly. Formats a Cast device can't play, such as Appl
 
 ## Stopping
 
-Tap the **Cast** button again and choose to stop casting. The book comes back to your device, paused where the Cast device got to. Press play to carry on. In the iOS and Android apps, stopping also stops the book on the Cast device.
+Tap **Cast** again and choose to stop casting. The book comes back to your device, paused where the TV got to. If the TV is still trying to play a file, you get back the place the player was holding.
+
+Press **Play** to carry on. Stopping a cast from the iOS or Android app also stops the book on the TV.
 
 ## Good to know
 
 - **Podcast episodes don't cast.** An episode always plays on your device.
-- **If the Cast device loses its access mid-book.** Your server gives each cast its own access to the book. After many casts from one device, it ends the access used longest ago. When the server then refuses the Cast device, the app sends the book again once with new access, at your place, and it plays on, or stays paused if you'd paused it. It does this at most twice a minute for a book.
+- **If the TV can't play a file**, the player holds your place while the TV tries again. If the TV skips ahead, the player follows it to the next file it can play. If it can't play any of the book, the book comes back to your device, paused.
+- **If the sound stops and your place stops moving**, the player saves only the place the TV reached. After about a minute, a spinner appears, then **Retry**. Tap it to try again from that place.
+- **If the server drops the TV's access to the book**, the player asks for fresh access and tries once more at your place.
 - **If your phone drops off the Wi-Fi**, the Cast device keeps playing.
 - **If casting doesn't start**, the book stays on your device and the player says why. Usually the Cast device couldn't reach your server: check the [address and certificate](#what-you-need). If it couldn't connect to the Cast device, check it's on and on the same network.
