@@ -92,6 +92,8 @@ A watch has its own downloads, separate from your phone's. See [Apple Watch](app
 - A book's [read-along](companion.md#text) comes with the download, so **Text** and **Follow narration** work offline too.
 - The book's page still opens offline, and its **Details** tab says **Plays from this device**.
 
+If a book finishes downloading during a cast, the Cast device keeps playing from your server. You can also start casting while the web player gets the downloaded copy ready. In either case, when you [stop casting](chromecast.md#stopping), your device tries the download at the place you reached.
+
 ## With no connection
 
 When your device loses its network connection, downloaded books keep playing. On a phone, a bar under the page title says **Offline - changes sync when reconnected**. On a tablet or computer, that bar shows too, and the top bar says **Offline · downloads play** (just **Offline** where this device can't download).

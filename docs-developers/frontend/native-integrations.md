@@ -639,7 +639,7 @@ Every tick the service reports after the adoption counts its file index in the s
 order, so the queue has to be in that order too. The orders can differ when a JS restart
 during a start's load leaves the service playing the server's new order while the download
 keeps its old one (see the download's [new file order](offline.md#lifecycle)). With `files`
-absent (iOS, Cast, an older binary), or the same as the queue's order, nothing changes.
+absent (iOS or an older binary), or the same as the queue's order, nothing changes.
 Otherwise:
 
 - **A downloaded book asks the server's chapters once**, afresh, for 3 s at most

@@ -26,15 +26,23 @@ route is the device's own engine or, while a Cast session is connected, a
 `book-queue.ts` and `progress-sync.ts` use the same service on both routes.
 The store reads the receiver's snapshots for chapter changes and progress saves.
 
-When a download finishes during a cast, `switchCurrentBookToLocal` checks
-`isCasting()`. The receiver streams from the server, so the store hands the route
-the phone's local copy (`rememberLoad`) for the return to the phone. The store
-accepts that copy only when its files match the receiver's queue in order,
-because track indices refer to that queue. Otherwise the download waits until
-the next start. During hand-back, `swapTo` checks the track order and that the
+The receiver streams from the server throughout a download. If the download
+matches the receiver's files in order, `switchCurrentBookToLocal` calls
+`rememberLoad` so the router can load the local copy when casting ends.
+If the download has extra or missing files, `deferLocalSwap` remembers a
+callback for the same book. After the paused local load finishes, the store
+maps the receiver's final file and seconds onto the download. If the download
+lacks that file, the store uses the whole-book position.
+
+During hand-back, `swapTo` checks the track order and that the
 same book is still loaded. `adoptLoaded` also hands the route the
 adopted book's queue (`rememberLoad`). `isCasting` and `rememberLoad` are
 optional `PlaybackService` members that only the route switch implements.
+
+If casting starts while the web engine is buffering a download, the router
+returns `'moved'` for the same book. The store checks the route again. It can
+remember the download while casting or try it locally at the returned place
+if the session has already ended.
 
 Switching routes is a pause on one side and a paused load on the other:
 
@@ -82,6 +90,22 @@ loaded, because the app was killed or relaunched mid-cast. The session sync adop
 session the way the Android car adoption works (`adoptLoaded`, so the
 [play rule](profiles.md#switching-and-the-play-rule) applies), then gives it the queue
 the store built.
+
+`adoptReceiverBook` identifies the current file by the library-relative path in
+the queue item's `contentId`. For a transcoded file it adds the URL's `t` offset
+to the receiver's time. When the receiver identifies the current file and lists
+every known file exactly once, `buildBookQueue` uses that order for the tracks,
+offsets and chapters. A partial list can identify a file without changing the
+book's order.
+
+Both drivers keep the receiver's item IDs alongside their media URLs, preserving
+empty slots. A later status with only a `currentItemId` can still identify the
+file. The numeric index is the fallback when the item has no known URL.
+The mapping survives a token refresh until the sender sends a replacement queue.
+
+If the receiver later reports a file the rebuilt book lacks, the player keeps its
+last known place. A confirmed pause or stop there leaves the book paused.
+The next play or seek reloads it.
 
 These guards keep a route switch correct:
 
@@ -350,7 +374,13 @@ which opens Chrome's Cast chooser.
 no Cast device is found (`noDevicesAvailable`), which left an empty pill on a network
 with no Chromecast. On iOS the button still draws before discovery has run, since
 discovery starts on its first tap, so there the pill hides only while discovery runs
-(`getDiscoveryManager().isRunning()`, asked again every 2 s while it has not started).
+and the SDK reports no devices.
+
+The patched iOS bridge publishes the device list at discovery start, even when
+it is empty. `useSdkButtonDraws` reads `isRunning()` on mount and in response
+to SDK device-list and Cast state events. A Cast state event shows the button
+when a device appears, without polling.
+
 A cast state not read yet, or a read that fails, draws the button as before. A book
 that can't be cast keeps our own button, which says why. When `castBlockReason` blocks the book, the button
 explains why in a toast rather than casting. Strings are in the `cast` namespace.
