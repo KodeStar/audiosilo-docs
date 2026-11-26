@@ -63,7 +63,9 @@ The queue goes in an `audioBook` container, starting at `(startIndex, startTime)
 the store's `playbackRate`.
 
 The receiver's status maps back into the same per-track snapshot (`castTrackIndex`,
-`castState`). A short buffer during play keeps the `playing` state.
+`castState`). A buffer during play, or an idle with no reason between files, keeps
+the `playing` state until the stall window ends (see
+[Receiver progress and stalled streams](#receiver-progress-and-stalled-streams)).
 A move that nobody here asked for, from the TV remote,
 Google Home or the Cast notification, is reported through `onRemoteMove`. The native
 engines report the lock screen's moves the same way, so the store lowers its resume
@@ -163,7 +165,8 @@ Safari, and the media output panel on Android.
 ### A receiver refused its token
 
 The server can evict a cast token while the sender still has it cached (see
-[Cast tokens](../server/auth-and-security.md#cast-tokens)). A receiver error can be the first sign, even after the SDK acknowledged the load.
+[Cast tokens](../server/auth-and-security.md#cast-tokens)). The server answers
+the receiver's stream request with a `401`, which the sender never sees. A receiver error can be the first sign, even after the SDK acknowledged the load.
 The receiver can also skip straight to a later file without sending the error.
 
 `CastPlaybackService` keeps the requested file and time in `intended`. While a
@@ -171,14 +174,19 @@ queue loads, it ignores statuses from the media it replaces. A playing or paused
 status for the requested item can confirm the load before the SDK answers.
 A later file playing first can signal a refusal during the load or within the
 eight-second move window (`ASKED_MOVE_MS`). On a refusal, the sender retries
-the queue once with a fresh token at the intended place.
+the queue once with a fresh token at the intended place (`refusedPlace`). An
+error eight seconds or more after the move goes to where the receiver was last
+seen in that file, when that is further on.
 
 `remintDue` allows at most two replacements per book in a minute. The second
 requires proof that the receiver played the intended file with the first
 replacement. Concurrent retries of the same queue share the token request.
 A reload uses the latest play or pause from the phone or receiver
 (`playIntent`). If the receiver starts a later file after rejecting a pause,
-the sender resends the pause unless a newer command superseded it.
+the sender resends the pause unless a newer command superseded it. A play asked
+while a refused load is on its way, with the receiver stopped there, loads the
+place again playing, since a bare play would reach no media. A newer queue sent
+since the refusal carries the place and the play intent instead.
 
 ## When the receiver skips a file
 
@@ -187,7 +195,9 @@ If it leaves a file mid-stream and buffers on a later one, `stalledPlace` holds
 the original file at its last reported time. If the receiver was within ten
 seconds of the file's end and moves on without an error, `endedThere` treats
 the transition as a normal file end.
-If the receiver cannot start that next file, the hold belongs to it at zero.
+When the book moves on to a file on a status that says the receiver is stuck
+there (`fromStart`), that file is held from its start, so a skip past it is a
+refusal of that file.
 A pause during the hold reloads the held file paused. A seek acts on that file too.
 
 An idle report at zero can mean the receiver has stopped reporting a time.
@@ -207,8 +217,9 @@ from the first skip) has elapsed.
 
 After the fresh-token retry, the sender checks what the receiver still has to play.
 
-- If the receiver is loading or playing a later file of the book, the cast stays
-  connected. The player follows that file's place and its play and pause controls.
+- If the receiver still holds media of the book (`holdsBook`: playing, paused,
+  buffering or loading one of its files), the cast stays connected. The player
+  follows that file's place and its play and pause controls.
 - If the receiver has none of the book left to play and never played any of it,
   `returnUnplayable` ends the cast and restores the book on the phone paused.
 - If the receiver runs out of playable files after playing part of this book,
@@ -255,6 +266,11 @@ Both bound the read to 1.5 seconds, because an Android getter can hang. Native
 callers share an outstanding request and can start a new one if it is still
 pending after 10 seconds. A newer status event takes precedence over a poll that
 was already in flight.
+
+`fromSdkStatus` (`sdk-shapes.ts`) reads the idle reason only on an `idle` status.
+The Android SDK keeps the last idle reason on every status after it, so a
+receiver loading a file would otherwise still report the `cancelled` or `error`
+of a queue it ended long ago.
 
 ### Native
 
