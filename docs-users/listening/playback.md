@@ -72,10 +72,6 @@ With the same book open in two windows side by side, the paused one keeps up wit
 
 ## Listening while offline
 
-If a download finishes while you listen in the web player, the stream plays on while the downloaded copy gets ready. If you skip ahead or back, the player tries to switch at your new place.
-
-On Android, if you return to a paused book as its download finishes, press **Play** when you're ready to carry on.
-
 If the connection drops while you listen:
 
 - A **downloaded** book keeps playing. See [Listen offline](offline-downloads.md).
@@ -94,8 +90,6 @@ In the iOS and Android apps, playback carries on in the background:
 - **In the car**: see [In the car](in-the-car.md).
 
 Previous goes back to the start of the chapter. Within the first 3 seconds of a chapter, it goes to the chapter before.
-
-If you skip from your car or headphones as the phone switches to a download, the app tries to keep the place you chose.
 
 On Android, pressing play on your headphones, a Bluetooth device or the car works even after Android has closed the app. It resumes the downloaded book you listened to last, from your latest place, even when that is a different book from the one the app last had open. If the app crashed or was closed mid-book, it starts within about 10 seconds of where you were. A book you stopped or finished stays stopped. After the phone restarts, Android's media controls show a card for that downloaded book, and its play button starts it at your saved place.
 

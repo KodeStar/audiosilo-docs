@@ -26,23 +26,24 @@ route is the device's own engine or, while a Cast session is connected, a
 `book-queue.ts` and `progress-sync.ts` use the same service on both routes.
 The store reads the receiver's snapshots for chapter changes and progress saves.
 
-The receiver streams from the server throughout a download. If the download
-matches the receiver's files in order, `switchCurrentBookToLocal` calls
-`rememberLoad` so the router can load the local copy when casting ends.
-If the download has extra or missing files, `deferLocalSwap` remembers a
-callback for the same book. After the paused local load finishes, the store
-maps the receiver's final file and seconds onto the download. If the download
-lacks that file, the store uses the whole-book position.
+A download that finishes during a cast does not change what the receiver plays.
+The receiver streams from the server whatever the phone holds. What the phone does
+with the download depends on its files:
 
-During hand-back, `swapTo` checks the track order and that the
-same book is still loaded. `adoptLoaded` also hands the route the
-adopted book's queue (`rememberLoad`). `isCasting` and `rememberLoad` are
-optional `PlaybackService` members that only the route switch implements.
+- **The receiver's files in the receiver's order.** `switchCurrentBookToLocal`
+  hands the route the local copy (`rememberLoad`), and the hand-back loads it.
+- **Other files, or a book on its way back to the phone.** `deferLocalSwap` parks
+  the swap with the route. Once the hand-back's paused load lands, the store maps
+  the receiver's last file and seconds onto the download, or the whole-book
+  position when the download lacks that file.
+- **A web copy still buffering when casting starts.** The route's `swapTo` answers
+  `'moved'` for the same book, so the store runs the swap again. While the session
+  lasts, that run takes one of the two cases above. When the session has already
+  ended, it tries the download on the phone at the returned place.
 
-If casting starts while the web engine is buffering a download, the router
-returns `'moved'` for the same book. The store checks the route again. It can
-remember the download while casting or try it locally at the returned place
-if the session has already ended.
+`adoptLoaded` also hands the route the adopted book's queue (`rememberLoad`).
+`isCasting`, `rememberLoad` and `deferLocalSwap` are optional `PlaybackService`
+members that only the route switch implements.
 
 Switching routes is a pause on one side and a paused load on the other:
 
@@ -98,10 +99,12 @@ every known file exactly once, `buildBookQueue` uses that order for the tracks,
 offsets and chapters. A partial list can identify a file without changing the
 book's order.
 
-Both drivers keep the receiver's item IDs alongside their media URLs, preserving
-empty slots. A later status with only a `currentItemId` can still identify the
-file. The numeric index is the fallback when the item has no known URL.
-The mapping survives a token refresh until the sender sends a replacement queue.
+Both drivers read the receiver queue's item IDs (`queueItemIds`) and URLs
+(`queueContentIds`) in queue order, with `null` where the SDK gave no value
+(`fromSdkStatus`). `adoptQueue` keeps the adopting status's lists (`adopted`), so a
+later status that names only its `currentItemId` still identifies the file. The
+item's numeric index is the fallback when no URL is known for it. A reload's fresh
+token keeps `adopted`. Sending the phone's own queue drops it.
 
 If the receiver later reports a file the rebuilt book lacks, the player keeps its
 last known place. A confirmed pause or stop there leaves the book paused.
@@ -376,10 +379,11 @@ with no Chromecast. On iOS the button still draws before discovery has run, sinc
 discovery starts on its first tap, so there the pill hides only while discovery runs
 and the SDK reports no devices.
 
-The patched iOS bridge publishes the device list at discovery start, even when
-it is empty. `useSdkButtonDraws` reads `isRunning()` on mount and in response
-to SDK device-list and Cast state events. A Cast state event shows the button
-when a device appears, without polling.
+The iOS bridge (`patches/react-native-google-cast+4.9.1.patch`,
+`didStartDiscoveryForDeviceCategory:`) publishes the device list when discovery
+starts, even an empty one. `useSdkButtonDraws` reads `isRunning()` on mount and
+again on each SDK device-list or Cast state event, so the pill hides once
+discovery runs with no device and shows again when a device appears.
 
 A cast state not read yet, or a read that fails, draws the button as before. A book
 that can't be cast keeps our own button, which says why. When `castBlockReason` blocks the book, the button
