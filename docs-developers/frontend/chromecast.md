@@ -92,12 +92,14 @@ session the way the Android car adoption works (`adoptLoaded`, so the
 [play rule](profiles.md#switching-and-the-play-rule) applies), then gives it the queue
 the store built.
 
-`adoptReceiverBook` identifies the current file by the library-relative path in
-the queue item's `contentId`. For a transcoded file it adds the URL's `t` offset
-to the receiver's time. When the receiver identifies the current file and lists
-every known file exactly once, `buildBookQueue` uses that order for the tracks,
-offsets and chapters. A partial list can identify a file without changing the
-book's order.
+`adoptReceiverBook` identifies the current file by the library-relative `path`
+in the current item's URL. `receiverContentId` reads the status's `contentId`, else
+the queue's URL at the item's slot. For a transcoded file it adds the URL's `t`
+offset to the receiver's time. When the URL has no `path` or names a file the book
+lacks, nothing is adopted. When the receiver identifies the current file and its
+queue URLs list each of the book's files exactly once, `buildBookQueue` uses that
+order for the tracks, offsets and chapters. A partial list can identify a file
+without changing the book's order.
 
 Both drivers read the receiver queue's item IDs (`queueItemIds`) and URLs
 (`queueContentIds`) in queue order, with `null` where the SDK gave no value

@@ -1513,12 +1513,13 @@ file's place, and a place saved during the hold is the playing file's.
 - The engine is on the download after a load from the swap's own call, or after a
   gapless swap's switch (`swapTo`'s `onSwitch`). While the web copy buffers, the
   engine goes on reporting the stream, in the stream's order.
-- A native swap's load records its load number (`loadGeneration()`) in the hold.
-  A car or headset move tagged with that number is on the download's queue, so the
-  store commits that queue first and then reads the move's file index and saves it,
-  whether or not the playing file's index changed. A move tagged with another
-  number is dropped. When the playing file's index changes, `persist` and an
-  untagged move refuse a place at any other index until the commit.
+- A native swap holds the download's queue when the playing file's index changes
+  or the download keeps another file order. Its load records its load number
+  (`loadGeneration()`) in the hold. A car or headset move tagged with that number is
+  on the download's queue, so the store commits that queue first and then reads the
+  move's file index and saves it. A move tagged with another number is dropped.
+  When the playing file's index changes, `persist` and an untagged move refuse a
+  place at any other index until the commit.
 - The commit moves the store's snapshot onto the download's index by file. A stream
   in `error` holds back the engine's own report, so this is what lands it there.
 

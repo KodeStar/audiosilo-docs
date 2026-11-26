@@ -39,9 +39,10 @@ live in shared JS, so all three platforms behave identically.
   and `reset`.
 - `swapTo?(…)` is an optional gapless queue swap. It moves a streaming book onto its
   just-finished download without an audible gap. It resolves a `SwapOutcome`:
-  `'swapped'` when the copy takes over, `'moved'` when the stream moved or a Cast
-  session took the route while the copy buffered (the caller may swap again from the
-  current place), or `'refused'`. Its
+  `'swapped'` when the copy takes over, `'moved'` when the stream moved to another
+  file, a seek needs the place mapped again, or a Cast session took or gave back the
+  route while the copy buffered (the caller may swap again from the current place),
+  or `'refused'`. Its
   optional `onSwitch` is called as the engine switches, before the first report from
   the new source (see
   [Downloaded while streaming](offline.md#downloaded-while-streaming)).

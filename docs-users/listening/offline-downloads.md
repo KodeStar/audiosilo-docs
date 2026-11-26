@@ -95,9 +95,8 @@ A watch has its own downloads, separate from your phone's. See [Apple Watch](app
 If a book you're streaming finishes downloading, the player moves it onto the download at the same place. A playing book keeps playing and a paused one stays paused.
 
 - In the web player, the stream plays on while the download gets ready. If you skip or seek meanwhile, the player tries the download at your new place.
-- If you skip from your car or headphones as the app moves onto the download, the app tries to keep the place you skipped to.
 - If a streamed book stops with **Retry** and its download finishes meanwhile, **Retry** plays it from the download, at the same place.
-- While you [cast](chromecast.md), the Cast device keeps playing from your server. When you [stop casting](chromecast.md#stopping), your device plays the book from the download.
+- While you [cast](chromecast.md), the Cast device keeps playing from your server. When you [stop casting](chromecast.md#stopping), the book comes back to your device on the download, paused where the Cast device got to.
 
 ## With no connection
 

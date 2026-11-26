@@ -55,11 +55,9 @@ Most audio formats cast directly. Formats a Cast device can't play, such as Appl
 
 **On Android**, a Cast notification has the controls and keeps your place saving in the background.
 
-If the iOS or Android app closes during a cast, reopening it picks up the book and the place the Cast device is playing.
-
 ## Stopping
 
-Tap **Cast** again and choose to stop casting. The book comes back to your device, paused where the Cast device got to. If the book finished downloading during the cast, your device then plays it from the download. Press **Play** to carry on.
+Tap **Cast** again and choose to stop casting. The book comes back to your device, paused where the Cast device got to. If the book finished downloading during the cast, it comes back on the download. Press **Play** to carry on.
 
 Stopping a cast from the iOS or Android app also stops the book on the Cast device.
 
