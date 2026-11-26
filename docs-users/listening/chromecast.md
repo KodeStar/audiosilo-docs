@@ -48,7 +48,7 @@ Most audio formats cast directly. Formats a Cast device can't play, such as Appl
 - Chapters, skipping and speed all work, and your place keeps saving.
 - Smart speed, Voice boost and auto-rewind don't apply while casting.
 - The sleep timer pauses the Cast device when it runs out.
-- You can also pause and play with the TV remote or Google Home. After a skip on your phone, the book plays or stays paused as you last left it on either device.
+- You can also pause and play with the TV remote or the Google Home app. After a skip on your phone, the book plays or stays paused as you last left it on either device.
 - If you [start playback in another browser tab](playback.md#switch-between-browser-tabs), the Cast device pauses. If AudioSilo says it couldn't pause it, use the TV remote or the Google Home app.
 
 **On an iPhone or iPad**, keep the app open while casting. iOS stops AudioSilo soon after you leave it, so your place only saves up to then. When you come back, it catches up.
@@ -57,9 +57,9 @@ Most audio formats cast directly. Formats a Cast device can't play, such as Appl
 
 ## Stopping
 
-Tap **Cast** again and choose to stop casting. The book comes back to your device, paused where the TV got to. If the TV is still trying to play a file, you get back the place the player was holding.
+Tap **Cast** again and choose to stop casting. The book comes back to your device, paused where the Cast device got to. Press **Play** to carry on.
 
-Press **Play** to carry on. Stopping a cast from the iOS or Android app also stops the book on the TV.
+Stopping a cast from the iOS or Android app also stops the book on the Cast device.
 
 ## Good to know
 

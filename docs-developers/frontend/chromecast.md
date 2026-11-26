@@ -46,7 +46,8 @@ Switching routes is a pause on one side and a paused load on the other:
   then loads the copy the route last remembered for that book, so a download that
   landed while the receiver was asked plays from the device.
 - **`endCast`** hands the book back to the local engine paused. As the session
-  ends, `refresh({ final: true })` reads the receiver once more. During a hold,
+  ends, `refresh({ final: true })` reads the receiver once more. While a skipped
+  file is held ([When the receiver skips a file](#when-the-receiver-skips-a-file)),
   the phone takes back the held place. The final read cancels the timers and
   prevents a pending token request from reloading the receiver.
 
@@ -161,8 +162,8 @@ Safari, and the media output panel on Android.
 
 ### A receiver refused its token
 
-The server can evict a cast token while the sender still has it cached. A
-receiver error can be the first sign, even after the SDK acknowledged the load.
+The server can evict a cast token while the sender still has it cached (see
+[Cast tokens](../server/auth-and-security.md#cast-tokens)). A receiver error can be the first sign, even after the SDK acknowledged the load.
 The receiver can also skip straight to a later file without sending the error.
 
 `CastPlaybackService` keeps the requested file and time in `intended`. While a
@@ -216,12 +217,8 @@ After the fresh-token retry, the sender checks what the receiver still has to pl
 
 ## Receiver progress and stalled streams
 
-A progress tick asks for the receiver's current status. The native driver calls
-`requestStatus()`, then takes `streamPosition` from `getMediaStatus()`. The web
-driver calls `getStatus()` and reads `currentTime` from the same media session.
-Both bound the read to 1.5 seconds. Native callers share an outstanding request
-and can start a new one if it is still pending after 10 seconds. A newer status
-event takes precedence over a poll that was already in flight.
+A progress tick reads the receiver's status through the driver
+([Reading the receiver](#reading-the-receiver)).
 
 Only receiver-reported progress advances the saved place and listening spans.
 On a file change, `store.ts` closes the old file's span at its last reported
@@ -232,8 +229,8 @@ any skipped files contribute no listening time.
 A receiver can keep reporting `playing` at a frozen time, keep buffering, or
 stay idle between files. After 60 seconds without progress the sender checks
 its status. If the receiver is still stuck, the sender reports `loading` at
-the last confirmed place. The store then offers **Retry** after its three-second
-grace period. If the last status said `playing` and the read times out, the
+the last confirmed place, and the store's
+[watchdog](playback.md#the-stall--error-watchdog) turns that into **Retry**. If the last status said `playing` and the read times out, the
 sender waits for another report at that place before declaring a stall.
 
 A reload has a separate deadline so the store can give the receiver time to
@@ -248,6 +245,16 @@ sends no status event and never confirms the requested place for 20 seconds.
 `castDriver` (`driver.native.ts`, `driver.web.ts`, behind the `CastDriver` type)
 reports the session's life (`starting`, `started`, `resumed`, `startFailed`,
 `suspended`, `ending`, `ended`) and gives a connected session's `CastRemote`.
+
+### Reading the receiver
+
+A progress tick asks for the receiver's current status. The native driver calls
+`requestStatus()`, then takes `streamPosition` from `getMediaStatus()`. The web
+driver calls `getStatus()` and reads `currentTime` from the same media session.
+Both bound the read to 1.5 seconds, because an Android getter can hang. Native
+callers share an outstanding request and can start a new one if it is still
+pending after 10 seconds. A newer status event takes precedence over a poll that
+was already in flight.
 
 ### Native
 
@@ -408,6 +415,9 @@ where the TV got to when it comes back (`refresh`).
   from there.
 - The docked player shows the Cast button only when it is wide enough for all its
   actions; the full player always has it.
+- Hardware checks have used the Android sender with a TV and a Cast speaker.
+  The iOS sender's behaviour after suspension and the web sender still need
+  checks with a receiver.
 
 ## Testing
 
@@ -421,8 +431,5 @@ The tests in `src/cast/` are `cast-media.test.ts` (the pure rules),
 `cast-store.test.ts` checks the saved place and **Retry** against a receiver
 whose time has frozen. It also checks the controls after a refused file and the
 paused return to the phone. `src/playback/store-listening.test.ts` checks both
-span endpoints when a receiver skips the rest of a file.
-
-Hardware checks have used the Android sender with a TV and a Cast speaker.
-The iOS sender's behaviour after suspension and the web sender still need
-checks with a receiver.
+span endpoints when a receiver skips the rest of a file. A pass with a real Cast
+device is still owed for some senders (see [Known limits](#known-limits)).
