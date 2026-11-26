@@ -182,7 +182,10 @@ seen in that file, when that is further on.
 requires proof that the receiver played the intended file with the first
 replacement. Concurrent retries of the same queue share the token request.
 A reload uses the latest play or pause from the phone or receiver
-(`playIntent`). If the receiver starts a later file after rejecting a pause,
+(`playIntent`). A null status (no media) counts as a stop from elsewhere only
+after `NULL_SETTLE_MS` (1 s, `holdStop`), because the Android SDK reports a refused
+queue's final error first as a null. A status of our book, a play or a queue sent
+in that second stands the stop down; a pause lets it land. If the receiver starts a later file after rejecting a pause,
 the sender resends the pause unless a newer command superseded it. A play asked
 while a refused load is on its way, with the receiver stopped there, loads the
 place again playing, since a bare play would reach no media. A newer queue sent
@@ -351,6 +354,10 @@ no Cast device is found (`noDevicesAvailable`), which left an empty pill on a ne
 with no Chromecast. On iOS the button still draws before discovery has run, since
 discovery starts on its first tap, so there the pill hides only while discovery runs
 (`getDiscoveryManager().isRunning()`, asked again every 2 s while it has not started).
+On Android the SDK's state can stay `noDevicesAvailable` while the media router
+lists devices (Play services found them before the app asked), so the pill also
+draws while `getDiscoveryManager().getDevices()` lists one (`onDevicesUpdated`, and
+read again every 2 s, 15 times, after mount and after each return to the foreground).
 A cast state not read yet, or a read that fails, draws the button as before. A book
 that can't be cast keeps our own button, which says why. When `castBlockReason` blocks the book, the button
 explains why in a toast rather than casting. Strings are in the `cast` namespace.
