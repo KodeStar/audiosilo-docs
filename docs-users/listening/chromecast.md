@@ -64,8 +64,9 @@ Stopping a cast from the iOS or Android app also stops the book on the Cast devi
 ## Good to know
 
 - **Podcast episodes don't cast.** An episode always plays on your device.
-- **If the TV can't play a file**, the player holds your place while the TV tries again. If the TV skips ahead, the player follows it to the next file it can play. If it can't play any of the book, the book comes back to your device, paused.
-- **If the sound stops and your place stops moving**, the player saves only the place the TV reached. After about a minute, a spinner appears, then **Retry**. Tap it to try again from that place.
-- **If the server drops the TV's access to the book**, the player asks for fresh access and tries once more at your place.
+- **If the Cast device can't play a file**, the player holds your place while the Cast device tries again. If it still can't play that file and moves on to a later one, the player follows it there. If you stop casting meanwhile, the book comes back to your device paused at the place the player held.
+- **If the Cast device can't play the book**, the book comes back to your device, paused. If it played part of the book and can't play the rest, the player shows **Retry**.
+- **If the sound stops and your place stops moving**, the player saves only the place the Cast device reached. Parts it skipped or never played don't count as listening time. After about a minute, a spinner appears, then **Retry**. Tap it to try again from that place.
+- **If the server drops the Cast device's access to the book**, the player asks for fresh access and tries once more at your place.
 - **If your phone drops off the Wi-Fi**, the Cast device keeps playing.
 - **If casting doesn't start**, the book stays on your device and the player says why. Usually the Cast device couldn't reach your server: check the [address and certificate](#what-you-need). If it couldn't connect to the Cast device, check it's on and on the same network.
