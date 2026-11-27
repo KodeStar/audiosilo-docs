@@ -98,6 +98,15 @@ sign-out forgets it. An outbox with nothing waiting removes its file.
 
 ## Downloads
 
+On Home, `WearApp.kt` filters books listed under **On the way** out of **Continue listening**.
+It passes the total and visible row counts to `ContinueOrder.status`. When every row is
+filtered out, the note points to **On the way**. An empty list shows **Loading** during a
+refresh or **Nothing in progress** after a successful read. A failed refresh shows the problem
+alongside any visible cached rows.
+
+`ContinueRows.build` uses each book's cached item for its title and author. It requests
+`/item` when that item is missing.
+
 One WorkManager `BookWorker` per book (unique work `book:<name>`, `KEEP`, any connected
 network) runs `BookDownload`:
 
@@ -156,6 +165,11 @@ per downloaded file. Audio focus and becoming-noisy are handled, with speech att
 `ForwardingPlayer` that sends every outside command through the engine: next and previous are
 chapters, the skips are 15 and 30 s, and a scrubber is a move. `OngoingNotification` adds the
 `OngoingActivity` while playing.
+
+On the watch screen, `NowPlayingTimes.heading` returns a chapter heading only when its
+title differs from the book title. `Timeline.hasChapterChoices` shows Previous, Next and
+**Chapters** only when the timeline has more than one chapter. A single-chapter timeline
+keeps its time figures, skip buttons, speed and sleep controls.
 
 Chapters that share a start follow the Apple Watch's rules
 ([Playing and syncing](apple-watch.md#playing-and-syncing)): `ChapterNav.index`,

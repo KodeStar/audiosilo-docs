@@ -55,7 +55,7 @@ Once signed in, the card shows the account and how syncing is going. **Books on 
 
 ### On the watch: Continue listening {/* #on-the-watch-continue-listening */}
 
-**Continue listening**, on the watch's home screen, lists up to 10 books you've started. Tap one to download it. **On this watch** lists the books already downloaded.
+On the watch's home screen, **Continue listening** shows up to 10 books you've started and haven't finished. Tap one to download it. If all those books are already on their way, a message points you to **On the way** above.
 
 ![Continue listening on the watch, a book with Download](/img/screenshots/wear/watch-continue-listening.png)
 
@@ -117,7 +117,11 @@ Tap a downloaded book in **Continue listening** or **On this watch**. The book's
 
 ![Now playing on the watch: chapter, book, progress, back 15, play and forward 30](/img/screenshots/wear/watch-now-playing.png)
 
-You get back 15 seconds, forward 30 seconds, chapters, **Speed** (0.8x to 2x) and a **Sleep timer**. The book keeps playing after you leave the app, and the watch shows it as an ongoing activity so you can get back to it.
+If the chapter has the same title as the book, **Now playing** shows the title once. A different chapter title appears above the book title. With two or more chapters, you can go to the previous or next chapter or pick one from **Chapters**.
+
+Even with one chapter, you can see the time elapsed and remaining and skip back 15 seconds or forward 30. You can change **Speed** (0.8x to 2x) or set a **Sleep timer**.
+
+The book keeps playing after you leave the app. Tap the ongoing activity on the watch to return to it.
 
 At any speed other than 1x, a small line under the progress says how long the chapter will really take, such as *"27s left at 1.5x"*.
 

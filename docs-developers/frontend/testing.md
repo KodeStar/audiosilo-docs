@@ -531,6 +531,10 @@ This needs no Simulator either. SwiftPM builds the Apple Watch app's Foundation-
 through `watch-core/` and runs its XCTest on the host. It skips, and passes, without `swift`, and
 CI's `watch.yml` runs it on a macOS runner. See [Apple Watch](apple-watch.md#tests).
 
+`WatchScreenTests` covers the Continue status, chapter headings and chapter controls.
+It also checks that old flat Continue rows decode and that a failed item read preserves
+the book details while accepting new progress.
+
 ```sh
 npm run test:watch
 ```
@@ -540,6 +544,9 @@ npm run test:watch
 This needs no emulator. Gradle builds the Wear OS app's pure Kotlin `wear-core/` and runs its
 JUnit suites on the JVM (JDK 17 or later). It skips, and passes, with no JDK, and CI's `wear.yml` runs it
 before building the app. See [Wear OS](wear-os.md#tests).
+
+`WatchScreenTest` exercises the Kotlin rules for the Continue status, chapter heading
+and chapter controls with the same cases as the Swift tests.
 
 ```sh
 npm run test:wear
