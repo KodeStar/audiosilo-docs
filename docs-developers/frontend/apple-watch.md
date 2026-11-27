@@ -82,8 +82,9 @@ always the [watch rendition](../server/media.md#watch-renditions-medianewrenditi
 
 When a phone message wakes the app, `AppModel.preparePhoneBooks` can start the server's work
 before the listener opens AudioSilo. It needs a ready account, a loaded download index and a
-server that supports watch downloads. It uses the away address or the paired URL from
-`AddressPicker.unattended`. A watch with only a home address waits for the foreground.
+server that supports watch downloads. It uses the away address, else the paired URL, from
+`AddressPicker.unattended`. A watch paired at its home address with no away address waits for
+the foreground.
 
 `PhoneBookWake` tries the rendition POST once per queued copy while time remains. A failed file
 makes the book `failed`. Otherwise, a pending or ready file makes it `preparing`. With only
@@ -147,7 +148,8 @@ or scrub given only book seconds, it prefers the playing file among tied files.
   or settling queue. Reconnecting the headphones leaves that queue paused until Play.
   A Play the listener tapped that is still activating the session keeps the output activation finds.
 - **A media services reset.** `mediaServicesReset` ends active listening at the last audio
-  advance, replaces the player and its observers, and asks the listener to play again. The next
+  advance and replaces the player and its observers. A book that was playing, starting or
+  activating asks the listener to play again. A paused book keeps its message. The next
   Play rebuilds the queue at the saved place, preferring the old queue's file when files share
   a start.
 - **A file that fails** stops the book, its span ending where the audio last moved
@@ -631,7 +633,10 @@ messages away. So each side has exactly one, and **nothing else may set
 - **The watch:** `Phone/PhoneLink.swift`, activated at launch before anything else. Messages that
   arrive before `onMessage` is set wait for it. A `.backgroundTask(.watchConnectivity)` wake sets
   one 20-second deadline (`PhoneLink.WAKE_LIMIT`) for delivering the messages and then for the
-  rendition requests of queued books (`PhoneBookWake`). Expiry cancels an outstanding one.
+  rendition requests of queued books (`PhoneBookWake`). Expiry cancels an outstanding request.
+  Between the two, `AppModel.messagesHandled` waits for the delivered messages to be handled
+  with no deadline of its own, so a `pair` that signs in over the network can hold the wake
+  past 20 s.
 - **The phone:** `modules/audiosilo-watch/ios/WatchLink.swift`, activated by
   `AudiosiloWatchAppDelegateSubscriber` (`appDelegateSubscribers` in `expo-module.config.json`), not
   by editing the AppDelegate text. So `withCarPlay` stays untouched, and a CarPlay-first or

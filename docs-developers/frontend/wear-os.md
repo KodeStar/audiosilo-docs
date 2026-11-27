@@ -206,9 +206,11 @@ in asks `GET /me` first and keeps the token when the server names the pair's use
 node advertising `audiosilo_phone_app`, Setup offers "Get AudioSilo on your phone", which opens
 Play on the phone (`RemoteActivityHelper`).
 
-A book sent for an account that is not ready yet is held under the
-[Apple Watch's rules](apple-watch.md#held-books) (`HeldBooks.due`, `HeldBooks.forget` on
-**Keep this account**).
+A book sent for an account that is not ready yet is held with the
+[Apple Watch's](apple-watch.md#held-books) limits and account rules (`HeldBooks.due`,
+`HeldBooks.forget` on **Keep this account**). Unlike the Apple Watch, Wear's `HeldBooks` keeps
+only the book refs of the `remove`s not handled yet, in memory and never on disk, so `forget`
+has no tickets to clear.
 
 ## The Data Layer contract
 

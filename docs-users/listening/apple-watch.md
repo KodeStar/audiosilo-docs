@@ -129,6 +129,8 @@ Before it plays, the watch asks your server for your place if it can. If another
 
 With no headphones connected, watchOS asks where to listen. If you pick the watch speaker, AudioSilo checks once that you mean it.
 
+Disconnecting your headphones pauses the book, even while it's still starting.
+
 After a call or Siri, the book can carry on by itself only in the same headphones. On the watch speaker, or if your headphones disconnected, it stays paused, even once they reconnect. Tap **Play** to continue.
 
 ## A run without your phone
