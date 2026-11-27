@@ -79,7 +79,20 @@ listening that waits.
 `POST`/`GET /libraries/{id}/renditions`, `GET /libraries/{id}/stream?rendition=watch&download=1`
 (with `Authorization: Bearer`, never `?token=`), and `POST /me/listening/sync`. Downloads are
 always the [watch rendition](../server/media.md#watch-renditions-medianewrenditioncache).
-Preparing is polled in the foreground. Each ready file goes through the one background
+
+When a phone message wakes the app, `AppModel.preparePhoneBooks` can start the server's work
+before the listener opens AudioSilo. It needs a ready account, a loaded download index and a
+server that supports watch downloads. It uses the away address or the paired URL from
+`AddressPicker.unattended`. A watch with only a home address waits for the foreground.
+
+`PhoneBookWake` tries the rendition POST once per queued copy while time remains. A failed file
+makes the book `failed`. Otherwise, a pending or ready file makes it `preparing`. With only
+missing files, an empty file list or no answer, the book stays `queued`. Before applying a reply,
+the watch checks that it is still in the background with the same account and queued copy.
+It saves a changed state in the download index and offers it to WatchConnectivity before the wake returns.
+
+In the foreground, the watch reads the book metadata and chapters. It polls the server for
+ready files and hands each one to the background
 `URLSession` (`Net/BackgroundDownloads.swift`), after a free-space check of the rendition's
 bytes plus 200 MB. The server's encode runs under its own lifetime, whoever is polling:
 `renditionsOfBook` queues every file under `baseCtx` (`FileCache.Queue`). So "Preparing on the
@@ -110,6 +123,11 @@ or scrub given only book seconds, it prefers the playing file among tied files.
 
 **Starting to play** (`Playback/WatchAudioEngine.swift`):
 
+- **The first audio.** Now Playing shows a cancellable spinner during session activation and
+  while the queue settles at the requested place. Once the player is running and its position
+  advances from that place, `WatchPlaybackState.heard` returns the starting position.
+  `audioBegan` opens the listening span there and the control shows Pause. If the queue fails
+  to settle or advance within 30 seconds, `watchStart` stops the attempt and asks for Play again.
 - **A refused start.** A start the player refused before its audio moved is often the system
   pausing it: Siri, a call or an alert, whose interruption `began` can arrive up to 2 s after the
   pause, or headphones that went away. So the "couldn't start" message waits
@@ -118,11 +136,20 @@ or scrub given only book seconds, it prefers the playing file among tied files.
   the system's: nothing shows. The stamps are a monotonic clock's (`StartRefusal.Stamp`), so a
   clock step within the slack can't read Siri's pause as a failed start. `StartRefusal` is Apple
   Watch only: Wear OS reads Media3's reasons (`SystemPause`).
-- **Headphones gone** (`oldDeviceUnavailable`, one route-change observer) pause the book, even
-  while its queue is still settling, which would otherwise start on whatever route is left.
-  Nothing resumes it, not even the end of an interruption that held the book paused when they
-  went. Whether an interruption's end plays the book again is `Core/StartRefusal.swift`'s
-  `InterruptionResume`.
+- **After a call or Siri.** The watch speaker requires a manual Play, even after the listener
+  has confirmed it. For an interrupted play, `InterruptionResume` requires `shouldResume`,
+  the same single external output (by port UID) and no active call reported by `CXCallObserver`.
+  The engine checks the output and call before and after activation and again when starting
+  the queue. If a replacement output fails the check during automatic startup, `routeChanged`
+  stops the attempt and releases the session.
+- **Headphones disconnected.** A route change with reason `oldDeviceUnavailable` or an
+  interruption with reason `routeDisconnected` clears any pending resume and pauses a playing
+  or settling queue. Reconnecting the headphones leaves that queue paused until Play.
+  A manual Play still activating the session continues with the output that activation finds.
+- **A media services reset.** `mediaServicesReset` ends active listening at the last audio
+  advance, replaces the player and its observers, and asks the listener to play again. The next
+  Play rebuilds the queue at the saved place, preferring the old queue's file when files share
+  a start.
 - **A file that fails** stops the book, its span ending where the audio last moved
   (`lastAdvance`), not at the moment of the failure.
 
@@ -148,6 +175,14 @@ background wake) leaves it to the next. It leaves the store only once that span 
 leaving the account forgets it. A move, a Stay or a cut while playing closes the
 span into the outbox, and the stored span is replaced by the next one in a single
 write (`SpanRecorder.close`'s `clearStore`).
+
+**Jump.** When the listener accepts another device's place for the loaded book, `SpanRecorder.move`
+closes the old span using the version acknowledged before the Jump, then acknowledges the offered
+version in memory.
+While playing, it opens the new span on that version before the engine saves the target place.
+While paused, the engine saves the target place before the recorder emits the move on that version.
+`AppModel.jump` writes the acknowledgement to disk after the move, so a restart cannot apply the
+new version to listening at the old place.
 
 **Stay** is the phone's too ([Stay wins](playback.md#stay-wins)):
 `SpanRecorder.standBy(..., stay:)`, gated by the cached `/server`'s `listening_stay`
@@ -377,6 +412,10 @@ again at activation, `becameActive`, a reachability or companion change, or with
 state, never on a timer. Content identical to the session's last context returns success and sends
 nothing (seen in the watchOS 26.5 framework), so that is no error.
 
+`PhoneLink` logs the error domain and numeric code when the session refuses a context.
+Consecutive refusals with the same code produce one log entry. A different code or a successful
+handoff allows the next refusal to be logged.
+
 An activation that failed is not retried by the system. `becameActive` activates again once the
 delegate has reported one that failed (`retryState(activating:)`). `.notActivated` alone can also
 mean an activation still on its way, so it is not enough. The retry never runs from the delegate,
@@ -518,14 +557,21 @@ from before 2.7.0, the books alone as an array, still reads.
 - It is queued through the Download button's path once its account is ready **and** its server
   has said it serves the watch. `checkServer` releases them: sign-in sets `.ready` before it has
   asked, and a too-old server's 404 would read as a failed download.
-- Its row goes only once a record not failed is safely in the download index.
-- 20 books wait at most, for 7 days. One that ages out, goes over the cap, or whose account the
-  listener refused (Keep this account) is given up on and kept 7 more days, so it is seen
-  rather than lost silently. Sent again, it replaces its row and waits afresh.
-- `forget` (from `forgetAccount`: a sign-out, a replace that succeeded) deletes all of that
-  account's rows, so no titles of it stay. A blocked or failed sign-in changes nothing.
+- `HeldBooks.due` excludes books it can queue for the ready account before applying the
+  20-book limit to the rest. Each released row stays on disk until the download index saves
+  its record with a state other than `failed`.
+- A book becomes a failed row after 7 days of waiting. If more than 20 books are waiting,
+  the oldest become failed rows first. The watch keeps up to 20 failed rows for up to 7 more days.
+  Sending a book again starts a fresh wait.
+- **Keep this account** calls `HeldBooks.forget` for the refused account. It immediately clears
+  that account's waiting and failed rows and its pending `remove` tickets, which can contain titles.
+  Signing out or completing a switch clears the account the watch left in the same way.
+  A blocked or failed sign-in keeps the rows available for another attempt.
 - `watch-state` has no account per book, so a row goes there (`queued`, then `failed`) only under
   its own account. The watch's own screens show all of them (`HeldBookRows`).
+- A change to held rows or tickets, including a reload that finds a change, calls
+  `HeldBooks.onChange`. `AppModel.publishState` settles the rows before sending the state.
+  Its guard prevents that update from starting a second publication.
 
 ## Before the first unlock
 
@@ -583,9 +629,10 @@ messages away. So each side has exactly one, and **nothing else may set
 `WCSession.default.delegate`**:
 
 - **The watch:** `Phone/PhoneLink.swift`, activated at launch before anything else. Messages that
-  arrive before `onMessage` is set wait for it. A wake for the phone's messages
-  (`.backgroundTask(.watchConnectivity)`) stays up until they are delivered and handled, 20 s at
-  most.
+  arrive before `onMessage` is set wait for it. A `.backgroundTask(.watchConnectivity)` wake sets
+  one 20-second deadline for delivery and rendition requests (`PhoneLink.WAKE_LIMIT`). After the
+  serial inbox drains, the watch uses any remaining time to ask for queued books, one at a time.
+  Expiry cancels an outstanding rendition request.
 - **The phone:** `modules/audiosilo-watch/ios/WatchLink.swift`, activated by
   `AudiosiloWatchAppDelegateSubscriber` (`appDelegateSubscribers` in `expo-module.config.json`), not
   by editing the AppDelegate text. So `withCarPlay` stays untouched, and a CarPlay-first or
