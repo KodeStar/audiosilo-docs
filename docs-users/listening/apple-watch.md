@@ -57,9 +57,9 @@ On your iPhone, open a book's [book menu](browsing.md#the-book-menu), or **More*
 
 ![The More sheet of a book page on an iPhone, with Send to watch](/img/screenshots/watch/phone-send-to-watch.png)
 
-Your watch may ask the server to prepare the book while AudioSilo is closed. Open AudioSilo on the watch to download the files. If your server has only a home address, preparation starts when you open the app on your home network.
+Then open AudioSilo on the watch to download the book. Your server may start preparing it before you do. If your server has only a home address, preparing starts when you open the app at home.
 
-A book can wait up to 7 days if the watch is still signing in or uses another account. Only books still waiting for their account count towards the 20-book limit.
+If the watch is still signing in or uses another account, it holds up to 20 books for up to 7 days and starts each one once it can.
 
 While the watch is being set up for another account, your iPhone doesn't send the book and says so. Send it again once the watch has signed in.
 
@@ -115,7 +115,7 @@ Or [remove it from your iPhone](#in-downloads-on-your-iphone). What you heard st
 
 Tap **Play** on a downloaded book, or tap it in **On this watch**. **Now playing** at the top of the home screen comes back to it.
 
-A spinner appears while the book starts. Tap it to cancel. Once the audio starts playing, the spinner changes to **Pause**.
+**Play** shows a spinner while the book starts. Tap it to cancel. It turns into **Pause** once the audio plays.
 
 ![Now playing on the watch: chapter, progress, back 15, pause and forward 30](/img/screenshots/watch/watch-now-playing.png)
 
@@ -127,9 +127,9 @@ At any speed other than 1x, a small line under the progress says how long the ch
 
 Before it plays, the watch asks your server for your place if it can. If another device is somewhere else in the book, it offers **Jump there** or **Stay here**. See [Listening on more than one device](playback.md#listening-on-more-than-one-device).
 
-With no headphones connected, watchOS asks where to listen. If you pick the watch speaker, AudioSilo checks once that you mean it. If a call or Siri interrupts the speaker, the book stays paused until you tap **Play**.
+With no headphones connected, watchOS asks where to listen. If you pick the watch speaker, AudioSilo checks once that you mean it.
 
-If your headphones disconnect during playback or an interruption, the book stays paused even after you reconnect them. Tap **Play** to continue. If the same headphones stay connected through a call or Siri, playback may resume once watchOS allows it and no call is active.
+After a call or Siri, the book can carry on by itself only in the same headphones. On the watch speaker, or if your headphones disconnected, it stays paused, even once they reconnect. Tap **Play** to continue.
 
 ## A run without your phone
 
@@ -176,6 +176,6 @@ If watchOS asks whether AudioSilo may use your local network, allow it. Over pla
 
 To switch accounts, tap **Set up Apple Watch** on the other account's card on your iPhone. Switching removes the old account's books from the watch.
 
-If the watch asks whether to switch, tap **Keep this account** to stay signed in and clear the other account's waiting titles from the watch.
+If the watch asks whether to switch, tap **Keep this account** to stay signed in. The watch drops the books the other account sent.
 
 Signing out on your iPhone leaves the watch signed in. To cut off a lost watch, tap **Sign out** on its row under [Signed-in devices](account.md#signed-in-devices).

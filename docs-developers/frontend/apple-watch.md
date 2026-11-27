@@ -136,8 +136,8 @@ or scrub given only book seconds, it prefers the playing file among tied files.
   the system's: nothing shows. The stamps are a monotonic clock's (`StartRefusal.Stamp`), so a
   clock step within the slack can't read Siri's pause as a failed start. `StartRefusal` is Apple
   Watch only: Wear OS reads Media3's reasons (`SystemPause`).
-- **After a call or Siri.** The watch speaker requires a manual Play, even after the listener
-  has confirmed it. For an interrupted play, `InterruptionResume` requires `shouldResume`,
+- **After a call or Siri.** The watch speaker needs a manual Play, even after the listener
+  confirmed the speaker. For an interrupted play, `InterruptionResume` requires `shouldResume`,
   the same single external output (by port UID) and no active call reported by `CXCallObserver`.
   The engine checks the output and call before and after activation and again when starting
   the queue. If a replacement output fails the check during automatic startup, `routeChanged`
@@ -145,7 +145,7 @@ or scrub given only book seconds, it prefers the playing file among tied files.
 - **Headphones disconnected.** A route change with reason `oldDeviceUnavailable` or an
   interruption with reason `routeDisconnected` clears any pending resume and pauses a playing
   or settling queue. Reconnecting the headphones leaves that queue paused until Play.
-  A manual Play still activating the session continues with the output that activation finds.
+  A Play the listener tapped that is still activating the session keeps the output activation finds.
 - **A media services reset.** `mediaServicesReset` ends active listening at the last audio
   advance, replaces the player and its observers, and asks the listener to play again. The next
   Play rebuilds the queue at the saved place, preferring the old queue's file when files share
@@ -557,12 +557,12 @@ from before 2.7.0, the books alone as an array, still reads.
 - It is queued through the Download button's path once its account is ready **and** its server
   has said it serves the watch. `checkServer` releases them: sign-in sets `.ready` before it has
   asked, and a too-old server's 404 would read as a failed download.
-- `HeldBooks.due` excludes books it can queue for the ready account before applying the
-  20-book limit to the rest. Each released row stays on disk until the download index saves
-  its record with a state other than `failed`.
 - A book becomes a failed row after 7 days of waiting. If more than 20 books are waiting,
   the oldest become failed rows first. The watch keeps up to 20 failed rows for up to 7 more days.
   Sending a book again starts a fresh wait.
+- `HeldBooks.due` leaves the books it can queue for the ready account out of that 20-book count.
+  Each released row stays on disk until the download index saves its record with a state other
+  than `failed`.
 - **Keep this account** calls `HeldBooks.forget` for the refused account. It immediately clears
   that account's waiting and failed rows and its pending `remove` tickets, which can contain titles.
   Signing out or completing a switch clears the account the watch left in the same way.
@@ -630,9 +630,8 @@ messages away. So each side has exactly one, and **nothing else may set
 
 - **The watch:** `Phone/PhoneLink.swift`, activated at launch before anything else. Messages that
   arrive before `onMessage` is set wait for it. A `.backgroundTask(.watchConnectivity)` wake sets
-  one 20-second deadline for delivery and rendition requests (`PhoneLink.WAKE_LIMIT`). After the
-  serial inbox drains, the watch uses any remaining time to ask for queued books, one at a time.
-  Expiry cancels an outstanding rendition request.
+  one 20-second deadline (`PhoneLink.WAKE_LIMIT`) for delivering the messages and then for the
+  rendition requests of queued books (`PhoneBookWake`). Expiry cancels an outstanding one.
 - **The phone:** `modules/audiosilo-watch/ios/WatchLink.swift`, activated by
   `AudiosiloWatchAppDelegateSubscriber` (`appDelegateSubscribers` in `expo-module.config.json`), not
   by editing the AppDelegate text. So `withCarPlay` stays untouched, and a CarPlay-first or

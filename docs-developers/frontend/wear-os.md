@@ -206,11 +206,9 @@ in asks `GET /me` first and keeps the token when the server names the pair's use
 node advertising `audiosilo_phone_app`, Setup offers "Get AudioSilo on your phone", which opens
 Play on the phone (`RemoteActivityHelper`).
 
-`HeldBooks.due` excludes books it can queue for the ready account before applying the 20-book
-limit to books still waiting. A released row stays until the download index saves its record
-with a state other than `failed`. **Keep this account** calls `HeldBooks.forget` for the refused account and
-immediately removes its waiting and failed titles. The same limit and account rule apply on
-[Apple Watch](apple-watch.md#held-books).
+A book sent for an account that is not ready yet is held under the
+[Apple Watch's rules](apple-watch.md#held-books) (`HeldBooks.due`, `HeldBooks.forget` on
+**Keep this account**).
 
 ## The Data Layer contract
 
