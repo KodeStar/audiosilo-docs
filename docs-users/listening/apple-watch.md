@@ -51,7 +51,7 @@ On the watch's home screen, **Continue listening** shows up to 10 books you've s
 
 Tap **Refresh** to get the latest titles and authors from your server. The watch also checks when you open the app, if it last checked more than a day ago. Offline, it keeps the titles it has.
 
-A downloaded book's new title also shows in **On this watch**, in **Now playing** the next time you play the book, and on your iPhone.
+A downloaded book's new title also shows in **On this watch** and on your iPhone. **Now playing** shows it the next time the book loads: after you've played another book, or after the watch app restarts.
 
 ![Continue listening on the watch, with a Download button](/img/screenshots/watch/watch-continue-listening.png)
 

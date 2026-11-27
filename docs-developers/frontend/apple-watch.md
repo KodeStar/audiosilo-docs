@@ -106,8 +106,9 @@ read. A failed refresh shows the problem alongside any visible cached rows.
 `continue.json` stores each `ContinueRow` with its `ProgressRow`, title, author and
 `metadataReadAt`. The decoder also accepts older rows with flat progress fields. It defaults
 a missing version to zero and treats a missing read time as due for refresh. If the watch
-cannot reach the server before play, `keptPlace` supplies the stored progress, including
-any saved speed and device ID, to the resume rules.
+cannot reach the server before play, the resume rules take the newer (by version) of this
+stored progress (`keptPlace`, with any saved speed and device ID) and the place the download
+kept when it started (`ItemCache.serverPlace`).
 
 `ContinueListening.refresh` reads `GET /me/progress` and selects up to ten unfinished books
 with a positive position, most recently updated first. On foreground refresh, it fetches
@@ -117,12 +118,13 @@ If an item request fails, the row reuses any cached details and takes the latest
 
 After a successful item read, `ItemCache.refreshTitle` updates the cached book's title and
 author. It preserves the files, chapter offsets and saved server place. `DownloadManager.refreshTitle`
-also updates the download record when either field changes, which **On this watch** shows,
-**Now playing** uses when the book next loads, and `watch-state` carries to the phone.
+also updates the download record when either field changes. **On this watch** shows its title,
+**Now playing** takes it when the book next loads (not while it is already the loaded book), and
+`watch-state` carries the title, not the author, to the phone.
 
 **Now playing** shows a chapter heading above the book title only when the two differ
-(`NowPlayingTimes.heading`). `Timeline.hasChapterChoices` enables Previous, Next and **Chapters**
-when the timeline has more than one chapter. On a single-chapter timeline the skip, speed
+(`NowPlayingTimes.heading`). `Timeline.hasChapterChoices` shows Previous, Next and **Chapters**
+only when the timeline has more than one chapter. On a single-chapter timeline the skip, speed
 and sleep controls still work.
 
 `Skips.figures` gives the elapsed and remaining audio time for the chapter. At speeds other
@@ -241,8 +243,8 @@ The other Swift tests carry the TS test vectors too. They cover the rest of the
 timeline, spans, the outbox, acks and offers, addresses, message decoding and encoding, the rendition plan, held books, the `remove` decision, `StatePublication`,
 the download percent (`DownloadProgress`), a refused start (`StartRefusal`), `AccountRules` and
 `JSONFile.load`. `WatchScreenTests` covers the Continue status, chapter headings and chapter
-controls, old flat Continue rows, and a failed item read that keeps the book's details while
-taking the new progress.
+controls, a blank title falling back to the folder name, `TitleRefresh`, old flat Continue rows,
+and a failed item read that keeps the book's details while taking the new progress.
 
 The phone's side is ordinary jest with the module mocked ([the list](testing.md#whats-covered-today)).
 
@@ -497,7 +499,7 @@ account. The rest of Downloads still covers every server.
 
 `useWatchDownloadLink` keeps the incoming account for this visit and clears both URL
 parameters with `replaceParams({})`, including on a cold start. `WatchSection` scrolls
-to the section once per link. Pushing **Open account** and going back keeps the selection.
+to the section once per link. Pushing **Go to your account** and going back keeps the selection.
 Leaving the tab clears it, so an ordinary return uses the default account.
 
 ## The watch in Downloads
