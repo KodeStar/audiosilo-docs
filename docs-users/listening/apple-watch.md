@@ -49,9 +49,9 @@ The watch also shows under [Signed-in devices](account.md#signed-in-devices) as 
 
 On the watch's home screen, **Continue listening** shows up to 10 books you've started and haven't finished. Tap **Download** beside a book. If all those books are already on their way, a message points you to **On the way** above.
 
-Tap **Refresh** to check your server for updated titles and authors for the books in **Continue listening**. Otherwise the watch checks when you open the app and those details are at least a day old. Offline, it keeps the last details it received.
+Tap **Refresh** to get the latest titles and authors from your server. The watch also checks when you open the app, if it last checked more than a day ago. Offline, it keeps the titles it has.
 
-For a downloaded book, **On this watch** shows the new title. So does **Now playing** the next time the book loads. Your iPhone gets the title when the watch reports its books.
+A downloaded book's new title also shows in **On this watch**, in **Now playing** the next time you play the book, and on your iPhone.
 
 ![Continue listening on the watch, with a Download button](/img/screenshots/watch/watch-continue-listening.png)
 
@@ -83,7 +83,7 @@ After the watch restarts, AudioSilo can't read its sign-in or books until you un
 
 ## In Downloads on your iPhone
 
-In [Downloads](offline-downloads.md#the-downloads-page), **On your Apple Watch** lists the books you sent and the books the watch holds for one account. Following **Books on your watch** from an account opens that section for the same account. If you leave the tab and return through **Downloads**, it shows your default account.
+In [Downloads](offline-downloads.md#the-downloads-page), **On your Apple Watch** lists the books you sent and the books the watch holds, for one account at a time. **Books on your watch** on an account's card opens it for that account. Otherwise it shows your default account.
 
 ![On your Apple Watch in Downloads on an iPhone: books with their sizes](/img/screenshots/watch/phone-downloads-section.png)
 
@@ -93,13 +93,13 @@ A book on its way says where it has got to:
 - **Downloading to your watch**, with a percentage, such as *45%*. The watch fetches the book from your server, not from your iPhone.
 - **On your watch**, with its size, once it's done.
 
-When the row shows zero files ready, your book may be waiting behind another book. If the watch is waiting for a connection or for your server, the row gives that reason.
+With no files ready yet, the book may be waiting for your server to finish another one. If the watch is waiting for a connection or for your server, a second line says so.
 
 A row can lag behind the watch's own screen. With AudioSilo closed on the watch, the percentage moves only as each file arrives. If a row says it couldn't download or reach the watch, tap **Send again**. Send again shows only while your server can still make the watch's copy.
 
-To take a book off the watch, tap **Remove** on its row and confirm. Open AudioSilo on the watch to finish. You keep your place and can send the book again later.
+To take a book off the watch, tap **Remove** on its row and confirm, then open AudioSilo on the watch. You keep your place, and you can send the book again later.
 
-If the request reached the watch but removal is still unconfirmed ten minutes after you asked, your iPhone prompts you to retry. Tap **Remove** again and confirm. The row disappears when the watch confirms removal.
+If the watch hasn't confirmed the removal ten minutes later, the row says so. Tap **Remove** again and confirm. The row goes once the watch has removed the book.
 
 ## Storage
 
@@ -123,9 +123,7 @@ Tap **Play** on a downloaded book, or tap it in **On this watch**. **Now playing
 
 ![Now playing on the watch: chapter, progress, back 15, pause and forward 30](/img/screenshots/watch/watch-now-playing.png)
 
-If the chapter has the same title as the book, **Now playing** shows the title once. A different chapter title appears above the book title. With two or more chapters, you can go to the previous or next chapter or pick one from **Chapters**.
-
-Even with one chapter, you can see the time elapsed and remaining and skip back 15 seconds or forward 30. You can change **Speed** (0.8x to 2x) or set a **Sleep timer**. The book keeps playing after you leave the app.
+You get back 15 seconds, forward 30 seconds, **Speed** (0.8x to 2x) and a **Sleep timer**. With two or more chapters, you can also go to the previous or next chapter or pick one from **Chapters**. The chapter's title shows above the book's, unless the two are the same. The book keeps playing after you leave the app.
 
 At any speed other than 1x, a small line under the progress says how long the chapter will really take, such as *"59m left at 2x"*.
 

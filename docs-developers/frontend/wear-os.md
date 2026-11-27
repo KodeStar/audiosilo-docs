@@ -98,14 +98,10 @@ sign-out forgets it. An outbox with nothing waiting removes its file.
 
 ## Downloads
 
-On Home, `WearApp.kt` filters books listed under **On the way** out of **Continue listening**.
-It passes the total and visible row counts to `ContinueOrder.status`. When every row is
-filtered out, the note points to **On the way**. An empty list shows **Loading** during a
-refresh or **Nothing in progress** after a successful read. A failed refresh shows the problem
-alongside any visible cached rows.
-
-`ContinueRows.build` uses each book's cached item for its title and author. It requests
-`/item` when that item is missing.
+On Home, `WearApp.kt` leaves the books under **On the way** out of **Continue listening** and
+passes both counts to `ContinueOrder.status`, whose notes are the Apple Watch's
+([The watch screens](apple-watch.md#the-watch-screens)). `ContinueRows.build` takes each
+book's title and author from its cached item and reads `/item` only when none is cached.
 
 One WorkManager `BookWorker` per book (unique work `book:<name>`, `KEEP`, any connected
 network) runs `BookDownload`:
@@ -166,10 +162,9 @@ per downloaded file. Audio focus and becoming-noisy are handled, with speech att
 chapters, the skips are 15 and 30 s, and a scrubber is a move. `OngoingNotification` adds the
 `OngoingActivity` while playing.
 
-On the watch screen, `NowPlayingTimes.heading` returns a chapter heading only when its
-title differs from the book title. `Timeline.hasChapterChoices` shows Previous, Next and
-**Chapters** only when the timeline has more than one chapter. A single-chapter timeline
-keeps its time figures, skip buttons, speed and sleep controls.
+The screen's chapter heading (`NowPlayingTimes.heading`) and its Previous, Next and
+**Chapters** (`Timeline.hasChapterChoices`) follow the Apple Watch's
+[Now playing rules](apple-watch.md#the-watch-screens).
 
 Chapters that share a start follow the Apple Watch's rules
 ([Playing and syncing](apple-watch.md#playing-and-syncing)): `ChapterNav.index`,
@@ -307,7 +302,8 @@ npm run test:wear    # wear-core's JUnit suites (JDK 17 or later); skips, and pa
 ```
 
 `TimelineTest` reads the same `timeline-ties.json` vectors as the Swift and phone
-tests ([Apple Watch tests](apple-watch.md#tests)).
+tests ([Apple Watch tests](apple-watch.md#tests)). `WatchScreenTest` runs the Swift
+`WatchScreenTests` cases for the Continue status, chapter heading and chapter controls.
 
 After `npx expo prebuild -p android`, from `android/`:
 

@@ -103,6 +103,12 @@ See [How far a book has come](#how-far-a-book-has-come).
 An empty list shows **Loading** during a refresh or **Nothing in progress** after a successful
 read. A failed refresh shows the problem alongside any visible cached rows.
 
+`continue.json` stores each `ContinueRow` with its `ProgressRow`, title, author and
+`metadataReadAt`. The decoder also accepts older rows with flat progress fields. It defaults
+a missing version to zero and treats a missing read time as due for refresh. If the watch
+cannot reach the server before play, `keptPlace` supplies the stored progress, including
+any saved speed and device ID, to the resume rules.
+
 `ContinueListening.refresh` reads `GET /me/progress` and selects up to ten unfinished books
 with a positive position, most recently updated first. On foreground refresh, it fetches
 `/item` for rows whose last successful metadata read is missing, at least 24 hours old or
@@ -111,16 +117,8 @@ If an item request fails, the row reuses any cached details and takes the latest
 
 After a successful item read, `ItemCache.refreshTitle` updates the cached book's title and
 author. It preserves the files, chapter offsets and saved server place. `DownloadManager.refreshTitle`
-also updates the download record when either field changes.
-
-**On this watch** reads the record's title. **Now playing** uses it when the book next loads.
-The phone receives the new title in `watch-state` and displays it in Downloads.
-
-`continue.json` stores each `ContinueRow` with its `ProgressRow`, title, author and
-`metadataReadAt`. The decoder also accepts older rows with flat progress fields. It defaults
-a missing version to zero and treats a missing read time as due for refresh. If the watch
-cannot reach the server before play, `keptPlace` supplies the stored progress, including
-any saved speed and device ID, to the resume rules.
+also updates the download record when either field changes, which **On this watch** shows,
+**Now playing** uses when the book next loads, and `watch-state` carries to the phone.
 
 **Now playing** shows a chapter heading above the book title only when the two differ
 (`NowPlayingTimes.heading`). `Timeline.hasChapterChoices` enables Previous, Next and **Chapters**
@@ -207,17 +205,19 @@ The background upload goes to the away or paired address, never home
 (`AddressPicker.unattended`), so a server with only a home address syncs in the foreground.
 
 **Background sync.** Going to the background cuts the span. The watch queues the outbox's
-first chunk with `clock_offset` and requests an app refresh. Foreground and background sends
-both use `APIClient.listeningSyncRequest` to build the JSON `POST /me/listening/sync` request
-with the watch's client header and bearer token. `syncListening` sends it directly.
-`SyncUploader.enqueue` moves the encoded body to a file for the background `URLSession` upload.
-Replays are safe (event ids are the idempotency keys). An answer that arrives on a
+first chunk with `clock_offset` and requests an app refresh. Replays are safe (event ids are
+the idempotency keys). An answer that arrives on a
 wake is applied like a foreground one, for the account it was sent for. The upload's tag
 (`SyncUploadTag`) records that account, the event ids and whether the body sent a `stay`
 (`sentStay`), so the wake judges a held Stay by what was sent. In the foreground the
 watch sends the outbox at launch, on the foreground, after each closed span, and every 60 s while
 events wait. It never gates on `NWPathMonitor`, which was seen reporting `unsatisfied` while
 `URLSession` worked. It tries, and a failure with no answer means offline.
+
+The foreground and background sends build the same JSON `POST /me/listening/sync` request,
+with the watch's client header and bearer token, in `APIClient.listeningSyncRequest`. `syncListening` sends it
+directly, and `SyncUploader.enqueue` moves the encoded body to a file for the background
+`URLSession` upload.
 
 **Signing out, or replacing the account,** is blocked while events wait unless the listener
 discards them (`Core/AccountRules.swift`). Both delete the account's downloads and held books.
@@ -240,7 +240,9 @@ file and seconds reached by Previous and Next.
 The other Swift tests carry the TS test vectors too. They cover the rest of the
 timeline, spans, the outbox, acks and offers, addresses, message decoding and encoding, the rendition plan, held books, the `remove` decision, `StatePublication`,
 the download percent (`DownloadProgress`), a refused start (`StartRefusal`), `AccountRules` and
-`JSONFile.load`.
+`JSONFile.load`. `WatchScreenTests` covers the Continue status, chapter headings and chapter
+controls, old flat Continue rows, and a failed item read that keeps the book's details while
+taking the new progress.
 
 The phone's side is ordinary jest with the module mocked ([the list](testing.md#whats-covered-today)).
 

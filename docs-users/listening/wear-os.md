@@ -117,9 +117,7 @@ Tap a downloaded book in **Continue listening** or **On this watch**. The book's
 
 ![Now playing on the watch: chapter, book, progress, back 15, play and forward 30](/img/screenshots/wear/watch-now-playing.png)
 
-If the chapter has the same title as the book, **Now playing** shows the title once. A different chapter title appears above the book title. With two or more chapters, you can go to the previous or next chapter or pick one from **Chapters**.
-
-Even with one chapter, you can see the time elapsed and remaining and skip back 15 seconds or forward 30. You can change **Speed** (0.8x to 2x) or set a **Sleep timer**.
+You get back 15 seconds, forward 30 seconds, **Speed** (0.8x to 2x) and a **Sleep timer**. With two or more chapters, you can also go to the previous or next chapter or pick one from **Chapters**. The chapter's title shows above the book's, unless the two are the same.
 
 The book keeps playing after you leave the app. Tap the ongoing activity on the watch to return to it.
 
