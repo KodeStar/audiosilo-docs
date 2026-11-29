@@ -341,6 +341,9 @@ A first password keeps the old body. The dialog says other devices "may be signe
 out". `changes` counts the changes, and `AccountSection` keys `PairDeviceCard` on it,
 so a pairing code on screen, which the change ended, is put away.
 
+When a password change ends pairing codes, `usePasswordEditor` also calls `forgetPair` for
+that connection. The next book can [renew the watch's sign-in](apple-watch.md#order-and-pairs-on-the-phone).
+
 ### Signing out
 
 **The current device's row never offers a sign-out.** `canRevoke` refuses `current`,

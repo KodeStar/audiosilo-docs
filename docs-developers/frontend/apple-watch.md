@@ -1,6 +1,6 @@
 ---
 title: Apple Watch
-description: "The standalone watchOS app (targets/watch/) and the phone's side (modules/audiosilo-watch, src/watch/): the target, the Foundation-only Core and its tests, starting to play and the spans, the phone-watch message contract and when the watch publishes its state, held books, the watch before its first unlock, the phone's ledger and the watch in Downloads, one WatchConnectivity delegate per side, the release check, and what paired simulators can't do."
+description: "The standalone watchOS app (targets/watch/) and the phone's side (modules/audiosilo-watch, src/watch/): the target, the Foundation-only Core and its tests, starting to play and the spans, the phone-watch message contract, how downloads check the connection and when the watch publishes its state, held books, the watch before its first unlock, the phone's ledger and the watch in Downloads, one WatchConnectivity delegate per side, the release check, and what paired simulators can't do."
 ---
 
 A standalone SwiftUI watchOS 11 app: its own token, `device_id`, outbox and downloads,
@@ -172,12 +172,13 @@ or scrub given only book seconds, it prefers the playing file among tied files.
   the system's: nothing shows. The stamps are a monotonic clock's (`StartRefusal.Stamp`), so a
   clock step within the slack can't read Siri's pause as a failed start. `StartRefusal` is Apple
   Watch only: Wear OS reads Media3's reasons (`SystemPause`).
-- **After a call or Siri.** The watch speaker needs a manual Play, even after the listener
-  confirmed the speaker. For an interrupted play, `InterruptionResume` requires `shouldResume`,
-  the same single external output (by port UID) and no active call reported by `CXCallObserver`.
-  The engine checks the output and call before and after activation and again when starting
-  the queue. If a replacement output fails the check during automatic startup, `routeChanged`
-  stops the attempt and releases the session.
+- **After a call or Siri.** `InterruptionResume` remembers whether playback wanted to continue
+  when the first interruption began. An overlapping interruption increments the count and keeps
+  that first decision. Playback can resume once, after the last interruption ends, if every end
+  reported `shouldResume`. A hold or a manual Play clears the pending resume.
+  The engine checks for the same single external output (by port UID) and no active call in
+  `CXCallObserver` before and after activation and when starting the queue. A route change can
+  stop an automatic start and release the session. The watch speaker needs a manual Play.
 - **Headphones disconnected.** A route change with reason `oldDeviceUnavailable` or an
   interruption with reason `routeDisconnected` clears any pending resume and pauses a playing
   or settling queue. Reconnecting the headphones leaves that queue paused until Play.
@@ -279,11 +280,13 @@ file and seconds reached by Previous and Next.
 The other Swift tests carry the TS test vectors too. They cover the rest of the
 timeline, spans, the outbox, acks and offers, addresses, message decoding and encoding, the rendition plan, held books, the `remove` decision, `StatePublication`,
 the download percent (`DownloadProgress`), a refused start (`StartRefusal`), `AccountRules` and
-`JSONFile.load`. `WatchScreenTests` covers the Continue status, chapter headings and chapter
+`JSONFile.load`, the shared download check (`DownloadProbeTests`), staged download events and
+orphan folders (`DownloadIndexJoinTests`) and overlapping interruptions (`InterruptionResumeTests`).
+`WatchScreenTests` covers the Continue status, chapter headings and chapter
 controls, a blank title falling back to the folder name, `TitleRefresh`, old flat Continue rows,
 and a failed item read that keeps the book's details while taking the new progress.
 
-The phone's side is ordinary jest with the module mocked ([the list](testing.md#whats-covered-today)).
+The phone's side is ordinary Jest with the module mocked ([the list](testing.md#whats-covered-today)).
 
 Neither proves anything about the shell. How to run the app on a simulator, including the
 `DEBUG`-only launch variables (`AUDIOSILO_DEBUG_PAIR`, `_BOOK`, `_REMOVE`, `_PLAY`, compiled out
@@ -355,6 +358,12 @@ nothing and asks to send again. Otherwise it exchanges at once
 
 A server's own answer at any address ends it, since the token is single use.
 
+The phone adds a random `pair_id` for each attempt and, once it has recorded a password change for
+this account, that change's `password_epoch`. Both are optional on the v1 wire, and an Apple Watch
+from 2.7.0 reports them back in [`watch-state`](#watch-state-watch-to-phone); a Wear OS watch
+ignores them
+([Order and pairs on the phone](#order-and-pairs-on-the-phone)).
+
 **Send again for the account signed in.** A `pair` for the account the watch already holds first
 asks `GET /me` with the token it keeps. The token stays only when the server answers with the pair's
 own user (`AccountRules.keepsToken`), so a Send again adds no session on the server. A `401`, any
@@ -409,6 +418,8 @@ The optional fields:
 | `waiting` | on a book preparing or downloading: `connection` or `server`, what it waits for (`DownloadWait`) |
 | `progress` | on a book downloading: the share of its audio on the watch, a multiple of 5 from 0 to 95 |
 | `launch_id` | new at each launch; the phone ignores it |
+| `password_epoch` | on a signed-in watch: the stamp saved at a successful exchange or a verified same-account sign-in, `""` until it has one ([password changes](#order-and-pairs-on-the-phone)); a watch from before 2.7.0 leaves it out |
+| `rejected_pair_id` | the `pair_id` of the latest setup the watch refused, kept across launches ([refused sign-ins](#order-and-pairs-on-the-phone)) |
 
 `launch_id` exists because the session drops a context identical to the last one it took. A phone
 app installed again, which has lost what it held, would otherwise hear nothing until the watch's
@@ -424,11 +435,10 @@ state changed.
   renditions request, or, for a connection wait, when a file lands while no other file's transfer
   is broken (`DownloadWait.ends`). Bytes in flight never end it: a transfer the server dropped still
   delivers what was on the wire, and one file's bytes say nothing of another's broken transfer.
-  While the app is in front, a book waiting on the connection asks again after 10 s, doubling to
-  every 60 s (`DownloadWait.retryDelay`). A success the watch can't decode (another build's
-  format, a proxy's page) is no wait: the server answered and would say the same again, so the
-  book fails with "Your server sent something this watch can't read." (`RenditionPlan.UNREADABLE`),
-  and Try again asks afresh.
+  How the watch asks again is in [How downloads check the connection](#how-downloads-check-the-connection).
+  A renditions answer the watch can't decode (another build's format, a proxy's page) is no wait:
+  the server answered and would say the same again, so the book fails with "Your server sent
+  something this watch can't read." (`RenditionPlan.UNREADABLE`), and Try again asks afresh.
 - **`progress`** is by audio time, not bytes, because the server encodes a book's files one by
   one, so a file's size is known only once it is ready, while every file's duration is in the
   timeline (`Core/DownloadProgress.swift`). Each file weighs its duration, or the same as every
@@ -443,6 +453,31 @@ at each step, `DownloadProgress.shown`), so a launch, which has lost the bytes i
 transfer begun again starts from there.
 
 A Wear OS watch sends none of these four download fields: bytes landing are no change there.
+
+### How downloads check the connection
+
+In the foreground, the books with no rendition request running that either wait for a connection
+or are downloading with every remaining file handed to the background session share one tokenless
+`GET /server` at the current address. A book waiting for the server or still preparing is not in
+it. `DownloadManager.scheduleProbe` uses the timing rules in `DownloadProbe`.
+
+- When every remaining file of a downloading book is already with the background session,
+  the check runs every 30 seconds. Raising the wrist again, with the app never in the background,
+  keeps a scheduled 30-second check if no book is waiting for a connection. After the background,
+  the check starts again at 30 seconds.
+- A book that starts waiting for a connection replaces a scheduled transfer-only check with a
+  10-second wait. Consecutive misses while books are waiting increase the interval to 20, 40,
+  then 60 seconds. Returning to the foreground with a waiting book schedules an immediate check.
+
+A missing or different `server_id` puts every book in that check into **Waiting for a
+connection**, each keeping its progress. A reply counts only for the account and address it was
+asked for, and only for the copies that were in the check and still have the same folder.
+
+A matching ID resets the backoff. Healthy transfers continue. Each waiting book asks for its
+renditions again and checks the existing transfer's authorization and home address before reuse
+(`RenditionPlan.keepsTransfer`). If the book's own request gets no answer (any error that is
+neither a server refusal nor an unreadable body, `RenditionPlan.Trouble.noAnswer`), the shared
+delay starts again at 10 seconds. Backgrounding the app or replacing the token cancels the check.
 
 ### When `watch-state` goes
 
@@ -490,9 +525,11 @@ book and its span closes. It also clears a held row. A refused `remove` changes 
 book of that account still comes if it signs in. There is no reply; the phone reads the outcome
 from `watch-state`. An old watch ignores the unknown type.
 
-A `book` is held the moment it arrives, so a `remove`'s ticket keeps the two apart. The ticket
-clears only the row the `remove` arrived after. Until the record has gone, that record settles no
-row, so a book sent again right after a Remove stands.
+The ticket records the held row present when the `remove` arrived, so a Send that arrives after
+it keeps its own row. Until the ticket is handled, the copy it names settles no held row
+(`HeldBooks.settle`), so a book sent again right after a Remove stands. A Send for the same copy
+still waiting for the index to save follows the waiting-Send rule in [Wear OS's Send again and Remove](wear-os.md#the-data-layer-contract)
+(`RemoveTicket.takes(copyAddedAt:)`).
 
 ### Order and pairs on the phone
 
@@ -505,10 +542,33 @@ pair cancels an undelivered older one and moves the queued books behind itself. 
 for a connection share one pair (`setUpWatch`), and a book sent while a pair has over a minute
 left follows it rather than minting another.
 
-**`pairUntil` holds only the last pair.** One for another account replaces it, as it does on the
-native side, and the watch saying it signed in ends it, since its token is used and nothing may
-follow it later. A password change forgets it (`forgetPair`), because the server ends the account's
-open pairing tokens with its other sessions, and so does removing its connection.
+**A refused sign-in releases the matching attempt.** `pairUntil` tracks the latest pending pair.
+The phone clears the hold when the watch confirms sign-in, with the pair's password stamp when the
+pair carried one (or, for a watch that sends no stamp, as the watch the pair went to). The watch
+can also report a refusal after **Keep this account**, expiry or a failed exchange, as
+`rejected_pair_id` under the usual [state publication rules](#when-watch-state-goes). A matching
+refusal clears the hold even if it arrives before `sendPair` settles. Repeated or older refusals
+leave a later attempt alone. Retrying requires another Send or setup request.
+
+**A password change renews the watch's sign-in.** When the change ends pairing codes
+([Password changes](you-and-settings.md#password-changes)), `forgetPair` invalidates the pending
+pair, cancels its native delivery (`cancelPair`, below) and saves a random stamp per server and
+user across phone restarts. On the next book, `sendBook` checks the watch's
+account and stamp (`signedInCurrently`). A stale sign-in needs a fresh pair ahead of the book.
+Later sends can follow the pair already on its way.
+
+An Apple Watch from before 2.7.0, and every Wear OS watch, sends no stamp. For one signed in to the
+account, `handedToOlderWatch` accepts a fresh handoff to that watch ID for that password change, for
+this phone run only. After each phone restart, the first Send pairs that watch again, for as long as
+the phone keeps the stamp.
+
+**Removing a connection cancels its setup.** It clears the connection's password stamp, and like
+a password change it invalidates queued or in-flight setup work in `send.ts`, stopping a book
+waiting behind the cancelled pair.
+For both, on iOS, `WatchLink.cancelPair` cancels that account's undelivered pair transfers and any
+pending `sendMessage` fallback. It remembers the cancellation for 600 seconds and checks again on session
+activation, including after a watch switch. A fresh setup after re-adding the account is allowed.
+Cancellation can only stop delivery while the pair is still on the phone.
 
 **A book for another account waits for no pair.** While another account's pair has time left, a
 book is refused with `Your watch is being set up for {user} on {server}` (`bookPairStep` answers
@@ -601,7 +661,8 @@ failed one, on a too-old server or for another account is a normal case.
 `Core/HeldBooks.swift` keeps it in `held-books.json`, beside the `remove`s not handled yet. A file
 from before 2.7.0, the books alone as an array, still reads.
 
-- It is written the moment it arrives, ahead of any sign-in still running, so a kill loses nothing.
+- The watch saves the book on arrival, ahead of any sign-in still running. While the file
+  is unreadable, arrivals wait in memory until the next successful read.
 - It is queued through the Download button's path once its account is ready **and** its server
   has said it serves the watch. `checkServer` releases them: sign-in sets `.ready` before it has
   asked, and a too-old server's 404 would read as a failed download.
@@ -611,9 +672,10 @@ from before 2.7.0, the books alone as an array, still reads.
 - `HeldBooks.due` leaves the books it can queue for the ready account out of that 20-book count.
   Each released row stays on disk until the download index saves its record with a state other
   than `failed`.
-- **Keep this account** calls `HeldBooks.forget` for the refused account. It immediately clears
-  that account's waiting and failed rows and its pending `remove` tickets, which can contain titles.
-  Signing out or completing a switch clears the account the watch left in the same way.
+- **Keep this account**, sign-out and a completed switch call `HeldBooks.forget` to clear the
+  refused or departed account's waiting books, failed rows and pending Remove tickets. While
+  `held-books.json` is unreadable, `forgottenUnread` keeps that account ID in memory, and the
+  next successful read drops that account's saved rows and tickets instead of joining them.
   A blocked or failed sign-in keeps the rows available for another attempt.
 - `watch-state` has no account per book, so a row goes there (`queued`, then `failed`) only under
   its own account. The watch's own screens show all of them (`HeldBookRows`).
@@ -629,46 +691,50 @@ listener has unlocked the watch. Every file is
 launch reads nothing kept. `Keychain.hasToken()` answers nil then. It is read before any store, so
 an unlock mid-launch never leaves the stores unread with the account read.
 
-`JSONFile.load` tells four cases apart: a missing file, a value, an unreadable file (read again
-later, never written over) and a corrupt one. A launch that can't read decides and reports nothing:
+`JSONFile.load` tells a missing file, a value, an unreadable file and a corrupt one apart. The
+download index and `held-books.json` follow the
+[shared rules for a file not read yet](wear-os.md#storage-and-identity). Wear OS is not
+direct-boot aware, so the rest of this section has no twin there. A launch that can't read
+decides and reports nothing:
 
-- no `watch-state` goes;
-- a `pair` waits in memory, because `AccountRules.change` says `.wait` while nothing reads, never
-  a sign-in that would forget the account and discard its listening. It signs in at `becameActive`,
-  read in its inbox turn so that a newer pair queued ahead of it stands. An expired pair that comes
-  after the unlock does not take its place (`AccountRules.endsWait`);
-- a `remove` waits with its ticket, and a book is held;
-- the open span is not recovered;
-- `HeldBooks` writes nothing over its file, and writes again, once it can, what no file could take;
+- no `watch-state` goes, and the open span is not recovered;
+- a `pair` waits in memory. While the app has runtime, `waitForUnlock` checks for readable
+  storage every five seconds or at expiry, whichever comes first, and requests a background
+  refresh. A live process retries the waiting pair in its serial inbox once storage reads. A
+  fresh pair already ahead of it replaces it, and an expired arrival leaves a valid waiting pair
+  in place (`AccountRules.endsWait`). If the pair expires while storage is still locked, the
+  watch skips the exchange and the phone's hold runs out on its own. Background runtime can come
+  after the 600 s expiry, so the listener may need to open the watch app before then or send a fresh setup;
+- new books and Remove tickets follow the [held-book rules](#held-books);
 - `Files.deviceId` is not read. The outbox asks for it only to send, and an id there but unreadable
   is never written over. An ask gets a stand-in that is never cached or written
   (`Core/DeviceIdFile.swift`), so the first ask after the unlock reads the real id.
 
-Once the keychain reads (`AppModel.catchUp`: `becameActive`, a phone message, a sign-in, the
-refresh task, a background upload's answer), the watch reads again the account, the server, acks,
-places, Continue listening, the held books, the outbox and the download index. What came meanwhile
-joins the held books, and every `remove` left over is finished. The outbox copy a locked launch set
-aside joins in the same launch. Then the span is recovered, the books are released and the state is
-published. A background download event reads the index itself first (`DownloadManager.handle`);
-before the first unlock it is dropped.
+After unlock, opening the app or a connectivity, download, upload or refresh wake can run
+`AppModel.catchUp`. It reloads the account, server, acknowledgements, places, Continue listening,
+held books, outbox and download index. It recovers the listening span, releases held books and
+publishes state.
 
-**An account left while the index is unread** takes its books with it. `removeAll` removes the
-unread index and every book folder at once when it can, since a kill before the index is read would
-bring the books back, and cancels every transfer of the download session, since one of a book no
-record names would land under the same book queued by the next account. What the index holds once
-it reads is that account's: dropped with its files, never joined under the account signed in now
-(`DownloadIndexJoin`).
+**Files that finish before the index reads.** `DeferredDownloadEvents` keeps completions,
+refusals and failures in memory in delivery order. Completed audio stays in staging. The watch
+ignores interim progress. When `DownloadManager.reload` reads the index, it replays the events
+only for records recovered from that index, before resuming foreground work or sweeping staging.
+A missing, cleared or corrupt index leaves no owner for the staged audio, so the watch discards
+it. A newly queued copy of the same book must fetch its own files. If the process ends before
+replay, the next launch may need to download the file again.
 
-**A download index that does not decode** is moved aside (`downloads-unread-*.json`, never written
-over) and the watch starts with no books. Until the index has been read, the phone is told nothing
-and nothing is written over it. A move aside can fail. The file is then still in the way and is
-never written over: the index stays unread and `reload` tries again at each `catchUp`. The outbox
-keeps what waits in memory (`stuck`) and tries again at each save, joining the file if it reads by
-then (a discard drops it with the rest).
+**When the watch leaves an account**, `DownloadManager.removeAll` cancels every background
+download, including transfers the unread index might still name. It attempts to delete the unread
+index and its folders immediately. If deletion has to wait, `clearOnRead` tells `DownloadIndexJoin`
+to discard the old records and files when they become readable.
 
-Wear OS is not direct-boot aware. Its download index, held books and outbox follow these rules
-when they can't be read yet ([Wear OS](wear-os.md#storage-and-identity)); the rest has no twin
-there.
+**Orphan audio folders.** Once the watch can read the index or move a corrupt one aside,
+`reload` checks for a set-aside index (`downloads-unread-*.json`). While one exists,
+`DownloadIndexJoin.removeOrphans` removes only unreferenced UUID directories directly under
+the downloads folder, never staging or a symlink. An unreadable index or a failed move aside defers cleanup until a later read.
+
+The outbox retries its pending writes at each save and can rejoin the copy it set aside during
+the locked launch (`Outbox.reload`).
 
 ## One delegate on each side
 

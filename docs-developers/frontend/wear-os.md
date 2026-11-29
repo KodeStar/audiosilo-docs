@@ -199,8 +199,8 @@ the watch's own name.
 **A file that can't be read yet.** `JsonFile.load` tells a missing file, a value, an unreadable one
 and a corrupt one apart, with the Apple Watch's vectors. A file whose read fails is missing only
 when it is surely gone, so one in a folder that can't be searched is unreadable. The download
-index and `held-books.json` then follow the Apple Watch's
-[rules for a file not read yet](apple-watch.md#before-the-first-unlock): an unreadable one is never
+index and `held-books.json` then follow the rules for a file not read yet that the
+[Apple Watch](apple-watch.md#before-the-first-unlock) shares: an unreadable one is never
 written over and is read again, a corrupt index is moved aside (`downloads-unread-*.json`), no
 `watch-state` goes until both are read, and an account left meanwhile takes what the file holds for
 it (`DownloadIndex.removeAll`, `HeldBooks.forget`). The outbox moves an unreadable or corrupt file
@@ -253,8 +253,11 @@ of UTF-8 JSON (not a DataMap). Every message from the phone carries `sent_at` (R
 sends nothing, and it stands in for `asked_at` from a phone that sends none: a `book` or `remove`
 is ordered by `asked_at`, else `sent_at` (`orderedAt`). Each book in `watch-state` carries
 `added_at`: that time for a book the phone sent, else the time the watch queued it
-(`DownloadRecord.queuedAt`) or, for a held book, when it arrived. The download progress fields
-and `launch_id` are the Apple Watch's alone.
+(`DownloadRecord.queuedAt`) or, for a held book, when it arrived. The download progress fields,
+`launch_id`, `password_epoch` and `rejected_pair_id` are the Apple Watch's alone. With no stamp
+echoed, the phone treats a Wear OS watch as a watch from before password stamps after a password
+change, and a refused setup holds the phone's pair until it runs out
+([Order and pairs on the phone](apple-watch.md#order-and-pairs-on-the-phone)).
 
 **Send again and Remove** follow the [shared rules](apple-watch.md#remove-phone-to-watch)
 (`DownloadIndex.noteAsked`, `PhoneMessages.removeApplies`). A Send for a copy already here stays
