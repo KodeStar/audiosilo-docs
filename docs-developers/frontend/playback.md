@@ -59,9 +59,9 @@ live in shared JS, so all three platforms behave identically.
   `voiceBoost` switches ([Smart speed and Voice boost](audio-effects.md)).
 - Optional native hooks, none of which the web has:
   - `onRemoteMove(handler)` reports the file index and seconds into that file
-    for a move made outside the JS API. The store handles the move before
-    snapshot subscribers receive the destination. The Cast route uses the same
-    order. See [Native bridge](#native-bridge-servicenativets).
+    for a move made outside the JS API, before the listeners hear the destination
+    ([Native bridge](#native-bridge-servicenativets)). The Cast route keeps the
+    same order.
   - `onLanded(handler)`: a place the native service held back for a move
     ([Native bridge](#native-bridge-servicenativets)) reached the snapshot with no
     move told, after playing stopped. The store saves again.
@@ -180,39 +180,36 @@ since there is no native queue. Key points:
 
 The bridge forwards calls to `AudiosiloPlayer` and combines its state, file and
 progress reports in one snapshot. A state update can carry the position from
-the previous report. For a lock-screen, car or headset move, the module sends
-`onRemoteMove` before either `onTrackChange` or `onProgress` reports the
-destination. The store can therefore recognise a press of Next even near the end
-of a file. Playing through the same boundary produces ordinary progress.
+the previous report. A lock-screen, car or headset move arrives as `onRemoteMove`
+before any report of its destination ([the module's events](#the-native-module-modulesaudiosilo-player)),
+so the store can tell a press of Next near the end of a file from playing through
+the same boundary.
 
 - On `onRemoteMove`, the bridge sets `trackIndex`, `position` and `duration` for
   `getSnapshot()`, calls the store's move handler, then publishes the snapshot
-  to subscribers. The handler can close the preceding listening span at the last
-  place heard before a save, cut or keep sees the new place.
+  to subscribers.
 - A move on the latest load's queue (its `BookReport.load` is that load's number)
   passes the number to the store's handler as an optional fourth argument, and
   `RoutedPlaybackService` forwards it. When that move reaches JS before the load
   resolves, the load's answer keeps the move's file and position. Any other move
   goes to the handler without a number
   ([While the track index moves](offline.md#while-the-track-index-moves)).
-- The iOS move includes the file's duration. Android supplies it with the
-  controller's next sample. A file change on either platform carries the duration,
-  so the bridge can use it before the first progress tick. An Android file change
-  also carries the position from that sample, which can be partway into the file.
-  On a move, a missing or invalid duration preserves a known length for the same
-  file. For a new file, zero means the length is still unknown.
+- A file change's `duration` (and Android's `position`) reach the snapshot before
+  the new file's first progress tick. On a move, a missing or invalid duration
+  keeps a known length for the same file. For a new file, zero means the length
+  is still unknown.
 - **Compatibility with progress-first reports.** For a binary that sends progress
   first, the bridge can hold an unexpected tick during playback for 600 ms
-  (`LANDING_HOLD_MS`, measured with `performance.now()`). In the same file that
+  (`LANDING_HOLD_MS`). In the same file that
   means moving back more than 1 s or ahead by more than elapsed playback at the
   current speed plus 5 s. Across files, a tick that playback can explain from the
   previous file's end passes through. The first tick of a play and ticks during
   the app's own seek normally pass through too.
-- A remote move replaces the held tick. If the wait expires, the bridge publishes
-  the latest held position. An overdue wait can also end on the next tick if the
-  timer was suspended. A pause leaves the tick held so the preceding span can
-  close where playback stopped. If the bridge releases the tick after playback
-  stops, `onLanded` lets the store save the position again.
+  - A remote move replaces the held tick. If the wait expires, the bridge
+    publishes the latest held position. An overdue wait can also end on the next
+    tick if the timer was suspended. A pause leaves the tick held so the preceding
+    span can close where playback stopped. If the bridge releases the tick after
+    playback stops, `onLanded` lets the store save the position again.
 - `onRateChange` is passed on.
 - `onProgress`'s optional `silenceSaved` feeds `onSilenceSaved`.
 
@@ -246,8 +243,8 @@ older binary, and JS detects it.
 
 | | Name | What |
 |---|---|---|
-| Event | `onRemoteMove { trackIndex, position, duration? }` | A lock-screen, notification, headset or car control chose a position in seconds within a file. This includes chapter selections. iOS includes the file duration. JS requests, auto-rewind, Smart speed and natural file advances produce no remote move. |
-| Event | `onTrackChange { index, duration?, position? }` | Both platforms report the file index and its duration. Android also reports seconds into that file. Older binaries supplied only the index. |
+| Event | `onRemoteMove { trackIndex, position, duration? }` | A lock-screen, notification, headset or car control (chapter lists included) chose a position in seconds within a file. Sent before the `onTrackChange` or `onProgress` that reports the destination. iOS includes the file's duration. JS requests, auto-rewind, Smart speed and a file running on into the next send none |
+| Event | `onTrackChange { index, duration?, position? }` | The file index and its duration. Android also sends seconds into that file. Older binaries send only the index |
 | Event | `onRateChange { rate }` | The OS changed the speed (iOS `changePlaybackRateCommand`, CarPlay's rate button, an Android controller). Already applied |
 | Event | `onRemoteBookmark { trackIndex, position, relPath?, connectionId?, libraryId?, path? }` | A bookmark button outside the app (CarPlay Now Playing, Android Auto's custom action), with the engine's own book when it has one. The car controller listens for it, not the engine |
 | Event | `onCarConnection { connected }` | CarPlay or Android Auto connected or left |
@@ -365,13 +362,12 @@ buttons or the track buttons. Headsets and CarPlay send the track commands.
 - **Queue rebuild.** Selecting a chapter in another file or in an item that is
   still loading rebuilds the queue. As soon as the engine installs the item, it
   sends `onRemoteMove` with the chosen file and position, then `onTrackChange`
-  and `onProgress`. For a nonzero start, `currentPosition()` reads the target
-  from `pendingSeek` until the item is ready and the seek completes. The landing
-  updates the position with a progress tick. If the seek ran into another item,
-  the engine also reports the file change. Only the initial selection counts
-  as a remote move. Retry or a relaunch during the wait can use the chosen
-  place. A JS `seekTo` during the wait uses the file the engine already
-  reported (`publishedIndex`).
+  and `onProgress`. Only this first report is a remote move.
+  - For a nonzero start, `currentPosition()` reads the target from `pendingSeek`
+    until the item is ready and the seek completes. The landing arrives as a
+    progress tick, plus a file change if the seek ran into another item.
+  - Retry or a relaunch during the wait can use the chosen place, and a JS
+    `seekTo` uses the file the engine already reported (`publishedIndex`).
 
 The move, file change and progress reports all use `currentDuration()`. It
 reads the measured item duration, falls back to the loaded track's duration,
@@ -922,10 +918,8 @@ it.
   showed, or in the file of an ask this one replaced, since those are from before
   the move landed. An `ended` the store already showed is no new end either.
 - On native, a suspected run into a later file has a fixed 600 ms wait
-  (`FAULT_HOLD_MS`). The timer checks the latest report. A remote move clears
-  the outstanding request before its destination reaches the store. This
-  ordering replaces the iOS `heldMove` check that used successive positions
-  to extend the wait for a late move.
+  (`FAULT_HOLD_MS`). The timer checks the latest report. A remote move ends
+  the ask before its destination reaches the store.
 - **A faulted book** (`faultedBook`) drops its engine's reports, and a play the
   engine starts by itself (the lock screen) is paused again. A press on play
   reloads it as Retry does. A seek or a track jump puts the engine in the target's
@@ -1182,12 +1176,10 @@ A span's life:
   - A kill therefore loses at most 5 s. The next launch closes the stored span into
     the outbox (`recoverOpenSpan`) and brings this device's own record of the book
     up to its end ([What a kill leaves behind](#what-a-kill-leaves-behind)).
-  - For a `moved_back` span, `keepOpenSpan` takes the trusted position from
-    `engineEnd()` in either direction. For example, after a seek from 40 s to
-    10 s, a late sample can leave 40 s on disk. The next keep at 14 s corrects
-    the stored end to 14 s. Recovery before that keep can still see 40 s.
-    For other spans, the keeper ignores a position more than 1 s behind the
-    stored end.
+  - For a `moved_back` span, `keepOpenSpan` takes `engineEnd()` even when it is
+    behind the stored end, so the next keep corrects an end a late sample from
+    before the move left on disk. For other spans, it ignores a position more than
+    1 s behind the stored end.
   - An event never claims more than 23 h of wall clock (`MAX_EVENT_SPAN_MS`), for
     timers that stood still while the app slept.
 - **A play with no span open gets one at the 5 s keep** (`openMissingSpan`). A

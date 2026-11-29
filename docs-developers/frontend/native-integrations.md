@@ -509,14 +509,15 @@ book and load tag. The controller can still be reporting the previous place.
   controller's clip position to seconds into the file. A match requires the
   same file, book and load tag, and a position within 500 ms of the target.
 - If Media3 combines several seeks into one discontinuity, a match releases
-  every move through the matching one, in order. If the head of the queue has
-  no match after 300 ms, the module reports that move. Each move gets its own
-  300 ms wait when it reaches the head. Once the queue is empty, the module
-  samples progress and checks for a file change, even if playback is paused.
-  This puts `onRemoteMove` ahead of both destination reports.
+  every move through the matching one, in order. A move at the head of the
+  queue that finds no match within its own 300 ms is reported anyway. Once the
+  queue is empty, the module samples progress and checks for a file change, even
+  if playback is paused. This puts `onRemoteMove` ahead of both destination
+  reports.
 - A JS seek during the wait calls `RemoteMoveReports.supersede()`. It drops
-  all unreported remote moves and cancels the timer. `seekTo` interprets its
-  seconds in the last file published to JS when that file is known.
+  all unreported remote moves and cancels the timer.
+- `seekTo` takes its seconds in the last file published to JS when that file is
+  known, so a seek sent while a remote move is held lands in the file JS knows.
 
 Media items carry their own mapping and their `BookRef` in `MediaMetadata.extras`, so the
 module's `TimelineMap` is right for a queue the **service** loaded too (see
