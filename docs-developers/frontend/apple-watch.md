@@ -666,8 +666,9 @@ never written over: the index stays unread and `reload` tries again at each `cat
 keeps what waits in memory (`stuck`) and tries again at each save, joining the file if it reads by
 then (a discard drops it with the rest).
 
-Wear OS is not direct-boot aware. Its files that can't be read yet follow these rules
-([Wear OS](wear-os.md#storage-and-identity)); the rest has no twin there.
+Wear OS is not direct-boot aware. Its download index, held books and outbox follow these rules
+when they can't be read yet ([Wear OS](wear-os.md#storage-and-identity)); the rest has no twin
+there.
 
 ## One delegate on each side
 
