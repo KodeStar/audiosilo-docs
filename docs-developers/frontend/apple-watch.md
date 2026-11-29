@@ -35,13 +35,15 @@ package or pod goes on this target (apple-targets #171).
 Every file under `targets/watch/` is compiled into the target (a synchronized group), so keep
 notes and fixtures out of it. `Assets.xcassets` is regenerated from the config's `icon`.
 
-apple-targets makes no scheme, and the one Xcode makes up also builds the iPhone app, so every
-pod compiled for watchOS and failed. `withWatchScheme` writes a shared `AudioSiloWatch` scheme
-with only the watch target:
+After prebuild adds the native targets, the finalized mod in `plugins/withWatchScheme.js`
+finds `AudioSiloWatch` in the generated Xcode project. It uses `@bacons/xcode`'s
+`createSchemeForTarget` and `saveScheme` to write a shared scheme that builds only the watch.
+To build it for the simulator, run these commands from the frontend root.
 
 ```sh
-npx expo prebuild -p ios --clean
-xcodebuild -workspace ios/AudioSilo.xcworkspace -scheme AudioSiloWatch -sdk watchsimulator build
+npx expo prebuild -p ios --no-install
+xcodebuild -project ios/AudioSilo.xcodeproj -scheme AudioSiloWatch \
+  -destination 'generic/platform=watchOS Simulator' build
 ```
 
 Build the phone scheme with `-destination` only, never `-sdk iphonesimulator`.
@@ -95,20 +97,53 @@ It saves a changed state in the download index and offers it to WatchConnectivit
 In the foreground, the watch reads the book metadata and chapters. It polls the server for
 ready files and hands each one to the background
 `URLSession` (`Net/BackgroundDownloads.swift`), after a free-space check of the rendition's
-bytes plus 200 MB. The server's encode runs under its own lifetime, whoever is polling:
-`renditionsOfBook` queues every file under `baseCtx` (`FileCache.Queue`). So "Preparing on the
-server" tells the listener the wrist can go down. The download itself waits for the app
-(`DownloadManager.active`).
+bytes plus 200 MB. The server queues each file under `baseCtx` (`FileCache.Queue`) and can
+keep preparing it while the watch app is closed. Once the file list is known, a preparing row
+with no other message explains that another book may be ahead. Opening the app lets
+`DownloadManager` poll again and start the downloads.
 
-**Home on the watch** lists what is held, queued, preparing or downloading (`OnTheWaySection`) above
-On this watch and Continue listening, so a sent book is in plain sight. A book shows once, because
-Continue listening leaves out what On the way lists. A book downloading says its files and how far
-it has come, "Downloading 3 of 10 files · 45%" (`Labels.downloading`, the percent from
-`DownloadManager.percents`, see [How far a book has come](#how-far-a-book-has-come)).
+## The watch screens
 
-**Now Playing's figures** are both audio time and add up to the chapter (`Skips.figures`, the phone's
-seek bar). Away from 1x, one more line gives the wall-clock time left in the phone's phrase
-(`Skips.wallClockLine`, `formatTimeLeft`). At 1x that line is absent.
+**Setup** uses an inline navigation title for AudioSilo. The status and held books scroll
+inside a clipped view below the navigation bar (`SetupView`).
+
+**Home** lists held, queued, preparing and downloading books under **On the way**, above
+**On this watch** and **Continue listening**. A downloading row shows the file count and,
+when available, the percentage from `DownloadManager.percents` (`Labels.downloading`).
+See [How far a book has come](#how-far-a-book-has-come).
+
+`ContinueSection` filters out books already on their way. If that hides every row,
+`ContinueOrder.status` points to **On the way**.
+An empty list shows **Loading** during a refresh or **Nothing in progress** after a successful
+read. A failed refresh shows the problem alongside any visible cached rows.
+
+`continue.json` stores each `ContinueRow` with its `ProgressRow`, title, author and
+`metadataReadAt`. The decoder also accepts older rows with flat progress fields. It defaults
+a missing version to zero and treats a missing read time as due for refresh. If the watch
+cannot reach the server before play, the resume rules take the newer (by version) of this
+stored progress (`keptPlace`, with any saved speed and device ID) and the place the download
+kept when it started (`ItemCache.serverPlace`).
+
+`ContinueListening.refresh` reads `GET /me/progress` and selects up to ten unfinished books
+with a positive position, most recently updated first. On foreground refresh, it fetches
+`/item` for rows whose last successful metadata read is missing, at least 24 hours old or
+dated in the future. The **Refresh** button requests fresh titles and authors for the whole list.
+If an item request fails, the row reuses any cached details and takes the latest progress.
+
+After a successful item read, `ItemCache.refreshTitle` updates the cached book's title and
+author. It preserves the files, chapter offsets and saved server place. `DownloadManager.refreshTitle`
+also updates the download record when either field changes. **On this watch** shows its title,
+**Now playing** takes it when the book next loads (not while it is already the loaded book), and
+`watch-state` carries the title, not the author, to the phone.
+
+**Now playing** shows a chapter heading above the book title only when the two differ
+(`NowPlayingTimes.heading`). `Timeline.hasChapterChoices` shows Previous, Next and **Chapters**
+only when the timeline has more than one chapter. On a single-chapter timeline the skip, speed
+and sleep controls still work.
+
+`Skips.figures` gives the elapsed and remaining audio time for the chapter. At speeds other
+than 1x, `Skips.wallClockLine` also shows the wall-clock time remaining, using the phone's
+wording (`formatTimeLeft`).
 
 ## Playing and syncing
 
@@ -208,15 +243,20 @@ no token before the `server_id` probe. The pick is dropped on backgrounding and 
 The background upload goes to the away or paired address, never home
 (`AddressPicker.unattended`), so a server with only a home address syncs in the foreground.
 
-**Background sync.** Going to the background cuts the span. The watch hands the outbox's first
-chunk to a background upload carrying `clock_offset`, not `sent_at`, and adds a best-effort app
-refresh flush. Replays are safe (event ids are the idempotency keys). An answer that arrives on a
+**Background sync.** Going to the background cuts the span. The watch queues the outbox's
+first chunk with `clock_offset` and requests an app refresh. Replays are safe (event ids are
+the idempotency keys). An answer that arrives on a
 wake is applied like a foreground one, for the account it was sent for. The upload's tag
 (`SyncUploadTag`) records that account, the event ids and whether the body sent a `stay`
 (`sentStay`), so the wake judges a held Stay by what was sent. In the foreground the
 watch sends the outbox at launch, on the foreground, after each closed span, and every 60 s while
 events wait. It never gates on `NWPathMonitor`, which was seen reporting `unsatisfied` while
 `URLSession` worked. It tries, and a failure with no answer means offline.
+
+The foreground and background sends build the same JSON `POST /me/listening/sync` request,
+with the watch's client header and bearer token, in `APIClient.listeningSyncRequest`. `syncListening` sends it
+directly, and `SyncUploader.enqueue` moves the encoded body to a file for the background
+`URLSession` upload.
 
 **Signing out, or replacing the account,** is blocked while events wait unless the listener
 discards them (`Core/AccountRules.swift`). Both delete the account's downloads and held books.
@@ -239,7 +279,9 @@ file and seconds reached by Previous and Next.
 The other Swift tests carry the TS test vectors too. They cover the rest of the
 timeline, spans, the outbox, acks and offers, addresses, message decoding and encoding, the rendition plan, held books, the `remove` decision, `StatePublication`,
 the download percent (`DownloadProgress`), a refused start (`StartRefusal`), `AccountRules` and
-`JSONFile.load`.
+`JSONFile.load`. `WatchScreenTests` covers the Continue status, chapter headings and chapter
+controls, a blank title falling back to the folder name, `TitleRefresh`, old flat Continue rows,
+and a failed item read that keeps the book's details while taking the new progress.
 
 The phone's side is ordinary jest with the module mocked ([the list](testing.md#whats-covered-today)).
 
@@ -492,10 +534,14 @@ from before its reply, which would send a delivered one twice and put an older o
   server, `watch` in its `renditions` (`serverServesWatch`). Without it the row offers
   Remove alone.
 
-The card keeps set-up, signed in as and what waits. The books are in Downloads, and both the card
-and the Send to watch toast link there (`openDownloads`). The link uses `?watch=<connection id>`,
-not `?connection=`, because `?connection=` scopes content and the Downloads page is every
-server's. `&at=` tells one link from the next, so each scrolls to the section.
+The account card and the Send to watch toast call `openDownloads`. Its `watch` parameter
+selects the account for the watch section, and `at` distinguishes repeat links to the same
+account. The rest of Downloads still covers every server.
+
+`useWatchDownloadLink` keeps the incoming account for this visit and clears both URL
+parameters with `replaceParams({})`, including on a cold start. `WatchSection` scrolls
+to the section once per link. Pushing **Go to your account** and going back keeps the selection.
+Leaving the tab clears it, so an ordinary return uses the default account.
 
 ## The watch in Downloads
 
@@ -521,11 +567,11 @@ The watch only says what it holds now, and `transferUserInfo` answers nothing, s
 - **A row is written when Send is tapped** (`handed_over: false`, so a kill mid-send can't read as
   delivered), put back if the send fails, and stops claiming progress after 7 days (`WATCH_HOLD_MS`,
   the watch's own hold limit), with Send again.
-- **A book on its way says how far it has come** when the watch tells it (`watchRows`' `detail` and
-  `waiting`): "Preparing on the server: 2 of 10 files ready", or "Downloading to your watch · 45%",
-  with what it waits for on a second line. The watch fetches from the server itself and the phone
-  sends no bytes, so the row never says "sending". A Wear OS watch, and an Apple Watch before 2.7.0,
-  tells none of it, so its rows keep the plain phase.
+- **Download progress.** When the watch reports progress, `WatchSection` shows files ready
+  while preparing and a percentage while downloading. With zero files ready, it explains that
+  another book may be ahead. An explicit `waiting` reason takes priority on the second line.
+  During preparation or download, a Wear OS watch or an Apple Watch before 2.7.0 supplies
+  only the phase.
 - **Once seen in `watch-state`, a book that leaves it is gone**, so the row goes: removed by hand on
   the watch, or the watch left that account.
 - **A listed copy older than the row's last Send** shows where that Send stands, not "On your
@@ -538,11 +584,11 @@ The watch only says what it holds now, and `transferUserInfo` answers nothing, s
   - A `remove` delivered while the watch says it is signed out or on another account reads as
     refused (`remove_refused`). The row explains and can be dismissed. This heals itself if it
     was only a sign-in still running.
-  - Once the `remove` is delivered, the row offers Remove again through the same confirm
-    (`rowActions`), because a watch before 2.7.0 kept a `remove` not yet handled only in memory and
-    a kill lost it. The repeat is the same message with the first one's `asked_at`, and restarts
-    the row's hold limit. It does nothing to a book already gone, and leaves a copy that came back
-    on the watch since.
+  - Once the `remove` is delivered, `rowActions` offers **Remove** again with confirmation.
+    On iPhone the row initially asks the listener to open the watch app. If removal is still
+    unconfirmed ten minutes after the latest request (`remove_at`, `REMOVE_RETRY_MS`), the
+    message prompts a retry. An outstanding transfer keeps its delivery status. Retrying
+    restarts the wait and the hold limit. The original `asked_at` protects a newer copy.
   - Over a listed copy with no `added_at` (a Wear OS watch, an older Apple Watch), the phone can't
     learn that a copy came back, so a Remove asked again carries the time of that tap. The first
     one's would not take a copy queued since, and the row would be left saying "removing".

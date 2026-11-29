@@ -1085,6 +1085,8 @@ A span's life:
   - when the app goes to the background (native) or the web page goes `hidden`.
 - **Closed** on a pause, a move, a stop, a book switch, a sleep stop and the end of
   the book.
+  - While casting, a file change also closes the span (see
+    [Receiver progress and stalled streams](chromecast.md#receiver-progress-and-stalled-streams)).
   - After a move, the new place opens the next span with the move's reason. A move
     while paused is sent at once as a span that moved nowhere, as a save would have
     been.

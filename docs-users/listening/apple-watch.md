@@ -47,7 +47,11 @@ The watch also shows under [Signed-in devices](account.md#signed-in-devices) as 
 
 ### On the watch: Continue listening {/* #on-the-watch-continue-listening */}
 
-**Continue listening**, on the watch's home screen, lists up to 10 books you've started. Tap **Download** on one. **On this watch** lists the books already downloaded.
+On the watch's home screen, **Continue listening** shows up to 10 books you've started and haven't finished. Tap **Download** beside a book. If all those books are already on their way, a message points you to **On the way** above.
+
+Tap **Refresh** to get the latest titles and authors from your server. The watch also checks when you open the app, if it last checked more than a day ago. Offline, it keeps the titles it has.
+
+A downloaded book's new title also shows in **On this watch** and on your iPhone. **Now playing** shows it the next time the book loads: after you've played another book, or after the watch app restarts.
 
 ![Continue listening on the watch, with a Download button](/img/screenshots/watch/watch-continue-listening.png)
 
@@ -65,7 +69,7 @@ While the watch is being set up for another account, your iPhone doesn't send th
 
 ### How a download goes
 
-**On the way**, on the watch's home screen, shows each book coming. The server first prepares the watch's copy, about 430 MB for a 20-hour book. That can take a while for a long book the first time. You don't need to keep looking at the watch while it works.
+**On the way** shows each book coming to the watch. While a book says **Preparing on the server**, it may be waiting for your server to finish another book. You can lower your wrist and open AudioSilo on the watch again to start the download.
 
 Then the watch downloads the files from your server, and the row says how far it has got, such as *Downloading 3 of 10 files · 45%*. When it's done, the book moves to **On this watch**.
 
@@ -79,7 +83,7 @@ After the watch restarts, AudioSilo can't read its sign-in or books until you un
 
 ## In Downloads on your iPhone
 
-The [Downloads](offline-downloads.md#the-downloads-page) page on your iPhone has an **On your Apple Watch** section. It lists every book you sent and every book the watch holds.
+In [Downloads](offline-downloads.md#the-downloads-page), **On your Apple Watch** lists the books you sent and the books the watch holds, for one account at a time. **Books on your watch** on an account's card opens it for that account. Otherwise it shows your default account.
 
 ![On your Apple Watch in Downloads on an iPhone: books with their sizes](/img/screenshots/watch/phone-downloads-section.png)
 
@@ -89,15 +93,17 @@ A book on its way says where it has got to:
 - **Downloading to your watch**, with a percentage, such as *45%*. The watch fetches the book from your server, not from your iPhone.
 - **On your watch**, with its size, once it's done.
 
-If the watch is waiting for a connection or for your server, a second line says so.
+With no files ready yet, the book may be waiting for your server to finish another one. If the watch is waiting for a connection or for your server, a second line says so.
 
 A row can lag behind the watch's own screen. With AudioSilo closed on the watch, the percentage moves only as each file arrives. If a row says it couldn't download or reach the watch, tap **Send again**. Send again shows only while your server can still make the watch's copy.
 
-To take a book off the watch from your iPhone, tap **Remove** on its row. Your place in the book is kept. If you send the book again afterwards, the watch keeps the new copy.
+To take a book off the watch, tap **Remove** on its row and confirm, then open AudioSilo on the watch. You keep your place, and you can send the book again later.
+
+If the watch hasn't confirmed the removal ten minutes later, the row says so. Tap **Remove** again and confirm. The row goes once the watch has removed the book.
 
 ## Storage
 
-The watch needs room for the book plus 200 MB spare. If there isn't room, the download doesn't start and says how much space it needs.
+The watch needs room for the book plus 200 MB spare. A 20-hour book takes about 430 MB. If there isn't room, the download doesn't start and says how much space it needs.
 
 Books stay on the watch until you remove them, even finished ones. To remove one:
 
@@ -119,7 +125,7 @@ Tap **Play** on a downloaded book, or tap it in **On this watch**. **Now playing
 
 ![Now playing on the watch: chapter, progress, back 15, pause and forward 30](/img/screenshots/watch/watch-now-playing.png)
 
-You get back 15 seconds, forward 30 seconds, chapters, **Speed** (0.8x to 2x) and a **Sleep timer**. The book keeps playing after you leave the app.
+You get back 15 seconds, forward 30 seconds, **Speed** (0.8x to 2x) and a **Sleep timer**. With two or more chapters, you can also go to the previous or next chapter or pick one from **Chapters**. The chapter's title shows above the book's, unless the two are the same. The book keeps playing after you leave the app.
 
 At any speed other than 1x, a small line under the progress says how long the chapter will really take, such as *"59m left at 2x"*.
 
