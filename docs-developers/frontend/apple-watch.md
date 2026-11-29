@@ -359,8 +359,9 @@ nothing and asks to send again. Otherwise it exchanges at once
 A server's own answer at any address ends it, since the token is single use.
 
 The phone adds a random `pair_id` for each attempt and, once it has recorded a password change for
-this account, that change's `password_epoch`. Both are optional on the v1 wire, and the watch
-reports them back in [`watch-state`](#watch-state-watch-to-phone)
+this account, that change's `password_epoch`. Both are optional on the v1 wire, and an Apple Watch
+from 2.7.0 reports them back in [`watch-state`](#watch-state-watch-to-phone); a Wear OS watch
+ignores them
 ([Order and pairs on the phone](#order-and-pairs-on-the-phone)).
 
 **Send again for the account signed in.** A `pair` for the account the watch already holds first
@@ -455,12 +456,15 @@ A Wear OS watch sends none of these four download fields: bytes landing are no c
 
 ### How downloads check the connection
 
-In the foreground, books with no rendition request running share one tokenless `GET /server`
-at the current address. `DownloadManager.scheduleProbe` uses the timing rules in `DownloadProbe`.
+In the foreground, the books with no rendition request running that either wait for a connection
+or are downloading with every remaining file handed to the background session share one tokenless
+`GET /server` at the current address. A book waiting for the server or still preparing is not in
+it. `DownloadManager.scheduleProbe` uses the timing rules in `DownloadProbe`.
 
 - When every remaining file of a downloading book is already with the background session,
-  the check runs every 30 seconds. Returning to the foreground preserves a scheduled 30-second
-  check if no book is waiting for a connection.
+  the check runs every 30 seconds. Raising the wrist again, with the app never in the background,
+  keeps a scheduled 30-second check if no book is waiting for a connection. After the background,
+  the check starts again at 30 seconds.
 - A book that starts waiting for a connection replaces a scheduled transfer-only check with a
   10-second wait. Consecutive misses while books are waiting increase the interval to 20, 40,
   then 60 seconds. Returning to the foreground with a waiting book schedules an immediate check.
@@ -471,8 +475,9 @@ asked for, and only for the copies that were in the check and still have the sam
 
 A matching ID resets the backoff. Healthy transfers continue. Each waiting book asks for its
 renditions again and checks the existing transfer's authorization and home address before reuse
-(`RenditionPlan.keepsTransfer`). If the book's own request times out, the shared delay starts
-again at 10 seconds. Backgrounding the app or replacing the token cancels the check.
+(`RenditionPlan.keepsTransfer`). If the book's own request gets no answer (any error that is
+neither a server refusal nor an unreadable body, `RenditionPlan.Trouble.noAnswer`), the shared
+delay starts again at 10 seconds. Backgrounding the app or replacing the token cancels the check.
 
 ### When `watch-state` goes
 
@@ -521,8 +526,9 @@ book of that account still comes if it signs in. There is no reply; the phone re
 from `watch-state`. An old watch ignores the unknown type.
 
 The ticket records the held row present when the `remove` arrived, so a Send that arrives after
-it keeps its own row. A Send for the same copy still waiting for the index to save follows the
-waiting-Send rule in [Wear OS's Send again and Remove](wear-os.md#the-data-layer-contract)
+it keeps its own row. Until the ticket is handled, the copy it names settles no held row
+(`HeldBooks.settle`), so a book sent again right after a Remove stands. A Send for the same copy
+still waiting for the index to save follows the waiting-Send rule in [Wear OS's Send again and Remove](wear-os.md#the-data-layer-contract)
 (`RemoveTicket.takes(copyAddedAt:)`).
 
 ### Order and pairs on the phone
@@ -537,27 +543,30 @@ for a connection share one pair (`setUpWatch`), and a book sent while a pair has
 left follows it rather than minting another.
 
 **A refused sign-in releases the matching attempt.** `pairUntil` tracks the latest pending pair.
-The phone clears the hold when the watch confirms sign-in. The watch can also report a refusal
-after **Keep this account**, expiry or a failed exchange, as `rejected_pair_id` under the usual
-[state publication rules](#when-watch-state-goes). A matching
+The phone clears the hold when the watch confirms sign-in, with the pair's password stamp when the
+pair carried one (or, for a watch that sends no stamp, as the watch the pair went to). The watch
+can also report a refusal after **Keep this account**, expiry or a failed exchange, as
+`rejected_pair_id` under the usual [state publication rules](#when-watch-state-goes). A matching
 refusal clears the hold even if it arrives before `sendPair` settles. Repeated or older refusals
 leave a later attempt alone. Retrying requires another Send or setup request.
 
 **A password change renews the watch's sign-in.** When the change ends pairing codes
 ([Password changes](you-and-settings.md#password-changes)), `forgetPair` invalidates the pending
-pair and saves a random stamp per server and user across phone restarts. On the next book, `sendBook` checks the watch's
+pair, cancels its native delivery (`cancelPair`, below) and saves a random stamp per server and
+user across phone restarts. On the next book, `sendBook` checks the watch's
 account and stamp (`signedInCurrently`). A stale sign-in needs a fresh pair ahead of the book.
 Later sends can follow the pair already on its way.
 
-An older watch sends no stamp. For one signed in to the account, `handedToOlderWatch` accepts a
-fresh handoff to that watch ID for that password change, for this phone run only. After a phone
-restart, the first Send pairs that watch again.
+An Apple Watch from before 2.7.0, and every Wear OS watch, sends no stamp. For one signed in to the
+account, `handedToOlderWatch` accepts a fresh handoff to that watch ID for that password change, for
+this phone run only. After each phone restart, the first Send pairs that watch again, for as long as
+the phone keeps the stamp.
 
 **Removing a connection cancels its setup.** It clears the connection's password stamp, and like
 a password change it invalidates queued or in-flight setup work in `send.ts`, stopping a book
 waiting behind the cancelled pair.
-On iOS, `WatchLink.cancelPair` cancels that account's undelivered pair transfers and any pending
-`sendMessage` fallback. It remembers the cancellation for 600 seconds and checks again on session
+For both, on iOS, `WatchLink.cancelPair` cancels that account's undelivered pair transfers and any
+pending `sendMessage` fallback. It remembers the cancellation for 600 seconds and checks again on session
 activation, including after a watch switch. A fresh setup after re-adding the account is allowed.
 Cancellation can only stop delivery while the pair is still on the phone.
 
@@ -665,9 +674,8 @@ from before 2.7.0, the books alone as an array, still reads.
   than `failed`.
 - **Keep this account**, sign-out and a completed switch call `HeldBooks.forget` to clear the
   refused or departed account's waiting books, failed rows and pending Remove tickets. While
-  `held-books.json` is unreadable, `forgottenUnread` keeps that account ID in memory so the
-  next successful read can apply the [shared unreadable-file rules](wear-os.md#storage-and-identity)
-  to its saved rows and tickets.
+  `held-books.json` is unreadable, `forgottenUnread` keeps that account ID in memory, and the
+  next successful read drops that account's saved rows and tickets instead of joining them.
   A blocked or failed sign-in keeps the rows available for another attempt.
 - `watch-state` has no account per book, so a row goes there (`queued`, then `failed`) only under
   its own account. The watch's own screens show all of them (`HeldBookRows`).

@@ -253,8 +253,11 @@ of UTF-8 JSON (not a DataMap). Every message from the phone carries `sent_at` (R
 sends nothing, and it stands in for `asked_at` from a phone that sends none: a `book` or `remove`
 is ordered by `asked_at`, else `sent_at` (`orderedAt`). Each book in `watch-state` carries
 `added_at`: that time for a book the phone sent, else the time the watch queued it
-(`DownloadRecord.queuedAt`) or, for a held book, when it arrived. The download progress fields
-and `launch_id` are the Apple Watch's alone.
+(`DownloadRecord.queuedAt`) or, for a held book, when it arrived. The download progress fields,
+`launch_id`, `password_epoch` and `rejected_pair_id` are the Apple Watch's alone. With no stamp
+echoed, the phone treats a Wear OS watch as a watch from before password stamps after a password
+change, and a refused setup holds the phone's pair until it runs out
+([Order and pairs on the phone](apple-watch.md#order-and-pairs-on-the-phone)).
 
 **Send again and Remove** follow the [shared rules](apple-watch.md#remove-phone-to-watch)
 (`DownloadIndex.noteAsked`, `PhoneMessages.removeApplies`). A Send for a copy already here stays

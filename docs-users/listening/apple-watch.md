@@ -67,7 +67,7 @@ Then open AudioSilo on the watch to download the book. Your server may start pre
 
 If the watch is still signing in or uses another account, it holds up to 20 books for up to 7 days and starts each one once it can.
 
-If your iPhone says the watch is being set up for another account, wait until the watch has signed in, or tap [**Keep this account**](#signing-out-and-switching-accounts) on the watch. Then send the book again.
+If your iPhone says the watch is being set up for another account, wait until the watch has signed in. If the watch asks whether to switch, you can instead tap [**Keep this account**](#signing-out-and-switching-accounts) on it. Then send the book again.
 
 ### How a download goes
 
@@ -83,7 +83,7 @@ If a book says **Couldn't download**, tap **Try again** or send it again.
 
 If the row says *Your server sent something this watch can't read.*, the watch stops retrying on its own. **Try again** asks your server afresh.
 
-After a restart, unlock the watch once so AudioSilo can find your books. If the watch app quit before you unlocked, a file that finished downloading meanwhile may download again.
+After a restart, unlock the watch once so AudioSilo can find your books. A book you send before then may wait until you've unlocked the watch. If the watch app quit before you unlocked, a file that finished downloading meanwhile may download again.
 
 ## In Downloads on your iPhone
 
