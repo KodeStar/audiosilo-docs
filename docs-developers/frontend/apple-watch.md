@@ -322,10 +322,8 @@ out what they don't know. The messages are built and parsed in `src/watch/watch-
 Messages are plain property lists only, for example `addresses: {}`, never a null. The native side
 rejects the rest.
 
-Every message from the phone also carries `sent_at` (RFC 3339, when the phone sent it).
-The Apple Watch reads and ignores it. A Wear OS watch needs it. It makes each send a new
-Data Layer item and orders a `remove` against a later download
-([Wear OS](wear-os.md#the-data-layer-contract)). The examples below leave it out.
+Every message from the phone also carries `sent_at` (RFC 3339, when the phone sent it). The Apple
+Watch ignores it. A Wear OS watch needs it ([Wear OS](wear-os.md#the-data-layer-contract)).
 
 ### `pair`, phone to watch
 
@@ -335,7 +333,8 @@ Sent by `sendMessage` when the watch is reachable, else by `transferUserInfo`:
 {"v": 1, "type": "pair", "server_id": "...", "server_name": "Home",
  "user_id": 1, "user_name": "sam", "base_url": "https://...", "server_url": "https://...",
  "addresses": {"home": "http://...", "away": "https://..."},
- "pairing_token": "...", "expires_at": "2026-11-05T12:00:00.000Z", "phone_name": "Sam's iPhone"}
+ "pairing_token": "...", "expires_at": "2026-11-05T12:00:00.000Z", "phone_name": "Sam's iPhone",
+ "sent_at": "2026-11-05T11:50:00.000Z"}
 ```
 
 `server_name` is the label the phone shows for the connection: `serverDisplayName` over the saved
@@ -374,14 +373,14 @@ Always `transferUserInfo`, which survives the watch app being closed:
 
 ```json
 {"v": 1, "type": "book", "server_id": "...", "user_id": 1, "library_id": 1,
- "path": "Author/Book", "title": "Book", "author": "Author",
- "asked_at": "2026-11-05T12:00:00.000Z"}
+ "path": "Author/Other", "title": "Other", "author": "Author",
+ "asked_at": "2026-11-05T11:58:00.000Z", "sent_at": "2026-11-05T11:58:01.000Z"}
 ```
 
 `asked_at` (RFC 3339) is when the listener tapped Send, the ledger row's `sent_at`. The watch keeps
-it as the record's `addedAt`, the time its copy was added. A book sent for a copy already on the
-watch moves that time on (`DownloadManager.noteAsked`). The Download button and Try again stamp the
-watch's own clock.
+it as the copy's `added_at`, the time it was added. A book sent for a copy already on the watch
+moves that time on, never back (`DownloadManager.noteAsked`). The Download button and Try again
+stamp the watch's own clock.
 
 ### `watch-state`, watch to phone
 
@@ -392,7 +391,7 @@ Sent by `updateApplicationContext`, the latest only:
  "app_version": "2.7.0", "unsent_events": 0, "couldnt_sync": 0,
  "last_sync_at": "2026-11-05T12:00:00Z", "launch_id": "...",
  "books": [{"library_id": 1, "path": "Author/Book", "title": "Book",
-            "state": "ready", "bytes": 12345, "added_at": "2026-11-05T11:40:00.000Z"},
+            "state": "ready", "bytes": 12345, "added_at": "2026-11-05T12:00:00.000Z"},
            {"library_id": 1, "path": "Author/Other", "title": "Other",
             "state": "downloading", "progress": 45, "files_ready": 10, "files_total": 10,
             "added_at": "2026-11-05T11:58:00.000Z"}]}
@@ -405,7 +404,7 @@ The optional fields:
 
 | Field | Meaning |
 |---|---|
-| `added_at` | on a book: when this copy was added, the phone's `asked_at` for a book it sent, else the watch's clock |
+| `added_at` | on a book: when this copy was added, the phone's `asked_at` for a book it sent, else the watch's clock; a watch from before 2.7.0 leaves it out |
 | `files_ready`, `files_total` | on a book preparing or downloading: how many of its files the server has ready, of how many |
 | `waiting` | on a book preparing or downloading: `connection` or `server`, what it waits for (`DownloadWait`) |
 | `progress` | on a book downloading: the share of its audio on the watch, a multiple of 5 from 0 to 95 |
@@ -471,15 +470,16 @@ Always `transferUserInfo`:
 
 ```json
 {"v": 1, "type": "remove", "server_id": "...", "user_id": 1, "library_id": 1,
- "path": "Author/Book", "asked_at": "2026-11-05T12:05:00.000Z"}
+ "path": "Author/Book", "asked_at": "2026-11-05T11:59:00.000Z", "sent_at": "2026-11-05T12:05:00.000Z"}
 ```
 
-`asked_at` is when the listener tapped Remove. A Remove asked again carries the first one's
-(`removeAskedAt`, the row's `remove_asked_at`), except over a copy with no `added_at`, where it
-carries the new tap's ([Who sees what](#who-sees-what)). A `remove` takes only a copy added no later
-than it was asked (`RemoveMessage.covers`, also for a held row), so asking again never takes a copy
-that came back since. With either time unknown, from an older phone or a copy from before 2.7.0, it
-takes the copy as before.
+`asked_at` is when the listener tapped Remove: here 11:59, asked again at 12:05 while the row
+still said removing, which carries the first tap's time
+([The watch in Downloads](#the-watch-in-downloads)). A `remove` takes only a copy added no later
+than it was asked, a held row too (`RemoveMessage.covers`, Wear's `PhoneMessages.removeApplies`),
+so a copy the watch added at 12:00 stays. Once the phone sees that copy in `watch-state`, the row
+stops saying removing, and a Remove tapped then is a new one, asked at that tap. With either time
+unknown, from an older phone or a copy from before 2.7.0, it takes the copy as before.
 
 The watch keeps a `remove` on disk from its arrival until its turn (`held-books.json`), and those
 a kill left behind are finished at launch once an account is signed in (`takeLeftoverRemoves`). It
@@ -589,9 +589,9 @@ The watch only says what it holds now, and `transferUserInfo` answers nothing, s
     unconfirmed ten minutes after the latest request (`remove_at`, `REMOVE_RETRY_MS`), the
     message prompts a retry. An outstanding transfer keeps its delivery status. Retrying
     restarts the wait and the hold limit. The original `asked_at` protects a newer copy.
-  - Over a listed copy with no `added_at` (a Wear OS watch, an older Apple Watch), the phone can't
-    learn that a copy came back, so a Remove asked again carries the time of that tap. The first
-    one's would not take a copy queued since, and the row would be left saying "removing".
+  - Over a copy listed with no `added_at` (a watch from before 2.7.0), the phone can't learn that
+    a copy came back, so a Remove asked again carries the new tap's time (`removeAskedAt`), which
+    takes the copy the watch lists.
 
 ## Held books
 
@@ -666,9 +666,9 @@ never written over: the index stays unread and `reload` tries again at each `cat
 keeps what waits in memory (`stuck`) and tries again at each save, joining the file if it reads by
 then (a discard drops it with the rest).
 
-Wear OS is not direct-boot aware, reads `watch-state` as a Data Layer item, with no
-identical-context drop, and has no activation. It shares only the unreadable index and the failed
-move ([Wear OS](wear-os.md#storage-and-identity)).
+Wear OS is not direct-boot aware. Its download index, held books and outbox follow these rules
+when they can't be read yet ([Wear OS](wear-os.md#storage-and-identity)); the rest has no twin
+there.
 
 ## One delegate on each side
 

@@ -95,7 +95,9 @@ Each row says how far the book has got: sent, delivered to your watch, waiting o
 
 ![On your watch in Downloads on an Android phone: one book downloading to the watch, one preparing on the server](pathname:///img/screenshots/wear/phone-downloads-preparing.png)
 
-To take a book off the watch from your phone, tap **Remove** on its row. If the book is playing on the watch, it stops. Your place in the book is kept. If you send the book again afterwards, the watch keeps the new copy.
+To take a book off the watch from your phone, tap **Remove** on its row. If the book is playing on the watch, it stops. You keep your place in the book.
+
+If you send the book again, or download it again on the watch, while that removal is still on its way, the watch keeps the new copy. Tapping **Remove** again while the row still says "Removing from your watch" doesn't take that new copy either.
 
 ## Storage
 
