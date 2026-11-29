@@ -106,10 +106,13 @@ Both drivers read the receiver queue's item IDs (`queueItemIds`) and URLs
 (`fromSdkStatus`). `adoptQueue` keeps the adopting status's lists (`adopted`), so a
 later status that names only its `currentItemId` still identifies the file. The
 item's numeric index is the fallback when no URL is known for it. A reload's fresh
-token keeps `adopted`. Sending the phone's own queue drops it.
+token keeps `adopted`. Sending the phone's own queue drops it. Adopting also
+records the adopted queue's item IDs, so that queue's last error is never read as
+the refusal of a later reload ([`ofEarlierQueue`](#a-receiver-refused-its-token)).
 
 If the receiver later reports a file the rebuilt book lacks, the player keeps its
-last known place. A confirmed pause or stop there leaves the book paused.
+last known place. A confirmed pause or stop there leaves the book paused; an
+Android error while the receiver loads its next item is a refusal, not a stop.
 The next play or seek reloads it.
 
 These guards keep a route switch correct:
