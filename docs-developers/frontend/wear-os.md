@@ -196,11 +196,34 @@ to nowhere, and Stay with its outbox rules are the Apple Watch's (`PlayerRules.k
 exchange is `Settings.Global.DEVICE_NAME`, else `Build.MODEL`, so the User Guide does not promise
 the watch's own name.
 
-**An index that can't be read.** `JsonFile.load` tells a missing file, a value, an unreadable one
-and a corrupt one apart, with the Apple Watch's vectors. `DownloadIndex` sets an unreadable or
-corrupt index aside and starts with no books, and `DownloadIndex` and `Outbox` write nothing until
-`JsonFile.setAside` has the file out of the way. Wear OS is not direct-boot aware, so the rest of
-the Apple Watch's [first-unlock rules](apple-watch.md#before-the-first-unlock) has no twin here.
+**An unreadable download index.** If the watch can't read `downloads.json`, `DownloadIndex`
+leaves the file in place. It keeps newly queued books in memory and skips orphan folder cleanup.
+The app retries the read on foreground entry, when a `BookWorker` starts and when a download
+record changes. While the read still fails, the worker asks WorkManager to retry and the watch
+withholds `watch-state`. A phone `remove` gets no receipt, so the next Data Layer sweep can retry it.
+Removing a book queued in memory on the watch can clear that record and its own folder. The
+indexed copy keeps its folder, cached item and listening place.
+
+On a successful read, `DownloadIndex.reload` restores each book from disk with its folder and
+download stage. It adds a book queued in memory only if its `BookRef` is absent from the file.
+The read signals `downloads.news` even when the list and `saved` haven't changed, so
+`AppModel.publishState` can publish the recovered list.
+
+If the file can be read but its contents fail to decode, `reload` moves it to
+`downloads-unread-*.json` before starting a fresh index. If the move fails, the next attempt
+reads the original again. Orphan cleanup preserves the book folders across launches for as long
+as the file set aside is present.
+
+Removal of the last record counts as saved only if the watch deletes the index or can confirm
+that the file is gone. An inaccessible parent folder leaves the removal unsaved.
+
+Leaving the account cancels its download work and removes its book folders and any index set
+aside. `DownloadIndex.removeAll` tries to delete even an unreadable index. If deletion fails,
+sign-out queues another attempt ahead of a replacement sign-in. A later read discards the
+departed account's records, even if the next account queued the same book.
+
+The listening outbox has its own rule. `Outbox` tries to move an unreadable or corrupt file
+aside before writing again.
 
 `network_security_config.xml` allows cleartext, as the phone's `usesCleartextTraffic` does, for
 the [home address after the probe](connect-and-addresses.md#pairing-at-a-self-signed-servers-home-http).
@@ -223,17 +246,37 @@ A book sent for an account that is not ready yet is held with the
 only the book refs of the `remove`s not handled yet, in memory and never on disk, so `forget`
 has no tickets to clear.
 
+If `held-books.json` is temporarily unreadable, `HeldBooks` keeps the file in place. New Sends
+can wait in memory. When `releaseHeld` retries the read, it can recover the saved rows and
+keep the new arrival for any book sent again under the same account. A phone `remove` waits
+for this file to be readable too.
+
 ## The Data Layer contract
 
-The JSON messages are the [Apple Watch's](apple-watch.md#the-message-contract), each a DataItem
-of UTF-8 JSON (not a DataMap). Every message from the phone carries `sent_at` (RFC 3339, set by
-`watch-model.ts` on every platform; the Apple Watch ignores it). It makes each send a new
-DataItem, since an identical put sends nothing, and it lets the watch ignore a `remove` older than
-the download it would remove (`removeApplies`). Where the phone sent `asked_at`, the watch orders
-by it in place of `sent_at`, and Try again counts as queued at that moment
-(`DownloadIndex.enqueue`). The watch sends no `added_at`, `launch_id` or download progress in its
-`watch-state`. `<node>` is the target watch's node id. DataItems reach every
-node, so a watch ignores items addressed to another.
+The watch exchanges the [shared v1 messages](apple-watch.md#the-message-contract) as UTF-8 JSON
+DataItems. Every message from the phone carries `sent_at` in RFC 3339 format so a repeat send
+changes the DataItem. Wear orders a `book` or `remove` by `asked_at`, the time of the listener's
+request. It falls back to `sent_at` for messages from older phones.
+
+In `watch-state`, each download or held book reports its own `added_at`. A phone send uses the
+request time above. Without a phone timestamp, a download uses the time the watch queued it and
+a held book uses its arrival time. **Download** and **Try again** on the watch use its own clock.
+Wear reports the download stage and the size of a ready book. The progress fields and
+`launch_id` are specific to the Apple Watch.
+
+**Send again and Remove.** For a download in progress or ready to play, a waiting Send advances
+`added_at` only if its request time is later (`DownloadIndex.noteAsked`). The copy keeps its
+folder and the Send stays held until the index saves the time. A Send the watch has given up on
+leaves the copy's time alone. A failed download can be queued again.
+
+A `remove` for the signed-in account covers a copy added at or before the request time. For the
+held row the request found, Wear compares the two phone request times. If either is unknown,
+`removeApplies` accepts the removal. If the disk is full and a newer Send is still waiting for
+its time to be saved, `RemoveTicket.takes` uses the later of the copy's time and that Send's.
+The earlier Remove leaves both the copy and the newer Send in place.
+
+`<node>` is the target watch's node id. DataItems reach every node, so a watch ignores items
+addressed to another.
 
 | Item | Path | Put by |
 |---|---|---|
