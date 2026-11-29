@@ -98,6 +98,13 @@ sign-out forgets it. An outbox with nothing waiting removes its file.
 
 ## Downloads
 
+On Home, `WearApp.kt` leaves the books under **On the way** out of **Continue listening** and
+passes both counts to `ContinueOrder.status`, whose notes are the Apple Watch's
+([The watch screens](apple-watch.md#the-watch-screens)). `ContinueRows.build` takes each
+book's title and author from its cached item and reads `/item` only when none is cached.
+So Wear has no retag to take: `TitleRefresh` (in `ContinueOrder.swift`) is not ported yet, and
+**Refresh** on Wear updates the places, not the titles of books it has cached.
+
 One WorkManager `BookWorker` per book (unique work `book:<name>`, `KEEP`, any connected
 network) runs `BookDownload`:
 
@@ -156,6 +163,10 @@ per downloaded file. Audio focus and becoming-noisy are handled, with speech att
 `ForwardingPlayer` that sends every outside command through the engine: next and previous are
 chapters, the skips are 15 and 30 s, and a scrubber is a move. `OngoingNotification` adds the
 `OngoingActivity` while playing.
+
+The screen's chapter heading (`NowPlayingTimes.heading`) and its Previous, Next and
+**Chapters** (`Timeline.hasChapterChoices`) follow the Apple Watch's
+[Now playing rules](apple-watch.md#the-watch-screens).
 
 Chapters that share a start follow the Apple Watch's rules
 ([Playing and syncing](apple-watch.md#playing-and-syncing)): `ChapterNav.index`,
@@ -293,7 +304,8 @@ npm run test:wear    # wear-core's JUnit suites (JDK 17 or later); skips, and pa
 ```
 
 `TimelineTest` reads the same `timeline-ties.json` vectors as the Swift and phone
-tests ([Apple Watch tests](apple-watch.md#tests)).
+tests ([Apple Watch tests](apple-watch.md#tests)). `WatchScreenTest` ports the Swift
+`WatchScreenTests` cases for the Continue status, chapter heading and chapter controls.
 
 After `npx expo prebuild -p android`, from `android/`:
 
