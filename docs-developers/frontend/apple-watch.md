@@ -473,12 +473,13 @@ Always `transferUserInfo`:
  "path": "Author/Book", "asked_at": "2026-11-05T11:59:00.000Z", "sent_at": "2026-11-05T12:05:00.000Z"}
 ```
 
-`asked_at` is when the listener tapped Remove: here 11:59, asked again at 12:05, which carries the
-first tap's time ([The watch in Downloads](#the-watch-in-downloads)). A `remove` takes only a copy
-added no later than it was asked, a held row too (`RemoveMessage.covers`, Wear's
-`PhoneMessages.removeApplies`), so the copy added at 12:00 in the `watch-state` example above
-stays. With either time unknown, from an older phone or a copy from before 2.7.0, it takes the copy
-as before.
+`asked_at` is when the listener tapped Remove: here 11:59, asked again at 12:05 while the row
+still said removing, which carries the first tap's time
+([The watch in Downloads](#the-watch-in-downloads)). A `remove` takes only a copy added no later
+than it was asked, a held row too (`RemoveMessage.covers`, Wear's `PhoneMessages.removeApplies`),
+so a copy the watch added at 12:00 stays. Once the phone sees that copy in `watch-state`, the row
+stops saying removing, and a Remove tapped then is a new one, asked at that tap. With either time
+unknown, from an older phone or a copy from before 2.7.0, it takes the copy as before.
 
 The watch keeps a `remove` on disk from its arrival until its turn (`held-books.json`), and those
 a kill left behind are finished at launch once an account is signed in (`takeLeftoverRemoves`). It
