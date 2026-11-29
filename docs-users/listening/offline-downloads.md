@@ -69,8 +69,6 @@ Many audiobooks are made of several files. Files that finished before the downlo
 
 If some files of a downloaded book disappear from your device, the book moves back to **In progress** and says some of its files are no longer on this device. **Retry** fetches only those files. A book that [Keep the next books ready](#keep-the-next-books-ready) downloaded is removed instead, and downloaded again while it's still one of your next books.
 
-If a streamed book stops with **Retry** and its download finishes meanwhile, **Retry** plays it from the download, at the same place.
-
 ## Downloads belong to their server
 
 Each download belongs to the server you downloaded it from, and to the person who downloaded it. If you [share the device](profiles.md), the Downloads page shows only your own.
@@ -91,6 +89,14 @@ A watch has its own downloads, separate from your phone's. See [Apple Watch](app
 - **Read the ebook** opens the downloaded ebook with no connection. See [Read the ebook](reading-the-ebook.md#reading-offline).
 - A book's [read-along](companion.md#text) comes with the download, so **Text** and **Follow narration** work offline too.
 - The book's page still opens offline, and its **Details** tab says **Plays from this device**.
+
+## When a download finishes while you listen
+
+If a book you're streaming finishes downloading, the player moves it onto the download at the same place. A playing book keeps playing and a paused one stays paused.
+
+- In the web player, the stream plays on while the download gets ready. If you skip or seek meanwhile, the player tries the download at your new place.
+- If a streamed book stops with **Retry** and its download finishes meanwhile, **Retry** plays it from the download, at the same place.
+- While you [cast](chromecast.md), the Cast device keeps playing from your server. When you [stop casting](chromecast.md#stopping), the book comes back to your device on the download, paused where the Cast device got to.
 
 ## With no connection
 

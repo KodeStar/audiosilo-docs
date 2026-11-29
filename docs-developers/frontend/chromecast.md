@@ -26,15 +26,24 @@ route is the device's own engine or, while a Cast session is connected, a
 `book-queue.ts` and `progress-sync.ts` use the same service on both routes.
 The store reads the receiver's snapshots for chapter changes and progress saves.
 
-When a download finishes during a cast, `switchCurrentBookToLocal` checks
-`isCasting()`. The receiver streams from the server, so the store hands the route
-the phone's local copy (`rememberLoad`) for the return to the phone. The store
-accepts that copy only when its files match the receiver's queue in order,
-because track indices refer to that queue. Otherwise the download waits until
-the next start. During hand-back, `swapTo` checks the track order and that the
-same book is still loaded. `adoptLoaded` also hands the route the
-adopted book's queue (`rememberLoad`). `isCasting` and `rememberLoad` are
-optional `PlaybackService` members that only the route switch implements.
+A download that finishes during a cast does not change what the receiver plays.
+The receiver streams from the server whatever the phone holds. What the phone does
+with the download depends on its files:
+
+- **The receiver's files in the receiver's order.** `switchCurrentBookToLocal`
+  hands the route the local copy (`rememberLoad`), and the hand-back loads it.
+- **Other files, or a book on its way back to the phone.** `deferLocalSwap` parks
+  the swap with the route. Once the hand-back's paused load lands, the store maps
+  the receiver's last file and seconds onto the download, or the whole-book
+  position when the download lacks that file.
+- **A web copy still buffering when casting starts.** The route's `swapTo` answers
+  `'moved'` for the same book, so the store runs the swap again. While the session
+  lasts, that run takes one of the two cases above. When the session has already
+  ended, it tries the download on the phone at the returned place.
+
+`adoptLoaded` also hands the route the adopted book's queue (`rememberLoad`).
+`isCasting`, `rememberLoad` and `deferLocalSwap` are optional `PlaybackService`
+members that only the route switch implements.
 
 Switching routes is a pause on one side and a paused load on the other:
 
@@ -82,6 +91,29 @@ loaded, because the app was killed or relaunched mid-cast. The session sync adop
 session the way the Android car adoption works (`adoptLoaded`, so the
 [play rule](profiles.md#switching-and-the-play-rule) applies), then gives it the queue
 the store built.
+
+`adoptReceiverBook` identifies the current file by the library-relative `path`
+in the current item's URL. `receiverContentId` reads the status's `contentId`, else
+the queue's URL at the item's slot. For a transcoded file it adds the URL's `t`
+offset to the receiver's time. When the URL has no `path` or names a file the book
+lacks, nothing is adopted. When the receiver identifies the current file and its
+queue URLs list each of the book's files exactly once, `buildBookQueue` uses that
+order for the tracks, offsets and chapters. A partial list can identify a file
+without changing the book's order.
+
+Both drivers read the receiver queue's item IDs (`queueItemIds`) and URLs
+(`queueContentIds`) in queue order, with `null` where the SDK gave no value
+(`fromSdkStatus`). `adoptQueue` keeps the adopting status's lists (`adopted`), so a
+later status that names only its `currentItemId` still identifies the file. The
+item's numeric index is the fallback when no URL is known for it. A reload's fresh
+token keeps `adopted`. Sending the phone's own queue drops it. Adopting also
+records the adopted queue's item IDs, so that queue's last error is never read as
+the refusal of a later reload ([`ofEarlierQueue`](#a-receiver-refused-its-token)).
+
+If the receiver later reports a file the rebuilt book lacks, the player keeps its
+last known place. A confirmed pause or stop there leaves the book paused; an
+Android error while the receiver loads its next item is a refusal, not a stop.
+The next play or seek reloads it.
 
 These guards keep a route switch correct:
 
@@ -360,7 +392,14 @@ which opens Chrome's Cast chooser.
 no Cast device is found (`noDevicesAvailable`), which left an empty pill on a network
 with no Chromecast. On iOS the button still draws before discovery has run, since
 discovery starts on its first tap, so there the pill hides only while discovery runs
-(`getDiscoveryManager().isRunning()`, asked again every 2 s while it has not started).
+and the SDK reports no devices.
+
+The iOS bridge (`patches/react-native-google-cast+4.9.1.patch`,
+`didStartDiscoveryForDeviceCategory:`) publishes the device list when discovery
+starts, even an empty one. `useSdkButtonDraws` reads `isRunning()` on mount and
+again on each SDK device-list or Cast state event, so the pill hides once
+discovery runs with no device and shows again when a device appears.
+
 On Android the SDK's state can stay `noDevicesAvailable` while the media router
 lists devices (Play services found them before the app asked), so the pill also
 draws while `getDiscoveryManager().getDevices()` lists one (`onDevicesUpdated`, and

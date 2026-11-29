@@ -57,7 +57,7 @@ Most audio formats cast directly. Formats a Cast device can't play, such as Appl
 
 ## Stopping
 
-Tap **Cast** again and choose to stop casting. The book comes back to your device, paused where the Cast device got to. Press **Play** to carry on.
+Tap **Cast** again and choose to stop casting. The book comes back to your device, paused where the Cast device got to. If the book finished downloading during the cast, it comes back on the download. Press **Play** to carry on.
 
 Stopping a cast from the iOS or Android app also stops the book on the Cast device.
 

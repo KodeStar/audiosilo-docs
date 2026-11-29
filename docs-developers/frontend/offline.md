@@ -470,7 +470,9 @@ where both answers know them) and saves the registry at once. Three takers call 
 The chapters carry the play order. `manifest.files` keeps the order the download
 wrote it in, since a file's index there is its name on disk. An offline start and
 Android's no-JS car start keep the manifest's order until an online start plays the
-new one. The Cast receiver adoption still maps its track index through the manifest.
+new one. A [Cast adoption](chromecast.md#casting-is-a-playback-route-not-a-second-player)
+finds the receiver's current file by path, and builds the queue in the receiver's
+order only when the receiver lists every file once.
 
 Nothing remaps a place saved on the old timeline, so it reads as moved once the new
 order is taken.
@@ -1511,9 +1513,13 @@ file's place, and a place saved during the hold is the playing file's.
 - The engine is on the download after a load from the swap's own call, or after a
   gapless swap's switch (`swapTo`'s `onSwitch`). While the web copy buffers, the
   engine goes on reporting the stream, in the stream's order.
-- `persist` and `onRemoteMove` refuse a place at another index of the book until
-  the download's queue is committed. On a `load`, that commit comes before the rate
-  and the play.
+- A native swap holds the download's queue when the playing file's index changes
+  or the download keeps another file order. Its load records its load number
+  (`loadGeneration()`) in the hold. A car or headset move tagged with that number is
+  on the download's queue, so the store commits that queue first and then reads the
+  move's file index and saves it. A move tagged with another number is dropped.
+  When the playing file's index changes, `persist` and an untagged move refuse a
+  place at any other index until the commit.
 - The commit moves the store's snapshot onto the download's index by file. A stream
   in `error` holds back the engine's own report, so this is what lands it there.
 
@@ -1534,16 +1540,11 @@ The swap keeps what the listener did while it was on its way.
   and plays only while the intent stands. A pause, a speed set or a play asked for
   during the load stands. After a stop or a new start the swap commits nothing.
 - **The web engine.** `swapTo` keeps a pause, a speed or a volume set while the copy
-  buffers. It resolves `'refused'` after a load or a reset meanwhile, and `'moved'`
-  after a seek or a move to another file
+  buffers. The same copy follows playback, seeks and auto-rewind within the file
   ([Web engine](playback.md#web-engine-servicewebts)).
-- **Swapping again after `'moved'`.** The store swaps again from the new place after every
-  `'moved'`, while the book is still the store's and its download complete. Each
-  `'moved'` needs a real move of the stream: the listener's seek, skip or rewinding
-  play, the stream's own advance to its next file, a transcoded stream's early-end
-  reload, or a one-off move the store makes (the pick-up's place, another tab's).
-  The swap never moves the stream itself, so the retries end. A `'refused'` copy,
-  one that can't be served or never became playable, is never retried.
+- **Swapping again after `'moved'`.** The store swaps again from the current place,
+  on whichever route then plays the book, while it still holds the same book and
+  the download is complete. After `'refused'` it does not retry.
 - **A stream in `error`.** A dead stream refuses a gapless swap, so a download that
   lands while the book is failed is taken by the next Retry (`retry`). Its reload
   first moves the store onto the download's queue (`localSwapOf`, `commitLocalSwap`),
@@ -1551,8 +1552,9 @@ The swap keeps what the listener did while it was on its way.
   order cuts into nothing). It stays a reload, never a
   fresh `playBook`: no place is saved or looked up first, and the resume floor, the
   place another tab left and the pick-up check of a long stop all stand.
-- **Casting.** The store hands the route the phone's copy (`rememberLoad`) only when
-  it holds the receiver's files in the receiver's order. See
+- **Casting.** The store hands the route the phone's copy (`rememberLoad`) when it
+  holds the receiver's files in the receiver's order. Another download waits for the
+  hand-back. See
   [Chromecast](chromecast.md#casting-is-a-playback-route-not-a-second-player).
 
 ### Started by the car

@@ -39,8 +39,10 @@ live in shared JS, so all three platforms behave identically.
   and `reset`.
 - `swapTo?(…)` is an optional gapless queue swap. It moves a streaming book onto its
   just-finished download without an audible gap. It resolves a `SwapOutcome`:
-  `'swapped'`, `'moved'` when a seek or a move to another file came while the copy
-  buffered (the caller may swap again from the new place), or `'refused'`. Its
+  `'swapped'` when the copy takes over, `'moved'` when the stream moved to another
+  file, a seek needs the place mapped again, or a Cast session took or gave back the
+  route while the copy buffered (the caller may swap again from the current place),
+  or `'refused'`. Its
   optional `onSwitch` is called as the engine switches, before the first report from
   the new source (see
   [Downloaded while streaming](offline.md#downloaded-while-streaming)).
@@ -155,14 +157,20 @@ since there is no native queue. Key points:
   target. `isSwapReady` is exported pure so it can be unit-tested.
   - It refuses outright when the target is a synthetic `…/_offline/…` URL and no
     service worker controls the page, since the URL would 404 and kill playback.
-  - It treats an 8 s buffering timeout as a failed swap.
+  - The copy follows the stream while it buffers. Its target is the stream's live
+    place in the same file. After a seek, an auto-rewind or a transcoded reload in
+    that file, the engine seeks the copy to the new place. Otherwise it seeks again
+    only when the copy is `SWAP_SEEK_TOLERANCE` (1.5 s) or more off target. Every
+    seek in one attempt shares one 8 s deadline.
   - It reads its own intent after the copy has buffered, not before. A pause made
     meanwhile stands, whether the listener's or the tab's own
     [giving way to another tab's play](#one-tab-plays-at-a-time-web). A speed or a
     volume set meanwhile reached only the old element, so it is applied to the copy.
-  - A `load` or a `reset` while the copy buffers (`queueSeq`) discards the copy and
-    resolves `'refused'`. A move to another file (`loadSeq`) or a seek (`seekSeq`)
-    discards it and resolves `'moved'`, since the copy sits at the place before.
+  - A move to another file returns `'moved'`. So does any seek or reload when the
+    download lacks the playing file, since the store has to map the place again,
+    and a timeout after the copy followed a seek or a reload. A `load` or a `reset`
+    meanwhile (`queueSeq`), a copy that fails, or a timeout with no move returns
+    `'refused'`.
 - **A `playing` from an element that is paused by then is not reported.** The
   browser can queue a `playing` before a pause lands. Reported, the store would
   read it as a new play and take the connection back from the tab that plays now.
@@ -186,6 +194,12 @@ never sends them.
   (`getSnapshot` reads the landed place at once), calls the store's handler, and
   only then tells the listeners. The store therefore ends the listening span where
   the engine was before any save, 15 s cut or 5 s keep sees the landed place.
+- A move on the latest load's queue (its `BookReport.load` is that load's number)
+  passes the number to the store's handler as an optional fourth argument, and
+  `RoutedPlaybackService` forwards it. When that move reaches JS before the load
+  resolves, the load's answer keeps the move's file and position. Any other move
+  goes to the handler without a number
+  ([While the track index moves](offline.md#while-the-track-index-moves)).
 - **A tick that jumped is held for its move.** The landed place reaches JS in an
   `onProgress` just before its `onRemoteMove`: iOS sends the two together, Android
   the move with the next position change or up to 300 ms later. So a tick that
@@ -247,6 +261,7 @@ older binary, and JS detects it.
 | Event | `onCarPlayRequest { id }` | The car asked for a book native can't start alone |
 | Event | `onCarPlayCancel { id, replaced? }` | Android: native gave up on that play request (its 10 s wait ran out, another play took its place, or the service ended), so JS must not start it late. `replaced` is true when another play took its place ([Native integrations](native-integrations.md#what-the-controller-answers)) |
 | Field | `book` on `onState`, `onProgress`, `onTrackChange`, `onRemoteMove`, `onRateChange` | The book the report is about (`BookReport`), so JS can tell a report of another book from its own ([Native integrations](native-integrations.md)) |
+| Field | `BookReport.load` | The load number of the JS load that installed the queue, so two loads of the same book can be told apart. Older binaries, and queues Android started on its own, omit it |
 | Field | `onProgress.silenceSaved` | Book seconds Smart speed removed since the app's process started, summed over every player the service builds. Monotonic ([Android only](audio-effects.md#why-smart-speed-isnt-on-iphone-yet)) |
 | Function | `setCarSnapshot(json)` | Both platforms: the [car snapshot](native-integrations.md#the-car-snapshot-srccar) |
 | Function | `getLoadedBook()` | Android: the book the service has loaded (`LoadedBook`), else null. Its `files?` are the loaded files' library-relative paths in file-index order. iOS: null |
@@ -648,6 +663,10 @@ timeline. Speed is clamped to 0.5–2×.
   - A download that lands meanwhile is not swapped in until the load is over
     (`swapDue`), so the swap starts from the new book's place
     ([What happens during the switch](offline.md#what-happens-during-the-switch)).
+    Android's load can keep `playWhenReady`, so a paused book's reload can start
+    playing by itself. `reloadAdopted` pauses it before it releases the waiting
+    download, unless the listener pressed Play during the reload. A pause refused
+    after the load landed is logged, and the book keeps its due swap.
 - **`startEngine`** is the play step of `playBook`, `toggle` and `retry`.
   - It treats `AutoplayBlockedError`, a browser refusing `play()` without a user
     gesture (a cold `/player` deep link), as a pause. It clears the play intent so
@@ -675,8 +694,9 @@ timeline. Speed is clamped to 0.5–2×.
   stands back. Without this, a lock-screen scrub back by more than the slip
   tolerance would never save. It ends the listening span where the engine was last
   seen, then persists a microtask later, once the landed place is in the snapshot.
-  A move reported while a book loads, or at the download's index while the
-  hot-swap moves the playing file, belongs to the previous queue and is ignored.
+  The store ignores a move while `loadingBook` is set. During a native download
+  swap, the move's load number says which queue it is on
+  ([While the track index moves](offline.md#while-the-track-index-moves)).
 - **`onLanded`** (native) persists a microtask later: the save made as playing
   stopped had the place before a held jump.
 - **`onRateChange`** sets `rate` and persists. The rate is clamped, and only an
