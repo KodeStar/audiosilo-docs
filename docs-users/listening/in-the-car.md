@@ -70,7 +70,9 @@ The car's Now Playing screen shows the chapter you're in, with a scrubber for th
 
 **Bookmark** adds a bookmark where you are, like the bookmark button in the app. If your server can't be reached, the bookmark is kept on the phone and sent later.
 
-Every move you make in the car saves your new place.
+The phone saves the place you choose in the car. If you go back several minutes
+and keep listening, you can see the new session start at that earlier place in the
+book's [History tab](book-page.md#history).
 
 ## When a book ends in the car
 
