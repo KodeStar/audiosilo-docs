@@ -194,13 +194,15 @@ the same boundary.
   resolves, the load's answer keeps the move's file and position. Any other move
   goes to the handler without a number
   ([While the track index moves](offline.md#while-the-track-index-moves)).
-- A file change's `duration` (and Android's `position`) reach the snapshot before
-  the new file's first progress tick. On a move, a missing or invalid duration
-  keeps a known length for the same file. For a new file, zero means the length
-  is still unknown.
-- **Compatibility with progress-first reports.** For a binary that sends progress
-  first, the bridge can hold an unexpected tick during playback for 600 ms
-  (`LANDING_HOLD_MS`). In the same file that
+- On iOS a file change reaches the snapshot, with its `duration`, before the new
+  file's first progress tick. Android sends the new file's tick first, naming
+  its file (`trackIndex`), so its file change then has nothing to add. Only a
+  change no tick told sets the file, with Android's `position` and `duration`.
+  On a move, a missing or invalid duration keeps a known length for the same
+  file. For a new file, zero means the length is still unknown.
+- **Compatibility with progress-first reports.** The hold is there for binaries
+  that send progress first, and runs on every binary: the bridge can hold an
+  unexpected tick during playback for 600 ms (`LANDING_HOLD_MS`). In the same file that
   means moving back more than 1 s or ahead by more than elapsed playback at the
   current speed plus 5 s. Across files, a tick that playback can explain from the
   previous file's end passes through. The first tick of a play and ticks during
@@ -359,15 +361,20 @@ buttons or the track buttons. Headsets and CarPlay send the track commands.
   file. For a completed remote seek, `publishPlace` sends `onRemoteMove`, then
   `onTrackChange` if the file changed, then `onProgress`. The generation check
   discards completions from superseded seeks.
-- **Queue rebuild.** Selecting a chapter in another file or in an item that is
-  still loading rebuilds the queue. As soon as the engine installs the item, it
-  sends `onRemoteMove` with the chosen file and position, then `onTrackChange`
-  and `onProgress`. Only this first report is a remote move.
+- **Queue rebuild.** A move to another file (a chapter there, or the next or
+  previous file without chapters) rebuilds the queue, and so does a remote seek
+  while the item is still loading or its start seek is pending. As soon as the
+  engine installs the item, it sends `onRemoteMove` with the chosen file and
+  position, then `onTrackChange` and `onProgress`. Only this first report is a
+  remote move.
   - For a nonzero start, `currentPosition()` reads the target from `pendingSeek`
     until the item is ready and the seek completes. The landing arrives as a
-    progress tick, plus a file change if the seek ran into another item.
-  - Retry or a relaunch during the wait can use the chosen place, and a JS
-    `seekTo` uses the file the engine already reported (`publishedIndex`).
+    file change if the seek ran into another item, then a progress tick.
+  - Retry or a relaunch during the wait can use the chosen place.
+
+A JS `seekTo` lands in the file the engine last reported (`publishedIndex`). One
+sent while a remote seek is still held drops that move, which never reaches JS,
+as Android's `supersede()` does.
 
 The move, file change and progress reports all use `currentDuration()`. It
 reads the measured item duration, falls back to the loaded track's duration,
@@ -694,8 +701,8 @@ timeline. Speed is clamped to 0.5–2×.
   lowers the resume floor to it, and `localMoves` counts it, so a
   [place reconcile](#picking-up-another-devices-place-place-reconcilets) in flight
   stands back. The store ends the [listening span](#listening-spans-sync-v2) at
-  the last place heard and saves the destination a microtask later, once its
-  snapshot contains the new place.
+  the end it last stored for it and saves the destination a microtask later,
+  once its snapshot contains the new place.
   The store ignores a move while `loadingBook` is set. During a native download
   swap, the move's load number says which queue it is on
   ([While the track index moves](offline.md#while-the-track-index-moves)).
@@ -1112,8 +1119,9 @@ A span's life:
   the book.
   - While casting, a file change also closes the span (see
     [Receiver progress and stalled streams](chromecast.md#receiver-progress-and-stalled-streams)).
-  - For a remote move, the store closes the open span at its last known position
-    and starts the next at the destination. It compares whole-book positions,
+  - For a remote move, the store closes the open span at the end it last stored
+    (the latest save or 5 s keep, or a seek's target still landing) and starts
+    the next at the destination. It compares whole-book positions,
     so a chapter in an earlier file can count as a move back. A target more than
     one second behind a known origin gets `moved_back`. Other moves get `jump`.
     If buffering already closed the span, `bufferedPlay` lets the handler use

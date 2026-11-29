@@ -514,10 +514,13 @@ book and load tag. The controller can still be reporting the previous place.
   queue is empty, the module samples progress and checks for a file change, even
   if playback is paused. This puts `onRemoteMove` ahead of both destination
   reports.
-- A JS seek during the wait calls `RemoteMoveReports.supersede()`. It drops
-  all unreported remote moves and cancels the timer.
-- `seekTo` takes its seconds in the last file published to JS when that file is
-  known, so a seek sent while a remote move is held lands in the file JS knows.
+- A JS `seekTo` or `skipToTrack` during the wait calls
+  `RemoteMoveReports.supersede()`. It drops all unreported remote moves and
+  cancels the timer. A `load`, a `reset` or a released controller clears them
+  the same way.
+- When a remote move was still held, `seekTo` takes its seconds in the last file
+  published to JS (if any), so the seek lands in the file JS knows. Otherwise it
+  uses the controller's current file.
 
 Media items carry their own mapping and their `BookRef` in `MediaMetadata.extras`, so the
 module's `TimelineMap` is right for a queue the **service** loaded too (see
