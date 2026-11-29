@@ -97,7 +97,7 @@ Each row says how far the book has got: sent, delivered to your watch, waiting o
 
 To take a book off the watch from your phone, tap **Remove** on its row. If the book is playing on the watch, it stops. You keep your place in the book.
 
-If you send or download the book again, your phone may still show the earlier removal. You can retry that removal and keep the newer copy on your watch.
+If you send or download the book again while that removal is still on its way, the watch keeps the new copy, even if you tap **Remove** again on the earlier removal.
 
 ## Storage
 
