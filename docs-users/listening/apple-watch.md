@@ -33,9 +33,9 @@ For a Wear OS watch, see [Listen on your Wear OS watch](wear-os.md).
 
 ![The watch before it is set up: Open AudioSilo on your iPhone and choose Set up Apple Watch](/img/screenshots/watch/watch-set-up.png)
 
-The sign-in works once, for 10 minutes. After a restart, the watch may finish signing in by itself once you unlock it. If you're still waiting, open AudioSilo on the watch before the 10 minutes are up.
+The sign-in works once, for 10 minutes. If you set the watch up just after it restarted, it may finish signing in by itself once you unlock it. If it hasn't, open AudioSilo on the watch before the 10 minutes are up.
 
-If the sign-in expires, tap **Send again** or **Set up Apple Watch** on the iPhone card. If the watch's existing sign-in still works, it can keep the same entry under **Signed-in devices**.
+If it runs out, tap **Send again** or **Set up Apple Watch** on the card. When the watch already uses this account and can reach your server, it keeps its sign-in, so the watch doesn't show up twice under **Signed-in devices**.
 
 If the watch can't reach your server, see [A self-signed server](#a-self-signed-server).
 
@@ -59,7 +59,7 @@ A downloaded book's new title also shows in **On this watch** and on your iPhone
 
 ### From your iPhone: Send to watch
 
-On your iPhone, open a book's [book menu](browsing.md#the-book-menu), or **More** on its [book page](book-page.md), and tap **Send to watch**. If you changed your password on this iPhone, sending the next book can sign the watch in again.
+On your iPhone, open a book's [book menu](browsing.md#the-book-menu), or **More** on its [book page](book-page.md), and tap **Send to watch**. After you change your password on this iPhone, the next book you send can sign the watch in again.
 
 ![The More sheet of a book page on an iPhone, with Send to watch](/img/screenshots/watch/phone-send-to-watch.png)
 
@@ -67,7 +67,7 @@ Then open AudioSilo on the watch to download the book. Your server may start pre
 
 If the watch is still signing in or uses another account, it holds up to 20 books for up to 7 days and starts each one once it can.
 
-If your iPhone says the watch is being set up for another account, wait for setup to finish. You can also [decline the account switch](#signing-out-and-switching-accounts). Then send the book again.
+If your iPhone says the watch is being set up for another account, wait until the watch has signed in, or tap [**Keep this account**](#signing-out-and-switching-accounts) on the watch. Then send the book again.
 
 ### How a download goes
 
@@ -77,13 +77,13 @@ The row shows how far the download has got, such as *Downloading 3 of 10 files Â
 
 ![On the way on the watch: Preparing on the server](/img/screenshots/watch/watch-on-the-way.png)
 
-If your server goes offline, even a book already downloading all its files may show **Waiting for a connection**. The watch can keep the percentage it reached. Open AudioSilo on the watch when your server is back.
+If your server goes offline while a book downloads, the row may say **Waiting for a connection** and keep the percentage it reached. Open AudioSilo on the watch once your server is back.
 
 If a book says **Couldn't download**, tap **Try again** or send it again.
 
 If the row says *Your server sent something this watch can't read.*, the watch stops retrying on its own. **Try again** asks your server afresh.
 
-After a restart, unlock the watch once so AudioSilo can find your books. It may then use a file that finished downloading while the watch was locked. If the watch app quit before you unlocked, it may need to download that file again.
+After a restart, unlock the watch once so AudioSilo can find your books. If the watch app quit before you unlocked, a file that finished downloading meanwhile may download again.
 
 ## In Downloads on your iPhone
 
@@ -141,7 +141,7 @@ With no headphones connected, watchOS asks where to listen. If you pick the watc
 
 Disconnecting your headphones pauses the book, even while it's starting. Reconnecting them leaves it paused.
 
-After a call or Siri, playback may resume in the same headphones. If the interruptions overlap, playback can resume only after both end. On the watch speaker, tap **Play** to continue.
+After a call or Siri, the book can carry on by itself in the same headphones once everything that interrupted it has ended. On the watch speaker it stays paused. Tap **Play** to continue.
 
 ## A run without your phone
 
@@ -188,6 +188,6 @@ If watchOS asks whether AudioSilo may use your local network, allow it. Over pla
 
 To switch accounts, tap **Set up Apple Watch** on the other account's card on your iPhone. Switching removes the old account's books from the watch.
 
-If the watch asks whether to switch, tap **Keep this account** to stay signed in and drop the other account's waiting books. Once your iPhone hears back, you can send books from the account you kept.
+If the watch asks whether to switch, tap **Keep this account** to stay signed in. The watch drops the books the other account sent. Once the watch has told your iPhone, you can send books from the account you kept.
 
 Signing out on your iPhone leaves the watch signed in. To cut off a lost watch, tap **Sign out** on its row under [Signed-in devices](account.md#signed-in-devices).

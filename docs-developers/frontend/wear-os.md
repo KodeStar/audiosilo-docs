@@ -199,8 +199,8 @@ the watch's own name.
 **A file that can't be read yet.** `JsonFile.load` tells a missing file, a value, an unreadable one
 and a corrupt one apart, with the Apple Watch's vectors. A file whose read fails is missing only
 when it is surely gone, so one in a folder that can't be searched is unreadable. The download
-index and `held-books.json` then follow the Apple Watch's
-[rules for a file not read yet](apple-watch.md#before-the-first-unlock): an unreadable one is never
+index and `held-books.json` then follow the rules for a file not read yet that the
+[Apple Watch](apple-watch.md#before-the-first-unlock) shares: an unreadable one is never
 written over and is read again, a corrupt index is moved aside (`downloads-unread-*.json`), no
 `watch-state` goes until both are read, and an account left meanwhile takes what the file holds for
 it (`DownloadIndex.removeAll`, `HeldBooks.forget`). The outbox moves an unreadable or corrupt file

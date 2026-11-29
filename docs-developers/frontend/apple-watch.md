@@ -1,6 +1,6 @@
 ---
 title: Apple Watch
-description: "The standalone watchOS app (targets/watch/) and the phone's side (modules/audiosilo-watch, src/watch/): the target, the Foundation-only Core and its tests, starting to play and the spans, the phone-watch message contract and when the watch publishes its state, held books, the watch before its first unlock, the phone's ledger and the watch in Downloads, one WatchConnectivity delegate per side, the release check, and what paired simulators can't do."
+description: "The standalone watchOS app (targets/watch/) and the phone's side (modules/audiosilo-watch, src/watch/): the target, the Foundation-only Core and its tests, starting to play and the spans, the phone-watch message contract, how downloads check the connection and when the watch publishes its state, held books, the watch before its first unlock, the phone's ledger and the watch in Downloads, one WatchConnectivity delegate per side, the release check, and what paired simulators can't do."
 ---
 
 A standalone SwiftUI watchOS 11 app: its own token, `device_id`, outbox and downloads,
@@ -280,13 +280,13 @@ file and seconds reached by Previous and Next.
 The other Swift tests carry the TS test vectors too. They cover the rest of the
 timeline, spans, the outbox, acks and offers, addresses, message decoding and encoding, the rendition plan, held books, the `remove` decision, `StatePublication`,
 the download percent (`DownloadProgress`), a refused start (`StartRefusal`), `AccountRules` and
-`JSONFile.load`. `WatchScreenTests` covers the Continue status, chapter headings and chapter
+`JSONFile.load`, the shared download check (`DownloadProbeTests`), staged download events and
+orphan folders (`DownloadIndexJoinTests`) and overlapping interruptions (`InterruptionResumeTests`).
+`WatchScreenTests` covers the Continue status, chapter headings and chapter
 controls, a blank title falling back to the folder name, `TitleRefresh`, old flat Continue rows,
 and a failed item read that keeps the book's details while taking the new progress.
 
-`DownloadProbeTests` covers the shared timer. `DownloadIndexJoinTests` covers staged events and
-orphan folders. `InterruptionResumeTests` checks overlapping interruptions. The phone's
-[watch tests](testing.md#whats-covered-today) run in Jest with the native module mocked.
+The phone's side is ordinary Jest with the module mocked ([the list](testing.md#whats-covered-today)).
 
 Neither proves anything about the shell. How to run the app on a simulator, including the
 `DEBUG`-only launch variables (`AUDIOSILO_DEBUG_PAIR`, `_BOOK`, `_REMOVE`, `_PLAY`, compiled out
@@ -345,11 +345,6 @@ connection names, as on the card, which adds the host and port only when another
 the same name. It is never the pairing payload's own `server_name`, which after a rename on the
 server would disagree with the card. A label change on a watch already paired takes Send again.
 
-The phone adds a random `pair_id` for each attempt. When the phone has recorded a password
-change for this account, it also includes that change's `password_epoch`. Both fields are
-optional on the v1 wire. The watch can report either identifier in its
-[sign-in state](#watch-state-watch-to-phone).
-
 The phone mints it with `POST /auth/pair {"ttl_seconds": 600}`. `expires_at` counts from before
 the request, but the server truncates its own expiry to whole seconds, so this one can run under a
 second later. It is only a hint; the watch's exchange is what decides. Past it the watch tries
@@ -362,6 +357,11 @@ nothing and asks to send again. Otherwise it exchanges at once
    [`pairingFallback`'s rule](connect-and-addresses.md#pairing-at-a-self-signed-servers-home-http).
 
 A server's own answer at any address ends it, since the token is single use.
+
+The phone adds a random `pair_id` for each attempt and, once it has recorded a password change for
+this account, that change's `password_epoch`. Both are optional on the v1 wire, and the watch
+reports them back in [`watch-state`](#watch-state-watch-to-phone)
+([Order and pairs on the phone](#order-and-pairs-on-the-phone)).
 
 **Send again for the account signed in.** A `pair` for the account the watch already holds first
 asks `GET /me` with the token it keeps. The token stays only when the server answers with the pair's
@@ -417,8 +417,8 @@ The optional fields:
 | `waiting` | on a book preparing or downloading: `connection` or `server`, what it waits for (`DownloadWait`) |
 | `progress` | on a book downloading: the share of its audio on the watch, a multiple of 5 from 0 to 95 |
 | `launch_id` | new at each launch; the phone ignores it |
-| `password_epoch` | A signed-in watch echoes the stamp saved on a successful exchange or a verified same-account sign-in. It sends an empty string until it has a stamp. Older watches omit the field. |
-| `rejected_pair_id` | The ID of the latest setup the watch declined. The watch keeps this ID across launches. |
+| `password_epoch` | on a signed-in watch: the stamp saved at a successful exchange or a verified same-account sign-in, `""` until it has one ([password changes](#order-and-pairs-on-the-phone)); a watch from before 2.7.0 leaves it out |
+| `rejected_pair_id` | the `pair_id` of the latest setup the watch refused, kept across launches ([refused sign-ins](#order-and-pairs-on-the-phone)) |
 
 `launch_id` exists because the session drops a context identical to the last one it took. A phone
 app installed again, which has lost what it held, would otherwise hear nothing until the watch's
@@ -434,8 +434,10 @@ state changed.
   renditions request, or, for a connection wait, when a file lands while no other file's transfer
   is broken (`DownloadWait.ends`). Bytes in flight never end it: a transfer the server dropped still
   delivers what was on the wire, and one file's bytes say nothing of another's broken transfer.
-  A rendition answer the watch can't decode fails the book with "Your server sent something
-  this watch can't read." (`RenditionPlan.UNREADABLE`). Try again requests the renditions afresh.
+  How the watch asks again is in [How downloads check the connection](#how-downloads-check-the-connection).
+  A renditions answer the watch can't decode (another build's format, a proxy's page) is no wait:
+  the server answered and would say the same again, so the book fails with "Your server sent
+  something this watch can't read." (`RenditionPlan.UNREADABLE`), and Try again asks afresh.
 - **`progress`** is by audio time, not bytes, because the server encodes a book's files one by
   one, so a file's size is known only once it is ready, while every file's duration is in the
   timeline (`Core/DownloadProgress.swift`). Each file weighs its duration, or the same as every
@@ -463,14 +465,14 @@ at the current address. `DownloadManager.scheduleProbe` uses the timing rules in
   10-second wait. Consecutive misses while books are waiting increase the interval to 20, 40,
   then 60 seconds. Returning to the foreground with a waiting book schedules an immediate check.
 
-A missing or different `server_id` can put all the books in that check into **Waiting for a
-connection**. Each keeps its progress. The watch applies the reply only to the same account
-and address, and to copies with the same folder still eligible for the check.
+A missing or different `server_id` puts every book in that check into **Waiting for a
+connection**, each keeping its progress. A reply counts only for the account and address it was
+asked for, and only for the copies that were in the check and still have the same folder.
 
 A matching ID resets the backoff. Healthy transfers continue. Each waiting book asks for its
 renditions again and checks the existing transfer's authorization and home address before reuse
 (`RenditionPlan.keepsTransfer`). If the book's own request times out, the shared delay starts
-again at 10 seconds. Backgrounding the app or replacing the token cancels the probe.
+again at 10 seconds. Backgrounding the app or replacing the token cancels the check.
 
 ### When `watch-state` goes
 
@@ -518,10 +520,10 @@ book and its span closes. It also clears a held row. A refused `remove` changes 
 book of that account still comes if it signs in. There is no reply; the phone reads the outcome
 from `watch-state`. An old watch ignores the unknown type.
 
-The ticket records the held row present when the `remove` arrived. If a Send for the same copy
-still waits for the index to save, `RemoveTicket.takes(copyAddedAt:)` applies the
-[shared Send and Remove ordering rule](wear-os.md#the-data-layer-contract). A Send that arrives
-after the ticket keeps its own row.
+The ticket records the held row present when the `remove` arrived, so a Send that arrives after
+it keeps its own row. A Send for the same copy still waiting for the index to save follows the
+waiting-Send rule in [Wear OS's Send again and Remove](wear-os.md#the-data-layer-contract)
+(`RemoveTicket.takes(copyAddedAt:)`).
 
 ### Order and pairs on the phone
 
@@ -535,22 +537,25 @@ for a connection share one pair (`setUpWatch`), and a book sent while a pair has
 left follows it rather than minting another.
 
 **A refused sign-in releases the matching attempt.** `pairUntil` tracks the latest pending pair.
-The phone clears the hold when the watch confirms sign-in. Once storage is readable, the watch can
-also report a refusal after **Keep this account**, expiry or a failed exchange. It publishes the
-attempt's ID through the usual [state publication rules](#when-watch-state-goes). A matching
+The phone clears the hold when the watch confirms sign-in. The watch can also report a refusal
+after **Keep this account**, expiry or a failed exchange, as `rejected_pair_id` under the usual
+[state publication rules](#when-watch-state-goes). A matching
 refusal clears the hold even if it arrives before `sendPair` settles. Repeated or older refusals
 leave a later attempt alone. Retrying requires another Send or setup request.
 
-**When a password change ends pairing codes**, `forgetPair` invalidates the pending pair and saves a
-random stamp per server and user across phone restarts. On the next book, `sendBook` checks the
-watch's account and stamp (`signedInCurrently`). A stale sign-in needs a fresh pair ahead of the
-book. Later sends can follow the pair already on its way. For a signed-in older watch that omits
-the stamp, `handedToOlderWatch` accepts a fresh handoff for that same watch ID, account and
-password change during this phone run. The first Send after a phone restart needs a fresh pair
-again on that watch.
+**A password change renews the watch's sign-in.** When the change ends pairing codes
+([Password changes](you-and-settings.md#password-changes)), `forgetPair` invalidates the pending
+pair and saves a random stamp per server and user across phone restarts. On the next book, `sendBook` checks the watch's
+account and stamp (`signedInCurrently`). A stale sign-in needs a fresh pair ahead of the book.
+Later sends can follow the pair already on its way.
 
-**Removing a connection** clears its password stamp. Removal and password changes both invalidate
-queued or in-flight setup work in `send.ts`. A book waiting behind the cancelled pair stops too.
+An older watch sends no stamp. For one signed in to the account, `handedToOlderWatch` accepts a
+fresh handoff to that watch ID for that password change, for this phone run only. After a phone
+restart, the first Send pairs that watch again.
+
+**Removing a connection cancels its setup.** It clears the connection's password stamp, and like
+a password change it invalidates queued or in-flight setup work in `send.ts`, stopping a book
+waiting behind the cancelled pair.
 On iOS, `WatchLink.cancelPair` cancels that account's undelivered pair transfers and any pending
 `sendMessage` fallback. It remembers the cancellation for 600 seconds and checks again on session
 activation, including after a watch switch. A fresh setup after re-adding the account is allowed.
@@ -678,15 +683,21 @@ listener has unlocked the watch. Every file is
 launch reads nothing kept. `Keychain.hasToken()` answers nil then. It is read before any store, so
 an unlock mid-launch never leaves the stores unread with the account read.
 
-`JSONFile.load` distinguishes a missing file, a value, an unreadable file and a corrupt one.
-The watch defers work that needs protected storage until it can read it.
+`JSONFile.load` tells a missing file, a value, an unreadable file and a corrupt one apart. The
+download index and `held-books.json` follow the
+[shared rules for a file not read yet](wear-os.md#storage-and-identity). Wear OS is not
+direct-boot aware, so the rest of this section has no twin there. A launch that can't read
+decides and reports nothing:
 
-- The watch defers `watch-state` publication and recovery of the open listening span.
-- A `pair` waits in memory. While the app has runtime, `waitForUnlock` checks for readable
-  storage every five seconds or at expiry, whichever comes first. It also requests a background
-  refresh. If the pair expires while storage is still locked, the phone's hold expires on its
-  own and the watch skips the exchange.
-- New books and Remove tickets follow the [held-book storage rules](#held-books).
+- no `watch-state` goes, and the open span is not recovered;
+- a `pair` waits in memory. While the app has runtime, `waitForUnlock` checks for readable
+  storage every five seconds or at expiry, whichever comes first, and requests a background
+  refresh. A live process retries the waiting pair in its serial inbox once storage reads. A
+  fresh pair already ahead of it replaces it, and an expired arrival leaves a valid waiting pair
+  in place (`AccountRules.endsWait`). If the pair expires while storage is still locked, the
+  watch skips the exchange and the phone's hold runs out on its own. Background runtime can come
+  after the 600 s expiry, so the listener may need to open the watch app before then or send a fresh setup;
+- new books and Remove tickets follow the [held-book rules](#held-books);
 - `Files.deviceId` is not read. The outbox asks for it only to send, and an id there but unreadable
   is never written over. An ask gets a stand-in that is never cached or written
   (`Core/DeviceIdFile.swift`), so the first ask after the unlock reads the real id.
@@ -694,10 +705,7 @@ The watch defers work that needs protected storage until it can read it.
 After unlock, opening the app or a connectivity, download, upload or refresh wake can run
 `AppModel.catchUp`. It reloads the account, server, acknowledgements, places, Continue listening,
 held books, outbox and download index. It recovers the listening span, releases held books and
-publishes state. A live process can retry the waiting pair in its serial inbox.
-A fresh pair already ahead of it can replace it. An expired arrival leaves a valid waiting pair
-in place (`AccountRules.endsWait`). Background runtime may come after the token's ten-minute
-expiry, so the listener can open the watch app before it expires or send a fresh setup afterward.
+publishes state.
 
 **Files that finish before the index reads.** `DeferredDownloadEvents` keeps completions,
 refusals and failures in memory in delivery order. Completed audio stays in staging. The watch
@@ -715,8 +723,7 @@ to discard the old records and files when they become readable.
 **Orphan audio folders.** Once the watch can read the index or move a corrupt one aside,
 `reload` checks for a set-aside index (`downloads-unread-*.json`). While one exists,
 `DownloadIndexJoin.removeOrphans` removes only unreferenced UUID directories directly under
-the downloads folder. It preserves referenced folders, staging, symlinks and unrelated entries.
-An unreadable index or a failed move aside defers cleanup until a later read.
+the downloads folder, never staging or a symlink. An unreadable index or a failed move aside defers cleanup until a later read.
 
 The outbox retries its pending writes at each save and can rejoin the copy it set aside during
 the locked launch (`Outbox.reload`).
