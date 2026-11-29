@@ -120,9 +120,8 @@ A success the watch can't decode (another build's format, a proxy's page) fails 
 server sent something this watch can't read." (`RenditionPlan.UNREADABLE`, the Apple Watch's
 words). It is no wait on the connection, and Try again asks afresh.
 
-Unlike the Apple Watch, the prepare step runs in the background too. A book sent from the phone
-starts preparing with the watch app closed, and Home shows Preparing, then Downloading, as the
-worker moves on. Each stage change publishes `watch-state`, so the phone's row follows.
+The worker can prepare and download a book sent from the phone with the watch app closed.
+Home shows Preparing, then Downloading. Each stage change publishes `watch-state`, so the phone's row follows.
 
 **Wi-Fi.** The worker asks for unmetered Wi-Fi (`WifiRequest`, `TRANSPORT_WIFI` and
 `NOT_METERED`) and binds OkHttp to it, as Wear's guidance asks for large transfers. After 30 s
@@ -217,6 +216,12 @@ in asks `GET /me` first and keeps the token when the server names the pair's use
 [Apple Watch](apple-watch.md#pair-phone-to-watch) does. There is no typed sign-in. With no
 node advertising `audiosilo_phone_app`, Setup offers "Get AudioSilo on your phone", which opens
 Play on the phone (`RemoteActivityHelper`).
+
+A book sent for an account that is not ready yet is held with the
+[Apple Watch's](apple-watch.md#held-books) limits and account rules (`HeldBooks.due`,
+`HeldBooks.forget` on **Keep this account**). Unlike the Apple Watch, Wear's `HeldBooks` keeps
+only the book refs of the `remove`s not handled yet, in memory and never on disk, so `forget`
+has no tickets to clear.
 
 ## The Data Layer contract
 

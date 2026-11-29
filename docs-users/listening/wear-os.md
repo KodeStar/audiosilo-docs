@@ -67,7 +67,7 @@ On your phone, open a book's [book menu](browsing.md#the-book-menu), or **More**
 
 You don't need to open AudioSilo on the watch. The watch takes the book and starts the download in the background.
 
-If the watch isn't ready for the book yet (still signing in, or on another account), it holds the book for up to 7 days and starts it once it can.
+If the watch is still signing in or uses another account, it holds up to 20 books for up to 7 days and starts each one once it can.
 
 ### How a download goes
 
@@ -176,7 +176,9 @@ Without a trusted away address, the watch still plays its books anywhere, but sy
 
 ![Sign out on the watch: 2 listening updates not synced yet, and Sync now](/img/screenshots/wear/watch-sign-out.png)
 
-To switch accounts, tap **Set up your watch** on the other account's card on your phone. If the watch has no listening waiting to sync, it switches at once. If it has, it asks first: sync, then **Switch**, or **Discard and switch**, or **Keep this account**. Switching removes the old account's books from the watch.
+To switch accounts, tap **Set up your watch** on the other account's card on your phone. If the watch has no listening waiting to sync, it switches at once. Switching removes the old account's books from the watch.
+
+If listening is waiting to sync, the watch asks first. You can sync and then tap **Switch**, or choose **Discard and switch**. Tap **Keep this account** to stay signed in. The watch drops the books the other account sent.
 
 ![Another account wants this watch, with Switch and Keep this account](/img/screenshots/wear/watch-another-account.png)
 
