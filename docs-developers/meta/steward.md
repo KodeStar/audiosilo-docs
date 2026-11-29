@@ -125,6 +125,73 @@ Nothing is left red or flagged, and nothing is closed unmerged:
    The agent then checks the libex listing and the publisher's or retailer's
    page, and sets the value they support. That is often the recorded one.
 
+   On audiosilo-meta, a FIX over an `ai-verify` flag may instead
+   [confirm the flag](#confirming-a-flag) when every flagged item is right as
+   it stands.
+
+### Confirming a flag
+
+Sometimes `ai-verify` flags items that are correct: a series removed with no
+tombstone because the retailer dropped it, or people it thinks are orphaned
+who are in fact credited. The steward then answers the flag with evidence and
+asks `ai-verify` for a second read:
+
+1. **The service fetches the retailer's records.** Before the FIX task starts,
+   the service looks up the Audible listings, through libex, of the books the
+   pull request adds or changes and of the series it adds, changes or removes,
+   plus the series those books' listings name. The lookups are bounded (at
+   most 15 works, 3 recordings a work, 5 series, 40 requests and 3 minutes).
+   The agent gets them as files beside the clone, and a confirmation may cite
+   only those, never a page the agent read itself.
+2. **The agent may confirm.** If every flagged item is correct, it changes
+   nothing and answers each one, citing only the records the service fetched
+   or entries in the change. Any other answer is a failed attempt, like a fix
+   that changes nothing, and a change to the data wins over a confirmation. A
+   run its budget cut off posts no confirmation either.
+3. **The steward posts the evidence.** One comment on the pull request carries
+   two separate parts: the agent's answers first, then a table the service
+   renders from the records it fetched. The comment is bound to the exact
+   content that was flagged.
+4. **`ai-verify` reads the change again.** The steward re-runs the `verify` run
+   of the pull request's current head. That run reads the comment as a second
+   input and judges the change afresh. Only the records are evidence; the
+   answers are the resolver's claims, even where one quotes a listing. Its
+   verdict comment says it read the evidence.
+5. **A pass merges through the gate as usual.** A second flag that read the
+   evidence parks the pull request for a person at once, since two independent
+   reads disagree. With no verdict 30 minutes after asking, the steward asks
+   once more and waits another 30 minutes, then goes back to an ordinary fix.
+
+Every confirmation that ends without a pass is withdrawn: a second flag (in
+its park comment), no second read, a newer flag on other content, a split, a
+wait on duplicate entries, or a re-run the steward may not ask for. Once a
+content's confirmation is withdrawn, no later run on that content reads its
+evidence. `ai-verify` also treats its own flag after reading the evidence as a
+withdrawal, so a run before the steward posts one reads none either.
+
+The bounds on it:
+
+- **The steward never applies `ai-verified` itself.** A flag clears only on
+  `ai-verify`'s own verdict.
+- **One confirmation per content.** The same flagged content is never confirmed
+  twice, a hand-back included. A push or a fix that changes the data is new
+  content, and its flag is judged on its own; a rebase that leaves the changed
+  entries as they were is not.
+- **At most 15 flagged items.** A flag stating more is fixed, never confirmed.
+- **Advisories still count.** The records settle nothing about a `metacheck`
+  advisory: each one `ai-verify` lists is still a finding, so a flag that
+  rests on one is fixed in the data or left for a maintainer.
+- **audiosilo-meta only.** A community layer flag is about prose no retailer
+  listing settles, so it is still fixed by deletion (see
+  [The community layer](#the-community-layer)).
+- **`ai-verify` reads only the steward's comment,** unedited and answering the
+  content being judged (see [Operating it](#operating-it)).
+- **When libex cannot reach Audible**
+  ([live lookups](./sync-bot.md#when-libexs-live-lookups-do-not-answer)), the
+  fix waits up to 2 hours for the records, then runs without the option to
+  confirm. When every request fails for another reason (the mirror down, a
+  rate limit), it runs without the option at once.
+
 ### Splitting an oversize pull request
 
 A data pull request larger than `SYNC_STEWARD_MERGE_MAX_ENTRIES` is not merged
@@ -245,8 +312,9 @@ plain prose ("Contributed by @login in #N.") and, for a person rather than a bot
 account, ends in GitHub's co-author trailer at their noreply address, so GitHub
 attributes the merged commit to them. The fork's commit messages do not
 reach `main` that way, so neither they nor the mirror's merge close an issue. A
-mirror carried in parts merges part by part, with no credit line, and ends as
-the next list says.
+mirror carried in parts merges part by part, with no credit line; once every
+part has merged, the steward closes the mirror and then the fork, as the next
+list says.
 
 What happens next:
 
@@ -258,14 +326,17 @@ What happens next:
   is withdrawn: closed with its branch deleted.
 - **The contributor closes the fork unmerged.** The mirror is withdrawn the
   same way. Reopening the fork mirrors it again.
-- **The mirror closes without merging whole.** A maintainer closed it, or its
-  split carried it to `main` in parts. The steward does not open it again for
+- **A maintainer closes the mirror.** The steward does not open it again for
   that head, and does not close the fork: the fork gets one comment and waits
-  for a maintainer. A new push is judged afresh.
-- **The mirror merges.** Once every entry the fork changed is verified on
-  `main`, the steward closes the fork's pull request as superseded, with a
-  comment linking the mirror and its merge commit. A fork GitHub already shows
-  as merged is left as it is.
+  for a maintainer. A new push is judged afresh. A split in which a maintainer
+  closed a part unmerged ends the same way.
+- **The mirror merges, whole or in parts.** Once what the mirror carried is
+  verified on `main` (the merged mirror, or each merged part), the steward
+  closes the fork's pull request as superseded, with a comment linking the
+  mirror and its merge commit or its parts. It checks the mirror rather than
+  the fork, so an entry a fix dropped on the way (two records folded into one,
+  say) does not hold the fork open. A fork GitHub already shows as merged is
+  left as it is, and a fork pushed to since is mirrored again.
 
 ### Attempts and backoff
 
@@ -280,6 +351,9 @@ never end in a closure.
   turns green merges whatever its backoff.
 - An item that has failed three times is listed as **stuck** on the report with
   its last evidence. That is the signal to find out why and fix the cause.
+- A [confirmation](#confirming-a-flag) counts as a successful fix attempt. A
+  second flag after `ai-verify` read its evidence, or a PAT that may not re-run
+  `ai-verify`, lists the item as stuck at once, whatever its count.
 
 ## The community layer
 
@@ -517,6 +591,25 @@ whenever it changes.
 
 With `SYNC_STEWARD` off none of these are read, and nothing of the steward
 exists: no goroutine, no clone, no state file, no `/status` section.
+
+One setting lives on audiosilo-meta rather than in the container: the
+repository variable `STEWARD_LOGIN`, the account whose PAT the service holds.
+`ai-verify` reads a [confirmation](#confirming-a-flag) only from the newest
+such comment by that account (matched case-insensitively), only when it was
+never edited, and only while the account is the repository's owner, a member
+or a collaborator. A withdrawal by that account counts even when edited, since
+it can only keep evidence out:
+
+```sh
+gh variable set STEWARD_LOGIN --repo KodeStar/audiosilo-meta --body KodeStar
+```
+
+Unset, `ai-verify` never reads the evidence: the re-run judges the change
+without it, a flag from it is no second read, and after the two 30-minute
+waits the pull request goes back to the ordinary fix. The PAT's Actions: read
+and write permission is what lets the steward ask `ai-verify` to read the
+change again; without it the first confirmation parks the pull request with a
+hint naming that permission.
 
 :::note[The kill switch]
 Set `SYNC_STEWARD=off` (or revoke the token, or stop the container). The sync

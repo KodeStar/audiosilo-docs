@@ -214,7 +214,14 @@ A reload uses the latest play or pause from the phone or receiver
 (`playIntent`). A null status (no media) counts as a stop from elsewhere only
 after `NULL_SETTLE_MS` (1 s, `holdStop`), because the Android SDK reports a refused
 queue's final error first as a null. A status of our book, a play or a queue sent
-in that second stands the stop down; a pause lets it land. If the receiver starts a later file after rejecting a pause,
+in that second stands the stop down; a pause lets it land.
+On Android a refused queue can report its next file playing at the refused time
+for a moment; the sender still waits for that queue's last error before it
+reloads. While a reload's load is in flight, an error heard before any status
+naming a newer item than the receiver listed before (`ofEarlierQueue`) is the
+old queue ending, never the reload's refusal. If the listener stops casting
+while the fresh token is being fetched, the book goes back paused at its place
+with no error. If the receiver starts a later file after rejecting a pause,
 the sender resends the pause unless a newer command superseded it. A play asked
 while a refused load is on its way, with the receiver stopped there, loads the
 place again playing, since a bare play would reach no media. A newer queue sent
