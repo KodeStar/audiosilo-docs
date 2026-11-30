@@ -499,9 +499,28 @@ session doesn't attribute, so `onCustomCommand` passes their origin in with `wit
 `AudiobookPlayer` reports remote requests through `PlayerBridge`, an in-process seam in the
 same process with no session round trip. Its own auto-rewind and nested seeks never count.
 
-The service translates the clip position into file coordinates (`TimelineMap.toFile` over the
-current item's extras). The module emits `onRateChange` at once. It emits `onRemoteMove` once
-its own controller has caught up: at its next position discontinuity, or after 300 ms.
+The module emits `onRateChange` immediately. For a seek, the service has
+already moved when it gives the module the file index, seconds into the file,
+book and load tag. The controller can still be reporting the previous place.
+
+- `RemoteMoveReports` queues the service's moves in order. While any move is
+  pending, the module holds back the controller's progress and file-change
+  reports. On a seek discontinuity, `TimelineMap.toFile` converts the
+  controller's clip position to seconds into the file. A match requires the
+  same file, book and load tag, and a position within 500 ms of the target.
+- If Media3 combines several seeks into one discontinuity, a match releases
+  every move through the matching one, in order. A move at the head of the
+  queue that finds no match within its own 300 ms is reported anyway. Once the
+  queue is empty, the module samples progress and checks for a file change, even
+  if playback is paused. This puts `onRemoteMove` ahead of both destination
+  reports.
+- A JS `seekTo` or `skipToTrack` during the wait calls
+  `RemoteMoveReports.supersede()`. It drops all unreported remote moves and
+  cancels the timer. A `load`, a `reset` or a released controller clears them
+  the same way.
+- When a remote move was still held, `seekTo` takes its seconds in the last file
+  published to JS (if any), so the seek lands in the file JS knows. Otherwise it
+  uses the controller's current file.
 
 Media items carry their own mapping and their `BookRef` in `MediaMetadata.extras`, so the
 module's `TimelineMap` is right for a queue the **service** loaded too (see
@@ -767,8 +786,9 @@ later.
 scrubber ([Playback](playback.md#ios-avqueueplayer)).
 
 - Its Up Next button, titled with `labels.chapters`, is enabled with 2+ chapters. It pushes a
-  chapter list windowed around the current chapter to `maximumItemCount`. A pick seeks
-  natively and so reaches JS as an `onRemoteMove`.
+  chapter list windowed around the current chapter to `maximumItemCount`. A pick
+  calls `moveRemotely`. If it rebuilds the queue, JS gets the chosen file and
+  position immediately. See [Now Playing and remote commands on iOS](playback.md#now-playing-and-remote-commands-on-ios).
 - `CPNowPlayingPlaybackRateButton` cycles the engine's `supportedRates`, 0.75× to 2×,
   through `setRateFromRemote`, which emits `onRateChange`.
 - A `CPNowPlayingImageButton` bookmark emits `onRemoteBookmark`. It shows `bookmark`, and
