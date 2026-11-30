@@ -329,9 +329,12 @@ server, else uses away (`AddressPicker.pick`, both watches, shared cases in `add
 So a sign-in that moved on to away ([Choosing an address](#pair-phone-to-watch)) stays there
 until the paired URL answers. `AddressRouter` asks again every 90 s (`HOME_RECHECK`) in the
 foreground while there is a home address or while away stands in (`AddressPicker.rechecks`).
-A background launch has no pick (`becameActive` makes it), so `AppModel.pickForWake` runs the
-same tokenless probe, never home, before a refresh wake's flush and before a same-account
-sign-in's `GET /me`. A sign-in starts the router on the address it answered at
+Until a pick is made, no token goes to the paired URL: `AddressPicker.tokenBase` gives no
+address while there is no pick, no home address and a different away address, so `client()` is
+nil. Refresh, the pull before play, the flush, the address refresh and a same-account sign-in's
+`GET /me` go through `AppModel.provenClient()`, which joins the pick under way or starts the same
+tokenless probe, never home, at a launch and in a background wake. A sign-out picks the same way
+before its logout (`endSession`). A sign-in starts the router on the address it answered at
 (`AddressRouter.start(at:)`), which drops a probe still in flight. The background upload goes
 to the away or paired address, never home (`AddressPicker.unattended`), so a server with only a
 home address syncs in the foreground.

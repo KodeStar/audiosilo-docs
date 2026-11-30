@@ -189,7 +189,7 @@ The watch uses home and away addresses, like the iOS and Android apps (see [At h
 
 If your server has an away address but no home address, the watch first tries the address your phone set it up with. If your server doesn't answer there, the watch signs in through the away address. That covers no answer at all, a Wi-Fi sign-in page, a proxy that can't reach your server, or a [sign-in proxy that turns the watch away](#if-a-sign-in-proxy-turns-the-watch-away).
 
-After that, the watch checks the first address, without sending your sign-in, each time you open AudioSilo and every 90 seconds while it's open and using the away address. It uses the away address until your server answers there. Downloads and syncs in the background check the first address the same way.
+After that, the watch checks the first address, without sending your sign-in, each time you open AudioSilo and every 90 seconds while it's open and using the away address. It uses the away address until your server answers there. At launch and in the background, it sends your sign-in to the first address only once your server has answered there.
 
 ### A self-signed server {/* #a-self-signed-server */}
 

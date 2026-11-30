@@ -145,7 +145,10 @@ the slow connection ([the shared field](apple-watch.md#watch-state-watch-to-phon
 
 Each run picks its own address over its own network (`AddressPicker.pick`, home only after the
 `server_id` probe; with no home address, away while the paired URL doesn't answer as the server,
-as in the [Apple Watch's pick](apple-watch.md#playing-and-syncing)). A run can outlast that
+as in the [Apple Watch's pick](apple-watch.md#playing-and-syncing)). Until that pick is made, no
+token goes to the paired URL (`AddressRouter.tokenBase`); Refresh, the pull before play and
+`syncInBackground` wait for `AddressRouter.proven`, and a sign-out picks before its logout
+(`leaveAccount`). A run can outlast that
 network, so `ProvenBookServer` proves a home pick again once it is 90 s old.
 
 The worker runs in the foreground (`dataSync`) with a "Getting (title) ready" notification. The
