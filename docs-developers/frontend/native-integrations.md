@@ -518,9 +518,11 @@ book and load tag. The controller can still be reporting the previous place.
   `RemoteMoveReports.supersede()`. It drops all unreported remote moves and
   cancels the timer. A `load`, a `reset` or a released controller clears them
   the same way.
-- When a remote move was still held, `seekTo` takes its seconds in the last file
-  published to JS (if any), so the seek lands in the file JS knows. Otherwise it
-  uses the controller's current file.
+- `seekTo(seconds, fileIndex?)` lands in `fileIndex`, the file the scrubber
+  showed, mapped to its chapter item, even when the controller has already
+  published a remote move. Without an index (older JS), and with a remote move
+  still held, it takes its seconds in the last file published to JS, so the seek
+  lands in the file JS knows. Otherwise it uses the controller's current file.
 
 Media items carry their own mapping and their `BookRef` in `MediaMetadata.extras`, so the
 module's `TimelineMap` is right for a queue the **service** loaded too (see
