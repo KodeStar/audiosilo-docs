@@ -876,15 +876,19 @@ that start (`pressDuringStart`):
 - A start turned off still ends as one that played, with the book paused. It flushes
   the progress queue (`flushQueue`) and asks for the
   [auto-download](end-of-book.md#auto-download-on-play).
-- The store's `pause`, which the sleep timer calls, turns the start's play off the same
-  way. The book loads paused, and a press after it turns the play on again.
+- The store's `pause`, which the sleep timer calls, turns the start's play off too, so
+  the book loads paused, and a press after it turns the play on again. Unlike a press,
+  it also pauses the engine at once (`pauseOwnBook`), a Cast receiver included, so the
+  book the load replaces stops there too.
 
 Only the latest start of the book the store holds takes the press (`pressableStart`),
 and none does once a `stop` or a sign-out took the book. A start of the same book made
-while another loads, such as a chapter tap, takes the press from then. Once that later
-start reached its play attempt (`attemptedStart`), the earlier start never plays the
-engine, even after the later one ended. The earlier start still flushes the progress
-queue and asks for the auto-download.
+while another loads, such as a chapter tap, takes the press once it reaches its play
+attempt (`attemptedStart`). While it still looks up its place, no start takes the
+press. `toggle` pauses as usual, and the earlier start, its play still on, plays the
+book as its load lands. Once the later start reached its play attempt, the earlier
+start never plays the engine, even after the later one ended. The earlier start still
+flushes the progress queue and asks for the auto-download.
 
 **Playing on through a stall.** When the listener presses Play on a chapter or
 bookmark in a loaded book, `playOn` asks for the move once. If the book is paused

@@ -132,15 +132,16 @@ kept moves it, so answers that arrive out of order never restore the wrong mappi
 - When the receiver lands the place the latest queue asked for, the kept mapping
   moves to that queue, unless the book reads by a mapping a rejected send restored.
 - The place this phone means (`intended`, see
-  [A receiver refused its token](#a-receiver-refused-its-token)) goes back with the
-  mapping. `sending.meant` holds the place that goes with the kept mapping: the one from before the sends, then the
-  place of each newer send the receiver takes. An earlier send taken after the rejection
-  makes its place the one meant. When the latest send fails for good (`sendFailed`), the
-  place meant is the one from before it (`restoredMeant`). A fresh-token resend keeps
-  that place, because it asks the rejected place again first. The receiver's statuses
-  and errors on the file it still plays then never read as it skipping past the
-  rejected place, and an error there never reloads the rejected place. An adopted
-  mapping is read by file, so it restores no place.
+  [A receiver refused its token](#a-receiver-refused-its-token)) goes back too, once the
+  latest send fails for good. `sending.meant` holds the place that goes with the kept
+  mapping: the one from before the sends, then the place of each newer send the
+  receiver takes or lands. An earlier send taken after the rejection makes its place
+  the one meant at once. When the latest send fails for good (`sendFailed`), the place
+  meant is the one kept with the restored mapping (`restoredMeant`). A fresh-token
+  resend keeps that place, because it asks the rejected place again first. The
+  receiver's statuses and errors on the file it still plays then never read as it
+  skipping past the rejected place, and an error there never reloads the rejected
+  place. An adopted mapping is read by file, so it restores no place.
 - A book's first queue has no place to go back to (`bookQueued`), and `load` and
   `adoptQueue` drop `restoredMeant` with `sending`, so a new book's rejected first
   queue never restores the previous book's place.
