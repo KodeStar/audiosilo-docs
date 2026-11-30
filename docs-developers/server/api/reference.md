@@ -12339,14 +12339,15 @@ new heartbeat request field.
 `claim_min_priority` negotiates a claim query option, not a heartbeat block.
 
 The heartbeat itself is decoded strictly (an unknown field is a `400`), so a
-Bridge sends an optional block only after a reply listed it, and drops them all and
-resends once on a `400` (an older server answers no `accepts`). See
+Bridge sends an optional block only after a reply listed it, and on a `400` sends
+the beat again without one field at a time, then without both (an older server
+answers no `accepts`). See
 [Optional blocks](../../bridge/pairing-and-jobs.md#optional-blocks-accepts).
 
 | Status | Meaning |
 |---|---|
 | `200` | `{ server_time, libraries, accepts }` |
-| `400` | `invalid status` (not JSON, too large, an unknown field), or a structure the checks refuse (`invalid: kind "…"`, `invalid: library 0`, `invalid: ui_url must be an http(s) URL`, …) |
+| `400` | `invalid request` (not JSON, an unknown field), `too_large` (a body or a list past its bound), or a structure the checks refuse (`invalid: kind "…"`, `invalid: library 0`, `invalid: ui_url must be an http(s) URL`, …) |
 | `401` | no bridge token or a refused one, including one a pairing or an unpair revoked after the request arrived |
 | `503` | the token couldn't be checked, or (from 2.5.1) the heartbeat couldn't be saved (`could not save the status`; a `500` before): the Bridge retries |
 

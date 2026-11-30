@@ -167,8 +167,18 @@ claim query option, not a new heartbeat request field. The Bridge
 - sends `setup` or `internet_reachable` only after a reply listed it, per
   pairing and in memory, and kicks a second beat at once when one first appears,
   so neither the checklist nor the reachability waits 30 seconds;
-- on a `400` to a beat that carried an optional field (the server was downgraded),
-  drops them all, resends once without them, and ignores `accepts` for an hour;
+- on a `400` to a beat that carried an optional field (the server was
+  downgraded), sends the beat again without it (`dropOptional`). The `400`
+  doesn't name the field (an unknown one is a bare `invalid request`), so with
+  both sent it tries without `setup`, then without `internet_reachable`, then
+  with neither, so a refused `setup` block never stops the reachability report.
+  When a retry goes through, each field it left out is held off for an hour,
+  on its own timer: `accepts` is ignored for that field until then, and the
+  other field keeps going. A failure other than a `400` before the last try
+  holds nothing off, and the next beat sends the fields again. When the beat with neither field is refused too (a
+  `400` about a core field, or a fault), nothing is held off either: the beats
+  go without the fields until a reply's `accepts` lists them again. The Bridge
+  logs the server's `400` with the field it dropped;
 - forgets all of it on every pair and unpair, and when the server refuses its
   token or takes it again.
 

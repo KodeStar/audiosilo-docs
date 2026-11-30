@@ -1747,10 +1747,15 @@ The one paired Bridge, as a single row (`id` CHECK `= 1`). It holds:
 The server adds its own outage marker to `status` once the Bridge reports
 `internet_reachable: false`: `outage_since` (when the outage began),
 `outage_announced` (its notice was recorded, or another outage's notice within
-the quiet window stood for it) and `outage_lifted` (a canary poll reached a
-feed, so the outage no longer pauses the feeds). A beat without the field (a
-restarted Bridge with no evidence yet) keeps the marker. Only a beat reporting
-`true` clears all three. See
+the quiet window stood for it), `canary_at` (when this outage's last canary
+poll ended without reaching its feed, for the 15-minute gap between canaries),
+`outage_lifted` (a canary poll reached a feed, so the outage no longer pauses
+the feeds) and `outage_lifted_at` (when that canary lifted it). A lift drops
+`outage_since`, `outage_announced` and `canary_at`. A new outage starts without
+`canary_at`, and one that begins when a scheduled poll's network failure ends a
+lift drops `outage_lifted` and `outage_lifted_at`. A beat without the field (a
+restarted Bridge with no evidence yet) keeps the marker. A beat reporting
+`true` clears all of it. See
 [When the Bridge's internet is down](../bridge/podcasts.md#when-the-bridges-internet-is-down).
 
 It holds no secret except the code's hash. The token is the `tokens` row.
