@@ -120,28 +120,52 @@ the plan instead:
 - there is never a tail or mid clip, since spliced text has no word timings.
 
 `retranscribing` decodes the flagged chapters again with `NoContext`.
-`qa.ReadalongNoise` estimates filler in each transcript. It takes the largest
-of the following counts because the checks can flag the same words.
+`repair.ReadalongStats` measures the original and the re-run together
+(`qa.CountReadalongRepair`). A word is filler when any of these checks flags it,
+and it counts once however many do.
 
-- Words covered by a six-token sequence repeated at least five times.
+- Words covered by a six-token sequence repeated at least five times. In the
+  re-run, a sequence the original repeated five times is filler at any count, so
+  a re-run that keeps four copies of the original's loop can't pass them off as
+  narration.
 - Words in the extra copies of a segment repeated three or more times in a row.
-- The final 12 words if the tail-rate check flags a burst.
+- A fast tail: when the chapter's final 12 timed words run faster than 4.5 words
+  per second (a chapter with fewer than 17 timed words has no tail), the text
+  words those timed words match at the end of their segments. In the re-run,
+  each timed word that doesn't match the text marks one more of its segment's
+  last words, so its tail always covers its last words.
 
-The loop count uses the transcript's own whitespace-separated words. For example,
-"don't" counts as one word even when the loop detector splits it into two tokens.
+A word is a whitespace-separated field of the transcript's text with at least
+one letter or digit. For example, "don't" counts as one word even when the loop
+detector splits it into two tokens, and a symbol such as "♪" or "..." is not a
+word, so a re-run can't pad with symbols in place of narration it dropped.
 
 Generate uses `repair.AdoptFresh` for a whole chapter. A read-along uses
-`repair.AdoptFreshReadalong` and adopts the new transcript only when it passes
-all three checks.
+`repair.AdoptFreshReadalong`, which keeps the original when any of these checks
+fails and adopts the re-run otherwise.
 
-1. With a known duration, the new transcript is at most 300 words per minute.
-   If the original reached 70 words per minute, the new one must also reach 70.
-   Two sparse readings, such as music with a few spoken words, can pass.
-   An unknown duration skips the rate check.
-2. The new transcript has at most as many filler words as the original.
-3. After subtracting each transcript's filler, any loss in word count is at
-   most the smaller of the original's filler count and 20% of its non-filler
-   words. An original with no filler allows no loss.
+1. With a known duration, the re-run is at most 300 words per minute. If the
+   original, less its duplicate copies and fast tail, reached 70 words per
+   minute, the re-run must also reach 70. Two sparse readings, such as music
+   with a few spoken words, can pass. An unknown duration skips the rate check,
+   so only the counts decide.
+2. The re-run has at most as many filler words as the original.
+3. The re-run has at least as many words outside its filler as the original has
+   outside its own. So it may drop only words the original's checks flagged, and
+   no more than 12 of those from the original's fast tail.
+
+A fast tail is filler, not a reason to refuse: without the audio, real speech
+with squeezed final timestamps and a hallucinated burst look alike. A re-run
+whose own tail is squeezed is still adopted over a looped original when it read
+the narration the loop replaced, since its tail words count against it in
+checks 2 and 3.
+
+Only a chapter with no transcript is judged against an empty original. An
+original transcript that can't be read fails the stage, on either goal, rather
+than letting a worse re-run replace the chapter's raw. A resumed stage reuses
+the re-run it already decoded. When the rule keeps the original but the chapter's
+raw already holds that re-run (adopted before a restart), the read-along adopts
+it again, which only derives the same layers once more.
 
 **One repair round.** `CountStageSuccesses` counts successful `retranscribing`
 runs for the book that have not been superseded. After one success the sweep
