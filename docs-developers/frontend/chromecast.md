@@ -110,13 +110,33 @@ Both drivers read the receiver queue's item IDs (`queueItemIds`) and URLs
 later status that names only its `currentItemId` still identifies the file. The
 item's numeric index is the fallback when no URL is known for it. A reload's fresh
 token keeps `adopted`, and the URLs and offsets last sent, until its queue goes out.
-Sending the phone's own queue drops `adopted`. If the SDK rejects that send outright,
-with no error from the receiver, the mapping it replaced comes back
-(`Loaded.replacing`: the adopted order, or the URLs and offsets last sent, a
-transcoded file's `&t=` included), because the receiver plays on what it had and its
-statuses must read as before. Adopting also
-records the adopted queue's item IDs, so that queue's last error is never read as
-the refusal of a later reload ([`ofEarlierQueue`](#a-receiver-refused-its-token)).
+Sending the phone's own queue drops `adopted`. Adopting also records the adopted
+queue's item IDs, so that queue's last error is never read as the refusal of a later
+reload ([`ofEarlierQueue`](#a-receiver-refused-its-token)).
+
+While sends are out, the service keeps the mapping the receiver plays (`sending`).
+It names each send by its `queueSeq`. The mapping starts as the one from before the
+sends and moves to the newest send the receiver took. Only a send newer than the one
+kept moves it, so answers that arrive out of order never restore the wrong mapping.
+
+- If the SDK rejects the latest send outright, with no error from the receiver, the
+  kept mapping comes back, because the receiver plays on what it had and its
+  statuses must read as before. That is the adopted order, or the URLs and offsets
+  of the newest send the receiver took, including a transcoded file's `&t=`.
+- If the receiver takes an earlier send after that rejection, and that send is newer
+  than the one kept, its mapping applies from then on.
+- An earlier send that gets no answer within
+  [`LOAD_ANSWER_MS`](#receiver-progress-and-stalled-streams) (`answered`) leaves the
+  kept mapping alone, whether its wait ran out before or after the rejection. The
+  latest send counts as taken when its answer never comes.
+- When the receiver lands the place the latest queue asked for, the kept mapping
+  moves to that queue, unless the book reads by a mapping a rejected send restored.
+
+`sending` lives on the service, not on a `Loaded`, so it survives a fresh token
+minted while a send is out (`mintFresh`). When the SDK rejects the latest send
+outright after the mint, the kept mapping is restored onto the new token's `Loaded`.
+The service drops `sending` once no send is out, and when a book is loaded, adopted
+or reset (`load`, `adoptQueue`, `reset`).
 
 If the receiver later reports a file the rebuilt book lacks, the player keeps its
 last known place. A confirmed pause or stop there leaves the book paused; an
@@ -243,10 +263,16 @@ item that was current or listed before the send, not for one only ever seen
 loading. If the listener stops casting
 while the fresh token is being fetched, the book goes back paused at its place
 with no error. If the receiver starts a later file after rejecting a pause,
-the sender resends the pause unless a newer command superseded it. A play asked
-while a refused load is on its way, with the receiver stopped there, loads the
-place again playing, since a bare play would reach no media. A newer queue sent
-since the refusal carries the place and the play intent instead.
+the sender resends the pause unless a newer command superseded it.
+
+A play asked while a refused load is on its way is held back (`play`), for at most
+`PLAY_HOLD_MS` (25 seconds) after loads of ours went in flight (`flightAt`), and `load`
+sends it once it finds the receiver holds the book. With the receiver stopped there,
+`load` loads the place again playing, since a bare play would reach no media. A newer
+queue sent since the refusal carries the place and the play intent instead. `load`
+sends neither while another load or mint of ours is in flight (`loadsInFlight` above
+1). That load goes out playing or is played once it answers, and a play sent now
+would reach the media it replaces.
 
 ## When the receiver skips a file
 
@@ -284,7 +310,11 @@ After the fresh-token retry, the sender checks what the receiver still has to pl
   it, `returnUnplayable` ends the cast and restores the book on the phone paused.
 - If the read gets no answer, nothing is known about the receiver, so the book
   stays on the cast. A refused reload that showed `playing` on the phone's word
-  alone turns to `loading`, which the store's watchdog turns into **Retry**.
+  alone turns to `loading`, which the store's watchdog turns into **Retry**. A
+  refused first load goes the same way when the receiver also rejects the play that
+  follows it and that play's own status read gets no answer (`play`). The book shows
+  `playing`, then `loading`, rather than a plain Play, unless a play or pause was
+  asked since or the receiver landed the place.
 - If the receiver runs out of playable files after playing part of this book,
   the player stays connected and offers **Retry** at the failed place. A retry
   of the same book preserves `bookPlayed`.
@@ -300,14 +330,30 @@ position before publishing the new file. If the receiver plays on, the next
 span starts at its place in the new file. The unheard end of the old file and
 any skipped files contribute no listening time.
 
-A receiver can keep reporting `playing` at a frozen time, keep buffering, or
-stay idle between files. After 60 seconds without progress the sender checks
-its status. If the receiver is still stuck, the sender reports `loading` at
-the last confirmed place, and the store's
-[watchdog](playback.md#the-stall--error-watchdog) turns that into **Retry**. If the last status said `playing` and the read times out, the
-sender waits for another report at that place before declaring a stall. A frozen
-`playing` status pushed once the window has run out (as after the app was suspended)
-gets a fresh read before the phone shows `loading`.
+A receiver can keep reporting `playing` at a frozen time, keep buffering, stay
+idle between files, or drop its media without sending a status. After 60 seconds
+without progress (`STUCK_MS`) the sender reads its status once more (`stuckLapsed`).
+
+- If the receiver is still stuck, the sender reports `loading` at the last
+  confirmed place, and the store's
+  [watchdog](playback.md#the-stall--error-watchdog) turns that into **Retry**.
+- If the read answers `null`, the receiver has no media. The sender reports
+  `loading` for the same **Retry** and sets `needsReload`, so the next play loads
+  the book again at the last confirmed place rather than playing media that is
+  gone. A `null` is the receiver's answer
+  ([Reading the receiver](#reading-the-receiver)), so it decides even after a
+  `playing`. A pushed `null` that `holdStop` holds as a stop is the exception, and
+  it pauses the book.
+- If the last status said `playing` and the read gets no answer, the sender waits
+  for another report at that place before declaring a stall.
+
+A frozen `playing` status pushed once the window has run out (as after the app was
+suspended) gets a fresh read before the phone shows `loading`. After a `null` read,
+a later settled status of the book on the same queue means the receiver holds it
+after all. The sender then clears `needsReload` (`emptyReadQueue` records the queue),
+and the cast is followed as before. A seek stays a seek, a play is not a reload, and a
+pause during a stalled skip reaches the receiver. A frozen `playing` at the window's
+time does not count, because it is the SDK replaying its last status.
 
 A reload has a separate deadline so the store can give the receiver time to
 take the queue. A reload meant to play shows `playing` while the sender gets
