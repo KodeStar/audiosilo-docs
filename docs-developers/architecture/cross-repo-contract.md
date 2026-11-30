@@ -2340,6 +2340,8 @@ full seam.
 - `internal/catalog/listening_sync.go` (`SyncListening`).
 - Migration `0061` (`listening_events`, the progress columns), and `0080`
   (`progress.stay_version` and `edit_version`, [Stay wins](#stay-wins)).
+- Migration `0098` (`progress.last_span_end`, `last_span_pos` and
+  `last_span_version`).
 - `PruneListeningEvents` in the launcher's retention.
 - The legacy `PUT` is logged as a `put` event (`SaveProgressFrom`).
 
@@ -2373,8 +2375,8 @@ full seam.
   `client.syncListening(body, {keepalive})`.
 - Every progress response gains `device_name` and `other_place` (`Progress`,
   `ListeningOtherPlace`), both omitempty.
-- A progress read and the sync answer also carry
-  [`last_span`](../server/api/reference.md#get-apiv1meprogress)
+- `GET /me/progress`, the single-book read, the sync answer and a stale `PUT`'s
+  answer also carry [`last_span`](../server/api/reference.md#get-apiv1meprogress)
   (`ListeningLastSpan`, omitempty, from 2.7.0). Only the watches read it, to take
   their own row on resume ([Apple Watch](../frontend/apple-watch.md#playing-and-syncing)).
 

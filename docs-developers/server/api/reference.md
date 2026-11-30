@@ -4074,7 +4074,7 @@ none gets `{"progress": []}`, never `null` (from 2.7.0).
       "playback_speed": 1.25,
       "version": 7,
       "device_id": "pixel-9-sam",
-      "updated_at": "2026-07-01T19:42:07Z",
+      "updated_at": "2026-07-01T19:42:07.310Z",
       "started_at": "2026-06-20T21:05:12Z",
       "device_name": "Sam's Pixel",
       "cover_version": "3f9a1c07be",
@@ -4128,12 +4128,13 @@ device's own clock, in fixed-width UTC milliseconds. Unlike the row's `updated_a
 it is never corrected by the batch's [clock shift](#how-a-batch-is-applied).
 `to_pos` is the span's end in whole-book seconds on that device's timeline, before
 the server remaps a file place onto the book's current file order. A row whose
-`position` differs from `to_pos` was remapped.
+`position` differs from `to_pos` by more than rounding was moved by the remap.
 
-- Only a `listen` event that a [sync](#post-apiv1melisteningsync) applies sets it.
+- A `listen` event whose place a [sync](#post-apiv1melisteningsync) writes sets
+  it: one that is `applied`, or `diverged` with the event kept.
 - Every other write that places the row drops it: a `PUT`, a `PATCH` or an
-  admin's edit, an import, a move or re-key of the book, and an Audible account's
-  place written through the Bridge's
+  admin's edit, an import, a move, join or re-key of the book, and an Audible
+  account's place written through the Bridge's
   [Audible listening route](#post-apiv1bridgeaudibleaccountsaccountlistening),
   which no device clock dated.
 - A sync `finish` or `unfinish` hides it, since each gives the row a new version.
@@ -4146,7 +4147,7 @@ the row has none. A stale `PUT` answers the stored row unchanged, with its
 [`GET /admin/users/{id}/progress`](#get-apiv1adminusersidprogress) and
 [`GET /bridge/progress`](#get-apiv1bridgeprogress) never carry it, and the server
 ignores a `last_span` in a `PUT` body. Only the watches read it, to tell whether
-their own row is newer than the place they keep
+their own row is newer than the place they keep and whether the remap moved it
 ([Resume on the Apple Watch](../../frontend/apple-watch.md#playing-and-syncing)).
 
 ### `GET /api/v1/libraries/{id}/progress`

@@ -172,12 +172,12 @@ See [How far a book has come](#how-far-a-book-has-come).
 An empty list shows **Loading** during a refresh or **Nothing in progress** after a successful
 read. A failed refresh shows the problem alongside any visible cached rows.
 
-`continue.json` stores each `ContinueRow` with its whole `ProgressRow` (its `last_span`
-included), title, author and `metadataReadAt`. The decoder also accepts older rows with flat progress fields. It defaults
-a missing version to zero and treats a missing read time as due for refresh. If the watch
-cannot reach the server before play, the resume rules take the newer (by version) of this
-stored progress (`keptPlace`, with any saved speed and device ID) and the place the download
-kept when it started (`ItemCache.serverPlace`).
+`continue.json` stores each `ContinueRow`: the whole `ProgressRow`, `last_span` included,
+with the title, author and `metadataReadAt`. The decoder also accepts older rows with flat
+progress fields. It defaults a missing version to zero and treats a missing read time as due
+for refresh. If the watch cannot reach the server before play, the resume rules take the newer
+(by version) of this stored progress (`keptPlace`, with any saved speed and device ID) and the
+place the download kept when it started (`ItemCache.serverPlace`).
 
 `ContinueListening.refresh` reads `GET /me/progress` and selects up to ten unfinished books
 with a positive position, most recently updated first. On foreground refresh, it fetches
@@ -271,8 +271,9 @@ the acknowledged one, and it is newer. When the server sends
 [`last_span`](../server/api/reference.md#get-apiv1meprogress), newer means the
 span's `ended_at`, already on the watch's clock, is more than 1 ms
 (`Resume.SAME_MOMENT`) after the local place. Both watches compare in whole
-microseconds. A server without `last_span` keeps the earlier rule: the row's
-`updated_at`, moved back by the skew, is later than the local place.
+microseconds. A row without `last_span` (from an older server, or written since by
+anything but a listen) keeps the earlier rule: the row's `updated_at`, moved back by
+the skew, is later than the local place.
 
 The span is read first because the row's `updated_at` carries the batch's
 [clock shift](../server/api/reference.md#how-a-batch-is-applied), which includes
@@ -283,9 +284,9 @@ background upload landed.
 A row whose `position` is more than 0.01 s (`Resume.REMAP_SLACK`) from
 `last_span.to_pos` was moved onto the server's file order and carries no file, so
 it never replaces a place kept here. With no place kept, the row is the place to
-start from, as any row is. When the watch takes the row, the row becomes its place
-(`LocalPlace.fromRow`, dated by the span's end when it has one), so the place stays
-even if the next play saves none. Both Cores run the shared vectors in
+start from, as any row is. When the watch takes its own unfinished row, that row
+becomes its place (`LocalPlace.fromRow`, dated by the span's end when it has one), so
+the place stays even if the next play saves none. Both Cores run the shared vectors in
 `watch-core/Tests/WatchCoreTests/Fixtures/resume-own-row.json`.
 
 **Spans** follow the phone's rules
