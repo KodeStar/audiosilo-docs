@@ -12371,14 +12371,15 @@ new heartbeat request field.
 `claim_min_priority` negotiates a claim query option, not a heartbeat block.
 
 The heartbeat itself is decoded strictly (an unknown field is a `400`), so a
-Bridge sends an optional block only after a reply listed it, and drops them all and
-resends once on a `400` (an older server answers no `accepts`). See
-[Optional blocks](../../bridge/pairing-and-jobs.md#optional-blocks-accepts).
+Bridge sends an optional field only after a reply listed it (an older server
+answers no `accepts`). On a `400` that isn't `too_large`, it sends the beat
+again without `setup`, then without `internet_reachable`, then with neither.
+See [Optional blocks](../../bridge/pairing-and-jobs.md#optional-blocks-accepts).
 
 | Status | Meaning |
 |---|---|
 | `200` | `{ server_time, libraries, accepts }` |
-| `400` | `invalid status` (not JSON, too large, an unknown field), or a structure the checks refuse (`invalid: kind "…"`, `invalid: library 0`, `invalid: ui_url must be an http(s) URL`, …) |
+| `400` | `invalid request` (not JSON, an unknown field, a value of the wrong type), `code: "too_large"` (a body or a list past its bound), or a structure the checks refuse (`invalid: kind "…"`, `invalid: library 0`, `invalid: ui_url must be an http(s) URL`, …). A server before 2.7.0 answers `invalid status` for a body that doesn't decode or is too large, and `invalid: too many libraries` (or kinds, or workers) for a list past its bound, with no `code` |
 | `401` | no bridge token or a refused one, including one a pairing or an unpair revoked after the request arrived |
 | `503` | the token couldn't be checked, or (from 2.5.1) the heartbeat couldn't be saved (`could not save the status`; a `500` before): the Bridge retries |
 
