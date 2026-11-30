@@ -57,7 +57,7 @@ Once signed in, the card shows the account and how syncing is going. **Books on 
 
 On the watch's home screen, **Continue listening** shows up to 10 books you've started and haven't finished. Tap one to download it. If all those books are already on their way, a message points you to **On the way** above.
 
-Tap **Refresh** to get the latest titles and authors from your server. The watch also checks a book when you open the app, if it last checked that book more than a day ago. Offline, it keeps the titles it has. If the watch can't read its saved copy of this list, it builds the list again from your server when you open the app or tap **Refresh**.
+Tap **Refresh** to get the latest titles and authors from your server. The watch also checks a book when you open the app, if it last checked that book more than a day ago. Offline, it keeps the titles it has.
 
 When a book is renamed on your server, the new title shows in **Continue listening**, in **On this watch** and, if the book is loaded, in **Now playing**. Its chapters and your place stay as they were. The ongoing activity on the watch face may keep the old title until the book next loads.
 
@@ -169,7 +169,7 @@ If the server is older than 2.6 or has no ffmpeg, the watch says so instead of s
 
 ## If the watch can't read its storage
 
-If the watch can't read some of its own files when the app starts, it doesn't guess. These are the files that hold its sign-in, your places in its books, the listening it was recording when the app last closed, and which of its books you finished or removed. It shows *Waiting to read your watch storage.* and tries again every 5 seconds. Once the files read, the watch carries on by itself.
+If the watch can't read some of its own files when the app starts, it doesn't guess. These files hold its sign-in, your places and recent listening, and the books you finished or removed. The watch shows *Waiting to read your watch storage.* and tries again every 5 seconds. Once the files read, the watch carries on by itself.
 
 If they still can't be read after about 30 seconds, the screen adds *Some files on this watch still can't be read.* and a **Start over** button. Tap it, and the watch asks **Start over?**: *The watch stops waiting and carries on without the files it can't read. They stay on the watch, unused. Your place in some books may be lost, and you may need to pair again from your phone.* Tap the tick, **Confirm**, to start over, or the cross, **Dismiss**, to keep waiting.
 
@@ -194,13 +194,13 @@ Without a trusted away address, the watch still plays its books anywhere, but sy
 
 **Sign out** on the watch's home screen removes the account and its books from the watch. If listening hasn't synced yet, it asks you to sync first, or to discard it.
 
-Signing out also ends the watch's sign-in on your server, so it leaves [Signed-in devices](account.md#signed-in-devices). If the watch is offline when you sign out, it does this once it's back online and can reach that server, even if you've signed in to another account meanwhile. If the watch can't reach that server within 30 days, it stops trying. Sign the watch out under **Signed-in devices** instead. The watch counts those 30 days from when you signed out, even if its clock was wrong then and was set right later.
-
-The same goes for a sign-in the watch couldn't keep, for example when it had no room to save it, or you switched accounts while it was signing in. The watch ends that sign-in on your server too, later if it can't reach the server at once.
+Signing out also ends the watch's sign-in on your server, so it leaves [Signed-in devices](account.md#signed-in-devices). If the watch is offline when you sign out, it does this once it's back online and can reach that server, even if you've signed in to another account meanwhile. If the watch can't reach that server within 30 days, it stops trying. Sign the watch out under **Signed-in devices** instead.
 
 ![Sign out on the watch: 2 listening updates not synced yet, and Sync now](/img/screenshots/wear/watch-sign-out.png)
 
-If you set the watch up again for the same account before its sign-out has finished, the watch finishes the sign-out first, then signs in. The new sign-in stays.
+Sometimes the watch signs in but can't keep the sign-in, for example when it has no room to save it, or you signed out or switched accounts while it was signing in. It then ends that sign-in on your server too, later if it can't reach the server at once.
+
+If you set the watch up again for the same account while it's still removing that account's books after a sign-out, it finishes removing them first, then signs in.
 
 To switch accounts, tap **Set up your watch** on the other account's card on your phone. If the watch has no listening waiting to sync, it switches at once. Switching removes the old account's books from the watch, and ends the old account's sign-in on its server, like **Sign out** (later, if the watch is offline).
 
