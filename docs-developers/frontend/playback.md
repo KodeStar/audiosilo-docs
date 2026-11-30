@@ -853,6 +853,43 @@ stateDiagram-v2
 In the diagram, `connecting` is the store's `startingPlayback` window. The snapshot
 the UI sees during it is `loading`.
 
+**A press while a start loads.** From its play attempt until it plays, the load of a
+`playBook` start is on its way (`startOnItsWay`). The engine still holds the book that
+load replaces, and a Cast receiver plays it until the queue lands. A pause sent to the
+engine then would be played over once the load lands, so `toggle` hands the press to
+that start (`pressDuringStart`):
+
+- A press turns the start's play off. `showStartPaused` shows the book paused at once
+  and sets `pausedAt`, so a play after a long pause is a
+  [pick-up](#picking-up-another-devices-place-place-reconcilets). The start pauses the
+  book as its load lands and never calls `startEngine`. The phone's engine is paused at
+  once. A Cast receiver is left alone: the queue, sent paused, stops the media it
+  replaces.
+- The next press turns it on again. The spinner and the stall watchdog come back, and
+  the start plays the book once it is loaded.
+- A press turns the play on whenever the start would not play. That includes a start
+  whose attempt ended meanwhile (a Cast hand-back, another tab's play, the stall
+  watchdog), so a Play press there never pauses.
+- While the play is off, `onReport` reads every engine report except `error` as
+  `paused` until the load lands. The receiver's `playing` of the media the queue
+  replaces never reads as the new book playing.
+- A start turned off still ends as one that played, with the book paused. It flushes
+  the progress queue (`flushQueue`) and asks for the
+  [auto-download](end-of-book.md#auto-download-on-play).
+- The store's `pause`, which the sleep timer calls, turns the start's play off too, so
+  the book loads paused, and a press after it turns the play on again. Unlike a press,
+  it also pauses the engine at once (`pauseOwnBook`), a Cast receiver included, so the
+  book the load replaces stops there too.
+
+Only the latest start of the book the store holds takes the press (`pressableStart`),
+and none does once a `stop` or a sign-out took the book. A start of the same book made
+while another loads, such as a chapter tap, takes the press once it reaches its play
+attempt (`attemptedStart`). While it still looks up its place, no start takes the
+press. `toggle` pauses as usual, and the earlier start, its play still on, plays the
+book as its load lands. Once the later start reached its play attempt, the earlier
+start never plays the engine, even after the later one ended. The earlier start still
+flushes the progress queue and asks for the auto-download.
+
 **Playing on through a stall.** When the listener presses Play on a chapter or
 bookmark in a loaded book, `playOn` asks for the move once. If the book is paused
 or stopped when the seek request returns, `toggle(askedAt)` resumes it with the
