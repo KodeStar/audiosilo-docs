@@ -895,15 +895,15 @@ its load lands. Once the later start reached its play attempt, the earlier start
 plays the engine, even after the later one ended. The earlier start still flushes the
 progress queue and asks for the auto-download.
 
-A pause pressed while a Retry's load is on its way stands. Once loaded, the book stays
-paused unless a play was pressed after it (`pausedAttempt`).
+A pause pressed while a Retry's load is on its way, or the sleep timer's then, stands.
+Once loaded, the book stays paused unless a play was pressed after it (`pausedAttempt`).
 
 **Playing on through a stall.** When the listener presses Play on a chapter or bookmark
-in a loaded book, `playOn` asks for the move once. If the book is paused or stopped
-when the seek request returns, `toggle(askedAt)` resumes it with the original press
-time, unless a pause or the sleep timer's end came since the press (`playOnDue`) or
-another book was loaded. If the transport is still live, `playOnThroughStall` gives the
-move up to 30 s from the moment the seek call returns (`SEEK_PLAY_ON_MS`; on the web
+in a loaded book, `playOn` asks for the move once. A pause or the sleep timer's end since
+the press (`playOnDue`), or another book loaded since, ends it there. Otherwise, if the
+book is paused or stopped when the seek request returns, `toggle(askedAt)` resumes it
+with the original press time. If the transport is still live, `playOnThroughStall` gives
+the move up to 30 s from the moment the seek call returns (`SEEK_PLAY_ON_MS`; on the web
 that is the moment it was asked). The watchdog can still show Retry after 3 s, but it
 leaves the engine waiting for that audio, and the next `playing` clears the error (rule
 3). A new play attempt replaces the request. A pause, a new choice of place, the sleep
