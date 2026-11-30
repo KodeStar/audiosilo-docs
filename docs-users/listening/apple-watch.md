@@ -10,7 +10,7 @@ The watch is a device of its own, with its own sign-in and its own copy of each 
 ## What you need
 
 - An **iPhone** with the iOS app 2.6.0 or later, paired to an Apple Watch on watchOS 11 or later.
-- A **server on 2.6 or later** with ffmpeg, which makes the watch's smaller copy of each book. See [Server > Transcoding](../admin/server.md#transcoding).
+- A **server on 2.6 or later** with ffmpeg, which makes the watch copy of each book, a smaller copy for the watch. See [Server > Transcoding](../admin/server.md#transcoding).
 - Headphones, or the watch speaker (see [Playing a book](#playing-a-book)).
 
 ## What it doesn't do
@@ -63,25 +63,27 @@ On your iPhone, open a book's [book menu](browsing.md#the-book-menu), or **More*
 
 ![The More sheet of a book page on an iPhone, with Send to watch](/img/screenshots/watch/phone-send-to-watch.png)
 
-For a new download, your iPhone can offer **Watch copy** or **Original quality**. Compare the estimated size of the watch copy with the total size of the original files. Choosing **Original quality** keeps the audio as it is in your library and may take longer to download.
-
-![The download quality question on an iPhone, with the size of the watch copy and the original, and Watch copy, Original quality and Cancel](/img/screenshots/watch/phone-quality-prompt.png)
-
-Your iPhone offers the original when every part contains AAC audio in an M4B, M4A or MP4 file. MP3 books and books that mix AAC with another audio format get the watch copy. Older Apple Watch apps and [Wear OS watches](wear-os.md) also get the watch copy.
-
-While your iPhone checks the audio, you can tap **Watch copy** to skip the check. If a part takes too long or the whole check reaches 30 seconds, your iPhone sends the watch copy automatically.
-
-Open AudioSilo on the watch to download the book. To change the quality of a book already on the watch or on its way, [remove it](#in-downloads-on-your-iphone). Once it disappears from the list on your iPhone, tap **Send to watch** from the book menu again.
+Then open AudioSilo on the watch to download the book.
 
 If the watch is still signing in or uses another account, it holds up to 20 books for up to 7 days and starts each one once it can.
 
 If your iPhone says the watch is being set up for another account, wait until the watch has signed in. If the watch asks whether to switch, you can instead tap [**Keep this account**](#signing-out-and-switching-accounts) on it. Then send the book again.
 
+### Watch copy or original quality
+
+When you send a book from your iPhone, it can offer **Original quality** instead of the watch copy. It offers it only when every part of the book is AAC audio in an M4B, M4A or MP4 file. MP3 books and books that mix AAC with another format go as the watch copy, with no question. So do books sent to an older Apple Watch app or a [Wear OS watch](wear-os.md).
+
+Your iPhone checks the audio first. If the check is slow, a message offers **Watch copy** so you can skip it. If the check takes more than 10 seconds for one part, or 30 seconds in all, your iPhone sends the watch copy.
+
+For a book that qualifies, your iPhone shows the size of each and asks which to send. **Original quality** keeps the audio as it is in your library and may take longer to download. **Cancel** sends nothing.
+
+![The download quality question on an iPhone: both sizes, with Watch copy, Original quality and Cancel](/img/screenshots/watch/phone-quality-prompt.png)
+
+Your iPhone asks only for a book that isn't on the watch or on its way. To change the quality of one that is, [remove it](#in-downloads-on-your-iphone). Once it leaves the list on your iPhone, send it again.
+
 ### How a download goes
 
-**On the way** shows each book coming to the watch. An original downloads directly and skips **Preparing on the server**.
-
-Your server may start preparing a watch copy before you open the watch app. While it says **Preparing on the server**, another book may be ahead of yours. With only a home address, preparation starts when you open the watch app at home.
+**On the way** shows each book coming to the watch. For a watch copy, your server may start preparing it before you open AudioSilo on the watch. While the book says **Preparing on the server**, another book may be ahead of yours. If your server has only a home address, preparing starts when you open AudioSilo on the watch at home. An original skips this step and downloads straight away.
 
 The row shows how far the download has got, such as *Downloading 3 of 10 files Â· 45%*. When it's done, the book moves to **On this watch**.
 
@@ -90,6 +92,8 @@ The row shows how far the download has got, such as *Downloading 3 of 10 files Â
 If your server goes offline while a book downloads, the row may say **Waiting for a connection** and keep the percentage it reached. Open AudioSilo on the watch once your server is back.
 
 If a book says **Couldn't download** and **Signed out**, tap **Set up Apple Watch** or **Send again** on the account's card on your iPhone. **Try again** can't help until the watch has signed in again. Once it has, the download can carry on by itself. If a book says **Couldn't download** for another reason, tap **Try again** or send it again.
+
+If the files of an original are no longer on your server, the row says *This book is no longer on the server.* and the watch deletes what it had downloaded of the book. **Try again** checks the book again. If its files have changed, the watch downloads the watch copy instead. If they're the same, it tries the original again.
 
 If the row says *Your server sent something this watch can't read.*, the watch stops retrying on its own. **Try again** asks your server afresh.
 
@@ -103,7 +107,7 @@ In [Downloads](offline-downloads.md#the-downloads-page), **On your Apple Watch**
 
 A book on its way says where it has got to:
 
-- **Preparing on the server** shows how many files are ready for a watch copy, such as *2 of 10 files ready*.
+- **Preparing on the server**, with how many of its files are ready, such as *2 of 10 files ready*.
 - **Downloading to your watch**, with a percentage, such as *45%*. The watch fetches the book from your server, not from your iPhone.
 - **On your watch**, with its size, once it's done.
 
@@ -119,7 +123,7 @@ If your watch was away from your iPhone for a week or more, it may ignore the bo
 
 ## Storage
 
-Allow about 22 MB per hour of audio for the watch copy. For **Original quality**, use the size shown on your iPhone. The watch needs another 200 MB free with either choice. If there isn't room, the watch tells you how much space it needs.
+A watch copy of a 20-hour book takes about 430 MB. An original takes the size your iPhone showed when you sent it. Either way, the watch needs room for the book plus 200 MB spare. If there isn't room, the download doesn't start and says how much space it needs.
 
 Books stay on the watch until you remove them, even finished ones. To remove one:
 

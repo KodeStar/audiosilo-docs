@@ -1,6 +1,6 @@
 ---
 title: Apple Watch
-description: "The standalone watchOS app (targets/watch/) and the phone's side (modules/audiosilo-watch, src/watch/): the target, the Foundation-only Core and its tests, starting to play and the spans, the phone-watch message contract, how downloads check the connection and when the watch publishes its state, held books, the watch before its first unlock, the phone's ledger and the watch in Downloads, one WatchConnectivity delegate per side, the release check, and what paired simulators can't do."
+description: "The standalone watchOS app (targets/watch/) and the phone's side (modules/audiosilo-watch, src/watch/): the target, the Foundation-only Core and its tests, starting to play and the spans, the phone-watch message contract, downloading a watch copy or the original files, how downloads check the connection and when the watch publishes its state, held books, the watch before its first unlock, the phone's ledger and the watch in Downloads, one WatchConnectivity delegate per side, the release check, and what paired simulators can't do."
 ---
 
 A standalone SwiftUI watchOS 11 app: its own token, `device_id`, outbox and downloads,
@@ -19,7 +19,7 @@ page is the map.
 | Host tests | `watch-core/` (SwiftPM, `Sources/WatchCore` is a symlink to `Core/`) |
 | The watch's end of the messages | `targets/watch/Phone/PhoneLink.swift`, `Core/PhoneMessages.swift` |
 | The phone's module | `modules/audiosilo-watch` (its `ios/` half; the `android/` half is [Wear OS](wear-os.md)): `WatchLink.swift`, `AudiosiloWatchModule.swift`, the `AudiosiloWatchAppDelegateSubscriber` |
-| The phone's TS surface | `src/watch/`: `watch-model.ts` (messages and visibility, pure), `watch-rows.ts` (the Downloads rows, pure), `watch-ledger.ts`, `send.ts`, `use-watch.ts`, `watch-store.ts`, `link.native.ts` (iOS and Android), and `link.ts` (the no-op for web) |
+| The phone's TS surface | `src/watch/`: `watch-model.ts` (messages and visibility, pure), `watch-rows.ts` (the Downloads rows, pure), `watch-ledger.ts`, `send.ts`, `use-watch.ts`, `watch-store.ts`, `original-quality.ts` and `watch-quality-dialog.tsx` (the quality choice), `link.native.ts` (iOS and Android), and `link.ts` (the no-op for web) |
 | The phone's UI | `src/components/account/watch-card.tsx` (`WatchCard`), `src/components/downloads/watch-section.tsx`, the `'watch'` action in `src/components/library/books/book-actions.tsx` |
 | The scheme | `plugins/withWatchScheme.js` |
 
@@ -78,31 +78,33 @@ listening that waits.
 
 The watch reads `GET /server`, `GET /addresses`, `GET /me/progress`, and the `/progress`,
 `/item` and `/chapters` routes under `/libraries/{id}`. It posts to `/auth/exchange`, `/auth/logout` and
-`/me/listening/sync`.
+`/me/listening/sync`. Downloads use `POST`/`GET /libraries/{id}/renditions` and
+`GET /libraries/{id}/stream` ([below](#downloading-a-watch-copy-or-an-original)).
 
-### Downloading a watch copy or an original
+## Downloading a watch copy or an original
 
-For a new download, **Send to watch** on iPhone checks the book when the Apple Watch advertises
-`original_downloads: true`. The item must report AAC, a positive size for each file and a
-known duration. Each file must have an `.m4b`, `.m4a` or `.mp4` extension. For a multipart
-book, `src/watch/original-quality.ts` also checks every part with AVFoundation because the item
-reports only the first part's codec.
+On the phone, **Send to watch** for a book the watch doesn't list yet checks the book when the
+watch's state has [`original_downloads`](#watch-state-watch-to-phone). The item must report AAC
+and a known duration, and every file a positive size and an `.m4b`, `.m4a` or `.mp4` extension.
+For a multipart book, `src/watch/original-quality.ts` also checks every part with AVFoundation,
+four at a time, because the item reports only the first part's codec.
 
 `OriginalAudio.isAAC` allows 10 seconds per part. JavaScript allows 12 seconds for the native
 call to return and 30 seconds for the whole lookup, including the item request. If a check fails,
 times out or the listener taps **Watch copy** during the check, the iPhone sends the watch copy.
-For an eligible book, the app's `AlertDialog` in `src/watch/watch-quality-dialog.tsx` shows the
+For an eligible book, the dialog in `src/watch/watch-quality-dialog.tsx` shows the
 total original size and the estimated watch copy size. Choosing **Original quality** adds the
-digest to the [book message](#book-phone-to-watch). **Cancel** ends the send.
+digest to the [book message](#book-phone-to-watch). **Cancel** in the dialog, or closing the
+checking toast (shown after 0.8 seconds), ends the send.
 
 In the foreground, the watch reads the item and chapters. `RenditionPlan.originalSizes` checks
 the book codec, file extensions and digest against the fresh timeline. A match sends the files
 straight to the background `URLSession`, skipping rendition preparation and polling. A missing
-digest or a failed check selects the [watch rendition](../server/media.md#watch-renditions-medianewrenditioncache).
+digest or a failed check selects the [watch copy](../server/media.md#watch-renditions-medianewrenditioncache).
 
 Both qualities use `GET /libraries/{id}/stream?path=<file>&download=1`. The watch adds
-`rendition=watch` only for the watch copy. Both authenticate with the watch's token in the
-`Authorization: Bearer` header and omit `?token=`. The background session reuses resume data
+`rendition=watch` only for the watch copy. Both send the watch's token in
+`Authorization: Bearer`, never `?token=`. The background session reuses resume data
 only for the same URL and Authorization header.
 
 The watch reserves 200 MB beyond the space it needs for the remaining files. It saves originals
@@ -111,8 +113,10 @@ use numbered `.m4a` files. Playback reads the saved filename, including for olde
 
 If the server returns 404 or 403 for an original file, `DownloadManager.forgetOriginal`
 cancels that book's transfers, removes its downloaded files and clears its file list. It changes
-the task tag so a late completion is discarded. **Try again** rereads the item and checks it
-against the original digest. If it no longer qualifies, the watch downloads the watch copy.
+the task tag, so the watch discards a late completion. **Try again** rereads the item and checks it
+against the original digest. If the file list or a size changed, or the book no longer qualifies,
+the watch downloads the watch copy. If it still matches (a 404 or 403 that passed), it downloads
+the original again.
 
 When a phone message wakes the app, `AppModel.preparePhoneBooks` can start preparing a watch copy
 before the listener opens AudioSilo. It needs a ready account, a loaded download index and a
@@ -343,8 +347,8 @@ The simulator may send the app to the background after about a minute without in
 audio, so background playback needs a device too. On real hardware (TestFlight builds 28 and 29),
 playing on after a crown press, the route picker and one-time speaker question with no headphones
 connected, removing headphones pausing the book, a `book` sent with the app closed arriving (a few
-minutes to "Delivered") and the watch reaching a LAN server have all been seen. Physical-device
-checks are still due for playback and seeking in a full-length original audiobook, a long stretch
+minutes to "Delivered") and the watch reaching a LAN server have all been seen. Still to run on a
+device: playback and seeking in a full-length original audiobook, a long stretch
 with the wrist down, a background upload with the app closed, and a run with the phone off.
 
 ## The message contract
@@ -460,7 +464,7 @@ The optional fields:
 
 | Field | Meaning |
 |---|---|
-| `original_downloads` | A supporting Apple Watch sends the boolean `true`. Older watches and Wear OS omit it, so the phone sends the watch copy without a quality prompt. |
+| `original_downloads` | `true` from an Apple Watch that can download a book's original files; older watches and Wear OS leave it out, and the phone then sends the watch copy without asking |
 | `added_at` | on a book: when this copy was added, the phone's `asked_at` for a book it sent, else the watch's clock; a watch from before 2.7.0 leaves it out |
 | `files_ready`, `files_total` | on a book preparing or downloading: how many of its files the server has ready, of how many |
 | `waiting` | on a book not yet ready: what it waits for (`DownloadWait`), `connection` or `server` from an Apple Watch, `wifi` from a [Wear OS watch](wear-os.md#downloads); a phone shows the stage for a value it doesn't know |
