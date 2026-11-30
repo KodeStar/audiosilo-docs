@@ -184,6 +184,9 @@ with a positive position, most recently updated first. On foreground refresh, it
 `/item` for rows whose last successful metadata read is missing, at least 24 hours old or
 dated in the future. The **Refresh** button requests fresh titles and authors for the whole list.
 If an item request fails, the row reuses any cached details and takes the latest progress.
+A fresh read with a blank title keeps the title shown, as Wear's `ContinueRows.build` does: the
+row's before the refresh, else the item cache's, then the folder name (`ContinueRow`'s `shown`,
+looked up only for a blank read).
 
 After a successful item read, `ItemCache.refreshTitle` updates the cached book's title and
 author. It preserves the files, chapter offsets and saved server place. `DownloadManager.refreshTitle`
@@ -279,6 +282,18 @@ leaving the account forgets it. A move, a Stay or a cut while playing closes the
 span into the outbox, and the stored span is replaced by the next one in a single
 write (`SpanRecorder.close`'s `clearStore`).
 
+**Audio passed over.** A span never counts audio the player passed over, and never runs
+backwards (both watches, `Spans.passesOver` and `Spans.end`, shared cases in `span-ends.json`).
+`AVQueuePlayer` can skip a failed file before its failure arrives, so a 15 s cut in that gap
+would count the rest of the failed file as heard. A place further on than the wall clock allows
+since the span was last seen, at its speed plus `Spans.SKIP_SLACK` (3 s), ends the span where it
+was last seen. A wall clock set back says nothing either way, and the place is taken. A place
+behind the span's start (a failed file's last tick after a cut moved on, or a file of unknown
+length, which starts where the one before it did) also ends the span where it was last seen,
+never before its start. Either way a cut opens the next span where the player is, and a `keep`
+that finds such a skip cuts, so a span offline (cut only after `MAX_SPAN`) goes on counting what
+is heard after it.
+
 **Jump.** When the listener accepts another device's place for the loaded book, `SpanRecorder.move`
 closes the old span using the version acknowledged before the Jump, then acknowledges the offered
 version in memory.
@@ -306,8 +321,40 @@ not offered again.
 
 **Addresses.** The home rule is the [phone's](connect-and-addresses.md#the-pick-rule-srclibserver-addressts):
 no token before the `server_id` probe. The pick is dropped on backgrounding and probed again while active.
-The background upload goes to the away or paired address, never home
-(`AddressPicker.unattended`), so a server with only a home address syncs in the foreground.
+With no home address and an away address that is another one (`AddressPicker.standIn`), the
+pick asks the paired URL who it is, with no token, and keeps it while it answers as this server,
+else uses away (`AddressPicker.pick`, both watches, shared cases in `address-pick.json`). So a
+sign-in made through away, after the base gave a captive page or a 502, 503 or 504, stays there
+until the paired URL answers. `AddressRouter` asks again every 90 s (`HOME_RECHECK`) in the
+foreground while there is a home address or while away stands in (`AddressPicker.rechecks`).
+A background launch has no pick (`becameActive` makes it), so `AppModel.pickForWake` runs the
+same tokenless probe, never home, before a refresh wake's flush and before a same-account
+sign-in's `GET /me`. A sign-in starts the router on the address it answered at
+(`AddressRouter.start(at:)`), which drops a probe still in flight. The background upload goes
+to the away or paired address, never home (`AddressPicker.unattended`), so a server with only a
+home address syncs in the foreground.
+
+**Whose a 401 is** (`Core/UnauthorizedOrigin.swift`, the port of the phone's
+`unauthorizedOrigin` for a request without proxy headers, which a watch can't send; shared cases
+in `watch-core/Tests/WatchCoreTests/Fixtures/unauthorized-origin.json`, which `client.test.ts`
+reads too). A 401 marked `X-AudioSilo-Unauthorized` is the server's. On a server whose last
+`/server` answer said `unauthorized_mark`, an unmarked 401 is a sign-in proxy's, whatever its
+body. Otherwise the body decides: the server's every refusal is JSON with an `error` string, so
+a page, an empty body or other JSON is the proxy's. `APIClient` carries the flag
+(`marksUnauthorized`, from the kept `/server`) and sets `APIError.fromProxy`. A sign-in knows the
+flag only when the kept `/server` is the pair's server. A proxy's 401 never signs out:
+
+- A book fails with `UnauthorizedOrigin.REFUSED` (`RenditionPlan.Refusal.proxy`), and Try again
+  asks afresh. A new token does not take it up again, as it does a book failed as signed out
+  (`RenditionPlan.resumesWithNewToken`).
+- Continue listening shows the same words.
+- At sign-in it leaves the pairing token unused, so the exchange tries the other addresses
+  ([Choosing an address](#pair-phone-to-watch)).
+
+The background download (`BackgroundDownloads`) reads the flag from `ServerCache`. A refusal whose
+body file can't be read (before the first unlock) counts as the server's unless the server marks
+its 401s (`APIError.downloadRefused`), so a new token still takes that book up again. The watches
+port only the 401 half of the phone's rule: a proxy's 403 page fails a book as gone.
 
 **Background sync.** Going to the background cuts the span. The watch queues the outbox's
 first chunk with `clock_offset` and requests an app refresh. Replays are safe (event ids are
@@ -437,11 +484,15 @@ token the same way, but ends no kept token.
    [`pairingFallback`'s rule](connect-and-addresses.md#pairing-at-a-self-signed-servers-home-http).
 
 The server's own answer at any address ends it, since the token is single use. At the base,
-anything else moves on: no answer, a page that isn't the server's (a captive portal's), or a
-proxy's 502, 503 or 504 (`AddressPicker.noAnswer`). Unlike the phone's rule, an HTTP 502 or 503
-at the base still allows home, while a timeout or a 504 rules it out. At `away` or home only no
-answer or one of those gateway statuses moves on. If no other address answers, the base's error
-stands.
+anything else moves on: no answer, a page that isn't the server's (a captive portal's), a
+proxy's 502, 503 or 504 (`AddressPicker.noAnswer`), or a sign-in proxy's 401
+([whose a 401 is](#playing-and-syncing)). Unlike the phone's rule, an HTTP 502 or 503
+at the base still allows home, while a timeout or a 504 rules it out. At `away` or home only an
+answer that left the token unused moves on: no answer, one of those gateway statuses or a
+proxy's 401 (`AddressPicker.tokenUnused`). If no other address answers, the base's error
+stands. When that is a proxy's 401, the attempt fails for good with
+`UnauthorizedOrigin.SIGN_IN_REFUSED` on the setup screen (Home's notice on a replace): the watch
+can't send proxy headers, so it needs an address the proxy lets through.
 
 **Retry and expiry.** When the error that stands is no answer or a gateway status, the token may
 be unused, so the attempt stays pending and says "Waiting for your server to sign in". A captive
@@ -877,7 +928,9 @@ messages away. So each side has exactly one, and **nothing else may set
   (`PhoneInbox.checkServer`), so a slow server holds no later message, and it can still release a
   held book in the same wake. While a replace signs in to another account, held books stay held;
   a replace that fails releases them. Other wakes (URL session, upload, refresh) wait for the
-  inbox with no deadline (`finishWake`).
+  inbox's turns up to the same 20 s from the wake's start (`finishWake(until:)`,
+  `PhoneLink.wakeDeadline()`); for a URL-session wake that start is before the session delivers
+  its events. A sign-in or server check that runs longer keeps its turn and goes on in the next run.
 - **The phone:** `modules/audiosilo-watch/ios/WatchLink.swift`, activated by
   `AudiosiloWatchAppDelegateSubscriber` (`appDelegateSubscribers` in `expo-module.config.json`), not
   by editing the AppDelegate text. So `withCarPlay` stays untouched, and a CarPlay-first or

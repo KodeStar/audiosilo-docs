@@ -104,7 +104,7 @@ Good to know:
 
 - **One `https://` address.** The app sends a set of headers only to the `https://` address you entered them for. A home address that is `https://` can be that address. Requests to the server's other addresses get none, and a plain-HTTP address never does.
 - **Redirects:** when the proxy or the server redirects a request to another address, the Android app sends the headers on to that address (checked on Android; not yet on iOS). Only let the proxy redirect to addresses you'd trust with them.
-- **What can't send them:** Chromecast, the Apple Watch and Wear OS apps, and calendar apps. They reach the server by themselves, so they can't get past the proxy. In a browser, covers, audio and requests to another server don't carry them. Those rely on your sign-in to the proxy in that browser.
+- **What can't send them:** Chromecast, the Apple Watch and Wear OS apps, and calendar apps. They reach the server by themselves, so they can't get past the proxy. A watch the proxy turns away stays signed in and says so ([Apple Watch](../listening/apple-watch.md#if-a-sign-in-proxy-turns-the-watch-away), [Wear OS](../listening/wear-os.md#if-a-sign-in-proxy-turns-the-watch-away)). In a browser, covers, audio and requests to another server don't carry them. Those rely on your sign-in to the proxy in that browser.
 - **Some names are the app's own**, such as `Authorization`, `Cookie`, `Host`, `Range` and `Content-Type`, and it refuses them. So a proxy that asks for basic auth (an `Authorization` header) can't sit in front of AudioSilo.
 - **Everyone using that address on this device** shares its headers. Signing out keeps them. To remove an unused set, open **Proxy headers** on the connect screen or forget the last remembered server that uses it.
 
