@@ -171,7 +171,7 @@ After a call or Siri, the book can carry on by itself in the same headphones onc
 2. **Leave the phone.** Connect your headphones and play. No connection is needed.
 3. **Come back.** The watch sends what you heard to your server, with the times you heard it.
 
-Listening is sent when you open the app, and about once a minute while it's open. With the app closed, watchOS sends it when it can. Listening recorded offline may go out later, at the app's next background refresh (about every 15 minutes when watchOS allows). Opening the app is the sure way.
+Listening is sent when you open the app, and about once a minute while it's open. With the app closed, watchOS sends it when it can. Listening recorded offline may take longer: the watch tries about every 15 minutes, when watchOS allows. Opening the app is the sure way.
 
 If the watch skips ahead in a book without you asking, such as past a file that can't play, the part it skipped doesn't count as listened.
 
@@ -193,7 +193,7 @@ If the server is older than 2.6 or has no ffmpeg, the watch says so instead of s
 
 The watch uses home and away addresses, like the iOS and Android apps (see [At home and away](connecting.md#at-home-and-away)). **Address** on [Sync](#sync-status) shows which one is in use.
 
-Once the watch is set up, it sends its sign-in to an address only after it has asked, without signing in, whether that's your server. It asks again when the answer is more than 90 seconds old. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
+Before the watch uses an address, it checks, without sending its sign-in, that the server there really is yours. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
 
 The exception is work the watch has already handed to watchOS. A download that started at home keeps using the home address, with the watch's sign-in, until you next open AudioSilo. This holds even after the watch leaves home. Opening the app moves the download to your away address.
 

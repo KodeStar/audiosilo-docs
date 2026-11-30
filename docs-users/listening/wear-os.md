@@ -185,7 +185,7 @@ If the files that hold the watch's sign-in read fine, the watch stays signed in 
 
 The watch uses home and away addresses, like the iOS and Android apps (see [At home and away](connecting.md#at-home-and-away)). The address in use is under **Server** on [Sync](#sync-status).
 
-Once the watch is set up, it sends its sign-in to an address only after it has asked, without signing in, whether that's your server. It asks again when the answer is more than 90 seconds old. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
+Before the watch uses an address, it checks, without sending its sign-in, that the server there really is yours. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
 
 ### When the first address doesn't answer {/* #when-the-first-address-doesnt-answer */}
 

@@ -144,12 +144,9 @@ to the phone as `waiting: "wifi"`, a queued book's too, until Wi-Fi comes or the
 the slow connection ([the shared field](apple-watch.md#watch-state-watch-to-phone)).
 
 Each run picks its own address over its own network by the
-[Apple Watch's rule](apple-watch.md#playing-and-syncing) (`AddressPicker.pick`). Before the watch
-sends the session's token to any address, it asks that address, without signing in, whether it is
-your server, and asks again when the answer is more than 90 seconds old. If another server answers
-there, and no other address answers as yours, the watch says it can't reach your server; you stay
-signed in. If a sign-in proxy sits in front of your server, it must let `GET /api/v1/server`
-through without a sign-in. When no address answers, the row waits on the connection and the backoff takes over.
+[Apple Watch's rule](apple-watch.md#playing-and-syncing) (`AddressPicker.pick`): the session's token
+goes to no address that hasn't answered as the server in the last 90 s. When none answers, the row
+waits on the connection and the backoff takes over.
 
 A run can outlast the network it picked on. `ProvenBookServer` makes the pick again, with no token,
 before the next request once it is 90 s old or another server answered there (`disproved`). One
