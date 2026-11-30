@@ -241,13 +241,17 @@ the first-unlock rules has no twin here. What is Wear's own:
 listening's rows tell a file that won't read from one that isn't there. `TokenStore.load` answers
 `JsonLoad.Unreadable` only when the file's bytes won't read; bytes that read but won't open (a
 reset Keystore key) count as no token, so setup shows and a re-pair recovers. An unreadable
-session or account (`restoredPhase`), or, for a kept account, unread places, acks or sync state,
-puts the app in `Phase.StorageUnavailable`: the screen *Waiting to read your watch storage.*,
-read again every 5 s. Until it reads, no sync runs, no `watch-state` goes, and a phone message
+session or account (`restoredPhase`), or, for a kept account with no sign-out under way, unread places, acks,
+sync state, `sent-places.json`, `open-span.json` or `open-span-move.json` (`listeningRead`),
+puts the app in `Phase.StorageUnavailable`. One of those read as empty would be written over,
+losing a span or a Removed or Finished marker, so `Outbox.recoverListening` recovers nothing while
+the sent places don't read, and the span files, read only at launch, are part of the gate. The
+screen says *Waiting to read your watch storage.*, and the files are read again every 5 s. Until it reads, no sync runs, no `watch-state` goes, and a phone message
 other than a fresh pair gets no receipt, so the next sweep brings it again. `server.json` is
 only a cache of `GET /server`, so an unreadable one counts as missing and is fetched again.
-A refresh with Continue listening's file unreadable builds nothing and shows *The watch could not
-read Continue listening.*; the next refresh reads the file again first.
+`continue.json` is only a cache of `/me/progress` too, so it never holds a refresh back: one that
+won't read is tried once more, then the server's answer rebuilds the rows and is written over it.
+Without an answer it stays as it was and is read again at the next refresh.
 
 Places, acks and sync state are each a `RestoredDocument` (`wear-core`): edits made while the
 file won't read queue in order and apply to the disk value once it reads, and each queued save
@@ -255,8 +259,8 @@ carries only the edits before it, so a later seek or ack never lands ahead of it
 
 `StorageWait` offers the way out. Once the wait has lasted `OFFER_AFTER_MS` (30 s, a monotonic
 clock), the screen adds *Some files on this watch still can't be read.* and **Start over** with a
-confirm dialog (`AppModel.startOver`). It renames each of the session, account, places, acks and
-sync state files that still won't read to `<name>.unreadable-<epoch ms>` in its own folder
+confirm dialog (`AppModel.startOver`). It renames each file of `Files.storageGate` (the session,
+account, places, acks, sync state, sent places and the two open-span files) that still won't read to `<name>.unreadable-<epoch ms>` in its own folder
 (never deleted), runs `restoreSession` again and does the launch's skipped work (`storageRead`).
 A file that reads again meanwhile stays and is used. A fresh pair from the phone while waiting
 (not expired, not the last pair taken: `startsOverWhileWaiting`) starts over at once and signs in.
@@ -279,17 +283,38 @@ offers "Get AudioSilo on your phone", which opens Play on the phone (`RemoteActi
 switch (`leaveAccount`) removes the local session, the watch seals a `RevokeRequest` (the
 server id, its home and away addresses and server URL, and the token) with its own Keystore key
 (`audiosilo.revokes`) under `noBackupFilesDir/pending-revokes/`, one file per session, named by
-the token's SHA-256. `PendingRevokes.retry` runs at launch, each return to the foreground, each
+the token's SHA-256. The addresses are recorded once each, trailing slash aside.
+`PendingRevokes.retry` runs at launch, each return to the foreground, each
 network return, after the storage wait and after each sign-out. For each request it probes the
 saved addresses without a token (`ApiClient.probeServerId`) and sends `POST /auth/logout` only
 to an address whose server id matches, since a saved address can belong to another server on
 another network. A successful logout, or a 401 `invalid or expired token` (the first logout
 landed before a kill or a lost answer), removes the file. Any other failure keeps it for the next
-attempt. A file is dropped after 30 days (`PendingRevokes.MAX_AGE_MS`, its write time), and at
-once when no key opens it or it doesn't decode. A request for the session still on disk, or while
+attempt. A file is dropped at once when no key opens it or it doesn't decode, and after 30 days
+(`PendingRevokes.MAX_AGE_MS`) without a logout. The request carries the boot that wrote it
+(`boot`: the kernel's `/proc/sys/kernel/random/boot_id`, else `Settings.Global.BOOT_COUNT`, read by
+`PendingRevokes.bootId`) and `sinceBootMs` (`elapsedRealtime`), so within that boot its age is
+monotonic: a wall clock behind at the sign-out and set right since never drops it early. Each pass
+in that boot also moves the file's write time forward to where the wall clock now puts the write,
+never back. In a later boot, or with no boot identity (a request an earlier build wrote), the age
+is the file's write time. One ahead of the clock (set back since, or a boot not given the time yet)
+counts again from now, restamped with this boot where it can be. A request that won't open on a
+pass (a read that fails, a Keystore that refuses) is tried again on the next and still ages by its
+write time. The one gap: a reboot before any pass has run with the clock set right still ages the
+request from the behind write time. A request for the session still on disk, or while
 the session file won't read, waits. A request kept across later sign-ins still goes to its own
 server. If the request can't be saved (a full disk), the sign-out goes ahead and its logout is
 tried once, as before.
+
+A session the watch exchanged but doesn't keep (the account changed meanwhile, or the watch
+couldn't clear the previous account or keep the new token) is recorded the same way, with the
+address that answered the exchange first, and logged out once there (`PendingRevokes.endUnkept`).
+The request goes when that lands, else `retry` takes it. One that can't be recorded still gets its
+one try. A pair for the account on disk signs in over it, keeping its listening, only when no
+sign-out of it is under way (`signsInOverOwner`): no emptied session (`signOutPending`) and no
+request recorded for the token still there, which marks the sign-out when both local markers
+failed, as at launch. Otherwise the pair goes through `forgetAccount`, whose drain waits for the
+sign-out's queued removals, so they never land on the new sign-in.
 
 A book sent for an account that is not ready yet is held with the
 [Apple Watch's](apple-watch.md#held-books) limits and account rules (`HeldBooks.due`,
