@@ -302,9 +302,9 @@ this code. With the watch simulator up, the transfer finishes at IDS level, so i
 watch never receives it. With the watch simulator shut down, it times out after about 30 s and the
 row reads as failed. Don't take "Delivered" on a simulator as proof of anything.
 
-`sendMessage` and `updateApplicationContext` do deliver, so a `pair` while the watch is reachable
-and `watch-state` work on simulators. Every `book` and `remove`, and a `pair` sent to a watch that
-isn't reachable, need a **real device**. `AUDIOSILO_DEBUG_BOOK` and `AUDIOSILO_DEBUG_REMOVE` stand
+`sendMessage` and `updateApplicationContext` can deliver on simulators. Testing the queued
+`transferUserInfo` fallback for a `pair`, or delivery of a `book` or `remove`, needs a
+**real device**. `AUDIOSILO_DEBUG_BOOK` and `AUDIOSILO_DEBUG_REMOVE` stand
 in on a simulator, entering at the same point a received message does.
 
 The simulator may send the app to the background after about a minute without input and stop its
@@ -318,26 +318,24 @@ they have been.
 
 ## The message contract
 
-Every message carries `v: 1`. Both sides ignore unknown types and newer versions, and every field
-added since is optional both ways, so an older watch, an older phone and a Wear OS watch each leave
-out what they don't know. The messages are built and parsed in `src/watch/watch-model.ts` and
-`Core/PhoneMessages.swift`. A field changed in one changes in the other, with tests on both.
-Messages are plain property lists only, for example `addresses: {}`, never a null. The native side
-rejects the rest.
-
-Every message from the phone also carries `sent_at` (RFC 3339, when the phone sent it). The Apple
-Watch ignores it. A Wear OS watch needs it ([Wear OS](wear-os.md#the-data-layer-contract)).
+The phone and both watches use `v: 1`. They ignore unknown message types and newer versions.
+Older builds can omit optional fields. Keep the three definitions in step in
+`src/watch/watch-model.ts`, `Core/PhoneMessages.swift` and wear-core's `PhoneMessages.kt`.
+The phone includes `sent_at`, its RFC 3339 send time. WatchConnectivity takes property lists,
+so an empty address map is `{}`. Wear OS carries the same fields as
+[JSON in the Data Layer](wear-os.md#the-data-layer-contract).
 
 ### `pair`, phone to watch
 
-Sent by `sendMessage` when the watch is reachable, else by `transferUserInfo`:
+Each setup attempt has its own random `pair_id`. After a password change on this phone,
+`password_epoch` identifies that change for this server and user.
 
 ```json
 {"v": 1, "type": "pair", "server_id": "...", "server_name": "Home",
  "user_id": 1, "user_name": "sam", "base_url": "https://...", "server_url": "https://...",
  "addresses": {"home": "http://...", "away": "https://..."},
  "pairing_token": "...", "expires_at": "2026-11-05T12:00:00.000Z", "phone_name": "Sam's iPhone",
- "sent_at": "2026-11-05T11:50:00.000Z"}
+ "pair_id": "attempt", "password_epoch": "change", "sent_at": "2026-11-05T11:50:00.000Z"}
 ```
 
 `server_name` is the label the phone shows for the connection: `serverDisplayName` over the saved
@@ -345,36 +343,27 @@ connection names, as on the card, which adds the host and port only when another
 the same name. It is never the pairing payload's own `server_name`, which after a rename on the
 server would disagree with the card. A label change on a watch already paired takes Send again.
 
-The phone mints it with `POST /auth/pair {"ttl_seconds": 600}`. `expires_at` counts from before
-the request, but the server truncates its own expiry to whole seconds, so this one can run under a
-second later. It is only a hint; the watch's exchange is what decides. Past it the watch tries
-nothing and asks to send again. Otherwise it exchanges at once
-(`POST /auth/exchange {pairing_token, device_name}`), trying in this order:
+The phone asks for a single-use token with `POST /auth/pair {"ttl_seconds": 600}` and counts
+`expires_at` from the start of that request. The server decides whether the token is still
+valid at `POST /auth/exchange`. If the watch already uses this account, it checks
+`GET /me` with its saved token. When the server confirms the expected user, the watch keeps
+the session and updates the account details. Otherwise it exchanges the pairing token.
 
-1. `base_url`;
-2. `away`;
-3. the home http address, under
-   [`pairingFallback`'s rule](connect-and-addresses.md#pairing-at-a-self-signed-servers-home-http).
+**Choosing an address.** On both watches, `AddressPicker.exchange` starts at `base_url`.
+If the base cannot be reached or something other than the server answers, the watch can try
+a distinct `away` address. This includes a captive portal's web page and HTTP 502, 503 or 504
+from a proxy. The watch can then try
+plain HTTP at `home` only on the base HTTPS host and port, after a token-free probe matches
+`server_id`. A timeout or 504 at the base rules out this home fallback. At an alternate address
+only a network failure or one of those gateway statuses allows the search to continue.
+A server refusal ends the exchange. If no alternate answers, the base error decides the outcome.
 
-A server's own answer at any address ends it, since the token is single use.
-
-The phone adds a random `pair_id` for each attempt and, once it has recorded a password change for
-this account, that change's `password_epoch`. Both are optional on the v1 wire, and an Apple Watch
-from 2.7.0 reports them back in [`watch-state`](#watch-state-watch-to-phone); a Wear OS watch
-ignores them
-([Order and pairs on the phone](#order-and-pairs-on-the-phone)).
-
-**Send again for the account signed in.** A `pair` for the account the watch already holds first
-asks `GET /me` with the token it keeps. The token stays only when the server answers with the pair's
-own user (`AccountRules.keepsToken`), so a Send again adds no session on the server. A `401`, any
-other refusal or no answer at all exchanges the pair's token as a first sign-in does: with no answer
-the watch may only be at an address it can't reach, and the exchange tries `base_url`, away and
-home. The token kept is then ended on the server, best effort (`AccountRules.endsKeptToken`), but
-only once the transfers and runs still carrying it are cancelled and asked for again with the new
-one (`DownloadManager.tokenReplaced`). Ended first, they would be refused `401` and fail their
-books as signed out. Kept, the watch takes the pair's label, user name and addresses (`keepSignIn`), and the pair's
-token runs out unused. The server gate is asked again unless it stands, so a server that was too old
-can take the book behind the pair. Wear OS does the same.
+**Retry and expiry.** If the final error is a network failure or a 502, 503 or 504, the attempt
+stays pending. While running, either watch can retry after about 30 seconds with the same token
+and deadline. An account switch awaiting the listener's decision also stays pending. A retry of
+**Discard and switch** can use the original choice while every unsynced event was present when
+the listener chose it. A new waiting event requires a fresh decision (`AccountRules.keepsDiscard`).
+At expiry the watch skips the exchange. **Send again** starts a new attempt.
 
 ### `book`, phone to watch
 
@@ -391,6 +380,16 @@ it as the copy's `added_at`, the time it was added. A book sent for a copy alrea
 moves that time on, never back (`DownloadManager.noteAsked`). The Download button and Try again
 stamp the watch's own clock.
 
+### Request age on both watches
+
+Both watches ignore an incoming `book` or `remove` at least seven days old. For a book,
+`PhoneMessages.staleRequest` counts from `asked_at`, falling back to `sent_at`. For a removal
+it counts from the latest `sent_at`, so a retry gets a fresh week while its original `asked_at`
+still protects a newer copy. Without a usable time for that check, an older phone's request can
+still take effect. The phone also checks the age of a Send before handing it to the native link.
+The Swift and Kotlin tests read the same `stale_requests` cases in
+`watch-core/Tests/WatchCoreTests/Fixtures/phone-messages.json`.
+
 ### `watch-state`, watch to phone
 
 Sent by `updateApplicationContext`, the latest only:
@@ -399,6 +398,7 @@ Sent by `updateApplicationContext`, the latest only:
 {"v": 1, "type": "watch-state", "signed_in": true, "server_id": "...", "user_id": 1,
  "app_version": "2.7.0", "unsent_events": 0, "couldnt_sync": 0,
  "last_sync_at": "2026-11-05T12:00:00Z", "launch_id": "...",
+ "received_pair_id": "attempt", "password_epoch": "change",
  "books": [{"library_id": 1, "path": "Author/Book", "title": "Book",
             "state": "ready", "bytes": 12345, "added_at": "2026-11-05T12:00:00.000Z"},
            {"library_id": 1, "path": "Author/Other", "title": "Other",
@@ -415,10 +415,11 @@ The optional fields:
 |---|---|
 | `added_at` | on a book: when this copy was added, the phone's `asked_at` for a book it sent, else the watch's clock; a watch from before 2.7.0 leaves it out |
 | `files_ready`, `files_total` | on a book preparing or downloading: how many of its files the server has ready, of how many |
-| `waiting` | on a book preparing or downloading: `connection` or `server`, what it waits for (`DownloadWait`) |
+| `waiting` | Apple Watch can report `connection` or `server` while preparing or downloading. Wear OS can report `wifi` while queued, preparing or downloading. |
 | `progress` | on a book downloading: the share of its audio on the watch, a multiple of 5 from 0 to 95 |
 | `launch_id` | new at each launch; the phone ignores it |
-| `password_epoch` | on a signed-in watch: the stamp saved at a successful exchange or a verified same-account sign-in, `""` until it has one ([password changes](#order-and-pairs-on-the-phone)); a watch from before 2.7.0 leaves it out |
+| `received_pair_id` | Both watches send the last completed attempt's `pair_id` across launches, or `""` when there is no ID to report. An older watch can omit the field. |
+| `password_epoch` | A signed-in watch echoes the stamp it saved after signing in or verifying its existing session. It sends `""` until it has a stamp. Older builds can omit the field. |
 | `rejected_pair_id` | the `pair_id` of the latest setup the watch refused, kept across launches ([refused sign-ins](#order-and-pairs-on-the-phone)) |
 
 `launch_id` exists because the session drops a context identical to the last one it took. A phone
@@ -452,7 +453,7 @@ The percent never goes back: the record keeps the furthest it got (`reached`, sa
 at each step, `DownloadProgress.shown`), so a launch, which has lost the bytes in flight, or a
 transfer begun again starts from there.
 
-A Wear OS watch sends none of these four download fields: bytes landing are no change there.
+Wear OS reports its [Wi-Fi wait](wear-os.md#downloads). It omits the file counts and percentage.
 
 ### How downloads check the connection
 
@@ -533,22 +534,33 @@ still waiting for the index to save follows the waiting-Send rule in [Wear OS's 
 
 ### Order and pairs on the phone
 
-**Order is the rule of `pair` then `book`.** The watch handles messages one at a time, in order,
-so a `book` after its `pair` waits for that sign-in. `sendPair` answers only once the pair is ahead
-of what follows. That is when the watch replied to `sendMessage`, or when the send fell back to
-`transferUserInfo`, FIFO with the books. After 10 s with no reply it transfers too. A second copy is harmless, since the
-token is single use and the watch ignores a failed sign-in again for an account it holds. A new
-pair cancels an undelivered older one and moves the queued books behind itself. Two sends at once
-for a connection share one pair (`setUpWatch`), and a book sent while a pair has over a minute
-left follows it rather than minting another.
+**Apple Watch delivery.** The iPhone sends the current `pair` with `updateApplicationContext`.
+The watch reads the retained context on activation, on context delivery and on return to the
+foreground, so it can recover a pending setup after a restart. The iPhone replaces it with
+`{v: 1, type: "no-pair"}` on a matching `received_pair_id`, cancellation or expiry. It
+rechecks the deadline on activation. Before retrying a context pair, the watch checks that its
+ID is still current and that it has not already finished that attempt.
 
-**A refused sign-in releases the matching attempt.** `pairUntil` tracks the latest pending pair.
-The phone clears the hold when the watch confirms sign-in, with the pair's password stamp when the
-pair carried one (or, for a watch that sends no stamp, as the watch the pair went to). The watch
-can also report a refusal after **Keep this account**, expiry or a failed exchange, as
-`rejected_pair_id` under the usual [state publication rules](#when-watch-state-goes). A matching
-refusal clears the hold even if it arrives before `sendPair` settles. Repeated or older refusals
-leave a later attempt alone. Retrying requires another Send or setup request.
+Once the watch reports `received_pair_id` (even `""`), the context alone can carry the pair.
+Until then the phone also sends an ordinary copy with `pair_in_context: true`. Older watches
+accept the copy. Updated watches ignore the marked copy and read the context. If the phone
+cannot set the context, it sends an unmarked pair that either watch can handle. The ordinary
+route uses `sendMessage` when reachable, then `transferUserInfo` if unreachable, on error or
+after ten seconds without a reply.
+
+A book can arrive before a context pair. The watch holds a book for an account still signing in.
+For the same account, a download may already have failed as **Signed out** using the old token.
+When sign-in replaces that token, `DownloadManager.tokenReplaced` requeues those books and
+can restart work with the new token when active. The watch then tries to end the old session.
+Two concurrent sends for one connection share a pair.
+A book can also follow a pending pair with more than a minute left.
+
+**Which attempt finished.** Both watches report `received_pair_id` after a successful exchange,
+a verified existing sign-in, a definitive failure, expiry or **Keep this account**. For a refusal
+they also report `rejected_pair_id`. The receipt names the attempt without including its token.
+The phone clears the pending setup when either ID matches, even if the receipt arrives before
+`sendPair` returns. An older ID leaves a newer attempt pending. When the watch omits
+`received_pair_id`, the phone can still confirm sign-in from the account and its password stamp.
 
 **A password change renews the watch's sign-in.** When the change ends pairing codes
 ([Password changes](you-and-settings.md#password-changes)), `forgetPair` invalidates the pending
@@ -557,18 +569,18 @@ user across phone restarts. On the next book, `sendBook` checks the watch's
 account and stamp (`signedInCurrently`). A stale sign-in needs a fresh pair ahead of the book.
 Later sends can follow the pair already on its way.
 
-An Apple Watch from before 2.7.0, and every Wear OS watch, sends no stamp. For one signed in to the
-account, `handedToOlderWatch` accepts a fresh handoff to that watch ID for that password change, for
-this phone run only. After each phone restart, the first Send pairs that watch again, for as long as
-the phone keeps the stamp.
+Both watches echo the stamp after sign-in. A verified existing sign-in keeps its saved stamp if
+the phone omitted it. For an older watch that omits the stamp, `handedToOlderWatch` accepts a
+fresh handoff to the same watch ID for that password change during this phone run. After a phone
+restart the first Send can pair that watch again.
 
 **Removing a connection cancels its setup.** It clears the connection's password stamp, and like
 a password change it invalidates queued or in-flight setup work in `send.ts`, stopping a book
 waiting behind the cancelled pair.
-For both, on iOS, `WatchLink.cancelPair` cancels that account's undelivered pair transfers and any
-pending `sendMessage` fallback. It remembers the cancellation for 600 seconds and checks again on session
-activation, including after a watch switch. A fresh setup after re-adding the account is allowed.
-Cancellation can only stop delivery while the pair is still on the phone.
+On iOS, `WatchLink.cancelPair` cancels that account's undelivered pair transfers and any pending
+`sendMessage` fallback. It also clears the matching retained context. It remembers the
+cancellation for 600 seconds and checks again on session activation, including after a watch
+switch. The listener can start a fresh setup after re-adding the account.
 
 **A book for another account waits for no pair.** While another account's pair has time left, a
 book is refused with `Your watch is being set up for {user} on {server}` (`bookPairStep` answers
@@ -577,8 +589,8 @@ counts too. The watch would sign in to that account first and only hold the book
 
 **A book's sends and Removes go one at a time**, in the order asked (`send.ts`, `inTurn`).
 Otherwise a Remove tapped while a send waits for its pair would overtake that `book`. When
-`sendPair` settles, it moves what is still queued behind itself, in their order, never a snapshot
-from before its reply, which would send a delivered one twice and put an older one behind a newer.
+the phone uses the ordinary pair route, it moves only the still-outstanding rows behind the pair,
+in their original order. With a context-only pair the queued rows keep their places.
 
 ### Who sees what
 
@@ -630,8 +642,7 @@ The watch only says what it holds now, and `transferUserInfo` answers nothing, s
 - **Download progress.** When the watch reports progress, `WatchSection` shows files ready
   while preparing and a percentage while downloading. With zero files ready, it explains that
   another book may be ahead. An explicit `waiting` reason takes priority on the second line.
-  During preparation or download, a Wear OS watch or an Apple Watch before 2.7.0 supplies
-  only the phase.
+  An older watch that omits the detail fields supplies only the phase.
 - **Once seen in `watch-state`, a book that leaves it is gone**, so the row goes: removed by hand on
   the watch, or the watch left that account.
 - **A listed copy older than the row's last Send** shows where that Send stands, not "On your

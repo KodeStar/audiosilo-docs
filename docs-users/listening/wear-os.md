@@ -22,7 +22,7 @@ The Wear OS app has been tested on the Wear OS emulator, not yet on a real watch
 - **No library browsing.** The watch lists only your Continue listening books and the books you send it.
 - **No podcasts**, only books.
 - **One account.** A watch signs in to one account on one server.
-- **One watch per phone.** With two watches paired, the phone works with the one that last reported to it.
+- **One watch at a time.** With two watches paired, the phone sends books to the watch it last heard from. It can pick up a watch's report when you reopen the phone app.
 - **No kids accounts or demo.**
 - **Bookmarks, notes, the ebook and casting stay on your other devices.**
 - **English only** for now.
@@ -41,7 +41,9 @@ The Wear OS app has been tested on the Wear OS emulator, not yet on a real watch
 
 You can also install AudioSilo from Google Play on the watch itself. The card then offers **Set up your watch** straight away.
 
-The sign-in works once, for 10 minutes. If it runs out, tap **Send again** on the card. When the watch already uses this account and can reach your server, Send again keeps its sign-in, so the watch doesn't show up twice under Signed-in devices.
+The watch has 10 minutes to use each setup request. If it says **Waiting for your server to sign in**, it can try again on its own during that time. If the request expires, tap **Send again** or **Set up your watch** on the card.
+
+When the server confirms the watch is already signed in to this account, the watch keeps its sign-in. It still appears only once under **Signed-in devices**.
 
 Until it is signed in, the watch asks you to set it up from your phone. If your phone doesn't have AudioSilo, tap **Get AudioSilo on your phone** on the watch.
 
@@ -61,7 +63,9 @@ On the watch's home screen, **Continue listening** shows up to 10 books you've s
 
 ### From your phone: Send to watch
 
-On your phone, open a book's [book menu](browsing.md#the-book-menu), or **More** on its [book page](book-page.md), and tap **Send to watch**. If the watch isn't signed in to this account yet, the phone signs it in first. While the watch is being set up for another account, the phone doesn't send the book and says so. Send it again once the watch has signed in.
+On your phone, open a book's [book menu](browsing.md#the-book-menu), or **More** on its [book page](book-page.md), and tap **Send to watch**. After you change your password on this phone, the next book you send can sign the watch in again. Once the watch confirms that sign-in, you can keep sending books even after restarting the phone app.
+
+If the phone says the watch is being set up for another account, wait for that setup to finish. You can also choose [**Keep this account** on the watch](#signing-out-and-switching-accounts) and send the book again.
 
 ![The More sheet of a book page on an Android phone, with Send to watch](pathname:///img/screenshots/wear/phone-send-to-watch.png)
 
@@ -91,7 +95,9 @@ The [Downloads](offline-downloads.md#the-downloads-page) page on your phone has 
 
 ![On your watch in Downloads on an Android phone: a book with its size](pathname:///img/screenshots/wear/phone-downloads-section.png)
 
-Each row says how far the book has got: sent, delivered to your watch, waiting on your watch, preparing on the server, downloading, then on your watch. A row can lag behind the watch's own screen. If your watch hasn't taken a book in 7 days, tap **Send again**. Send again shows only while your server can still make the watch's copy.
+Each row shows how far the book has got. **Waiting for Wi-Fi** can appear even before the download starts. The message can clear when the watch finds Wi-Fi or you choose **Use the phone's connection (slow)** on the watch. A row can lag behind the watch's own screen.
+
+If the watch was away for a week or more, an old request to send or remove a book may have expired. Tap **Send again** or **Remove** if you still want to change what's on the watch. **Send again** is available while your server can still make the watch's copy.
 
 ![On your watch in Downloads on an Android phone: one book downloading to the watch, one preparing on the server](pathname:///img/screenshots/wear/phone-downloads-preparing.png)
 
@@ -180,7 +186,9 @@ Without a trusted away address, the watch still plays its books anywhere, but sy
 
 To switch accounts, tap **Set up your watch** on the other account's card on your phone. If the watch has no listening waiting to sync, it switches at once. Switching removes the old account's books from the watch.
 
-If listening is waiting to sync, the watch asks first. You can sync and then tap **Switch**, or choose **Discard and switch**. Tap **Keep this account** to stay signed in. The watch drops the books the other account sent.
+If listening is waiting to sync, the watch asks first. You can sync and then tap **Switch**, or choose **Discard and switch**. If the switch has to retry and new listening is waiting, the watch can ask you again.
+
+Tap **Keep this account** to stay signed in. The watch drops the books the other account sent. Once your phone hears back, the card on that other account can say the watch is signed in to another account. You can send books from the account you kept.
 
 ![Another account wants this watch, with Switch and Keep this account](/img/screenshots/wear/watch-another-account.png)
 

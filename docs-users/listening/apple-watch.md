@@ -33,7 +33,7 @@ For a Wear OS watch, see [Listen on your Wear OS watch](wear-os.md).
 
 ![The watch before it is set up: Open AudioSilo on your iPhone and choose Set up Apple Watch](/img/screenshots/watch/watch-set-up.png)
 
-The sign-in works once, for 10 minutes. If you set the watch up just after it restarted, it may finish signing in by itself once you unlock it. If it hasn't, open AudioSilo on the watch before the 10 minutes are up.
+The watch has 10 minutes to use each setup request. If it says **Waiting for your server to sign in**, it can try again on its own during that time. After a restart, unlock the watch and open AudioSilo so it can finish.
 
 If it runs out, tap **Send again** or **Set up Apple Watch** on the card. When the watch already uses this account and can reach your server, it keeps its sign-in, so the watch doesn't show up twice under **Signed-in devices**.
 
@@ -79,7 +79,7 @@ The row shows how far the download has got, such as *Downloading 3 of 10 files Â
 
 If your server goes offline while a book downloads, the row may say **Waiting for a connection** and keep the percentage it reached. Open AudioSilo on the watch once your server is back.
 
-If a book says **Couldn't download**, tap **Try again** or send it again.
+If a book says **Signed out**, set up the watch again for the same account. The download can resume once the watch signs in again. For other download failures, tap **Try again** or send the book again.
 
 If the row says *Your server sent something this watch can't read.*, the watch stops retrying on its own. **Try again** asks your server afresh.
 
@@ -104,6 +104,8 @@ A row can lag behind the watch's own screen. With AudioSilo closed on the watch,
 To take a book off the watch, tap **Remove** on its row and confirm, then open AudioSilo on the watch. You keep your place, and you can send the book again later.
 
 If the watch hasn't confirmed the removal ten minutes later, the row says so. Tap **Remove** again and confirm. The row goes once the watch has removed the book.
+
+If the watch was away for a week or more, a send or removal request may have expired. Use **Send again** or **Remove** if you still want to change what's on the watch.
 
 ## Storage
 
@@ -188,6 +190,8 @@ If watchOS asks whether AudioSilo may use your local network, allow it. Over pla
 
 To switch accounts, tap **Set up Apple Watch** on the other account's card on your iPhone. Switching removes the old account's books from the watch.
 
-If the watch asks whether to switch, tap **Keep this account** to stay signed in. The watch drops the books the other account sent. Once the watch has told your iPhone, you can send books from the account you kept.
+If the watch asks whether to switch, tap **Keep this account** to stay signed in. The watch drops the books the other account sent. Once your iPhone hears back, you can send books from the account you kept.
+
+If you choose **Discard and switch** and the switch has to retry, the watch can ask again if you have new listening waiting to sync.
 
 Signing out on your iPhone leaves the watch signed in. To cut off a lost watch, tap **Sign out** on its row under [Signed-in devices](account.md#signed-in-devices).
