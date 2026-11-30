@@ -4125,30 +4125,29 @@ A `PUT` that sends it back is accepted, and the value is ignored.
 `last_span` (from 2.7.0) is the listen span that last placed the row, as its
 device sent it: `{ended_at, to_pos}`. `ended_at` is the span's end on that
 device's own clock, in fixed-width UTC milliseconds. Unlike the row's `updated_at`,
-it is never corrected by the batch's clock shift. `to_pos` is the span's end in
-whole-book seconds on that device's timeline, before the server moved a file
-place onto the book's current file order, so a row whose `position` differs from
-it was remapped.
+it is never corrected by the batch's [clock shift](#how-a-batch-is-applied).
+`to_pos` is the span's end in whole-book seconds on that device's timeline, before
+the server remaps a file place onto the book's current file order. A row whose
+`position` differs from `to_pos` was remapped.
 
 - Only a `listen` event that a [sync](#post-apiv1melisteningsync) applies sets it.
-- Every other write drops it: a `PUT`, a `PATCH` or an admin's edit, an import, a
-  move or re-key of the book, and a sync `finish` or `unfinish` (each gives the
-  row a new version, and `last_span` is only sent at the version its span left).
-- An Audible account's place, written through the Bridge's
+- Every other write that places the row drops it: a `PUT`, a `PATCH` or an
+  admin's edit, an import, a move or re-key of the book, and an Audible account's
+  place written through the Bridge's
   [Audible listening route](#post-apiv1bridgeaudibleaccountsaccountlistening),
-  leaves none, since no device clock dated it.
+  which no device clock dated.
+- A sync `finish` or `unfinish` hides it, since each gives the row a new version.
 - A sync event that does not move the place (`not_applied`, or `diverged` with
-  the stored row kept) leaves the row's `last_span` as it was.
+  the stored row kept) leaves it as it was.
 
-It is on this list, the single-book read and the sync answer, and omitted when
-the row has none. An applied `PUT` drops it, so its answer has none. A stale `PUT`
-answers the stored row as it is, with its `last_span` when it has one. The `PATCH`
-answer, [`GET /admin/users/{id}/progress`](#get-apiv1adminusersidprogress) and
-[`GET /bridge/progress`](#get-apiv1bridgeprogress) never carry it. A `last_span`
-in a `PUT` body is ignored, and an older server never sends it. The watches read
-it to tell whether their own row is newer than the place they keep
-([Resume on the Apple Watch](../../frontend/apple-watch.md#playing-and-syncing));
-the phone and the web player ignore it.
+This list, the single-book read and the sync answer carry it, and omit it when
+the row has none. A stale `PUT` answers the stored row unchanged, with its
+`last_span` if it has one. The `PATCH` answer,
+[`GET /admin/users/{id}/progress`](#get-apiv1adminusersidprogress) and
+[`GET /bridge/progress`](#get-apiv1bridgeprogress) never carry it, and the server
+ignores a `last_span` in a `PUT` body. Only the watches read it, to tell whether
+their own row is newer than the place they keep
+([Resume on the Apple Watch](../../frontend/apple-watch.md#playing-and-syncing)).
 
 ### `GET /api/v1/libraries/{id}/progress`
 
