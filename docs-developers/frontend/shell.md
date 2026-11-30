@@ -259,6 +259,16 @@ Reordering works three ways:
   (`keyMove`);
 - the screen reader's Move up and Move down actions.
 
+While a row is dragged, `QueueList` (`src/components/upnext/queue-list.tsx`)
+holds the order shown at the lift (`held`), so a refresh from another device or
+tab can't move rows under the pointer. Only the row that lifted can release the
+hold. On the drop, `move` finds the entry by key in the latest queue and
+`dropIndex` places it beside the row it was dropped against (or the nearest one
+still queued). A drop on the row's own slot sends nothing, so it can't undo
+another device's reorder. A cancelled drag shows the latest queue, and a drag
+whose entry leaves the queue ends at once. Without a hold, `dropIndex` is the
+visible index, so keys and the screen reader's actions are unchanged.
+
 ### Drag and drop, suggestions and auto-play
 
 On the web desktop, `CoverTile` covers are HTML5 drag sources
