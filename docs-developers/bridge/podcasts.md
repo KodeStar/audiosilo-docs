@@ -1154,8 +1154,8 @@ and every **60 seconds**.
   and retain outcomes have no age cutoff.
 - It queues up to ten due shows per pass while an online Bridge offers
   `podcast.poll`. Only shows with a follower qualify, and open polls are deduped.
-  While the Bridge reports its internet down it queues none (see
-  [When the Bridge's internet is down](#when-the-bridges-internet-is-down)).
+  While the Bridge reports its internet down it queues only the outage's
+  canary (see [When the Bridge's internet is down](#when-the-bridges-internet-is-down)).
 
 Scheduled polls have priority `-10`, manual checks `0` and subscribes `10`.
 
@@ -1237,7 +1237,8 @@ fails at once, through no fault of its own. While the online heartbeat says
 - Once the outage is `bridge.FirstCanaryAfter` (5 minutes) old, the scheduler
   lets one **canary** poll through (`Service.CanaryDue`), then another each time
   `bridge.CanaryEvery` (15 minutes) has passed since the last one ended, never
-  two open at once. The
+  two open at once. That gap counts any canary, so an outage that begins
+  within 15 minutes of an earlier outage's canary waits for it to pass. The
   canary is a scheduled poll with `canary: true` in its params, for the
   followed, non-`gone` feed checked longest ago in a library the Bridge can
   write to (`catalog.PodcastCanaries`). It orders by `last_checked_at`, which a
@@ -1250,13 +1251,13 @@ fails at once, through no fault of its own. While the online heartbeat says
   The Bridge's verdict can be wrong (its check hosts blocked, the feeds not), so
   a lifted outage holds through its later `false` beats until it reports
   `true`. A canary that fails without an answer from its feed (a
-  network-class code, or an address refused before any connection) gets
-  `failed_offline` too and is charged nothing.
+  network-class code, an address refused before any connection, or the
+  Bridge's own fault) gets `failed_offline` too and is charged nothing.
 - After 10 minutes of `false` (`bridge.OutageNoticeAfter`), the server raises
   one notice for all feeds
   ([Podcast events](../server/backups-and-notifications.md#podcast-events)).
-  The first canary runs before that, so when it lifts a wrong verdict no notice
-  is sent.
+  The first canary normally runs before that, so when it lifts a wrong verdict
+  no notice is sent.
 
 A `true` beat ends the outage. Polling resumes on the next pass: the feeds that
 came due meanwhile are taken ten at a time, oldest `next_poll_at` first. No

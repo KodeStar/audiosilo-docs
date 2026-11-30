@@ -1392,8 +1392,8 @@ lists `setup`, because an older server refuses an unknown heartbeat field.
 Bridge then sends once it has evidence about its own connection
 ([Internet reachability](../bridge/pairing-and-jobs.md#internet-reachability)).
 While an online Bridge reports `false`, the server pauses scheduled podcast work
-instead of charging the feeds, and raises one `podcast_feed_failing` with
-`code: "bridge_internet_offline"`
+instead of charging the feeds, and after 10 minutes raises one
+`podcast_feed_failing` with `code: "bridge_internet_offline"`
 ([When the Bridge's internet is down](../bridge/podcasts.md#when-the-bridges-internet-is-down)).
 With an older Bridge or an older server the field is never sent, and the
 per-feed rules apply.

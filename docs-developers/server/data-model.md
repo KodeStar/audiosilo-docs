@@ -1744,10 +1744,12 @@ The one paired Bridge, as a single row (`id` CHECK `= 1`). It holds:
 - the last heartbeat: `heartbeat_at`, and `status`, the heartbeat's JSON as the
   Bridge sent it, after validation and cleaning.
 
-The server adds its own outage marker to `status` while the Bridge reports
+The server adds its own outage marker to `status` once the Bridge reports
 `internet_reachable: false`: `outage_since` (when the outage began),
-`outage_announced` (its notice was recorded) and `outage_lifted` (a canary poll
-reached a feed, so the outage no longer pauses the feeds). A beat reporting
+`outage_announced` (its notice was recorded, or another outage's notice within
+the quiet window stood for it) and `outage_lifted` (a canary poll reached a
+feed, so the outage no longer pauses the feeds). A beat without the field (a
+restarted Bridge with no evidence yet) keeps the marker. Only a beat reporting
 `true` clears all three. See
 [When the Bridge's internet is down](../bridge/podcasts.md#when-the-bridges-internet-is-down).
 

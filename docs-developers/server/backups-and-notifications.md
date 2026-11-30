@@ -483,9 +483,10 @@ the backoff on its own. `catalog.feedRun.next` decides:
   or an answer such as an HTTP error), or failed to reach none
   (`bridgeReachedFeeds`). An outage therefore counts at most one failure per
   show. A lone show, or one whose fellow feeds weren't checked meanwhile,
-  counts each failure, and the six below cover it. While a Bridge reports
-  `internet_reachable: false`, a network-class failure is marked
-  `failed_offline` and counts nothing at all.
+  counts each failure, and the six below cover it. While an online Bridge
+  reports `internet_reachable: false` and no canary poll has lifted that
+  outage, a network-class failure is marked `failed_offline` and counts nothing
+  at all.
   [When the Bridge's internet is down](../bridge/podcasts.md#when-the-bridges-internet-is-down)
   has the details.
 - The run is due (`feedRun.due`) at three of the feed's other failures

@@ -90,7 +90,8 @@ like this:
 - **A podcast feed is failing** comes after three failed checks in a row. When
   the feed couldn't be reached at all, such as no answer in time, it waits for
   six. Such a failure counts only while the Bridge reaches other feeds, so a
-  Bridge that can't reach the internet never counts against a feed.
+  Bridge that can't reach the internet counts at most one failed check against
+  each feed.
 - When the Bridge can't reach the internet, routine feed checks pause (see
   [Podcasts](podcasts.md#following-and-feed-checks)). After 10 minutes you get
   one notice for all feeds instead: **The Bridge cannot reach the internet**.
