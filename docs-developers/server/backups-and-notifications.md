@@ -486,8 +486,8 @@ the backoff on its own. `catalog.feedRun.next` decides:
   counts each failure, and the six below cover it. While an online Bridge
   reports `internet_reachable: false` and no canary poll has lifted that
   outage, a network-class failure is marked `failed_offline` and counts nothing
-  at all. The scheduled poll whose network failure ends a lift isn't marked:
-  this reach gate judges it.
+  at all. The scheduled poll whose network failure ends a lift isn't marked, so
+  `bridgeReachedFeeds` judges it.
   [When the Bridge's internet is down](../bridge/podcasts.md#when-the-bridges-internet-is-down)
   has the details.
 - The run is due (`feedRun.due`) at three of the feed's other failures
@@ -520,11 +520,9 @@ passed since that start calls `catalog.RecordPodcastOutage` in the same
 transaction. A router restart therefore pauses the polls for a beat or two and
 sends nothing, and neither does an outage that a
 [canary poll](../bridge/podcasts.md#when-the-bridges-internet-is-down) lifts
-first (each outage's first runs at 5 minutes, whatever canaries an earlier
-outage ran). A lift ends when a scheduled poll claimed since it fails with a
-network-class code while the Bridge still reports `false` on a recent
-heartbeat. A new outage begins at that failure, with its own canary at 5
-minutes and its notice at 10. The event is recorded only while:
+first (each outage's first canary runs at 5 minutes). A scheduled poll's
+network failure can end a lift, and then a new outage begins, with its own
+notice 10 minutes later. The event is recorded only while:
 
 - the Podcasts module is on and the Bridge offers `podcast.poll`;
 - some followed show's feed hasn't ended (`gone`);

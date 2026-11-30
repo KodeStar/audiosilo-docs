@@ -102,12 +102,11 @@ listener's **Check for new episodes** and an episode someone plays still go to
 the Bridge.
 
 While the Bridge can't reach the internet, the server still tries one feed
-check after 5 minutes, then one every 15 minutes. It tries the feeds whose last
-check couldn't connect only after the others. Routine checks resume when one of
-these reaches its feed, or when the Bridge reaches the internet again. If a
-routine check then can't connect while the Bridge still says it can't reach the
-internet, the checks pause again and the server starts over with a check after
-5 minutes.
+check after 5 minutes, then one every 15 minutes. Feeds whose last check
+couldn't connect go last. Routine checks resume when one of these reaches its
+feed, or when the Bridge reaches the internet again. If a routine check then
+can't connect while the Bridge still can't reach the internet, the checks pause
+again. The server starts over with one check after 5 minutes.
 
 You can get a [notification](notifications.md#podcasts) when a followed show has
 new episodes, or when its feed keeps failing. A listener's **Check for new
