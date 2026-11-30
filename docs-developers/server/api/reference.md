@@ -4074,7 +4074,7 @@ none gets `{"progress": []}`, never `null` (from 2.7.0).
       "playback_speed": 1.25,
       "version": 7,
       "device_id": "pixel-9-sam",
-      "updated_at": "2026-07-01T19:42:07Z",
+      "updated_at": "2026-07-01T19:42:07.310Z",
       "started_at": "2026-06-20T21:05:12Z",
       "device_name": "Sam's Pixel",
       "cover_version": "3f9a1c07be",
@@ -4083,6 +4083,10 @@ none gets `{"progress": []}`, never `null` (from 2.7.0).
         "device_id": "watch-sam",
         "device_name": "Apple Watch",
         "updated_at": "2026-07-01T07:33:30.000Z"
+      },
+      "last_span": {
+        "ended_at": "2026-07-01T19:42:05.120Z",
+        "to_pos": 12043.6
       }
     }
   ]
@@ -4117,6 +4121,34 @@ so a client can version the row's cover URL without reading the book. It is on
 this list only, on a row whose path is an indexed book, and omitted otherwise. The
 single-book read, the `PUT` and `PATCH` answers and the sync answer never carry it.
 A `PUT` that sends it back is accepted, and the value is ignored.
+
+`last_span` (from 2.7.0) is the listen span that last placed the row, as its
+device sent it: `{ended_at, to_pos}`. `ended_at` is the span's end on that
+device's own clock, in fixed-width UTC milliseconds. Unlike the row's `updated_at`,
+it is never corrected by the batch's [clock shift](#how-a-batch-is-applied).
+`to_pos` is the span's end in whole-book seconds on that device's timeline, before
+the server remaps a file place onto the book's current file order. A row whose
+`position` differs from `to_pos` by more than rounding was moved by the remap.
+
+- A `listen` event whose place a [sync](#post-apiv1melisteningsync) writes sets
+  it: one that is `applied`, or `diverged` with the event kept.
+- Every other write that places the row drops it: a `PUT`, a `PATCH` or an
+  admin's edit, an import, a move, join or re-key of the book, and an Audible
+  account's place written through the Bridge's
+  [Audible listening route](#post-apiv1bridgeaudibleaccountsaccountlistening),
+  which no device clock dated.
+- A sync `finish` or `unfinish` hides it, since each gives the row a new version.
+- A sync event that does not move the place (`not_applied`, or `diverged` with
+  the stored row kept) leaves it as it was.
+
+This list, the single-book read and the sync answer carry it, and omit it when
+the row has none. A stale `PUT` answers the stored row unchanged, with its
+`last_span` if it has one. The `PATCH` answer,
+[`GET /admin/users/{id}/progress`](#get-apiv1adminusersidprogress) and
+[`GET /bridge/progress`](#get-apiv1bridgeprogress) never carry it, and the server
+ignores a `last_span` in a `PUT` body. Only the watches read it, to tell whether
+their own row is newer than the place they keep and whether the remap moved it
+([Resume on the Apple Watch](../../frontend/apple-watch.md#playing-and-syncing)).
 
 ### `GET /api/v1/libraries/{id}/progress`
 
@@ -4345,7 +4377,7 @@ Response `200`:
 
 `results` holds one entry per request event, in request order. `progress` holds the
 progress row (the object of [`GET .../progress`](#get-apiv1librariesidprogress),
-with `device_name` and `other_place`) of every book a non-rejected event touched,
+with `device_name`, `other_place` and `last_span`) of every book a non-rejected event touched,
 read after the batch; `[]` when there is none. `server_time` is the server's clock,
 fixed-width UTC milliseconds.
 

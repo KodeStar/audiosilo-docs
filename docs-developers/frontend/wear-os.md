@@ -199,7 +199,9 @@ focus loss closes the span but keeps the wish to play.
 Resume, spans, the pull before play, the offer and its throttles, the bare move and the move
 to nowhere, and Stay with its outbox rules are the Apple Watch's (`PlayerRules.kt`,
 `SpanRecorder.kt`, `AckAndOffer.kt`, `Outbox.kt`, `PlayerEngine.stay`; see
-[Apple Watch](apple-watch.md#playing-and-syncing)).
+[Apple Watch](apple-watch.md#playing-and-syncing)). A Continue row keeps the
+progress row's `last_span` (`ContinueRow.lastSpan`), so a first play while offline
+dates this watch's own cut by it, as the Apple Watch does.
 
 ## Storage and identity
 
