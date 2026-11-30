@@ -33,7 +33,7 @@ Beside it:
 - **Up next**: **Play next** or **Add to the end of Up next**. See [Choose what plays next](up-next.md).
 - **The heart** makes it a [favourite](browsing.md#favourites).
 - **Add to collection**. On a phone it's in the **More** menu.
-- **More** (**...**): **Send to watch**, **Mark as finished** or **Mark as not finished**, and **More in this series**.
+- **More** (**...**): **Send to watch**, **Mark as finished** or **Mark as not finished**, and **More in this series**. For an Apple Watch, see [Watch copy or original quality](apple-watch.md#watch-copy-or-original-quality).
 
 If another device has a different place, a line under the buttons can show its chapter and time. Tap **Play from there** to listen from that place. See [Listening on more than one device](playback.md#listening-on-more-than-one-device).
 

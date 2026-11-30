@@ -1,6 +1,6 @@
 ---
 title: Apple Watch
-description: "The standalone watchOS app (targets/watch/) and the phone's side (modules/audiosilo-watch, src/watch/): the target, the Foundation-only Core and its tests, starting to play and the spans, the phone-watch message contract, how downloads check the connection and when the watch publishes its state, held books, the watch before its first unlock, the phone's ledger and the watch in Downloads, one WatchConnectivity delegate per side, the release check, and what paired simulators can't do."
+description: "The standalone watchOS app (targets/watch/) and the phone's side (modules/audiosilo-watch, src/watch/): the target, the Foundation-only Core and its tests, starting to play and the spans, the phone-watch message contract, downloading a watch copy or the original files, how downloads check the connection and when the watch publishes its state, held books, the watch before its first unlock, the phone's ledger and the watch in Downloads, one WatchConnectivity delegate per side, the release check, and what paired simulators can't do."
 ---
 
 A standalone SwiftUI watchOS 11 app: its own token, `device_id`, outbox and downloads,
@@ -19,7 +19,7 @@ page is the map.
 | Host tests | `watch-core/` (SwiftPM, `Sources/WatchCore` is a symlink to `Core/`) |
 | The watch's end of the messages | `targets/watch/Phone/PhoneLink.swift`, `Core/PhoneMessages.swift` |
 | The phone's module | `modules/audiosilo-watch` (its `ios/` half; the `android/` half is [Wear OS](wear-os.md)): `WatchLink.swift`, `AudiosiloWatchModule.swift`, the `AudiosiloWatchAppDelegateSubscriber` |
-| The phone's TS surface | `src/watch/`: `watch-model.ts` (messages and visibility, pure), `watch-rows.ts` (the Downloads rows, pure), `watch-ledger.ts`, `send.ts`, `use-watch.ts`, `watch-store.ts`, `link.native.ts` (iOS and Android), and `link.ts` (the no-op for web) |
+| The phone's TS surface | `src/watch/`: `watch-model.ts` (messages and visibility, pure), `watch-rows.ts` (the Downloads rows, pure), `watch-ledger.ts`, `send.ts`, `use-watch.ts`, `watch-store.ts`, `original-quality.ts` and `watch-quality-dialog.tsx` (the quality choice), `link.native.ts` (iOS and Android), and `link.ts` (the no-op for web) |
 | The phone's UI | `src/components/account/watch-card.tsx` (`WatchCard`), `src/components/downloads/watch-section.tsx`, the `'watch'` action in `src/components/library/books/book-actions.tsx` |
 | The scheme | `plugins/withWatchScheme.js` |
 
@@ -76,31 +76,67 @@ Sync is [Sync v2](../architecture/cross-repo-contract.md#19-listening-sync-sync-
 the "too old" screen. A server without only the rendition (ffmpeg gone) still takes the
 listening that waits.
 
-**What it reads and sends:** `GET /server`, `POST /auth/exchange`, `POST /auth/logout`,
-`GET /addresses`, `GET /me/progress`, `GET /libraries/{id}/progress`, `/item`, `/chapters`,
-`POST`/`GET /libraries/{id}/renditions`, `GET /libraries/{id}/stream?rendition=watch&download=1`
-(with `Authorization: Bearer`, never `?token=`), and `POST /me/listening/sync`. Downloads are
-always the [watch rendition](../server/media.md#watch-renditions-medianewrenditioncache).
+The watch reads `GET /server`, `GET /addresses`, `GET /me/progress`, and the `/progress`,
+`/item` and `/chapters` routes under `/libraries/{id}`. It posts to `/auth/exchange`, `/auth/logout` and
+`/me/listening/sync`. Downloads use `POST`/`GET /libraries/{id}/renditions` and
+`GET /libraries/{id}/stream` ([below](#downloading-a-watch-copy-or-an-original)).
 
-When a phone message wakes the app, `AppModel.preparePhoneBooks` can start the server's work
+## Downloading a watch copy or an original
+
+On the phone, **Send to watch** for a book the watch doesn't list yet checks the book when the
+watch's state has [`original_downloads`](#watch-state-watch-to-phone). The item must report AAC
+and a known duration, and every file a positive size and an `.m4b`, `.m4a` or `.mp4` extension.
+For a multipart book, `src/watch/original-quality.ts` also checks every part with AVFoundation,
+four at a time, because the item reports only the first part's codec.
+
+`OriginalAudio.isAAC` allows 10 seconds per part. JavaScript allows 12 seconds for the native
+call to return and 30 seconds for the whole lookup, including the item request. If the item request
+or a check fails, times out or the listener taps **Watch copy** during the check, the iPhone sends the
+watch copy without asking.
+For an eligible book, the dialog in `src/watch/watch-quality-dialog.tsx` shows the
+total original size and the estimated watch copy size. Choosing **Original quality** adds the
+digest to the [book message](#book-phone-to-watch). **Cancel** in the dialog, or closing the
+checking toast (shown after 0.8 seconds), ends the send.
+
+In the foreground, the watch reads the item and chapters. `RenditionPlan.originalSizes` checks
+the book codec, file extensions and digest against the fresh timeline. A match sends the files
+straight to the background `URLSession`, skipping rendition preparation and polling. A missing
+digest or a failed check selects the [watch copy](../server/media.md#watch-renditions-medianewrenditioncache).
+
+Both qualities use `GET /libraries/{id}/stream?path=<file>&download=1`. The watch adds
+`rendition=watch` only for the watch copy. Both send the watch's token in
+`Authorization: Bearer`, never `?token=`. The background session reuses resume data
+only for the same URL and Authorization header.
+
+The watch reserves 200 MB beyond the space it needs for the remaining files. It saves originals
+with numbered names that keep the lowercase container suffix, such as `000.m4b`. Watch copies
+use numbered `.m4a` files. Playback reads the saved filename, including for older downloads.
+
+If the server returns 404 or 403 for an original file, `DownloadManager.forgetOriginal`
+cancels that book's transfers, removes its downloaded files and clears its file list. It changes
+the task tag, so the watch discards a late completion. **Try again** rereads the item and checks it
+against the original digest. If the file list or a size changed, or the book no longer qualifies,
+the watch downloads the watch copy. If it still matches (a 404 or 403 that passed), it downloads
+the original again. If the item itself now answers 404 or 403, the book fails again with the same message.
+
+When a phone message wakes the app, `AppModel.preparePhoneBooks` can start preparing a watch copy
 before the listener opens AudioSilo. It needs a ready account, a loaded download index and a
 server that supports watch downloads. It uses the away address, else the paired URL, from
 `AddressPicker.unattended`. A watch paired at its home address with no away address waits for
 the foreground.
 
-`PhoneBookWake` tries the rendition POST once per queued copy while time remains. A failed file
-makes the book `failed`. Otherwise, a pending or ready file makes it `preparing`. With only
+`AppModel.preparePhoneBooks` passes only queued watch copies (`DownloadRecord.preparesOnWake`), so an
+original waits for the foreground. `PhoneBookWake` tries `POST /libraries/{id}/renditions` once per
+queued copy while time remains. A failed file makes the book `failed`. Otherwise, a pending
+or ready file makes it `preparing`. With only
 missing files, an empty file list or no answer, the book stays `queued`. Before applying a reply,
 the watch checks that it is still in the background with the same account and queued copy.
 It saves a changed state in the download index and offers it to WatchConnectivity before the wake returns.
 
-In the foreground, the watch reads the book metadata and chapters. It polls the server for
-ready files and hands each one to the background
-`URLSession` (`Net/BackgroundDownloads.swift`), after a free-space check of the rendition's
-bytes plus 200 MB. The server queues each file under `baseCtx` (`FileCache.Queue`) and can
-keep preparing it while the watch app is closed. Once the file list is known, a preparing row
-with no other message explains that another book may be ahead. Opening the app lets
-`DownloadManager` poll again and start the downloads.
+The server queues each rendition under `baseCtx` (`FileCache.Queue`) and can keep preparing
+it while the watch app is closed. In the foreground, `DownloadManager` polls
+`GET /libraries/{id}/renditions` and hands each ready file to the background session.
+Once it knows the file list, a preparing row with no other message explains that another book may be ahead.
 
 ## The watch screens
 
@@ -313,10 +349,10 @@ The simulator may send the app to the background after about a minute without in
 audio, so background playback needs a device too. On real hardware (TestFlight builds 28 and 29),
 playing on after a crown press, the route picker and one-time speaker question with no headphones
 connected, removing headphones pausing the book, a `book` sent with the app closed arriving (a few
-minutes to "Delivered") and the watch reaching a LAN server have all been seen. Not run on a device
-yet: a long stretch with the wrist down, a background upload with the app closed, and a run with
-the phone off. Their sentences in the [User Guide](/users/listening/apple-watch) stay hedged until
-they have been.
+minutes to "Delivered") and the watch reaching a LAN server have all been seen. Still to run on a
+device: playback and seeking in a full-length original audiobook, a long stretch
+with the wrist down, a background upload with the app closed, and a run with the phone off.
+Their sentences in the [User Guide](/users/listening/apple-watch) stay hedged until they have been.
 
 ## The message contract
 
@@ -401,13 +437,20 @@ it as the copy's `added_at`, the time it was added. A book sent for a copy alrea
 moves that time on, never back (`DownloadManager.noteAsked`). The Download button and Try again
 stamp the watch's own clock.
 
+After an explicit **Original quality** choice, the iPhone includes the optional v1 string
+`original_files_sha256` if the watch still advertises support at send time. It is the lowercase
+hex SHA-256 of one UTF-8 string. For each file in playback order, append its library-relative path,
+a NUL byte, its byte count in decimal and another NUL byte. Replacing the audio at the same path
+with the same byte count gives the same digest. An older iPhone omits this field, so a new
+watch receiving its book message downloads the watch copy.
+
 ### `watch-state`, watch to phone
 
 Sent by `updateApplicationContext`, the latest only:
 
 ```json
 {"v": 1, "type": "watch-state", "signed_in": true, "server_id": "...", "user_id": 1,
- "app_version": "2.7.0", "unsent_events": 0, "couldnt_sync": 0,
+ "app_version": "2.7.0", "original_downloads": true, "unsent_events": 0, "couldnt_sync": 0,
  "last_sync_at": "2026-11-05T12:00:00Z", "launch_id": "...",
  "received_pair_id": "attempt", "password_epoch": "change",
  "books": [{"library_id": 1, "path": "Author/Book", "title": "Book",
@@ -424,6 +467,7 @@ The optional fields:
 
 | Field | Meaning |
 |---|---|
+| `original_downloads` | `true` from an Apple Watch that can download a book's original files; older watches and Wear OS leave it out, and the phone then sends the watch copy without asking |
 | `added_at` | on a book: when this copy was added, the phone's `asked_at` for a book it sent, else the watch's clock; a watch from before 2.7.0 leaves it out |
 | `files_ready`, `files_total` | on a book preparing or downloading: how many of its files the server has ready, of how many |
 | `waiting` | on a book not yet ready: what it waits for (`DownloadWait`), `connection` or `server` from an Apple Watch, `wifi` from a [Wear OS watch](wear-os.md#downloads); a phone shows the stage for a value it doesn't know |
@@ -441,20 +485,20 @@ state changed.
 
 `DownloadManager.stateBook` fills in the download fields.
 
-- **`files_ready`** counts the files that have landed, been handed to the download session (only a
-  ready file is) or were ready in the last renditions answer (`DownloadProgress.filesReady`).
-- **`waiting`** is the record's message as a code. A wait ends only when the server answers the
-  renditions request, or, for a connection wait, when a file lands while no other file's transfer
-  is broken (`DownloadWait.ends`). Bytes in flight never end it: a transfer the server dropped still
+- **`files_ready`** counts files ready to transfer, already with the download session or already
+  on disk (`DownloadProgress.filesReady`). All approved originals are ready to transfer together.
+- **`waiting`** is the record's message as a code. The watch clears it when the server answers
+  the renditions request or the watch starts transferring approved originals. A connection wait
+  also ends when a file lands while no other file's transfer is broken (`DownloadWait.ends`).
+  Bytes in flight never end it: a transfer the server dropped still
   delivers what was on the wire, and one file's bytes say nothing of another's broken transfer.
   How the watch asks again is in [How downloads check the connection](#how-downloads-check-the-connection).
   A renditions answer the watch can't decode (another build's format, a proxy's page) is no wait:
   the server answered and would say the same again, so the book fails with "Your server sent
   something this watch can't read." (`RenditionPlan.UNREADABLE`), and Try again asks afresh.
-- **`progress`** is by audio time, not bytes, because the server encodes a book's files one by
-  one, so a file's size is known only once it is ready, while every file's duration is in the
-  timeline (`Core/DownloadProgress.swift`). Each file weighs its duration, or the same as every
-  other unless every file has one. The landed files count whole and a transfer in flight by its
+- **`progress`** measures audio time for both qualities (`Core/DownloadProgress.swift`). Each
+  file counts in proportion to its duration. If any duration is missing, all files count equally.
+  The landed files count whole and a transfer in flight by its
   share, from the session's `didWriteData`. It stays under 100 until every file has landed, at
   which point the book is `ready`. It goes in steps of 5 (`DownloadProgress.published`), so the
   phone hears of a download about 20 times.
@@ -486,8 +530,9 @@ A missing or different `server_id` puts every book in that check into **Waiting 
 connection**, each keeping its progress. A reply counts only for the account and address it was
 asked for, and only for the copies that were in the check and still have the same folder.
 
-A matching ID resets the backoff. Healthy transfers continue. Each waiting book asks for its
-renditions again and checks the existing transfer's authorization and home address before reuse
+A matching ID resets the backoff. Healthy transfers continue. A waiting watch copy asks for
+its renditions again. An original retries the direct transfer. Both check an existing
+transfer's authorization and home address before reuse
 (`RenditionPlan.keepsTransfer`). If the book's own request gets no answer (any error that is
 neither a server refusal nor an unreadable body, `RenditionPlan.Trouble.noAnswer`), the shared
 delay starts again at 10 seconds. Backgrounding the app or replacing the token cancels the check.
