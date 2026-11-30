@@ -145,14 +145,26 @@ Generate uses `repair.AdoptFresh` for a whole chapter. A read-along uses
 fails and adopts the re-run otherwise.
 
 1. With a known duration, the re-run is at most 300 words per minute. If the
-   original, less its duplicate copies and fast tail, reached 70 words per
-   minute, the re-run must also reach 70. Two sparse readings, such as music
-   with a few spoken words, can pass. An unknown duration skips the rate check,
-   so only the counts decide.
-2. The re-run has at most as many filler words as the original.
+   original reached 70 words per minute, the re-run must too. Both are measured
+   without their duplicate copies and fast tail, and without a looped phrase
+   crammed into a segment too short to read it in. The original's crammed loop
+   is left out only when the re-run reads the rest of the original's text again.
+   Two sparse readings, such as music with a few spoken words, can pass. When
+   the chapter's length is unknown, both rates use the last end time in either
+   transcript. With no times at all, only the counts decide.
+2. The re-run has at most as many filler words as the original. One exception:
+   the re-run may add a single repeated line of fewer than six tokens when the
+   original was below 70 words per minute, the re-run reaches it without its
+   filler, the re-run reads the original's text again and the chapter's length
+   is known.
 3. The re-run has at least as many words outside its filler as the original has
    outside its own. So it may drop only words the original's checks flagged, and
    no more than 12 of those from the original's fast tail.
+
+A re-run reads the original's text again when it has at least half of the
+original's distinct three-word sequences, filler left out on both sides. An
+original with fewer than three words outside its filler has nothing to compare,
+so neither allowance applies.
 
 A fast tail is filler, not a reason to refuse: without the audio, real speech
 with squeezed final timestamps and a hallucinated burst look alike. A re-run
@@ -160,11 +172,13 @@ whose own tail is squeezed is still adopted over a looped original when it read
 the narration the loop replaced, since its tail words count against it in
 checks 2 and 3.
 
-Only a chapter with no transcript is judged against an empty original. An
-original transcript that can't be read is never judged as empty: it is rebuilt
-from the chapter's raw ASR output, the same way the first pass made it. The
+A chapter transcript that is missing or can't be read is rebuilt from the
+chapter's raw ASR output, the same way the first pass made it. The
 re-transcribing stage, the clip repair, the QA sweep and read-along aligning all
-do this. The bad file stays beside it as `chNNN.json.unreadable` (a hard link,
+do this. Only a chapter with no transcript and no complete raw output is judged
+against an empty original. With no chapter transcripts left at all, the QA sweep
+rebuilds them only when every chapter has a complete raw output, and fails
+otherwise. A file that couldn't be read stays beside the new one as `chNNN.json.unreadable` (a hard link,
 or a copy on a share without hard links), and the transcript is replaced
 atomically, so it is never missing. If the raw output is unreadable or
 incomplete too, the stage fails naming both files and changes nothing, on
