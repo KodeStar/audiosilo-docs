@@ -529,7 +529,10 @@ This needs no Simulator, only the Xcode toolchain. It compiles `VoiceBoostDSP.sw
   or a local file, gets none;
 - what an emptied queue reports (`TransportReports`, fe#510): a remote skip off the
   queue sends the move and progress at the last file's end, then `ended`; a natural
-  end, or a last file of unknown length, sends `ended` alone.
+  end, or a last file of unknown length, sends `ended` alone;
+- where a remote skip on an item not ready yet lands (`remoteSkipTarget`): within
+  the file, last file or not, never before its start and at most its length (where
+  asked when the length is unknown).
 
 It prints the measured lifts and exits non-zero on a failure:
 
