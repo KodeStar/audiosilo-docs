@@ -297,7 +297,9 @@ Whose a 401 is, and what a proxy's 401 does at sign-in and to a book, are the
 `unauthorized-origin.json` cases; `RenditionPlan.Refusal.Proxy`), except that a new token takes
 up no failed book here (above) and there is no background download session. `ApiClient` takes
 `marksUnauthorized` from the kept `/server`, in `AppModel.client()`, the sync worker and
-`BookWorker`.
+`BookWorker`. The kept `/server` is this server's, as the
+[Apple Watch's](apple-watch.md#playing-and-syncing) is (`AddressPicker.isThisServer`, and
+`keptServerOf` at launch).
 
 **Sign-out ends the session on its server, later if need be.** Before a sign-out or an account
 switch (`leaveAccount`) removes the local session, the watch seals a `RevokeRequest` (the
@@ -329,13 +331,14 @@ A file is dropped at once when no key opens it or it doesn't decode, and after 3
   yet) starts the count again from now, and the request is restamped with this boot where it can
   be.
 - When the wall clock is set (`ACTION_TIME_CHANGED`), `ClockChangeReceiver` moves the write
-  times on at once with no network (`PendingRevokes.reanchor`, under the pass's lock, never back),
-  then a pass follows. The receiver is off in the manifest and on only while a request waits
-  (`ClockChangeReceiver.enable`), so a watch with none isn't woken for every clock set; it runs
-  with the app closed too. A time zone change doesn't move the wall clock's ms, so it isn't
-  listened for.
-- A gap remains. A reboot before the clock is set right, with the request written while it was
-  wrong, still ages it from the write time the wrong clock gave it, so it can be dropped early.
+  times forward at once, with no network (`PendingRevokes.reanchor`, under the pass's lock, never
+  back), then a pass follows. It runs with the app closed too. The receiver is off in the
+  manifest and on only while a request waits (`ClockChangeReceiver.enable`), so a watch with no
+  request waiting isn't woken each time the clock is set. A time zone change leaves the wall
+  clock's milliseconds as they were, so it isn't listened for.
+- A gap remains. A request written while the clock was wrong, followed by a reboot before the
+  clock is set right, is still aged from the write time the wrong clock gave it, so it can be
+  dropped early.
 
 A session the watch exchanged but doesn't keep (the account changed meanwhile, or the watch
 couldn't clear the previous account or keep the new token) is recorded as a sign-out's is, with
