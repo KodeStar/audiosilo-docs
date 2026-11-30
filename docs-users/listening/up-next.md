@@ -50,6 +50,8 @@ Each change shows a message with **Undo**, in case you picked the wrong book.
 - **With a keyboard**, move to a book's grip and use the **up and down arrow keys**.
 - **With a screen reader**, use each book's **Move up** and **Move down** actions.
 
+If the queue changes on another device while you drag, the list holds still until you let go. The book then goes beside the one you dropped it next to.
+
 **Clear** empties the whole queue. **Undo** puts it all back.
 
 ## When a book ends

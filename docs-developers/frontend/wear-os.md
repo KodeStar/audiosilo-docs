@@ -206,7 +206,8 @@ to nowhere, and Stay with its outbox rules are the Apple Watch's (`PlayerRules.k
 [Apple Watch](apple-watch.md#playing-and-syncing)). That includes audio passed over
 (`Spans.passesOver`, `Spans.end`). Here `SpanRecorder.playingTick` reports a keep
 that cut for it as a cut, and a close keeps the player's own place (`keepPlace`), not the
-span's end.
+span's end. A Continue row keeps the progress row's `last_span` (`ContinueRow.lastSpan`),
+so a first play while offline dates this watch's own cut by it, as the Apple Watch does.
 
 ## Storage and identity
 

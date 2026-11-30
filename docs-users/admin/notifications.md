@@ -96,8 +96,9 @@ like this:
   [Podcasts](podcasts.md#following-and-feed-checks)). After 10 minutes you get
   one notice for all feeds instead: **The Bridge cannot reach the internet**.
   The server still tries one feed check after 5 minutes, and if it reaches its
-  feed, no notice comes. Another outage within 6 hours sends nothing, and no
-  message comes when the Bridge reaches the internet again.
+  feed, no notice comes. If the checks pause again later, the 10 minutes start
+  over. Another outage within 6 hours sends nothing, and no message comes when
+  the Bridge reaches the internet again.
 - A feed that reports it is gone, and a private feed whose address the Bridge
   lost, are reported at once, even if the feed was already reported as failing.
 - Only the server's own scheduled checks count toward the three or six, never

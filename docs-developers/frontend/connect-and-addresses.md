@@ -317,7 +317,14 @@ invite code, a password, single sign-on, the demo. It stores the connection thro
 
 Where the flow goes next:
 
-- The device's **first** connection shows `/connect/ready`.
+- The device's **first** connection shows `/connect/ready`. Only a first step that still
+  works stays under it: `/connect` with no token (`firstStepSpent` in
+  `finish-connect.ts`). Otherwise the ready screen is the flow's only step,
+  so Back leaves for the app and never lands on a spent sign-in step or a used link. The
+  ending also records the pairing tokens of its steps as SHA-256 digests, in memory and the
+  tab's `sessionStorage` (`endLinkTokens` and `linkTokenEnded` in `invite-handoff.ts`), and
+  `/connect` opens no link for a recorded token: a signed-in listener goes Home with
+  nothing exchanged, after a reload too.
 - An added server goes straight back with `leaveOnboarding()`.
 - A link that names a book ends on its page instead
   (see [A link that names a book](#a-link-that-names-a-book)).
