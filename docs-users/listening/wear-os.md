@@ -57,7 +57,7 @@ Once signed in, the card shows the account and how syncing is going. **Books on 
 
 On the watch's home screen, **Continue listening** shows up to 10 books you've started and haven't finished. Tap one to download it. If all those books are already on their way, a message points you to **On the way** above.
 
-Tap **Refresh** to get the latest titles and authors from your server. The watch also checks a book when you open the app, if it last checked that book more than a day ago. Offline, it keeps the titles it has.
+Tap **Refresh** to get the latest titles and authors from your server. The watch also checks a book when you open the app, if it last checked that book more than a day ago. Offline, it keeps the titles it has. If your server sends a book with no title, the watch keeps the title it was showing.
 
 When a book is renamed on your server, the new title shows in **Continue listening**, in **On this watch** and, if the book is loaded, in **Now playing**. Its chapters and your place stay as they were. The ongoing activity on the watch face may keep the old title until the book next loads.
 
@@ -88,6 +88,8 @@ The watch downloads over Wi-Fi. If it finds no Wi-Fi within 30 seconds, the row 
 ![On the way on the watch: a book Waiting for Wi-Fi, with Use the phone's connection (slow)](/img/screenshots/wear/watch-waiting-for-wifi.png)
 
 Wear OS can hold background work back to save battery. If a book stays waiting, open AudioSilo on the watch. If it says **Couldn't download**, tap **Try again** on its Continue listening row, or send it again from your phone. If it says **Signed out**, tap **Send again** on the account's card on your phone. Once the watch has signed in, tap **Try again** on the book's Continue listening row, or send the book again from your phone.
+
+If a book says the server's sign-in proxy turned the watch away, the watch is still signed in. See [If a sign-in proxy turns the watch away](#if-a-sign-in-proxy-turns-the-watch-away).
 
 If the row says *Your server sent something this watch can't read.*, the watch stops retrying on its own.
 
@@ -153,6 +155,8 @@ AudioSilo pauses the book when your headphones disconnect.
 
 Listening is sent when you open the app, and about once a minute while it's open. With the app closed, the watch sends it in the background when Wear OS allows, which may take a while. Opening the app is the sure way.
 
+If the watch skips ahead in a book without you asking, the part it skipped doesn't count as listened.
+
 ## Sync status
 
 **Sync**, on the watch's home screen, shows the last sync and how many updates are waiting. **Sync now** sends them. Below that, it lists anything the server turned down, then the server's name, address and version.
@@ -181,6 +185,12 @@ If the files that hold the watch's sign-in read fine, the watch stays signed in 
 
 The watch uses home and away addresses, like the iOS and Android apps (see [At home and away](connecting.md#at-home-and-away)). The address in use is under **Server** on [Sync](#sync-status).
 
+### When the first address doesn't answer {/* #when-the-first-address-doesnt-answer */}
+
+If your server has an away address but no home address, the watch first tries the address your phone set it up with. If your server doesn't answer there, the watch signs in through the away address. That covers no answer at all, a Wi-Fi sign-in page, a proxy that can't reach your server, or a [sign-in proxy that turns the watch away](#if-a-sign-in-proxy-turns-the-watch-away).
+
+After that, the watch checks the first address, without sending your sign-in, each time you open AudioSilo and every 90 seconds while it's open and using the away address. It uses the away address until your server answers there. At launch and in the background, it sends your sign-in to the first address only once your server has answered there.
+
 ### A self-signed server {/* #a-self-signed-server */}
 
 The watch can't accept a self-signed certificate. So, as on your phone:
@@ -189,6 +199,17 @@ The watch can't accept a self-signed certificate. So, as on your phone:
 - **Away from home**, it needs an address with a trusted certificate. See [Reach your server from outside your home](../getting-started/remote-access.md).
 
 Without a trusted away address, the watch still plays its books anywhere, but syncs only at home.
+
+## If a sign-in proxy turns the watch away {/* #if-a-sign-in-proxy-turns-the-watch-away */}
+
+A [sign-in proxy](../getting-started/remote-access.md#behind-a-sign-in-proxy) in front of your server, such as Cloudflare Access or Authelia, can turn the watch away. The watch can't send the proxy headers your phone can, so it needs an address the proxy lets through. It signs in at the address your phone set it up with or at your away address. Once signed in, it can also use your home address at home.
+
+When the watch recognises the proxy's refusal, it stays signed in:
+
+- **While you set the watch up**, a refusal at the address your phone set it up with makes the watch try your away address. If that doesn't sign it in either, the watch says *The server's sign-in proxy turned this watch away. The watch can't send proxy headers, so it needs an address the proxy lets through.* Once the proxy lets the watch through, tap **Set up your watch** or **Send again** on the account's card on your phone.
+- **Once it's signed in**, a book, or **Continue listening**, says *The server's sign-in proxy turned this watch away. Try again once it lets the watch through.* Then tap **Try again** on the book's Continue listening row, or send the book again from your phone.
+
+The watch can't recognise every proxy refusal. Some make a book say *This book is no longer on the server.* With a server older than 2.7, a book may say **Signed out** instead.
 
 ## Signing out and switching accounts
 

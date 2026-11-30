@@ -862,6 +862,7 @@ PK `(user_id, library_id, rel_path)`. Columns:
 - `span_at` and `span_version` *(0062)*.
 - `change_seq` *(0066)*.
 - `stay_version` and `edit_version` *(0080)*.
+- `last_span_end`, `last_span_pos` and `last_span_version` *(0098)*.
 
 **Start and finish times.** The first save stamps `started_at`, and later saves
 keep it. `finished_at` is stamped when `finished` turns on and cleared when it
@@ -927,6 +928,23 @@ them. With a stale version, the old rule applies.
   not win.
 
 See [A Stay](api/reference.md#a-stay) for the rule.
+
+**Last span columns** *(0098)*. They hold the listen span that last placed the
+row, as its device sent it:
+
+- `last_span_end` is the span's `ended_at` on that device's own clock, in
+  fixed-width UTC milliseconds, never corrected by the batch's clock shift.
+- `last_span_pos` is the span's `to_pos`, before the file remap.
+- `last_span_version` is the row's version that the span's write left.
+
+A sync `listen` that writes the row's place (`applied`, or `diverged` with the
+event kept) writes all three. An Audible account's furthest-only place writes
+`NULL` into the first two and its version into the third. Every other writer (a
+`PUT`, an edit, an import's apply or undo, a move, join or re-key) sets all three
+to `NULL`. A sync `finish` or `unfinish` leaves them but moves the row to a new
+version. Reads carry them as [`last_span`](api/reference.md#get-apiv1meprogress)
+only while the first two are set and `last_span_version` equals the row's
+`version`. All three are free in the user-state rule.
 
 **Change order** *(0066)*. `change_seq` is the order this server wrote progress
 rows in. It is drawn from the one-row, server-wide
@@ -1747,10 +1765,14 @@ The one paired Bridge, as a single row (`id` CHECK `= 1`). It holds:
 The server adds its own outage marker to `status` once the Bridge reports
 `internet_reachable: false`: `outage_since` (when the outage began),
 `outage_announced` (its notice was recorded, or another outage's notice within
-the quiet window stood for it) and `outage_lifted` (a canary poll reached a
-feed, so the outage no longer pauses the feeds). A beat without the field (a
-restarted Bridge with no evidence yet) keeps the marker. Only a beat reporting
-`true` clears all three. See
+the quiet window stood for it), `canary_at` (when this outage's last canary
+poll ended without reaching its feed, which spaces the canaries),
+`outage_lifted` (a canary poll reached a feed, so the outage no longer pauses
+the feeds) and `outage_lifted_at` (when that canary lifted it). A lift drops
+the first three, and a lift that a scheduled poll's network failure ends drops
+the last two and starts a new `outage_since`. A beat without the field (a
+restarted Bridge with no evidence yet) keeps the marker. A beat reporting
+`true` clears all of it. See
 [When the Bridge's internet is down](../bridge/podcasts.md#when-the-bridges-internet-is-down).
 
 It holds no secret except the code's hash. The token is the `tokens` row.
