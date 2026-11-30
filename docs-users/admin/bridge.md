@@ -31,6 +31,12 @@ Once paired, the Bridge reports every 30 seconds. The top card says **Online**,
 or **Offline** when it hasn't reported for two minutes. Anything you ask it to do
 while it is offline waits for it.
 
+A Bridge can be **Online** and still unable to reach the internet, for example
+when its host's network or DNS is down. The notification **The Bridge cannot
+reach the internet** links here. Meanwhile routine podcast feed checks pause
+([Podcasts](podcasts.md#following-and-feed-checks)). Check the network of the
+machine the Bridge runs on.
+
 The card also shows its version, when it was paired and by whom, and its AI agent:
 
 - **Agent**: the tool the agent runs (`claude` or `codex`) and whether it is

@@ -357,7 +357,7 @@ subscribed to its kind. A nil `*Service` does nothing, so callers don't check.
 | `bridge_job_failed` | the same hook, for a job that moved **into** `failed` or into a notable `needs_attention`. See [Bridge event data](#bridge-event-data). | as `bridge_job_finished`, plus `code` and `detail` |
 | `book_released` | the [upcoming releases](api/reference.md#upcoming-releases) job (`upcoming.Runner`, wired to `API.announceReleases`). See [`book_released`](#book_released). | `count`, `titles` (the first five, each `Title (Series #position)`, or `Title (Series)` without a position) |
 | `podcast_episodes_new` | `catalog.IndexPodcastShow`, once per show per index that found episodes new to it. See [Podcast events](#podcast-events). | `library`, `library_id`, `show_id`, `show`, `show_path` (a private show: `private` instead), `count`, `titles` (the first five, newest first) |
-| `podcast_feed_failing` | `catalog.FoldPodcastJob` for a `podcast.poll` that makes the feed's run of failures due, or ends `gone` or `feed_secret_missing`. Once per run. | `library`, `library_id`, `show_id`, `show`, `show_path` (a private show: `private` instead), `code`, `failures` |
+| `podcast_feed_failing` | `catalog.FoldPodcastJob` for a `podcast.poll` that makes the feed's run of failures due, or ends `gone` or `feed_secret_missing`. Once per run. Also `catalog.RecordPodcastOutage`, in the heartbeat's transaction, once the Bridge has reported its internet down for 10 minutes. | `library`, `library_id`, `show_id`, `show`, `show_path` (a private show: `private` instead), `code`, `failures`; for a Bridge outage only `code: "bridge_internet_offline"`. |
 | `podcast_feed_recovered` | `catalog.FoldPodcastJob` for the first successful `podcast.poll` after `podcast_feed_failing` | `library`, `library_id`, `show_id`, `show`, `show_path` (a private show: `private` instead) |
 | `oidc_pending` | the single sign-on callback, when `auth.OIDCSignIn` records a [waiting sign-in](auth-and-security.md#who-signs-in-as-whom), never for one refused outright (disabled, a household member, rate limited). Announced **once per waiting row** (`dedup_key` `pending:<id>`, kept across the person's attempts; see [Announced once](#announced-once); a dismissed row recorded again is a new one, as is a row unseen for 30 days that the person's next attempt records again). Announcements are capped per client address and in all (see the link). | `provider` (the button's name), `person` (the name, else the username, left out when it holds an `@`, as providers often make the email the username), `reason` (the `Decide` reason). Never the email, the subject, the groups or a token |
 
@@ -483,7 +483,12 @@ the backoff on its own. `catalog.feedRun.next` decides:
   or an answer such as an HTTP error), or failed to reach none
   (`bridgeReachedFeeds`). An outage therefore counts at most one failure per
   show. A lone show, or one whose fellow feeds weren't checked meanwhile,
-  counts each failure, and the six below cover it.
+  counts each failure, and the six below cover it. While an online Bridge
+  reports `internet_reachable: false` and no canary poll has lifted that
+  outage, a network-class failure is marked `failed_offline` and counts nothing
+  at all.
+  [When the Bridge's internet is down](../bridge/podcasts.md#when-the-bridges-internet-is-down)
+  has the details.
 - The run is due (`feedRun.due`) at three of the feed's other failures
   (`catalog.FeedFailingAfter`) or six network failures
   (`catalog.NetworkFailingAfter`). A mixed run is due once other/3 plus
@@ -504,6 +509,28 @@ the backoff on its own. `catalog.feedRun.next` decides:
   good. The next successful poll resets the run and, after an announcement,
   raises `podcast_feed_recovered` once.
 - A job for a replaced show (another `show_id` at the path) changes nothing.
+
+One more `podcast_feed_failing` covers every feed at once: the Bridge's own
+internet is down. `bridge.Service.SaveHeartbeat` keeps the outage's start in the
+stored heartbeat (`outage_since`, see the
+[data model](data-model.md#bridge_status)). The first beat that still reports
+`internet_reachable: false` once `bridge.OutageNoticeAfter` (10 minutes) has
+passed since that start calls `catalog.RecordPodcastOutage` in the same
+transaction. A router restart therefore pauses the polls for a beat or two and
+sends nothing, and neither does an outage that a
+[canary poll](../bridge/podcasts.md#when-the-bridges-internet-is-down) lifts
+first (the first runs at 5 minutes). The
+event is recorded only while:
+
+- the Podcasts module is on and the Bridge offers `podcast.poll`;
+- some followed show's feed hasn't ended (`gone`);
+- no event with `code: "bridge_internet_offline"` was recorded in the last
+  `catalog.BridgeOutageQuiet` (6 hours), so a connection that keeps dropping is
+  one outage to the admin.
+
+The event, its deliveries and the stored `outage_announced` commit together, so
+a restart never sends it twice. A beat with `true`, or a canary poll that reached
+its feed, rearms it. No recovery event follows.
 
 The data carry codes and names only, never the feed's address, its host or an
 error's text, which can hold a private feed's credentials:
@@ -596,6 +623,7 @@ The podcast messages link to the console's Library > Libraries:
 |---|---|---|
 | `podcast_episodes_new` | `1 new episode of <show>` or `N new episodes of <show>`; private: `A private podcast has 1 new episode` or `A private podcast has N new episodes` | the titles, one a line, then `and N more`; none for a private show |
 | `podcast_feed_failing` | `A podcast feed is failing: <show>`; private: `A private podcast feed is failing` | the code in words (`notify.feedCodeText`), `The feed answered HTTP <status>.` or `The Bridge couldn't check the feed.`, then `N checks in a row failed.` when `failures` is more than 1 |
+| `podcast_feed_failing` with `code` `bridge_internet_offline` | `The Bridge cannot reach the internet` | "Podcast feeds are not being checked." It links to the console's Settings > Bridge instead (`/server?topic=bridge`), in the bell too |
 | `podcast_feed_recovered` | `A podcast feed is back: <show>`; private: `A private podcast feed is back` | "The feed answered again, so new episodes arrive as before." |
 
 The bell words the same codes in the console's language (`feedFailureBody` in

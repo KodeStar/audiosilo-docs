@@ -1388,6 +1388,16 @@ it ignores an unknown key and drops a bad block, never the heartbeat. A `setup`
 block is read the same way. The Bridge sends `setup` only once a reply's `accepts`
 lists `setup`, because an older server refuses an unknown heartbeat field.
 
+`accepts` also lists `internet_reachable`, an optional top-level boolean the
+Bridge then sends once it has evidence about its own connection
+([Internet reachability](../bridge/pairing-and-jobs.md#internet-reachability)).
+While an online Bridge reports `false`, the server pauses scheduled podcast work
+instead of charging the feeds, and after 10 minutes raises one
+`podcast_feed_failing` with `code: "bridge_internet_offline"`
+([When the Bridge's internet is down](../bridge/podcasts.md#when-the-bridges-internet-is-down)).
+With an older Bridge or an older server the field is never sent, and the
+per-feed rules apply.
+
 ### The claim floor
 
 `accepts` may also list `claim_min_priority`. It permits an optional signed int32

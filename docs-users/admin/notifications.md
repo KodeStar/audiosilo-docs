@@ -72,7 +72,7 @@ Tick a box to send that event there. It saves as you tick.
 | **A Bridge job failed or needs attention** | A Bridge job stopped with an error, or is waiting for you. |
 | **New releases in your series** | A book came out in a series you hold, and you don't have it. Needs **Check for upcoming releases** on ([Community metadata](server.md#community-metadata)). |
 | **New podcast episodes** | A followed show's feed brought new episodes. One message per show, with a few titles. See [Podcasts](#podcasts). |
-| **A podcast feed is failing** | A followed show's feed failed several checks in a row, is gone, or the Bridge lost its private address. |
+| **A podcast feed is failing** | A followed show's feed failed several checks in a row, is gone, or the Bridge lost its private address. It is also sent once when the Bridge can't reach the internet. |
 | **A podcast feed is back** | A feed reported as failing answered again. |
 | **Someone is waiting to sign in** | Someone signed in with [single sign-on](single-sign-on.md) and no account took them. Once per waiting row on People, and again every 90 days while they keep trying. A row you dismissed, or one unseen for 30 days, comes back as a new row with a new message when they next try. The message never carries their email. |
 
@@ -89,8 +89,15 @@ like this:
   an older backup.
 - **A podcast feed is failing** comes after three failed checks in a row. When
   the feed couldn't be reached at all, such as no answer in time, it waits for
-  six. Such a failure counts only while the Bridge reaches other feeds, so an
-  outage of the Bridge's own internet sends nothing.
+  six. Such a failure counts only while the Bridge reaches other feeds, so a
+  Bridge that can't reach the internet counts at most one failed check against
+  each feed.
+- When the Bridge can't reach the internet, routine feed checks pause (see
+  [Podcasts](podcasts.md#following-and-feed-checks)). After 10 minutes you get
+  one notice for all feeds instead: **The Bridge cannot reach the internet**.
+  The server still tries one feed check after 5 minutes, and if it reaches its
+  feed, no notice comes. Another outage within 6 hours sends nothing, and no
+  message comes when the Bridge reaches the internet again.
 - A feed that reports it is gone, and a private feed whose address the Bridge
   lost, are reported at once, even if the feed was already reported as failing.
 - Only the server's own scheduled checks count toward the three or six, never
