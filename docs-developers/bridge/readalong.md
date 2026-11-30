@@ -116,7 +116,7 @@ the plan instead:
 
 - every chapter in the retranscribe queue, or with a loop finding (a repeated run,
   a multi-loop, a tail-rate hit), is re-transcribed whole;
-- every other chapter is accepted;
+- every other flagged chapter is accepted;
 - there is never a tail or mid clip, since spliced text has no word timings.
 
 `retranscribing` decodes the flagged chapters again with `NoContext`.
@@ -151,22 +151,23 @@ fails and adopts the re-run otherwise.
    pass. When the chapter's length is unknown, the rates use the last end time in
    either transcript. With no times at all, only the counts decide.
 2. The re-run has at most as many filler words as the original. One exception:
-   the re-run may add filler when its only filler is the extra copies of a single
-   repeated line of fewer than six tokens, too few copies to make a six-token
-   loop, and all of these hold:
+   the re-run may add filler when its only filler is the extra copies of one line
+   of fewer than six tokens, repeated in a single run, too few copies to make a
+   six-token loop, and all of these hold:
    - the chapter's length is known;
    - the original is below 70 words per minute, filler included;
    - the re-run reaches 70 words per minute without its filler;
    - the re-run reads the original's text again (below).
 3. The re-run has at least as many words outside its filler as the original has
-   outside its own. So it may drop only words the original's checks flagged, and
-   no more than 12 of those from the original's fast tail.
+   outside its own. So it can be shorter by no more words than the original's
+   filler, at most 12 of them from the original's fast tail. The check compares
+   counts, not the words themselves.
 
 A crammed loop is a six-token sequence repeated at least eight times inside one
-segment that is too short to read it in. Only the words past what the segment
-could hold at 4.5 words per second are left out, and none when the segment has no
-length. The original's are left out only when the re-run reads the original's text
-again.
+segment that is too short to read all its words at 4.5 words per second, its
+duplicate copies and fast tail aside. Only as many of the loop's words as don't fit
+in the segment are left out, and none when the segment has no length. The
+original's are left out only when the re-run reads the original's text again.
 
 A re-run reads the original's text again when it has at least half of the
 original's distinct three-token sequences, filler left out on both sides. An
@@ -175,9 +176,9 @@ so its crammed loops stay counted and check 2's exception doesn't apply.
 
 A fast tail is filler, not a reason to refuse: without the audio, real speech
 with squeezed final timestamps and a hallucinated burst look alike. A re-run
-whose own tail is squeezed is still adopted over a looped original when it read
-the narration the loop replaced, since its tail words count against it in
-checks 2 and 3.
+whose own tail is squeezed can still be adopted over a looped original when it read
+the narration the loop replaced, though its tail words count against it in all
+three checks.
 
 On either goal, a chapter transcript that is missing or can't be read is rebuilt
 from the chapter's raw ASR output, the same way the first pass made it. The
@@ -190,10 +191,11 @@ do this.
   output is missing, unreadable or incomplete too, the stage fails naming both
   problems and leaves the chapter as it was, rather than letting a worse re-run
   replace its raw.
-- **A missing transcript** with no raw output, or an incomplete one, is the only
-  one judged against an empty original. Read-along aligning leaves that chapter
-  out, and the clip repair fails. A raw output that is there but can't be read
-  fails the stage.
+- **A missing transcript** with no raw output, or an incomplete one (one that isn't
+  valid JSON counts as incomplete), is left missing. A re-run of that chapter is
+  judged against an empty original. The QA sweep and read-along aligning leave the
+  chapter out, and the clip repair fails. A raw output the disk can't read, or a
+  complete one that can't be parsed, fails the stage.
 - **No chapter transcripts left at all**: the QA sweep rebuilds them only when
   every chapter has a complete raw output, and fails otherwise.
 
@@ -289,10 +291,10 @@ Bridge path, the server's files in the server's order (book-relative, with their
 durations) and the Bridge's version. The job writes it again when a resumed run
 first looks, or when the server moved the job with its book.
 
-1. **Cut again** every chapter FLAC a purge took. The heal and the onset snap need
-   the 16 kHz audio, and the done-time purge removes `chapters/`.
-2. **Read the words** from `transcripts-json/` only, never `transcripts-repaired/`,
+1. **Read the words** from `transcripts-json/` only, never `transcripts-repaired/`,
    which has no word timings.
+2. **Cut again** every chapter FLAC a purge took. The heal and the onset snap need
+   the 16 kHz audio, and the done-time purge removes `chapters/`.
 3. **Read and hash the whole EPUB.** The aligner walks every content document
    from those same bytes, skipping
    script and style, with the block set of the reader's walk and a source newline
