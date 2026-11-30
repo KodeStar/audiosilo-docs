@@ -281,6 +281,7 @@ export const SHOTS = [
   {file: 'watch/phone-card.png', capture: 'device', title: 'iPhone - Apple Watch card', hint: 'the account page\'s Apple Watch card, cropped: signed in as, not synced yet, Send again, Books on your watch'},
   {file: 'watch/phone-downloads-section.png', capture: 'device', title: 'iPhone - On your Apple Watch', hint: 'the Downloads page\'s On your Apple Watch section, cropped: three books On your watch with sizes, one Delivered'},
   {file: 'watch/phone-send-to-watch.png', capture: 'device', title: 'iPhone - Send to watch', hint: 'a book page\'s More sheet on the iPhone, cropped to the sheet: Add to collection, Send to watch, Mark as finished'},
+  {file: 'watch/phone-quality-prompt.png', capture: 'device', title: 'iPhone - Watch download quality', hint: 'the quality prompt after Send to watch on an AAC book, cropped to the dialog: the book title, both sizes, Watch copy, Original quality, Cancel'},
 
   // ── Wear OS watch and the Android phone's side of it (emulator and phone, by hand) ──
   {file: 'wear/watch-set-up.png', capture: 'device', title: 'Wear OS - Set up', hint: 'the watch before it is signed in: Open AudioSilo on your phone and choose Set up your watch, Get AudioSilo on your phone'},

@@ -65,6 +65,8 @@ On your iPhone, open a book's [book menu](browsing.md#the-book-menu), or **More*
 
 For a new download, your iPhone can offer **Watch copy** or **Original quality**. Compare the estimated size of the watch copy with the total size of the original files. Choosing **Original quality** keeps the audio as it is in your library and may take longer to download.
 
+![The download quality question on an iPhone, with the size of the watch copy and the original, and Watch copy, Original quality and Cancel](/img/screenshots/watch/phone-quality-prompt.png)
+
 Your iPhone offers the original when every part contains AAC audio in an M4B, M4A or MP4 file. MP3 books and books that mix AAC with another audio format get the watch copy. Older Apple Watch apps and [Wear OS watches](wear-os.md) also get the watch copy.
 
 While your iPhone checks the audio, you can tap **Watch copy** to skip the check. If a part takes too long or the whole check reaches 30 seconds, your iPhone sends the watch copy automatically.
