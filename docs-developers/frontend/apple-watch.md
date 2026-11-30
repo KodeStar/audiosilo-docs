@@ -363,6 +363,13 @@ before its logout (`endSession`). A sign-in starts the router on the address it 
 to the away or paired address, never home (`AddressPicker.unattended`), so a server with only a
 home address syncs in the foreground.
 
+**The kept `/server` is this server's.** `checkServer` turns down a `/server` answer whose
+`server_id` is missing or isn't the account's (`AddressPicker.isThisServer`, both watches,
+shared cases in `server-check.json`), so an address that now reaches another server can't
+change whose a 401 is or put up the "too old" screen. An answer from another server that an
+earlier build kept is dropped at launch (`readKept`; Wear `keptServerOf`). The phone makes the
+same `server_id` check ([`acceptsServerAnswer`](connect-and-addresses.md#the-pick-rule-srclibserver-addressts)).
+
 **Whose a 401 is.** A watch can't send proxy headers, so it ports the phone's
 `unauthorizedOrigin` for a request without them (`Core/UnauthorizedOrigin.swift`; shared cases in
 `watch-core/Tests/WatchCoreTests/Fixtures/unauthorized-origin.json`, which `client.test.ts` reads
@@ -375,7 +382,8 @@ too):
    a page, an empty body or other JSON is the proxy's.
 
 `APIClient` carries the flag (`marksUnauthorized`, from the kept `/server`) and sets
-`APIError.fromProxy`. A sign-in knows the flag only when the kept `/server` is the pair's server. A proxy's 401 never signs out:
+`APIError.fromProxy`. A sign-in knows the flag only when the kept `/server` is the pair's
+server. A proxy's 401 never signs out:
 
 - A book fails with `UnauthorizedOrigin.REFUSED` (`RenditionPlan.Refusal.proxy`), and Try again
   asks afresh. Unlike a book failed as signed out, a new token does not take it up again

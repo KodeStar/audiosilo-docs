@@ -297,7 +297,9 @@ Whose a 401 is, and what a proxy's 401 does at sign-in and to a book, are the
 `unauthorized-origin.json` cases; `RenditionPlan.Refusal.Proxy`), except that a new token takes
 up no failed book here (above) and there is no background download session. `ApiClient` takes
 `marksUnauthorized` from the kept `/server`, in `AppModel.client()`, the sync worker and
-`BookWorker`.
+`BookWorker`. The kept `/server` is this server's, as the
+[Apple Watch's](apple-watch.md#playing-and-syncing) is (`AddressPicker.isThisServer`, and
+`keptServerOf` at launch).
 
 **Sign-out ends the session on its server, later if need be.** Before a sign-out or an account
 switch (`leaveAccount`) removes the local session, the watch seals a `RevokeRequest` (the
@@ -305,10 +307,10 @@ server id, its home and away addresses and server URL, and the token) with its o
 (`audiosilo.revokes`) under `noBackupFilesDir/pending-revokes/`, one file per session, named by
 the token's SHA-256. It keeps each address once, whatever its trailing slash
 (`AddressPicker.trimSlashes`). `PendingRevokes.retry` runs at launch, each return to the
-foreground, each network return, after the storage wait and after each sign-out. For each
-request it probes the saved addresses without a token (`ApiClient.probeServerId`) and sends
-`POST /auth/logout` only to an address whose server id matches, since a saved address can belong
-to another server on another network. A successful logout, or a 401 `invalid or expired token`
+foreground, each network return, each wall-clock set, after the storage wait and after each
+sign-out. For each request it probes the saved addresses without a token
+(`ApiClient.probeServerId`) and sends `POST /auth/logout` only to an address whose server id
+matches, since a saved address can belong to another server on another network. A successful logout, or a 401 `invalid or expired token`
 (the first logout landed before a kill or a lost answer), removes the file. Any other failure
 keeps it for the next attempt. A request for the session still on disk, or while the session file
 won't read, waits. A request kept across later sign-ins still goes to its own server. If the
@@ -328,8 +330,17 @@ A file is dropped at once when no key opens it or it doesn't decode, and after 3
   tries it again. A write time ahead of the clock (set back since, or a boot not given the time
   yet) starts the count again from now, and the request is restamped with this boot where it can
   be.
-- A gap remains. After a reboot before any pass has run with the clock set right, the request is
-  still aged from the write time the wrong clock gave it, so it can be dropped early.
+- When the wall clock is set (`ACTION_TIME_CHANGED`), `ClockChangeReceiver` moves forward at
+  once, never back and with no network, the write times of the requests this boot wrote
+  (`PendingRevokes.reanchor`), and asks for a pass, which it doesn't wait for. The move doesn't
+  wait for a pass in flight either, but takes the same write-time lock a pass does, so neither
+  puts back what the other moved on. The receiver runs with the app closed too. It is off in the
+  manifest and on only while a request waits (`ClockChangeReceiver.enable`), so a watch with no
+  request waiting isn't woken each time the clock is set. A time zone change leaves the wall
+  clock's milliseconds as they were, so it isn't listened for.
+- A gap remains. A request written while the clock was wrong, followed by a reboot before the
+  clock is set right, is still aged from the write time the wrong clock gave it, so it can be
+  dropped early.
 
 A session the watch exchanged but doesn't keep (the account changed meanwhile, or the watch
 couldn't clear the previous account or keep the new token) is recorded as a sign-out's is, with
