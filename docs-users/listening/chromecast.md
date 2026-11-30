@@ -45,7 +45,7 @@ Most audio formats cast directly. Formats a Cast device can't play, such as Appl
 
 ## While casting
 
-- Chapters, skipping and speed all work, and your place keeps saving. If the Cast device turns a skip down, the player keeps following what it plays.
+- Chapters, skipping and speed all work, and your place keeps saving.
 - Smart speed, Voice boost and auto-rewind don't apply while casting.
 - The sleep timer pauses the Cast device when it runs out.
 - You can also pause and play with the TV remote or the Google Home app. After a skip on your phone, the book plays or stays paused as you last left it on either device.
@@ -65,9 +65,9 @@ Stopping a cast from the iOS or Android app also stops the book on the Cast devi
 
 - **Podcast episodes don't cast.** An episode always plays on your device.
 - **If the Cast device can't play a file**, the player holds your place while the Cast device tries again. If it still can't play that file and moves on to a later one, the player follows it there. If you stop casting meanwhile, the book comes back to your device paused at the place the player held.
-- **If the Cast device can't play the book**, the book comes back to your device, paused. If it played part of the book and can't play the rest, the player shows **Retry**. If it turns the book down as casting starts and then stops answering, the player shows a spinner, then **Retry**.
-- **If the sound stops and your place stops moving**, the player saves only the place the Cast device reached. Parts it skipped or never played don't count as listening time. After about a minute, a spinner appears, then **Retry**. Tap it to try again from that place.
-- **If the Cast device drops the book without saying so**, the player notices after about a minute without progress. It shows a spinner, then **Retry**. Tap **Retry** or **Play** to load the book on the Cast device again at your place.
+- **If the Cast device refuses a skip**, the player keeps showing the place the Cast device plays.
+- **If the Cast device can't play the book**, the book comes back to your device, paused. If it played part of the book and can't play the rest, the player shows **Retry**. If it refuses the book as casting starts and then stops responding, the player shows a spinner, then **Retry**.
+- **If the sound stops and your place stops moving**, for example because the Cast device dropped the book without saying so, the player saves only the place the Cast device reached. Parts it skipped or never played don't count as listening time. After about a minute, a spinner appears, then **Retry**. Tap **Retry** or **Play** to load the book on the Cast device again from that place.
 - **If the server drops the Cast device's access to the book**, the player asks for fresh access and tries once more at your place.
 - **If your phone drops off the Wi-Fi**, the Cast device keeps playing.
 - **If casting doesn't start**, the book stays on your device and the player says why. Usually the Cast device couldn't reach your server: check the [address and certificate](#what-you-need). If it couldn't connect to the Cast device, check it's on and on the same network.
