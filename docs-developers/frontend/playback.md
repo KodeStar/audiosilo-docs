@@ -503,8 +503,8 @@ Media3 can hold both books' extractors in memory while loading the new items.
     UI silently ignores (`dumpsys media_session` showed `custom actions=[]` and no
     buttons).
   - They seek by the listener's skip lengths (`PlayerConfig`), within the current
-    item: `AudiobookPlayer.seekForward` stops at the item's length, `seekBack` at its
-    start.
+    item: `AudiobookPlayer.seekForward` stops at the item's length when that is known,
+    `seekBack` at its start.
   - Each wears the nearest of Media3's **predefined** `CommandButton` icons
     (`ICON_SKIP_BACK_5/10/15/30` and `ICON_SKIP_FORWARD_*`, available since Media3
     1.5.0). The app ships no drawable for them, and newer Android has no icon-less
@@ -1296,22 +1296,23 @@ these hold:
 - The report is in a file a move left, at most 2 s (`SAME_PLACE_S`) behind the place
   it left there and no further on from it than playing since could take it.
 - It is not the engine playing on from the place the snapshot shows.
-- Playing from the last move's target does not explain it. A play from a pause allows
-  up to `autoRewindMax` behind the target (`seekLeft.rewound`), since the engine's own
-  auto-rewind can land there.
+- Playing from the last move's target does not explain it. Once a play starts (asked,
+  or from a pause or a stop), the record allows up to `autoRewindMax` more behind the
+  target (`seekLeft.rewound`), since the engine's own auto-rewind can land there.
 
-A stale report keeps the snapshot's file and place, so no span, keep, save or kill's
-resume takes the place the move left. Its state still goes through. The record ends
-with the seeks (`dropSeeks`), with any ask that is not a seek and with a refused seek.
-`moveAsk` moves it onto the download's queue with the book, and drops it when that
-queue lacks the target's file.
+A stale report keeps the snapshot's file, place and length, so no span, keep, save or
+kill's resume takes the place the move left, and its length is not taken as the engine's.
+Its state still goes through. The record ends with the seeks (`dropSeeks`), with any ask
+that is not a seek and with a refusal of the seek that made it. `moveAsk` moves it onto
+the download's queue with the book, without the places in files that queue lacks, and
+drops it when that queue lacks the target's file or every place's.
 
 #### After a move back
 
 After a move back (a span that opens `moved_back`), the engine can still report the
 old, further place for a moment. A keep or a close that took it would count the
-part between the two places twice. So for `ASK_SETTLE_MAX_MS` (10 s) after the
-move (`rewindGuard`, fe#513), the time a report from before a seek can still come:
+part between the two places twice. So for up to `ASK_SETTLE_MAX_MS` (10 s) after
+the move (`rewindGuard`, fe#513), the time a report from before a seek can still come:
 
 - A report behind the span's stored end is refused.
 - A report ahead of it is taken only if playing could have reached it from the
