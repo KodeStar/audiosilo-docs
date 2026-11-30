@@ -305,7 +305,9 @@ row reads as failed. Don't take "Delivered" on a simulator as proof of anything.
 `sendMessage` and `updateApplicationContext` can deliver on simulators. Testing the queued
 `transferUserInfo` fallback for a `pair`, or delivery of a `book` or `remove`, needs a
 **real device**. `AUDIOSILO_DEBUG_BOOK` and `AUDIOSILO_DEBUG_REMOVE` stand
-in on a simulator, entering at the same point a received message does.
+in on a simulator, entering at `AppModel.receive` as a received message does, but past
+`PhoneLink`'s own checks ([the request age](#request-age-on-both-watches) and the marked
+`pair_in_context` copy), which they skip.
 
 The simulator may send the app to the background after about a minute without input and stop its
 audio, so background playback needs a device too. On real hardware (TestFlight builds 28 and 29),
@@ -347,9 +349,10 @@ the same name. It is never the pairing payload's own `server_name`, which after 
 server would disagree with the card. A label change on a watch already paired takes Send again.
 
 The phone mints the single-use token with `POST /auth/pair {"ttl_seconds": 600}` and counts
-`expires_at` from before the request, so it can run under a second later than the server's. It
-is only a hint: the exchange (`POST /auth/exchange {pairing_token, device_name}`) decides. Past
-it the watch tries nothing and asks to send again.
+`expires_at` from before the request, but the server truncates its own expiry to whole seconds, so
+the phone's can run under a second later. It is only a hint: the exchange
+(`POST /auth/exchange {pairing_token, device_name}`) decides. Past it the watch tries nothing and
+asks to send again.
 
 **Send again for the account signed in.** A `pair` for the account the watch already holds first
 asks `GET /me` with the token it keeps. The token stays only when the server answers with the
@@ -375,10 +378,11 @@ at the base still allows home, while a timeout or a 504 rules it out. At `away` 
 answer or one of those gateway statuses moves on. If no other address answers, the base's error
 stands.
 
-**Retry and expiry.** When the last error is no answer or a gateway status, the token may be
-unused, so the attempt stays pending and says "Waiting for your server to sign in". While the
-app runs, either watch tries again after about 30 seconds with the same token, up to
-`expires_at`. A switch waiting on the listener's choice also stays pending. A retry keeps an
+**Retry and expiry.** When the error that stands is no answer or a gateway status, the token may
+be unused, so the attempt stays pending and says "Waiting for your server to sign in". A captive
+portal's page at the base is a definitive failure, even when `away` and home gave no answer,
+since its error is the one that stands. While the app runs, either watch tries again after about
+30 seconds with the same token, up to `expires_at`. A switch waiting on the listener's choice also stays pending. A retry keeps an
 earlier **Discard and switch** only while every event waiting now was waiting when they chose
 (`AccountRules.keepsDiscard`); listening recorded since asks again.
 
@@ -663,7 +667,8 @@ The watch only says what it holds now, and `transferUserInfo` answers nothing, s
 - **Download progress.** When the watch reports progress, `WatchSection` shows files ready
   while preparing and a percentage while downloading. With zero files ready, it explains that
   another book may be ahead. An explicit `waiting` reason takes priority on the second line.
-  An older watch that omits the detail fields supplies only the phase.
+  A Wear OS watch, or an Apple Watch before 2.7.0, sends no file counts or percentage, so the row
+  shows only the phase (with Wear's Wi-Fi wait, `howFar`).
 - **Once seen in `watch-state`, a book that leaves it is gone**, so the row goes: removed by hand on
   the watch, or the watch left that account.
 - **A listed copy older than the row's last Send** shows where that Send stands, not "On your

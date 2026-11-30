@@ -79,7 +79,7 @@ The row shows how far the download has got, such as *Downloading 3 of 10 files Â
 
 If your server goes offline while a book downloads, the row may say **Waiting for a connection** and keep the percentage it reached. Open AudioSilo on the watch once your server is back.
 
-If a book says **Signed out**, tap **Set up Apple Watch** or **Send again** on the account's card on your iPhone. Once the watch has signed in, the download can carry on by itself. If a book says **Couldn't download**, tap **Try again** or send it again.
+If a book says **Couldn't download** and **Signed out**, tap **Set up Apple Watch** or **Send again** on the account's card on your iPhone. **Try again** can't help until the watch has signed in again. Once it has, the download can carry on by itself. If a book says **Couldn't download** for another reason, tap **Try again** or send it again.
 
 If the row says *Your server sent something this watch can't read.*, the watch stops retrying on its own. **Try again** asks your server afresh.
 

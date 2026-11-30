@@ -83,7 +83,7 @@ The watch downloads over Wi-Fi. If it finds no Wi-Fi within 30 seconds, the row 
 
 ![On the way on the watch: a book Waiting for Wi-Fi, with Use the phone's connection (slow)](/img/screenshots/wear/watch-waiting-for-wifi.png)
 
-Wear OS can hold background work back to save battery. If a book stays waiting, open AudioSilo on the watch. If it says **Couldn't download**, tap **Try again** on its Continue listening row, or send it again from your phone. If it says **Signed out**, tap **Send again** on the account's card on your phone, then tap **Try again** on the book once the watch has signed in.
+Wear OS can hold background work back to save battery. If a book stays waiting, open AudioSilo on the watch. If it says **Couldn't download**, tap **Try again** on its Continue listening row, or send it again from your phone. If it says **Signed out**, tap **Send again** on the account's card on your phone. Once the watch has signed in, tap **Try again** on the book's Continue listening row, or send the book again from your phone.
 
 If the row says *Your server sent something this watch can't read.*, the watch stops retrying on its own.
 

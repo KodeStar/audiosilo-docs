@@ -334,8 +334,8 @@ pairs held for other watches.
   seen and starts over when the node comes back.
 
 One inexact alarm, allowed while idle, wakes the sweep for the earliest of those deadlines
-(`PairPruneReceiver`; a sweep that fails is tried again up to six times). A receipt or a sweep
-moves it, and `PairPruneBootReceiver` sets it again after a reboot or an app update.
+(`PairPruneReceiver`; a sweep that fails is tried again up to six times). A send, a receipt or a
+sweep moves it, and `PairPruneBootReceiver` sets it again after a reboot or an app update.
 
 **What the phone refuses to send** is what the watch would refuse to take (`WearRules.slot` in
 the phone's module). Each send needs a nonempty `sent_at`. A `pair` needs a nonblank
