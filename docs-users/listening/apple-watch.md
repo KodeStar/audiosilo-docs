@@ -171,7 +171,7 @@ After a call or Siri, the book can carry on by itself in the same headphones onc
 2. **Leave the phone.** Connect your headphones and play. No connection is needed.
 3. **Come back.** The watch sends what you heard to your server, with the times you heard it.
 
-Listening is sent when you open the app, and about once a minute while it's open. With the app closed, watchOS sends it when it can. Listening recorded offline may take longer: the watch tries about every 15 minutes, when watchOS allows. Opening the app is the sure way.
+Listening is sent when you open the app, and about once a minute while it's open. With the app closed, watchOS sends it when it can. Listening recorded offline may take longer. The watch tries about every 15 minutes, when watchOS allows. Opening the app is the sure way.
 
 If the watch skips ahead in a book without you asking, such as past a file that can't play, the part it skipped doesn't count as listened.
 
@@ -193,7 +193,7 @@ If the server is older than 2.6 or has no ffmpeg, the watch says so instead of s
 
 The watch uses home and away addresses, like the iOS and Android apps (see [At home and away](connecting.md#at-home-and-away)). **Address** on [Sync](#sync-status) shows which one is in use.
 
-Before the watch uses an address, it checks, without sending its sign-in, that the server there really is yours. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
+Once signed in, the watch checks that the server at an address really is yours before it uses the address. It doesn't send its sign-in to check. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
 
 The exception is work the watch has already handed to watchOS. A download that started at home keeps using the home address, with the watch's sign-in, until you next open AudioSilo. This holds even after the watch leaves home. Opening the app moves the download to your away address.
 
@@ -218,7 +218,7 @@ If watchOS asks whether AudioSilo may use your local network, allow it. Over pla
 
 A [sign-in proxy](../getting-started/remote-access.md#behind-a-sign-in-proxy) in front of your server, such as Cloudflare Access or Authelia, can turn the watch away. The watch can't send the proxy headers your iPhone can, so it needs an address the proxy lets through. It signs in at the address your iPhone set it up with or at your away address. Once signed in, it can also use your home address at home.
 
-At the address the watch uses, the proxy must also let `/api/v1/server` through without a sign-in, such as `https://books.example.com/api/v1/server`. The watch asks there before it sends its own sign-in.
+At the address the watch uses, the proxy must let the server's `/api/v1/` paths through without the proxy's sign-in. That includes `/api/v1/server`, where the watch checks the server is yours before it sends its own sign-in.
 
 When the watch recognises the proxy's refusal, it stays signed in:
 

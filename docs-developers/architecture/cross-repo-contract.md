@@ -583,10 +583,11 @@ It sends the token to the watch in a `pair` message, not a link: over WatchConne
 to an Apple Watch, as a Data Layer item to a Wear OS watch. The watch exchanges it with
 `POST /auth/exchange` under the same address rules, and identifies as
 `audiosilo-watch/<ver> (watchos)` or `(wearos)`. Once signed in, the watches are stricter than the
-phone: no session token goes to any address, the only one included, that has not answered a
-tokenless `GET /server` itself with the account's `server_id` in the last 90 s
-([Addresses](../frontend/apple-watch.md#playing-and-syncing)). The messages between phone and watch are a
-contract inside the frontend repo, not the server's (see
+phone. They send no session token to any address, the only one included, that has not answered as
+the account's server itself in the last 90 s. That answer is a tokenless `GET /server` with the
+account's `server_id`, or the sign-in's own exchange. The one exception is a transfer an Apple Watch
+has already handed to watchOS ([Addresses](../frontend/apple-watch.md#playing-and-syncing)). The
+messages between phone and watch are a contract inside the frontend repo, not the server's (see
 [The message contract](../frontend/apple-watch.md#the-message-contract) and
 [The Data Layer contract](../frontend/wear-os.md#the-data-layer-contract)).
 

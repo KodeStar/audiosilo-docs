@@ -185,7 +185,7 @@ If the files that hold the watch's sign-in read fine, the watch stays signed in 
 
 The watch uses home and away addresses, like the iOS and Android apps (see [At home and away](connecting.md#at-home-and-away)). The address in use is under **Server** on [Sync](#sync-status).
 
-Before the watch uses an address, it checks, without sending its sign-in, that the server there really is yours. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
+Once signed in, the watch checks that the server at an address really is yours before it uses the address. It doesn't send its sign-in to check. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
 
 ### When the first address doesn't answer {/* #when-the-first-address-doesnt-answer */}
 
@@ -206,7 +206,7 @@ Without a trusted away address, the watch still plays its books anywhere, but sy
 
 A [sign-in proxy](../getting-started/remote-access.md#behind-a-sign-in-proxy) in front of your server, such as Cloudflare Access or Authelia, can turn the watch away. The watch can't send the proxy headers your phone can, so it needs an address the proxy lets through. It signs in at the address your phone set it up with or at your away address. Once signed in, it can also use your home address at home.
 
-At the address the watch uses, the proxy must also let `/api/v1/server` through without a sign-in, such as `https://books.example.com/api/v1/server`. The watch asks there before it sends its own sign-in.
+At the address the watch uses, the proxy must let the server's `/api/v1/` paths through without the proxy's sign-in. That includes `/api/v1/server`, where the watch checks the server is yours before it sends its own sign-in.
 
 When the watch recognises the proxy's refusal, it stays signed in:
 
