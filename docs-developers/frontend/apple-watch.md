@@ -90,8 +90,9 @@ For a multipart book, `src/watch/original-quality.ts` also checks every part wit
 four at a time, because the item reports only the first part's codec.
 
 `OriginalAudio.isAAC` allows 10 seconds per part. JavaScript allows 12 seconds for the native
-call to return and 30 seconds for the whole lookup, including the item request. If a check fails,
-times out or the listener taps **Watch copy** during the check, the iPhone sends the watch copy.
+call to return and 30 seconds for the whole lookup, including the item request. If the item request
+or a check fails, times out or the listener taps **Watch copy** during the check, the iPhone sends the
+watch copy without asking.
 For an eligible book, the dialog in `src/watch/watch-quality-dialog.tsx` shows the
 total original size and the estimated watch copy size. Choosing **Original quality** adds the
 digest to the [book message](#book-phone-to-watch). **Cancel** in the dialog, or closing the
@@ -116,7 +117,7 @@ cancels that book's transfers, removes its downloaded files and clears its file 
 the task tag, so the watch discards a late completion. **Try again** rereads the item and checks it
 against the original digest. If the file list or a size changed, or the book no longer qualifies,
 the watch downloads the watch copy. If it still matches (a 404 or 403 that passed), it downloads
-the original again.
+the original again. If the item itself now answers 404 or 403, the book fails again with the same message.
 
 When a phone message wakes the app, `AppModel.preparePhoneBooks` can start preparing a watch copy
 before the listener opens AudioSilo. It needs a ready account, a loaded download index and a
@@ -124,8 +125,9 @@ server that supports watch downloads. It uses the away address, else the paired 
 `AddressPicker.unattended`. A watch paired at its home address with no away address waits for
 the foreground.
 
-`PhoneBookWake` skips originals and tries `POST /libraries/{id}/renditions` once per queued
-watch copy while time remains. A failed file makes the book `failed`. Otherwise, a pending
+`AppModel.preparePhoneBooks` passes only queued watch copies (`DownloadRecord.preparesOnWake`), so an
+original waits for the foreground. `PhoneBookWake` tries `POST /libraries/{id}/renditions` once per
+queued copy while time remains. A failed file makes the book `failed`. Otherwise, a pending
 or ready file makes it `preparing`. With only
 missing files, an empty file list or no answer, the book stays `queued`. Before applying a reply,
 the watch checks that it is still in the background with the same account and queued copy.
@@ -350,6 +352,7 @@ connected, removing headphones pausing the book, a `book` sent with the app clos
 minutes to "Delivered") and the watch reaching a LAN server have all been seen. Still to run on a
 device: playback and seeking in a full-length original audiobook, a long stretch
 with the wrist down, a background upload with the app closed, and a run with the phone off.
+Their sentences in the [User Guide](/users/listening/apple-watch) stay hedged until they have been.
 
 ## The message contract
 
