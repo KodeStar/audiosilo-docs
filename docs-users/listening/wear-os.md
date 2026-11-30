@@ -57,6 +57,10 @@ Once signed in, the card shows the account and how syncing is going. **Books on 
 
 On the watch's home screen, **Continue listening** shows up to 10 books you've started and haven't finished. Tap one to download it. If all those books are already on their way, a message points you to **On the way** above.
 
+Tap **Refresh** to get the latest titles and authors from your server. The watch also checks a book when you open the app, if it last checked that book more than a day ago. Offline, it keeps the titles it has.
+
+When a book is renamed on your server, the new title shows in **Continue listening**, in **On this watch** and, if the book is loaded, in **Now playing**. Its chapters and your place stay as they were. The ongoing activity on the watch face may keep the old title until the book next loads.
+
 ![Continue listening on the watch, a book with Download](/img/screenshots/wear/watch-continue-listening.png)
 
 ### From your phone: Send to watch
@@ -163,6 +167,16 @@ If the server is older than 2.6 or has no ffmpeg, the watch says so instead of s
 
 ![The watch against a 2.5.1 server: too old for the watch app, with Try again](/img/screenshots/wear/watch-too-old.png)
 
+## If the watch can't read its storage
+
+If the watch can't read some of its own files when the app starts, such as the ones that hold its sign-in or your places in its books, it doesn't guess. It shows *Waiting to read your watch storage.* and tries again every 5 seconds. Once the files read, the watch carries on by itself.
+
+If they still can't be read after about 30 seconds, the screen adds *Some files on this watch still can't be read.* and a **Start over** button. Tap it, then confirm under **Start over?**, which says: *The files that can't be read are kept aside, and the watch carries on without them. You may need to pair it again from your phone.*
+
+Start over doesn't delete anything. It moves only the files that still can't be read out of the way, and keeps them on the watch. Files that read fine stay in use, and so does anything that reads again in the meantime. What the set-aside files held isn't used, but your server keeps the listening the watch already sent.
+
+If the files that hold the watch's sign-in were set aside, the watch asks to be set up again. Tap **Set up your watch** on the account's card on your phone. Setting the watch up from your phone while it's waiting also starts over, without the 30 seconds.
+
 ## At home and away
 
 The watch uses home and away addresses, like the iOS and Android apps (see [At home and away](connecting.md#at-home-and-away)). The address in use is under **Server** on [Sync](#sync-status).
@@ -180,9 +194,11 @@ Without a trusted away address, the watch still plays its books anywhere, but sy
 
 **Sign out** on the watch's home screen removes the account and its books from the watch. If listening hasn't synced yet, it asks you to sync first, or to discard it.
 
+Signing out also ends the watch's sign-in on your server, so it leaves [Signed-in devices](account.md#signed-in-devices). If the watch is offline when you sign out, it does this once it's back online and can reach that server, even if you've signed in to another account meanwhile. If the watch can't reach that server within 30 days, it stops trying. Sign the watch out under **Signed-in devices** instead.
+
 ![Sign out on the watch: 2 listening updates not synced yet, and Sync now](/img/screenshots/wear/watch-sign-out.png)
 
-To switch accounts, tap **Set up your watch** on the other account's card on your phone. If the watch has no listening waiting to sync, it switches at once. Switching removes the old account's books from the watch.
+To switch accounts, tap **Set up your watch** on the other account's card on your phone. If the watch has no listening waiting to sync, it switches at once. Switching removes the old account's books from the watch, and ends the old account's sign-in on its server, like **Sign out** (later, if the watch is offline).
 
 If listening is waiting to sync, the watch asks first. You can sync and then tap **Switch**, or choose **Discard and switch**. If the watch couldn't reach your server after you chose **Discard and switch**, it may ask again when new listening is waiting.
 
