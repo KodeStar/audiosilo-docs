@@ -141,8 +141,9 @@ retry with the failed copy's own digest keeps its files. If the item itself now 
 When a phone message wakes the app, `AppModel.preparePhoneBooks` can start preparing a watch copy
 before the listener opens AudioSilo. It needs a ready account, a loaded download index and a
 server that supports watch downloads. It uses the away address, else the paired URL, from
-`AddressPicker.unattended`. A watch paired at its home address with no away address waits for
-the foreground.
+`AddressPicker.unattended`, once that address is proven: it is asked within the wake's budget
+(`PhoneBookWake.within`), and not at all with no book to prepare. A watch paired at its home
+address with no away address waits for the foreground.
 
 `AppModel.preparePhoneBooks` passes only queued watch copies (`DownloadRecord.preparesOnWake`), so an
 original waits for the foreground. `PhoneBookWake` tries `POST /libraries/{id}/renditions` once per
@@ -344,24 +345,47 @@ with no timeout. One swiped away unanswered (`AppModel.ignore`) has its key note
 same `answered` list as Jump and Stay (`ignoreOffer`, nothing acknowledged), so it is
 not offered again.
 
-**Addresses.** The home rule is the [phone's](connect-and-addresses.md#the-pick-rule-srclibserver-addressts):
-no token before the `server_id` probe. A home pick is dropped on backgrounding (`AddressRouter.leaveHome`),
-and the pick is probed again while active.
-With no home address and an away address other than the paired URL (`AddressPicker.standIn`),
-the pick asks the paired URL who it is, with no token, and keeps it while it answers as this
-server, else uses away (`AddressPicker.pick`, both watches, shared cases in `address-pick.json`).
-So a sign-in that moved on to away ([Choosing an address](#pair-phone-to-watch)) stays there
-until the paired URL answers. `AddressRouter` asks again every 90 s (`HOME_RECHECK`) in the
-foreground while there is a home address or while away stands in (`AddressPicker.rechecks`).
-Until a pick is made, no token goes to the paired URL: `AddressPicker.tokenBase` gives no
-address while there is no pick, no home address and a different away address, so `client()` is
-nil. Refresh, the pull before play, the flush, the address refresh and a same-account sign-in's
-`GET /me` go through `AppModel.provenClient()`, which joins the pick under way or starts the same
-tokenless probe, never home, at a launch and in a background wake. A sign-out picks the same way
-before its logout (`endSession`). A sign-in starts the router on the address it answered at
-(`AddressRouter.start(at:)`), which drops a probe still in flight. The background upload goes
-to the away or paired address, never home (`AddressPicker.unattended`), so a server with only a
-home address syncs in the foreground.
+**Addresses.** The watches are stricter than the
+[phone](connect-and-addresses.md#the-pick-rule-srclibserver-addressts). Before the watch sends the
+session's token to any address, the only one included, it asks that address, without signing in,
+whether it is your server, and asks again when the answer is more than 90 seconds old. If another
+server answers there, and no other address answers as yours, the watch says it can't reach your
+server; you stay signed in. If a sign-in proxy sits in front of your server, it must let
+`GET /api/v1/server` through without a sign-in. The exchange sends the pairing token, not a
+session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
+
+- **The pick** (`AddressPicker.candidates` and `pick`, both watches, shared cases in
+  `address-pick.json`) asks home, then away (else the paired URL). With no home address it asks the
+  paired URL, then an away address that is another one, so a sign-in that moved on to away stays
+  there until the paired URL answers. The first that answers with the account's `server_id` is the
+  pick. When none does, the watch acts as if offline. An address has 2.5 s to answer, and the last one
+  left to try 10 s (`patientProbe`). With nothing proven and a home address, the address to fall
+  back to is asked beside home and used as soon as it answers, unless the pick is home.
+- **What counts as an answer.** The address must answer itself. One that redirects to another host
+  or port is no proof (`AddressPicker.answersItself`, shared cases in `redirected-answer.json`).
+  That holds for a sign-in too: the sign-in stands, but with no pick at that address.
+- **How long a proof lasts** (`AddressPick.PROOF`): 90 s from the ask, not the answer, on a clock
+  that runs while the watch sleeps. It ends sooner when a pick asks the address in vain, when
+  another server answers there (`disproved`), at sign-out, and for home on backgrounding
+  (`AddressRouter.leaveHome`). An answer asked for before a disproof proves nothing. Proofs are
+  kept in memory only.
+- **Each request asks first.** `client()` is nil while no address is proven. A client outlives
+  neither its address's proof nor its session: every JSON request asks `holds` before it sends
+  (`AddressPick.holds`, Wear `AddressRouter.holds`) and fails as offline when the answer is no. It
+  never probes inside a request.
+- **What waits.** `AppModel.provenClient()` joins the pick under way or starts one. Refresh and a
+  book's run use `serverClient()`, which throws why there is none: the sign-in proxy's words when
+  it turns the tokenless ask away with its own 401 (`APIClient.whyNoAnswer`), else no answer. The
+  outbox counts a failed attempt (`NoServer`), a book waits on the connection, and a logout is not
+  sent (`endSession`).
+- **When it asks again.** `AddressRouter` asks every 90 s (`HOME_RECHECK`) in the foreground while
+  nothing has answered, while there is a home address, or while away stands in for the paired URL
+  (`AddressPicker.rechecks`).
+- **In the background** no home address is asked while another is known. A server with only a home
+  address is asked for each `provenClient()` and never becomes the pick. The background
+  upload goes to the away or paired address, never home (`AddressPicker.unattended`), and is built
+  only once that address is proven (`AddressPick.proves`). The system's own later send or retry
+  can't be probed, and neither can a background download's.
 
 **The kept `/server` is this server's.** `checkServer` turns down a `/server` answer whose
 `server_id` is missing or isn't the account's (`AddressPicker.isThisServer`, both watches,
@@ -369,6 +393,7 @@ shared cases in `server-check.json`), so an address that now reaches another ser
 change whose a 401 is or put up the "too old" screen. An answer from another server that an
 earlier build kept is dropped at launch (`readKept`; Wear `keptServerOf`). The phone makes the
 same `server_id` check ([`acceptsServerAnswer`](connect-and-addresses.md#the-pick-rule-srclibserver-addressts)).
+Another server's answer also ends that address's proof (`AddressRouter.disproved`).
 
 **Whose a 401 is.** A watch can't send proxy headers, so it ports the phone's
 `unauthorizedOrigin` for a request without them (`Core/UnauthorizedOrigin.swift`; shared cases in
@@ -392,15 +417,27 @@ server. A proxy's 401 never signs out:
 - At sign-in it leaves the pairing token unused, so the exchange tries the other addresses
   ([Choosing an address](#pair-phone-to-watch)).
 
+A 401 to the session's token counts only while its address still answers as the account's server.
+The watch asks the address again with no token (`UnauthorizedOrigin.stands`, shared cases in
+`unauthorized-server.json`). When another server answers there, or none does, the 401 is thrown as
+no answer and the address's proof ends. A proxy's 401 stands with no answer too. A background
+download's 401 is settled the same way (`DownloadEvent.settled`): one that doesn't count is a broken
+transfer, tried again, so it never fails the book as signed out.
+
 The background download (`BackgroundDownloads`) reads the flag from `ServerCache`. A refusal whose
 body file can't be read (before the first unlock) counts as the server's unless the server marks
 its 401s (`APIError.downloadRefused`), so a new token still takes that book up again. The watches
 port only the 401 half of the phone's rule: a proxy's 403 page fails a book as gone.
 
-**Background sync.** Going to the background cuts the span. The watch queues the outbox's
-first chunk with `clock_offset` and requests an app refresh. Replays are safe (event ids are
-the idempotency keys). An answer that arrives on a
-wake is applied like a foreground one, for the account it was sent for. The upload's tag
+**Background sync.** Going to the background cuts the span. Once the address is proven (the app
+is kept running for that, `BackgroundSession.keepingAlive`), the watch queues the outbox's first
+chunk with `clock_offset`. It also requests an app refresh. Listening recorded offline while the
+app is in the background is sent at the next background refresh (about every 15 minutes when
+watchOS allows, `REFRESH_INTERVAL`) or when you open the app: with no address proven, nothing is
+handed to the system. A refresh is scheduled before a background send, since the wake can end
+during it, and by a background launch that reads back listening a crash left
+(`scheduleRecovered`). Replays are safe (event ids are the idempotency keys). An answer that
+arrives on a wake is applied like a foreground one, for the account it was sent for. The upload's tag
 (`SyncUploadTag`) records that account, the event ids and whether the body sent a `stay`
 (`sentStay`), so the wake judges a held Stay by what was sent. In the foreground the
 watch sends the outbox at launch, on the foreground, after each closed span, and every 60 s while
@@ -512,8 +549,9 @@ asks `GET /me` with the token it keeps. The token stays only when the server ans
 pair's own user (`AccountRules.keepsToken`), so a Send again adds no session on the server, and
 the watch takes the pair's label, user name and addresses (`keepSignIn`). A refusal or no answer
 exchanges the pair's token as a first sign-in does. The token kept is then ended on the server,
-best effort (`AccountRules.endsKeptToken`), but only once `DownloadManager.tokenReplaced` has
-cancelled the transfers and runs still carrying it and asked for them again with the new one.
+best effort (`AccountRules.endsKeptToken`), at the address that answered the exchange while that
+answer is under 90 s old and came from the address itself, but only once
+`DownloadManager.tokenReplaced` has cancelled the transfers and runs still carrying it and asked for them again with the new one.
 Ended first, they would be refused `401` and fail their books as signed out. Wear OS keeps the
 token the same way, but ends no kept token.
 
@@ -648,13 +686,15 @@ it. `DownloadManager.scheduleProbe` uses the timing rules in `DownloadProbe`.
   then 60 seconds. Returning to the foreground with a waiting book schedules an immediate check.
 
 A missing or different `server_id` puts every book in that check into **Waiting for a
-connection**, each keeping its progress. A reply counts only for the account and address it was
-asked for, and only for the copies that were in the check and still have the same folder.
+connection**, each keeping its progress. A different one also ends the address's proof. With no
+address proven, the check makes the pick instead (`serverClient`). A reply counts only for the
+account and address it was asked for, and only for the copies that were in the check and still have the same folder.
 
 A matching ID resets the backoff. Healthy transfers continue. A waiting watch copy asks for
 its renditions again. An original retries the direct transfer. Both check an existing
-transfer's authorization and home address before reuse
-(`RenditionPlan.keepsTransfer`). If the book's own request gets no answer (any error that is
+transfer's authorization and address before reuse (`RenditionPlan.keepsTransfer`): a transfer with
+another token, or at the account's first address (home, else the paired URL) once the pick has left
+it, is cancelled and asked for again. If the book's own request gets no answer (any error that is
 neither a server refusal nor an unreadable body, `RenditionPlan.Trouble.noAnswer`), the shared
 delay starts again at 10 seconds. Backgrounding the app or replacing the token cancels the check.
 

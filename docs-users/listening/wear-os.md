@@ -185,11 +185,13 @@ If the files that hold the watch's sign-in read fine, the watch stays signed in 
 
 The watch uses home and away addresses, like the iOS and Android apps (see [At home and away](connecting.md#at-home-and-away)). The address in use is under **Server** on [Sync](#sync-status).
 
+Once the watch is set up, it sends its sign-in to an address only after it has asked, without signing in, whether that's your server. It asks again when the answer is more than 90 seconds old. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
+
 ### When the first address doesn't answer {/* #when-the-first-address-doesnt-answer */}
 
 If your server has an away address but no home address, the watch first tries the address your phone set it up with. If your server doesn't answer there, the watch signs in through the away address. That covers no answer at all, a Wi-Fi sign-in page, a proxy that can't reach your server, or a [sign-in proxy that turns the watch away](#if-a-sign-in-proxy-turns-the-watch-away).
 
-After that, the watch checks the first address, without sending your sign-in, each time you open AudioSilo and every 90 seconds while it's open and using the away address. It uses the away address until your server answers there. At launch and in the background, it sends your sign-in to the first address only once your server has answered there.
+After that, the watch checks the first address, without sending your sign-in, each time you open AudioSilo and every 90 seconds while it's open and using the away address. It uses the away address until your server answers there.
 
 ### A self-signed server {/* #a-self-signed-server */}
 
@@ -204,12 +206,14 @@ Without a trusted away address, the watch still plays its books anywhere, but sy
 
 A [sign-in proxy](../getting-started/remote-access.md#behind-a-sign-in-proxy) in front of your server, such as Cloudflare Access or Authelia, can turn the watch away. The watch can't send the proxy headers your phone can, so it needs an address the proxy lets through. It signs in at the address your phone set it up with or at your away address. Once signed in, it can also use your home address at home.
 
+At the address the watch uses, the proxy must also let `/api/v1/server` through without a sign-in, such as `https://books.example.com/api/v1/server`. The watch asks there before it sends its own sign-in.
+
 When the watch recognises the proxy's refusal, it stays signed in:
 
 - **While you set the watch up**, a refusal at the address your phone set it up with makes the watch try your away address. If that doesn't sign it in either, the watch says *The server's sign-in proxy turned this watch away. The watch can't send proxy headers, so it needs an address the proxy lets through.* Once the proxy lets the watch through, tap **Set up your watch** or **Send again** on the account's card on your phone.
 - **Once it's signed in**, a book, or **Continue listening**, says *The server's sign-in proxy turned this watch away. Try again once it lets the watch through.* Then tap **Try again** on the book's Continue listening row, or send the book again from your phone.
 
-The watch can't recognise every proxy refusal. Some make a book say *This book is no longer on the server.* With a server older than 2.7, a book may say **Signed out** instead.
+The watch can't recognise every proxy refusal. Some make the watch say *Can't reach your server.*, or a book say *This book is no longer on the server.* With a server older than 2.7, a book may say **Signed out** instead.
 
 ## Signing out and switching accounts
 
