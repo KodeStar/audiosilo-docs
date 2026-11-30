@@ -328,8 +328,14 @@ A file is dropped at once when no key opens it or it doesn't decode, and after 3
   tries it again. A write time ahead of the clock (set back since, or a boot not given the time
   yet) starts the count again from now, and the request is restamped with this boot where it can
   be.
-- A gap remains. After a reboot before any pass has run with the clock set right, the request is
-  still aged from the write time the wrong clock gave it, so it can be dropped early.
+- When the wall clock is set (`ACTION_TIME_CHANGED`), `ClockChangeReceiver` moves the write
+  times on at once with no network (`PendingRevokes.reanchor`, under the pass's lock, never back),
+  then a pass follows. The receiver is off in the manifest and on only while a request waits
+  (`ClockChangeReceiver.enable`), so a watch with none isn't woken for every clock set; it runs
+  with the app closed too. A time zone change doesn't move the wall clock's ms, so it isn't
+  listened for.
+- A gap remains. A reboot before the clock is set right, with the request written while it was
+  wrong, still ages it from the write time the wrong clock gave it, so it can be dropped early.
 
 A session the watch exchanged but doesn't keep (the account changed meanwhile, or the watch
 couldn't clear the previous account or keep the new token) is recorded as a sign-out's is, with

@@ -375,7 +375,11 @@ too):
    a page, an empty body or other JSON is the proxy's.
 
 `APIClient` carries the flag (`marksUnauthorized`, from the kept `/server`) and sets
-`APIError.fromProxy`. A sign-in knows the flag only when the kept `/server` is the pair's server. A proxy's 401 never signs out:
+`APIError.fromProxy`. A sign-in knows the flag only when the kept `/server` is the pair's server. The kept `/server` is only ever the account's own server's: `checkServer` takes no answer whose
+`server_id` isn't the account's, one with no `server_id` included (`AddressPicker.isThisServer`,
+on both watches, with the shared cases in `server-check.json`), so an address that now reaches
+another server can't change whose a 401 is or put up the "too old" screen. An answer an earlier
+build kept from another server is dropped at launch (`readKept`; Wear `keptServerOf`). A proxy's 401 never signs out:
 
 - A book fails with `UnauthorizedOrigin.REFUSED` (`RenditionPlan.Refusal.proxy`), and Try again
   asks afresh. Unlike a book failed as signed out, a new token does not take it up again
