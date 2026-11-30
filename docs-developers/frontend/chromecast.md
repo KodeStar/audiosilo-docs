@@ -114,27 +114,29 @@ Sending the phone's own queue drops `adopted`. Adopting also records the adopted
 queue's item IDs, so that queue's last error is never read as the refusal of a later
 reload ([`ofEarlierQueue`](#a-receiver-refused-its-token)).
 
-While sends are out, the service keeps the mapping the receiver plays (`sending`,
-keyed by `queueSeq`). It starts as the mapping from before the sends and moves to the
-newest send the receiver took. Only a send newer than the one kept moves it, so
-answers that arrive out of order never restore the wrong mapping.
+While sends are out, the service keeps the mapping the receiver plays (`sending`).
+It names each send by its `queueSeq`. The mapping starts as the one from before the
+sends and moves to the newest send the receiver took. Only a send newer than the one
+kept moves it, so answers that arrive out of order never restore the wrong mapping.
 
 - If the SDK rejects the latest send outright, with no error from the receiver, the
   kept mapping comes back, because the receiver plays on what it had and its
   statuses must read as before. That is the adopted order, or the URLs and offsets
-  last sent, including a transcoded file's `&t=`.
+  of the newest send the receiver took, including a transcoded file's `&t=`.
 - If the receiver takes an earlier send after that rejection, and that send is newer
   than the one kept, its mapping applies from then on.
 - An earlier send that gets no answer within
   [`LOAD_ANSWER_MS`](#receiver-progress-and-stalled-streams) (`answered`) leaves the
-  kept mapping alone, whether its wait ran out before or after the rejection.
+  kept mapping alone, whether its wait ran out before or after the rejection. The
+  latest send counts as taken when its answer never comes.
 - When the receiver lands the place the latest queue asked for, the kept mapping
   moves to that queue, unless the book reads by a mapping a rejected send restored.
 
 `sending` lives on the service, not on a `Loaded`, so it survives a fresh token
-minted while a send is out (`mintFresh`). A send rejected after the mint restores the
-kept mapping onto the new token's `Loaded`. The service drops `sending` once no send
-is out, and when a book is loaded, adopted or reset (`load`, `adoptQueue`, `reset`).
+minted while a send is out (`mintFresh`). When the SDK rejects the latest send
+outright after the mint, the kept mapping is restored onto the new token's `Loaded`.
+The service drops `sending` once no send is out, and when a book is loaded, adopted
+or reset (`load`, `adoptQueue`, `reset`).
 
 If the receiver later reports a file the rebuilt book lacks, the player keeps its
 last known place. A confirmed pause or stop there leaves the book paused; an
@@ -263,7 +265,8 @@ while the fresh token is being fetched, the book goes back paused at its place
 with no error. If the receiver starts a later file after rejecting a pause,
 the sender resends the pause unless a newer command superseded it.
 
-A play asked while a refused load is on its way is held back (`play`), and `load`
+A play asked while a refused load is on its way is held back (`play`), for at most
+`PLAY_HOLD_MS` (25 seconds) after loads of ours went in flight (`flightAt`), and `load`
 sends it once it finds the receiver holds the book. With the receiver stopped there,
 `load` loads the place again playing, since a bare play would reach no media. A newer
 queue sent since the refusal carries the place and the play intent instead. `load`
@@ -347,9 +350,10 @@ without progress (`STUCK_MS`) the sender reads its status once more (`stuckLapse
 A frozen `playing` status pushed once the window has run out (as after the app was
 suspended) gets a fresh read before the phone shows `loading`. After a `null` read,
 a later settled status of the book on the same queue means the receiver holds it
-after all. `emptyReadQueue` then clears `needsReload`, and the cast is followed as
-before, so seeks stay seeks and Pause pauses. A frozen `playing` at the window's time
-does not count, because it is the SDK replaying its last status.
+after all. The sender then clears `needsReload` (`emptyReadQueue` records the queue),
+and the cast is followed as before. A seek stays a seek, a play is not a reload, and a
+pause during a stalled skip reaches the receiver. A frozen `playing` at the window's
+time does not count, because it is the SDK replaying its last status.
 
 A reload has a separate deadline so the store can give the receiver time to
 take the queue. A reload meant to play shows `playing` while the sender gets
