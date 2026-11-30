@@ -357,7 +357,7 @@ subscribed to its kind. A nil `*Service` does nothing, so callers don't check.
 | `bridge_job_failed` | the same hook, for a job that moved **into** `failed` or into a notable `needs_attention`. See [Bridge event data](#bridge-event-data). | as `bridge_job_finished`, plus `code` and `detail` |
 | `book_released` | the [upcoming releases](api/reference.md#upcoming-releases) job (`upcoming.Runner`, wired to `API.announceReleases`). See [`book_released`](#book_released). | `count`, `titles` (the first five, each `Title (Series #position)`, or `Title (Series)` without a position) |
 | `podcast_episodes_new` | `catalog.IndexPodcastShow`, once per show per index that found episodes new to it. See [Podcast events](#podcast-events). | `library`, `library_id`, `show_id`, `show`, `show_path` (a private show: `private` instead), `count`, `titles` (the first five, newest first) |
-| `podcast_feed_failing` | `catalog.FoldPodcastJob` for a `podcast.poll` that makes the feed's run of failures due, or ends `gone` or `feed_secret_missing`. Once per run. Also `catalog.RecordPodcastOutage`, in the heartbeat's transaction, once the Bridge has reported its internet down for 10 minutes | `library`, `library_id`, `show_id`, `show`, `show_path` (a private show: `private` instead), `code`, `failures`; for a Bridge outage only `code: "bridge_internet_offline"` |
+| `podcast_feed_failing` | `catalog.FoldPodcastJob` for a `podcast.poll` that makes the feed's run of failures due, or ends `gone` or `feed_secret_missing`. Once per run. Also `catalog.RecordPodcastOutage`, in the heartbeat's transaction, once the Bridge has reported its internet down for 10 minutes. | `library`, `library_id`, `show_id`, `show`, `show_path` (a private show: `private` instead), `code`, `failures`; for a Bridge outage only `code: "bridge_internet_offline"`. |
 | `podcast_feed_recovered` | `catalog.FoldPodcastJob` for the first successful `podcast.poll` after `podcast_feed_failing` | `library`, `library_id`, `show_id`, `show`, `show_path` (a private show: `private` instead) |
 | `oidc_pending` | the single sign-on callback, when `auth.OIDCSignIn` records a [waiting sign-in](auth-and-security.md#who-signs-in-as-whom), never for one refused outright (disabled, a household member, rate limited). Announced **once per waiting row** (`dedup_key` `pending:<id>`, kept across the person's attempts; see [Announced once](#announced-once); a dismissed row recorded again is a new one, as is a row unseen for 30 days that the person's next attempt records again). Announcements are capped per client address and in all (see the link). | `provider` (the button's name), `person` (the name, else the username, left out when it holds an `@`, as providers often make the email the username), `reason` (the `Decide` reason). Never the email, the subject, the groups or a token |
 
@@ -483,9 +483,9 @@ the backoff on its own. `catalog.feedRun.next` decides:
   or an answer such as an HTTP error), or failed to reach none
   (`bridgeReachedFeeds`). An outage therefore counts at most one failure per
   show. A lone show, or one whose fellow feeds weren't checked meanwhile,
-  counts each failure, and the six below cover it. A Bridge that reports
-  `internet_reachable: false` settles it earlier. A network-class failure
-  while it does is marked `failed_offline` and counts nothing at all.
+  counts each failure, and the six below cover it. While a Bridge reports
+  `internet_reachable: false`, a network-class failure is marked
+  `failed_offline` and counts nothing at all.
   [When the Bridge's internet is down](../bridge/podcasts.md#when-the-bridges-internet-is-down)
   has the details.
 - The run is due (`feedRun.due`) at three of the feed's other failures
@@ -516,8 +516,9 @@ stored heartbeat (`outage_since`, see the
 `internet_reachable: false` once `bridge.OutageNoticeAfter` (10 minutes) has
 passed since that start calls `catalog.RecordPodcastOutage` in the same
 transaction. A router restart therefore pauses the polls for a beat or two and
-sends nothing, and the first canary poll (`bridge.FirstCanaryAfter`, 5 minutes)
-comes before the notice, so a wrong verdict it lifts sends nothing either. The
+sends nothing, and neither does an outage that a
+[canary poll](../bridge/podcasts.md#when-the-bridges-internet-is-down) lifts
+first (the first runs at 5 minutes). The
 event is recorded only while:
 
 - the Podcasts module is on and the Bridge offers `podcast.poll`;

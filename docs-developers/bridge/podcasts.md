@@ -1221,8 +1221,8 @@ become private on a move, and never becomes public again automatically.
 
 A Bridge that negotiated `internet_reachable`
 ([Internet reachability](pairing-and-jobs.md#internet-reachability)) reports
-`false` when it confirmed that its own connection is down. Every feed fails at
-once then, and none of it is the feed's fault. While the online heartbeat says
+`false` when it confirmed that its own connection is down. Then every feed
+fails at once, through no fault of its own. While the online heartbeat says
 `false` and no canary has lifted it (`bridge.Heartbeat.PausesFeeds`):
 
 - The scheduler queues no due polls and admits no new episode fetches. A
@@ -1237,8 +1237,7 @@ once then, and none of it is the feed's fault. While the online heartbeat says
 - Once the outage is `bridge.FirstCanaryAfter` (5 minutes) old, the scheduler
   lets one **canary** poll through (`Service.CanaryDue`), then another each time
   `bridge.CanaryEvery` (15 minutes) has passed since the last one ended, never
-  two open at once. The first comes before the notice, so a canary that lifts a
-  wrong verdict sends none. The
+  two open at once. The
   canary is a scheduled poll with `canary: true` in its params, for the
   followed, non-`gone` feed checked longest ago in a library the Bridge can
   write to (`catalog.PodcastCanaries`). It orders by `last_checked_at`, which a
@@ -1246,8 +1245,8 @@ once then, and none of it is the feed's fault. While the online heartbeat says
   leaves, so each canary tries another feed.
 - A canary that succeeds, or fails with an answer from the feed
   (`bridge.FeedAnswered`: an HTTP error, a redirect loop, a body that is no
-  feed), lifts the outage in its terminal transaction (`liftOutageSQL`). The
-  marker is cleared as a `true` beat clears it, and `outage_lifted` is stored.
+  feed), lifts the outage in its terminal transaction (`liftOutageSQL`). It
+  clears the marker as a `true` beat does and stores `outage_lifted`.
   The Bridge's verdict can be wrong (its check hosts blocked, the feeds not), so
   a lifted outage holds through its later `false` beats until it reports
   `true`. A canary that fails without an answer from its feed (a
@@ -1256,6 +1255,8 @@ once then, and none of it is the feed's fault. While the online heartbeat says
 - After 10 minutes of `false` (`bridge.OutageNoticeAfter`), the server raises
   one notice for all feeds
   ([Podcast events](../server/backups-and-notifications.md#podcast-events)).
+  The first canary runs before that, so when it lifts a wrong verdict no notice
+  is sent.
 
 A `true` beat ends the outage. Polling resumes on the next pass: the feeds that
 came due meanwhile are taken ten at a time, oldest `next_poll_at` first. No
