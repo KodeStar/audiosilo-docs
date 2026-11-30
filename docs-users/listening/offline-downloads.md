@@ -32,7 +32,7 @@ Here the server is getting one episode, and **Retry** starts the stopped one aga
 - **Storage**: how much room your downloads take, by server, and how much is still free. The figure grows while a download runs. A finished download shows the space its files actually use. A stopped download still counts the files it finished, which stay on the device.
 - **Automatic downloads**: the rules for downloads you don't start yourself (below).
 - **In progress**: downloads running now, waiting, or stopped.
-- **On your Apple Watch** in the iPhone app, or **On your watch** in the Android app, with a paired watch: the books on your watch and the ones on their way to it. See [Apple Watch](apple-watch.md#in-downloads-on-your-iphone) or [Wear OS](wear-os.md#in-downloads-on-your-phone).
+- **On your Apple Watch** on iPhone, or **On your watch** on Android, lists the books on the paired watch and the ones on their way to it. See [Apple Watch downloads](apple-watch.md#in-downloads-on-your-iphone) or [Wear OS downloads](wear-os.md#in-downloads-on-your-phone).
 - **Ready offline**: the books on this device. Tap one to open it, or **Remove** to delete it from the device. The book, your progress and your bookmarks stay safe on the server.
 - **Podcast episodes**: the episodes on this device, each with its show.
 

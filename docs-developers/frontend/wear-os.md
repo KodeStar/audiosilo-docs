@@ -128,7 +128,9 @@ Home shows Preparing, then Downloading. Each stage change publishes `watch-state
 with none, the record says "Waiting for Wi-Fi" and the row offers "Use the phone's connection
 (slow)". Taking it sets `slow` on the record and replaces the work on the default network. The
 worker waits up to 10 min for Wi-Fi before the backoff takes over. If the process is killed
-during that wait, the next run picks up where it was.
+during that wait, the next run picks up where it was. `DownloadRecord.stateBook` sends the wait
+to the phone as `waiting: "wifi"`, a queued book's too, until Wi-Fi comes or the listener takes
+the slow connection ([the shared field](apple-watch.md#watch-state-watch-to-phone)).
 
 Each run picks its own address over its own network (`AddressPicker.pick`, home only after the
 `server_id` probe). A run can outlast that network, so `ProvenBookServer` proves a home pick
@@ -214,7 +216,7 @@ the first-unlock rules has no twin here. What is Wear's own:
 - Books queued or sent meanwhile wait in memory and join the file's when it reads. In the index
   the file's record wins for the same book (`DownloadIndex.reload`); in the held books the new
   arrival does.
-- A `remove` from the phone gets no receipt until both files are read, so the next sweep brings
+- A current `remove` from the phone gets no receipt until both files are read, so the next sweep brings
   it again.
 - Removing a book queued meanwhile takes only its record and its own folder. The item and place
   under its ref may belong to the copy the index names, so they stay (`removeDownload`).
@@ -230,14 +232,13 @@ It trusts system CAs only. An away address needs trusted HTTPS.
 
 ## Sign-in
 
-`AppModel.receive` handles the phone's messages one at a time, in order. A `pair` is exchanged at
-`base_url`, then `away`, then the home http address under `pairingFallback`'s rule. Past
-`expires_at` the watch says "Send again from your phone". A `pair` for the account already signed
-in asks `GET /me` first and keeps the token when the server names the pair's user
-(`AccountRules.keepsToken`), as the
-[Apple Watch](apple-watch.md#pair-phone-to-watch) does. There is no typed sign-in. With no
-node advertising `audiosilo_phone_app`, Setup offers "Get AudioSilo on your phone", which opens
-Play on the phone (`RemoteActivityHelper`).
+`AppModel.receive` handles one message at a time. The exchange, its retry and the account
+switch are the [Apple Watch's](apple-watch.md#pair-phone-to-watch). What is Wear's own: a pending
+pair is the phone's DataItem, left without a receipt (`PhoneInbox.take`), and the 30-second retry
+reads the current item again, so a newer pair takes the older one's place. The sweep at each start
+and foreground finds it too. A Send again that exchanges ends no kept token, and a book failed as
+signed out stays failed until Try again. With no node advertising `audiosilo_phone_app`, Setup
+offers "Get AudioSilo on your phone", which opens Play on the phone (`RemoteActivityHelper`).
 
 A book sent for an account that is not ready yet is held with the
 [Apple Watch's](apple-watch.md#held-books) limits and account rules (`HeldBooks.due`,
@@ -253,11 +254,12 @@ of UTF-8 JSON (not a DataMap). Every message from the phone carries `sent_at` (R
 sends nothing, and it stands in for `asked_at` from a phone that sends none: a `book` or `remove`
 is ordered by `asked_at`, else `sent_at` (`orderedAt`). Each book in `watch-state` carries
 `added_at`: that time for a book the phone sent, else the time the watch queued it
-(`DownloadRecord.queuedAt`) or, for a held book, when it arrived. The download progress fields,
-`launch_id`, `password_epoch` and `rejected_pair_id` are the Apple Watch's alone. With no stamp
-echoed, the phone treats a Wear OS watch as a watch from before password stamps after a password
-change, and a refused setup holds the phone's pair until it runs out
-([Order and pairs on the phone](apple-watch.md#order-and-pairs-on-the-phone)).
+(`DownloadRecord.queuedAt`) or, for a held book, when it arrived.
+
+`received_pair_id`, `rejected_pair_id` and `password_epoch` are the
+[Apple Watch's](apple-watch.md#order-and-pairs-on-the-phone). `AppModel.settlePair` keeps the
+settled attempt's ids across restarts. For a pair from an older phone, with no `pair_id`, the
+watch knows a repeat by its `sent_at`.
 
 **Send again and Remove** follow the [shared rules](apple-watch.md#remove-phone-to-watch)
 (`DownloadIndex.noteAsked`, `PhoneMessages.removeApplies`). A Send for a copy already here stays
@@ -275,12 +277,13 @@ addressed to another.
 | receipt | `/audiosilo/v1/from/<node>/taken/<last>`, `<last>` the item's last path segment (`pair` or the book's key), `{v:1, type:"taken", path, sent_at}` | the watch |
 | `watch-state` | `/audiosilo/v1/watch-state` (the latest only) | the watch |
 
-**Receipts, not deletes.** The watch never deletes the phone's items: a cross-device delete
-loses to the put by wall clock when the phone's clock runs ahead, and the two ends then disagree
-for good. Once the watch has kept an item's effect, it puts a receipt naming the item's path and
-echoing its `sent_at` as text. The phone deletes its own item only when both match what it holds,
-so a newer send at that path stays. The watch drops its receipt once the item is gone. An
-unknown message type gets no receipt.
+**Delivery receipts.** Once the watch has handled an item, it puts a `taken` receipt naming
+the path and echoing its `sent_at` as text. Only the phone deletes its own item, after matching
+both values and the sending watch. A late receipt therefore leaves a newer send in place.
+The watch drops its receipt once the item is gone. `PhoneInbox.take` withholds the receipt for
+an unsettled pair. It can acknowledge an expired book or removal without applying it, using
+the [seven-day request age rule](apple-watch.md#request-age-on-both-watches).
+An unknown message type gets no receipt.
 
 **Starts.** An item put before the watch app was installed fires no change event, so the watch
 reads all of `/audiosilo/v1/to/<me>/` and its receipts at every start and every return to the
@@ -293,9 +296,14 @@ There is no state request. Play services keeps the watch's items for a reinstall
 filtered to `/audiosilo/v1/to/`, so Play services starts the app for an item even when it was
 swiped away) and the running process's DataClient listener both hand events to
 `PhoneLink.onEvents`, which handles one at a time under a lock. On the phone, `WearLink.kt` is
-the only code that puts or deletes under `/audiosilo/v1/`, woken by `WearLinkService` for
-receipts and `watch-state`, plus a sweep at start. `watch-state` is published as the Apple
-Watch's `StatePublication`.
+the only code that puts or deletes under `/audiosilo/v1/`. `WearLinkService` is woken for
+receipts only (`/audiosilo/v1/from/`). A `watch-state` wakes nothing: the running app listens
+for it and reads the latest retained one for each snapshot.
+
+**Phone writes.** `WearMutation` waits up to 5 s for each put or delete, and a whole send has
+30 s, the wait for the lock included. A Play services task can still finish after a timeout, so
+the phone waits for it to settle before it reads its own items or writes again, and a late delete
+cannot overtake a new send.
 
 **Installed and paired.** The watch advertises `audiosilo_wear_app` and the phone
 `audiosilo_phone_app` (each module's `res/values/wear.xml`). Only Play services reads those
@@ -308,20 +316,34 @@ is connected or has a `watch-state`, and `installed` when a target exists. `isSu
 services being there. A Data Layer that fails or gives no answer in 5 s is not "no watch":
 `getSnapshot` rejects with `ERR_NO_ANSWER`, and JS keeps its last answer.
 
-**One watch at a time.** The target is the node with the app (the capability or a
-`watch-state`) whose `watch-state` this phone saw last (kept in prefs), else a connected one
-nearby, else a connected one, else any of them. `watch_id` is its node id. A new pair drops any pair held for
-another watch.
+**One watch at a time.** The phone targets the eligible watch whose state it saw change most
+recently. It records live reports as they arrive. At the next snapshot or send, it compares
+each retained state's fingerprint with the one saved on the phone. A change missed while the
+app was closed counts as seen then. Ties go by node ID. With no report history the phone prefers
+a nearby connected watch, then any connected watch, then any eligible watch. A new pair drops
+pairs held for other watches.
 
-**Pairs expire.** The phone prunes a `pair` past `expires_at` at every snapshot, send and start,
-and at an inexact alarm set for the first pending pair's `expires_at` (`PairPruneReceiver`,
-allowed while idle), so a pairing token does not linger on a watch. The alarm moves or goes when
-the watch takes the pair. A reboot or a force stop drops it, and the next start sets it again.
+**Expiry and cleanup.** At every snapshot, send and start the phone sweeps its own items
+(`WearRules`):
+
+- a `pair` past its `expires_at`, so a pairing token does not linger on a watch;
+- a `book` or `remove` for a node advertising the watch app, past the
+  [seven-day request age](apple-watch.md#request-age-on-both-watches);
+- everything addressed to a node missing from a successful all-node capability lookup for 30
+  days, whose retained `watch-state` the phone then ignores. The clock starts at the first absence
+  seen and starts over when the node comes back.
+
+One inexact alarm, allowed while idle, wakes the sweep for the earliest of those deadlines
+(`PairPruneReceiver`; a sweep that fails is tried again up to six times). A send, a receipt or a
+sweep moves it, and `PairPruneBootReceiver` sets it again after a reboot or an app update.
 
 **What the phone refuses to send** is what the watch would refuse to take (`WearRules.slot` in
-the phone's module). A `pair` needs a `server_id` and `pairing_token` that are not blank, a
-`user_id` within 32 bits and a readable `expires_at`. A `book` or `remove` needs a `server_id` and
-`path` that are not blank, and a user and library id within 32 bits.
+the phone's module). Each send needs a nonempty `sent_at`. A `pair` needs a nonblank
+`server_id` and `pairing_token`, a user ID and a readable `expires_at`. A `book` or `remove`
+needs a nonblank `server_id` and `path`, a user ID and a library ID. Numeric IDs must be
+whole numbers in JavaScript's safe integer range. The phone's JSON codec takes 32 levels of nested
+objects and arrays, the root counted: a deeper message is refused before the put, and a deeper
+item read back is no message.
 
 ## The phone in Downloads
 
@@ -375,8 +397,9 @@ Force a background sync with `adb shell cmd jobscheduler run -f app.audiosilo <j
 
 ### What the emulator can't show
 
-Everything here was run on the Wear OS emulator, paired with a phone emulator or an Android phone
-for the Data Layer. Not run on a real watch yet: a run with the phone off, 30 min or more with the
+The Wear OS emulator can pair with a phone emulator or an Android phone for the Data Layer.
+The pair retry, receipt-only wake and Wi-Fi wait in phone Downloads still need a real-watch check.
+Other checks that need a real watch include a run with the phone off, 30 min or more with the
 wrist down, Doze and battery saver delaying the workers, Bluetooth headphones and the
 unsuitable-output guard on a watch with a speaker, download speed over Wi-Fi against the phone's
 Bluetooth link, storage on a small watch, Samsung's background limits, the real `device_name` and
