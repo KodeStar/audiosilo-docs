@@ -173,7 +173,7 @@ If the server is older than 2.6 or has no ffmpeg, the watch says so instead of s
 
 ## If the watch can't read its storage
 
-If the watch can't read some of its own files when the app starts, such as the ones that hold its sign-in or your places in its books, it doesn't guess. It shows *Waiting to read your watch storage.* and tries again every 5 seconds. Once the files read, the watch carries on by itself.
+If the watch can't read some of its own files when the app starts, it doesn't guess. These files hold its sign-in, your places and recent listening, and which books you finished or removed. The watch shows *Waiting to read your watch storage.* and tries again every 5 seconds. Once the files read, the watch carries on by itself.
 
 If they still can't be read after about 30 seconds, the screen adds *Some files on this watch still can't be read.* and a **Start over** button. Tap it, and the watch asks **Start over?**: *The watch stops waiting and carries on without the files it can't read. They stay on the watch, unused. Your place in some books may be lost, and you may need to pair again from your phone.* Tap the tick, **Confirm**, to start over, or the cross, **Dismiss**, to keep waiting.
 
@@ -228,6 +228,10 @@ Tap **Keep this account** to stay signed in. The watch drops the books the other
 ![Another account wants this watch, with Switch and Keep this account](/img/screenshots/wear/watch-another-account.png)
 
 Signing out on your phone leaves the watch signed in. To cut off a lost watch, tap **Sign out** on its row under [Signed-in devices](account.md#signed-in-devices).
+
+Sometimes the watch signs in but can't keep the sign-in, for example when you sign out on the watch while it's signing in. It then ends that sign-in on your server too. If it can't reach the server at once, it tries again later.
+
+If you set the watch up again for the same account before it has finished signing out, it finishes the sign-out before it signs in.
 
 ## Install both apps from the same place {/* #install-both-apps-from-the-same-place */}
 
