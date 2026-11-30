@@ -19,7 +19,7 @@ The times are real time at your current speed.
 
 ## While a timer runs
 
-The countdown shows on the sleep button, and in the mini player on a phone. To change the timer, open it again: **Turn off** stops it, or pick another option to replace it. When the timer runs out, the book pauses.
+The countdown shows on the sleep button, and in the mini player on a phone. To change the timer, open it again: **Turn off** stops it, or pick another option to replace it. When the timer runs out, the book pauses. If it is still loading then, after you picked a chapter for example, it stays paused once it has loaded.
 
 A minutes timer pauses with the book, so thirty minutes means thirty minutes of listening. Come back after more than 20 minutes and it starts again at its full length. After more than two hours, it's over. A chapter timer waits however long you're away.
 

@@ -131,6 +131,18 @@ kept moves it, so answers that arrive out of order never restore the wrong mappi
   latest send counts as taken when its answer never comes.
 - When the receiver lands the place the latest queue asked for, the kept mapping
   moves to that queue, unless the book reads by a mapping a rejected send restored.
+- The place this phone means (`intended`) goes back with the mapping. `sending.meant`
+  keeps the place meant with the kept mapping: the one from before the sends, then the
+  place of each newer send the receiver takes. An earlier send taken after the rejection
+  makes its place the one meant. When the latest send fails for good (`sendFailed`), the
+  place meant is the one from before it (`restoredMeant`). A fresh-token resend keeps
+  that place, because it asks the rejected place again first. The receiver's statuses
+  and errors on the file it still plays then never read as it skipping past the
+  rejected place, and an error there never reloads the rejected place. An adopted
+  mapping is read by file, so it restores no place.
+- A book's first queue has no place to go back to (`bookQueued`), and `load` and
+  `adoptQueue` drop `restoredMeant` with `sending`, so a new book's rejected first
+  queue never restores the previous book's place.
 
 `sending` lives on the service, not on a `Loaded`, so it survives a fresh token
 minted while a send is out (`mintFresh`). When the SDK rejects the latest send
@@ -273,6 +285,15 @@ queue sent since the refusal carries the place and the play intent instead. `loa
 sends neither while another load or mint of ours is in flight (`loadsInFlight` above
 1). That load goes out playing or is played once it answers, and a play sent now
 would reach the media it replaces.
+
+A queue sent paused (a load, or a reload sent before the store's play came) lands
+paused even when a play reached the receiver while it still took the queue. When the
+receiver lands the place a queue of ours asked for paused while this phone means it to
+play, `settleLanding` sends the play then. It goes once: the load's answer, if it comes
+later, sends no second play (`landingPlay`) unless a play or pause was asked since. If
+the receiver rejects the landing's play before that answer, the answer sends one. If it
+rejects it after the answer, the service sends the play then, while the play is still
+meant and no play, pause or queue went out since.
 
 ## When the receiver skips a file
 
