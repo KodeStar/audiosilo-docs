@@ -91,9 +91,13 @@ The row shows how far the download has got, such as *Downloading 3 of 10 files Â
 
 If your server goes offline while a book downloads, the row may say **Waiting for a connection** and keep the percentage it reached. Open AudioSilo on the watch once your server is back.
 
+If a file's download breaks off, the watch can usually carry on from where it stopped, even after AudioSilo on the watch has closed. It starts that file again if the file has changed on your server, or if the watch has signed in again since.
+
 If a book says **Couldn't download** and **Signed out**, tap **Set up Apple Watch** or **Send again** on the account's card on your iPhone. **Try again** can't help until the watch has signed in again. Once it has, the download can carry on by itself. If a book says **Couldn't download** for another reason, tap **Try again** or send it again.
 
-If the files of an original are no longer on your server, the row says *This book is no longer on the server.* and the watch deletes what it had downloaded of the book. **Try again** checks the book again. If its files have changed, the watch downloads the watch copy instead. If they're the same, it tries the original again. If the whole book is gone from your server, the row says so again.
+If the files of an original are no longer on your server, the row says *This book is no longer on the server.* and the watch deletes what it had downloaded of the book. If the whole book is gone from your server, the row says so again when you try again.
+
+When an original couldn't download, **Try again** on the watch, or **Send again** on your iPhone, downloads the watch copy instead. The watch deletes what it had of the original. To try the original again, [remove the book](#in-downloads-on-your-iphone), then send it again and choose **Original quality**.
 
 If the row says *Your server sent something this watch can't read.*, the watch stops retrying on its own. **Try again** asks your server afresh.
 
