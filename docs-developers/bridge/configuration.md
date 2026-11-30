@@ -89,6 +89,10 @@ These are not Bridge settings:
   download slot is a fixed runner capacity, described in
   [claims and leases](pairing-and-jobs.md#claims-and-leases).
 
+The internet check after a failed feed connection has no setting of its own. It
+connects to the host of `metadata.base_url` and to `archive.org:443`, sending
+nothing ([Internet reachability](pairing-and-jobs.md#internet-reachability)).
+
 See [Podcasts](podcasts.md) for the HTTP guard, the on-disk format and the
 secrets.
 

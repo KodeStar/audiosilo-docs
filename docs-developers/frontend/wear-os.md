@@ -100,10 +100,21 @@ sign-out forgets it. An outbox with nothing waiting removes its file.
 
 On Home, `WearApp.kt` leaves the books under **On the way** out of **Continue listening** and
 passes both counts to `ContinueOrder.status`, whose notes are the Apple Watch's
-([The watch screens](apple-watch.md#the-watch-screens)). `ContinueRows.build` takes each
-book's title and author from its cached item and reads `/item` only when none is cached.
-So Wear has no retag to take: `TitleRefresh` (in `ContinueOrder.swift`) is not ported yet, and
-**Refresh** on Wear updates the places, not the titles of books it has cached.
+([The watch screens](apple-watch.md#the-watch-screens)). `ContinueRows.build` reads each
+book's `/item` again on **Refresh** (`refreshTitles`), and otherwise when the row's
+`metadataReadAt` is a day old (`ContinueRow.needsMetadata`, `METADATA_MAX_AGE`, a clock moved
+back reads again). The automatic refresh runs at each return to the foreground. A failed read
+keeps the row's last title; a row with none falls back to the cached item, then the file name.
+A fresh read goes through `TitleRefresh.of` (in `ContinueOrder.kt`, the port of
+`ContinueOrder.swift`'s, with its vectors): the server's title and author, except that a blank
+title keeps the one shown. It reaches the item cache (`Files.refreshTitle`, which replaces a
+corrupt item with the fresh read), the download record (`DownloadRecord.withTitle`, so **On this
+watch**) and a loaded book (`PlayerEngine.refreshTitle`, so Now Playing at once, unlike the
+Apple Watch). Chapters, files and the saved place stay. Media3's `MediaMetadata` (the ongoing
+activity, the system controls) keeps the old title until the book next loads. A sign-out or a
+newer refresh while a read is in flight drops it: `Files.refreshTitle` asks `stillWanted` under
+the lock `Files.clearItems` takes, and the record is retitled only if the refresh is still
+current.
 
 One WorkManager `BookWorker` per book (unique work `book:<name>`, `KEEP`, any connected
 network) runs `BookDownload`:
@@ -226,6 +237,30 @@ the first-unlock rules has no twin here. What is Wear's own:
   sign-in's token. Removing the last record counts as saved only once the file is deleted or surely
   gone.
 
+**Unreadable is not missing.** The session, the account, places, acks, sync state and Continue
+listening's rows tell a file that won't read from one that isn't there. `TokenStore.load` answers
+`JsonLoad.Unreadable` only when the file's bytes won't read; bytes that read but won't open (a
+reset Keystore key) count as no token, so setup shows and a re-pair recovers. An unreadable
+session or account (`restoredPhase`), or, for a kept account, unread places, acks or sync state,
+puts the app in `Phase.StorageUnavailable`: the screen *Waiting to read your watch storage.*,
+read again every 5 s. Until it reads, no sync runs, no `watch-state` goes, and a phone message
+other than a fresh pair gets no receipt, so the next sweep brings it again. `server.json` is
+only a cache of `GET /server`, so an unreadable one counts as missing and is fetched again.
+A refresh with Continue listening's file unreadable builds nothing and shows *The watch could not
+read Continue listening.*; the next refresh reads the file again first.
+
+Places, acks and sync state are each a `RestoredDocument` (`wear-core`): edits made while the
+file won't read queue in order and apply to the disk value once it reads, and each queued save
+carries only the edits before it, so a later seek or ack never lands ahead of its listening event.
+
+`StorageWait` offers the way out. Once the wait has lasted `OFFER_AFTER_MS` (30 s, a monotonic
+clock), the screen adds *Some files on this watch still can't be read.* and **Start over** with a
+confirm dialog (`AppModel.startOver`). It renames each of the session, account, places, acks and
+sync state files that still won't read to `<name>.unreadable-<epoch ms>` in its own folder
+(never deleted), runs `restoreSession` again and does the launch's skipped work (`storageRead`).
+A file that reads again meanwhile stays and is used. A fresh pair from the phone while waiting
+(not expired, not the last pair taken: `startsOverWhileWaiting`) starts over at once and signs in.
+
 `network_security_config.xml` allows cleartext, as the phone's `usesCleartextTraffic` does, for
 the [home address after the probe](connect-and-addresses.md#pairing-at-a-self-signed-servers-home-http).
 It trusts system CAs only. An away address needs trusted HTTPS.
@@ -239,6 +274,22 @@ reads the current item again, so a newer pair takes the older one's place. The s
 and foreground finds it too. A Send again that exchanges ends no kept token, and a book failed as
 signed out stays failed until Try again. With no node advertising `audiosilo_phone_app`, Setup
 offers "Get AudioSilo on your phone", which opens Play on the phone (`RemoteActivityHelper`).
+
+**Sign-out ends the session on its server, later if need be.** Before a sign-out or an account
+switch (`leaveAccount`) removes the local session, the watch seals a `RevokeRequest` (the
+server id, its home and away addresses and server URL, and the token) with its own Keystore key
+(`audiosilo.revokes`) under `noBackupFilesDir/pending-revokes/`, one file per session, named by
+the token's SHA-256. `PendingRevokes.retry` runs at launch, each return to the foreground, each
+network return, after the storage wait and after each sign-out. For each request it probes the
+saved addresses without a token (`ApiClient.probeServerId`) and sends `POST /auth/logout` only
+to an address whose server id matches, since a saved address can belong to another server on
+another network. A successful logout, or a 401 `invalid or expired token` (the first logout
+landed before a kill or a lost answer), removes the file. Any other failure keeps it for the next
+attempt. A file is dropped after 30 days (`PendingRevokes.MAX_AGE_MS`, its write time), and at
+once when no key opens it or it doesn't decode. A request for the session still on disk, or while
+the session file won't read, waits. A request kept across later sign-ins still goes to its own
+server. If the request can't be saved (a full disk), the sign-out goes ahead and its logout is
+tried once, as before.
 
 A book sent for an account that is not ready yet is held with the
 [Apple Watch's](apple-watch.md#held-books) limits and account rules (`HeldBooks.due`,
@@ -263,7 +314,12 @@ watch knows a repeat by its `sent_at`.
 
 **Send again and Remove** follow the [shared rules](apple-watch.md#remove-phone-to-watch)
 (`DownloadIndex.noteAsked`, `PhoneMessages.removeApplies`). A Send for a copy already here stays
-held until the index has saved its newer time, and one given up on leaves the time alone. While a
+held until the index has saved its newer time, and one given up on leaves the time alone.
+A held Send beside a playable copy (`HeldBooks`' `hasCopy`: the current account's record is
+`ready`) takes no waiting slot and never ages out, `watch-state` reports the copy's own stage
+rather than the held row (`HeldBooks.stateBooks`), and a released row goes only once the index is
+saved (`settle(saved)`). The running process retries an unsaved index with the durable writer's
+backoff (`DownloadIndex.retrySave`), even with no account to release held books to. While a
 full disk keeps that time unsaved, a `remove` measures the copy by the later of its time and the
 waiting Send's (`RemoveTicket.takes`), so a Remove asked before that Send leaves the copy.
 
@@ -302,8 +358,17 @@ for it and reads the latest retained one for each snapshot.
 
 **Phone writes.** `WearMutation` waits up to 5 s for each put or delete, and a whole send has
 30 s, the wait for the lock included. A Play services task can still finish after a timeout, so
-the phone waits for it to settle before it reads its own items or writes again, and a late delete
-cannot overtake a new send.
+the next read of its own items or write waits for it too, up to 10 s from the task's issue in
+all (two waits, measured as a `nanoTime` difference), and a late delete cannot overtake a new
+send. Past that the task is dropped and the next read or write goes ahead: a Play services task
+that never answers can't hold the phone's watch features for good.
+
+**Watch reads and writes.** Every Data Layer call on the watch (item reads, receipt puts,
+deletes, the `watch-state` put, the local node lookup) gives up after 5 s (`dataLayerAnswer`),
+so a stalled Play services task fails the turn instead of hanging until the process dies. A
+timed-out receipt stays unacknowledged and the next sweep tries again. A `watch-state` put that
+timed out and lands later may have replaced a newer state, so its success marks it taken and
+checks `StatePublication.due` again, reasserting the latest.
 
 **Installed and paired.** The watch advertises `audiosilo_wear_app` and the phone
 `audiosilo_phone_app` (each module's `res/values/wear.xml`). Only Play services reads those

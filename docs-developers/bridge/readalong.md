@@ -161,8 +161,15 @@ the narration the loop replaced, since its tail words count against it in
 checks 2 and 3.
 
 Only a chapter with no transcript is judged against an empty original. An
-original transcript that can't be read fails the stage, on either goal, rather
-than letting a worse re-run replace the chapter's raw. A resumed stage reuses
+original transcript that can't be read is never judged as empty: it is rebuilt
+from the chapter's raw ASR output, the same way the first pass made it. The
+re-transcribing stage, the clip repair, the QA sweep and read-along aligning all
+do this. The bad file stays beside it as `chNNN.json.unreadable` (a hard link,
+or a copy on a share without hard links), and the transcript is replaced
+atomically, so it is never missing. If the raw output is unreadable or
+incomplete too, the stage fails naming both files and changes nothing, on
+either goal, rather than letting a worse re-run replace the chapter's raw. A
+resumed stage reuses
 the re-run it already decoded. When the rule keeps the original but the chapter's
 raw already holds that re-run (adopted before a restart), the read-along adopts
 it again, which only derives the same layers once more.

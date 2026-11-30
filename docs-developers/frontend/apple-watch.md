@@ -106,18 +106,37 @@ digest or a failed check selects the [watch copy](../server/media.md#watch-rendi
 Both qualities use `GET /libraries/{id}/stream?path=<file>&download=1`. The watch adds
 `rendition=watch` only for the watch copy. Both send the watch's token in
 `Authorization: Bearer`, never `?token=`. The background session reuses resume data
-only for the same URL and Authorization header.
+only for the same URL and Authorization header (`RenditionPlan.canResume`). Otherwise the file
+starts again.
+
+**Resume data on disk.** When a transfer breaks, `DownloadResumeStore` (`Core/DownloadResumeStore.swift`)
+saves its resume data in `downloads/.resume` (`Files.resumeData`), so a file broken before a
+relaunch carries on from where it stopped instead of starting over. The data can hold the request's
+bearer header, so the store is bounded: at most 32 files (`maxFiles`) of 256 KiB each
+(`maxBytesPerFile`), the oldest evicted first, in the downloads directory that is excluded from
+backup. Each file is keyed by book, copy folder and path. `take` reads and drops it in one step
+when that file starts again, and gives nothing when the file's expected size changed since. The
+watch drops a file's resume data when the file finishes, on a refusal, when the book is removed or
+its files are forgotten, and all of it on a new token (`tokenReplaced`), on sign-out (`removeAll`)
+and with a corrupt download index.
 
 The watch reserves 200 MB beyond the space it needs for the remaining files. It saves originals
 with numbered names that keep the lowercase container suffix, such as `000.m4b`. Watch copies
 use numbered `.m4a` files. Playback reads the saved filename, including for older downloads.
 
-If the server returns 404 or 403 for an original file, `DownloadManager.forgetOriginal`
-cancels that book's transfers, removes its downloaded files and clears its file list. It changes
-the task tag, so the watch discards a late completion. **Try again** rereads the item and checks it
-against the original digest. If the file list or a size changed, or the book no longer qualifies,
-the watch downloads the watch copy. If it still matches (a 404 or 403 that passed), it downloads
-the original again. If the item itself now answers 404 or 403, the book fails again with the same message.
+If the server returns 404 or 403 for an original file, `DownloadManager.forgetFiles` stops the
+book's run, cancels its transfers, removes its downloaded files and their resume data, and clears
+its file list (`DownloadRecord.forgetFiles`). That gives its tasks a new folder in their tag, so the
+watch discards a late completion. A watch copy whose rendition list no longer holds the book's
+files fails the same way.
+
+A manual retry takes the quality asked for now (`DownloadRecord.retried`). **Try again** on the
+watch asks for the watch copy. So does a phone Send again, which carries no
+`original_files_sha256`: the phone asks about quality only for a book the watch doesn't list, and
+a failed row is listed. When the failed copy was an original, its files, transfers and resume data
+go as above, so the original's `NNN.m4b` files never stay beside the watch copy's `NNN.m4a`. A
+retry with the failed copy's own digest keeps its files. If the item itself now answers 404 or
+403, the book fails again with the same message.
 
 When a phone message wakes the app, `AppModel.preparePhoneBooks` can start preparing a watch copy
 before the listener opens AudioSilo. It needs a ready account, a loaded download index and a
@@ -224,8 +243,18 @@ or scrub given only book seconds, it prefers the playing file among tied files.
   activating asks the listener to play again. A paused book keeps its message. The next
   Play rebuilds the queue at the saved place, preferring the old queue's file when files share
   a start.
-- **A file that fails** stops the book, its span ending where the audio last moved
-  (`lastAdvance`), not at the moment of the failure.
+- **A file that fails** stops the book. `AVQueuePlayer` can move on to the next item before the
+  failure arrives, so `WatchQueuePlaces` (`Core/PlaybackAttempt.swift`) keeps each file's own last
+  observed seconds for the life of the queue. `fail` takes the failed file's place (`dropped`), or
+  the current or last observed file for a start that timed out or a media services reset. A file
+  that failed before its first tick starts at 0. The span ends where the audio last moved in or
+  before that file (`lastAdvance`), not at the moment of the failure, and the next Play builds the
+  queue from that file at its own seconds.
+- **A system pause** (`WatchPause.system`, `Core/StartRefusal.swift`): an interruption's `began`,
+  headphones gone, a failed file or a refused automatic resume. Its notice can come after the
+  audio stopped, so it closes the span and stamps the place at `lastAdvance`, when the audio last
+  moved. `SpanRecorder.close` keeps that end between the span's start and now. The listener's own pause
+  (`WatchPause.requested`) uses the time of the tap.
 
 **Resume** (`Resume.plan`, `Core/PlayerRules.swift`) follows the phone's
 ([Resume protection](playback.md#resume-protection)) on the watch's clock. It moves
@@ -604,9 +633,17 @@ Swift and Kotlin tests read the same `stale_requests` cases in
 **Apple Watch delivery.** The iPhone sends the current `pair` with `updateApplicationContext`.
 The watch reads the retained context on activation, on context delivery and on return to the
 foreground, so it can recover a pending setup after a restart. The iPhone replaces it with
-`{v: 1, type: "no-pair"}` on a matching `received_pair_id`, cancellation or expiry. It
-rechecks the deadline on activation. Before retrying a context pair, the watch checks that its
-ID is still current and that it has not already finished that attempt.
+`{v: 1, type: "no-pair"}` on a matching `received_pair_id`, cancellation or expiry, and at once
+when a new pair's context could not be set over it. It rechecks the deadline on activation. Before
+retrying a context pair, the watch checks that its ID is still current and that it has not
+already finished that attempt.
+
+The session can refuse the clear too. `PairContextCleanup` (`PairDelivery.swift`) remembers the
+refused `pair_id`, and `WatchLink.maintainPairContext` tries the clear again in 30 seconds, or at
+that pair's deadline if it comes first, for as long as the phone app runs. Each try reads
+`WCSession.applicationContext` again and clears only while it still holds the refused attempt. A
+newer pair set meanwhile ends the retries and keeps its own deadline. After a relaunch, activation
+reads the held pair's deadline again and clears the pair once the watch has it or the deadline has passed.
 
 Once the watch reports `received_pair_id` (even `""`), the context alone can carry the pair.
 Until then the phone also sends an ordinary copy with `pair_in_context: true`. Older watches
@@ -825,12 +862,22 @@ messages away. So each side has exactly one, and **nothing else may set
 `WCSession.default.delegate`**:
 
 - **The watch:** `Phone/PhoneLink.swift`, activated at launch before anything else. Messages that
-  arrive before `onMessage` is set wait for it. A `.backgroundTask(.watchConnectivity)` wake sets
-  one 20-second deadline (`PhoneLink.WAKE_LIMIT`) for delivering the messages and then for the
-  rendition requests of queued books (`PhoneBookWake`). Expiry cancels an outstanding request.
-  Between the two, `AppModel.messagesHandled` waits for the delivered messages to be handled
-  with no deadline of its own, so a `pair` that signs in over the network can hold the wake
-  past 20 s.
+  arrive before `onMessage` is set wait for it. `PhoneInbox` (`Core/PhoneInbox.swift`) keeps them
+  in order: the delegate counts each delivery (`deliver`) on the session's queue, before decoding
+  or the hop to the main queue, and `AppModel` handles each message in an inbox turn (`enqueue`),
+  one after another, so a newer sign-in already queued can supersede an older one.
+  A `.backgroundTask(.watchConnectivity)` wake has one 20-second deadline
+  (`PhoneLink.WAKE_LIMIT`) for all of it. `AppModel.preparePhoneBooks` waits
+  (`PhoneInbox.wait(until:)`) while the session still holds content (`PhoneLink.contentPending`),
+  a delivery or turn is outstanding, or the current pair's server check runs. It then makes the
+  rendition requests of queued books (`PhoneBookWake`) in the time left. At the deadline the wake
+  ends: the work under way goes on while the process lives, and a `book` or `remove` is on disk
+  from its arrival ([held books](#held-books)), so nothing is lost. Expiry cancels an outstanding
+  rendition request. A background sign-in's capability check runs beside the turns
+  (`PhoneInbox.checkServer`), so a slow server holds no later message, and it can still release a
+  held book in the same wake. While a replace signs in to another account, held books stay held;
+  a replace that fails releases them. Other wakes (URL session, upload, refresh) wait for the
+  inbox with no deadline (`finishWake`).
 - **The phone:** `modules/audiosilo-watch/ios/WatchLink.swift`, activated by
   `AudiosiloWatchAppDelegateSubscriber` (`appDelegateSubscribers` in `expo-module.config.json`), not
   by editing the AppDelegate text. So `withCarPlay` stays untouched, and a CarPlay-first or
