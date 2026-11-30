@@ -386,9 +386,8 @@ buttons or the track buttons. Headsets and CarPlay send the track commands.
 - **Queue rebuild.** A move to another file (a chapter there, or the next or
   previous file without chapters) rebuilds the queue, and so does a remote seek
   while the item is still loading or its start seek is pending. Such a remote seek
-  lands inside its file, whichever file it is: no further than that item's length when
-  it is known, and never before its start (`TransportReports.remoteSkipTarget`). Android's
-  `seekForward` clamps within the item the same way. As soon as the
+  stays in its file, last file or not: at most the item's length when that is known,
+  never before its start (`TransportReports.remoteSkipTarget`). As soon as the
   engine installs the item, it sends `onRemoteMove` with the chosen file and
   position, then `onTrackChange` and `onProgress`. Only this first report is a
   remote move.
@@ -503,7 +502,9 @@ Media3 can hold both books' extractors in memory while loading the new items.
     legacy `ACTION_REWIND` and `ACTION_FAST_FORWARD`, which the modern Android media
     UI silently ignores (`dumpsys media_session` showed `custom actions=[]` and no
     buttons).
-  - They seek by the listener's skip lengths (`PlayerConfig`).
+  - They seek by the listener's skip lengths (`PlayerConfig`), within the current
+    item: `AudiobookPlayer.seekForward` stops at the item's length, `seekBack` at its
+    start.
   - Each wears the nearest of Media3's **predefined** `CommandButton` icons
     (`ICON_SKIP_BACK_5/10/15/30` and `ICON_SKIP_FORWARD_*`, available since Media3
     1.5.0). The app ships no drawable for them, and newer Android has no icon-less
@@ -1279,9 +1280,9 @@ the resume floor is lowered to it.
 
 On a busy JS thread, a report the engine made before a move can arrive after the
 move settled. `observeSeek` covers that only while a seek is out. After it, the store
-keeps the last move in `seekLeft`: its target and the places the moves left, each with
-its own time and the Smart speed silence skipped since. `noteMoveLeft` records them for
-the store's own seek (`askEngineTo`), a given-up seek that lands after all
+keeps a record in `seekLeft`: the last move's target and the places recent moves left,
+each with its own time and the Smart speed silence skipped since. `noteMoveLeft`
+records them for the store's own seek (`askEngineTo`), a given-up seek that lands after all
 (`landGivenUpSeek`) and the listener's move from the lock screen, a headset, the car or
 a Cast receiver (`onRemoteMove`). It keeps the places left by earlier moves within
 `ASK_SETTLE_MAX_MS` (10 s), so a report from before the first of two quick skips is
