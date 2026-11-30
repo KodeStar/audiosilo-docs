@@ -144,8 +144,12 @@ to the phone as `waiting: "wifi"`, a queued book's too, until Wi-Fi comes or the
 the slow connection ([the shared field](apple-watch.md#watch-state-watch-to-phone)).
 
 Each run picks its own address over its own network (`AddressPicker.pick`, home only after the
-`server_id` probe). A run can outlast that network, so `ProvenBookServer` proves a home pick
-again once it is 90 s old.
+`server_id` probe; with no home address, away while the paired URL doesn't answer as the server,
+as in the [Apple Watch's pick](apple-watch.md#playing-and-syncing)). Until that pick is made, no
+token goes to the paired URL (`AddressRouter.tokenBase`); Refresh, the pull before play and
+`syncInBackground` wait for `AddressRouter.proven`, and a sign-out picks before its logout
+(`leaveAccount`). A run can outlast that
+network, so `ProvenBookServer` proves a home pick again once it is 90 s old.
 
 The worker runs in the foreground (`dataSync`) with a "Getting (title) ready" notification. The
 watch asks for `POST_NOTIFICATIONS` once, after the first sign-in (Wear OS 4 and later; Wear OS 3
@@ -199,9 +203,11 @@ focus loss closes the span but keeps the wish to play.
 Resume, spans, the pull before play, the offer and its throttles, the bare move and the move
 to nowhere, and Stay with its outbox rules are the Apple Watch's (`PlayerRules.kt`,
 `SpanRecorder.kt`, `AckAndOffer.kt`, `Outbox.kt`, `PlayerEngine.stay`; see
-[Apple Watch](apple-watch.md#playing-and-syncing)). A Continue row keeps the
-progress row's `last_span` (`ContinueRow.lastSpan`), so a first play while offline
-dates this watch's own cut by it, as the Apple Watch does.
+[Apple Watch](apple-watch.md#playing-and-syncing)). That includes audio passed over
+(`Spans.passesOver`, `Spans.end`). Here `SpanRecorder.playingTick` reports a keep
+that cut for it as a cut, and a close keeps the player's own place (`keepPlace`), not the
+span's end. A Continue row keeps the progress row's `last_span` (`ContinueRow.lastSpan`),
+so a first play while offline dates this watch's own cut by it, as the Apple Watch does.
 
 ## Storage and identity
 
@@ -276,6 +282,13 @@ reads the current item again, so a newer pair takes the older one's place. The s
 and foreground finds it too. A Send again that exchanges ends no kept token, and a book failed as
 signed out stays failed until Try again. With no node advertising `audiosilo_phone_app`, Setup
 offers "Get AudioSilo on your phone", which opens Play on the phone (`RemoteActivityHelper`).
+
+Whose a 401 is, and what a proxy's 401 does at sign-in and to a book, are the
+[Apple Watch's](apple-watch.md#playing-and-syncing) (`UnauthorizedOrigin.kt`, the same
+`unauthorized-origin.json` cases; `RenditionPlan.Refusal.Proxy`), except that a new token takes
+up no failed book here (above) and there is no background download session. `ApiClient` takes
+`marksUnauthorized` from the kept `/server`, in `AppModel.client()`, the sync worker and
+`BookWorker`.
 
 **Sign-out ends the session on its server, later if need be.** Before a sign-out or an account
 switch (`leaveAccount`) removes the local session, the watch seals a `RevokeRequest` (the
