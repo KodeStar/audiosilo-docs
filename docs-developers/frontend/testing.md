@@ -470,7 +470,7 @@ Simulator. Jest and the web prove nothing about Swift or Kotlin.
 | You changed... | Run... |
 |---|---|
 | Android `TimelineMap` (in `MediaItems.kt`) or the effects processors | [the Android JVM tests](#android-jvm-tests) |
-| iOS `VoiceBoostDSP.swift` or `ChapterClips.swift` | [the iOS self-check](#the-ios-self-check) |
+| iOS `VoiceBoostDSP.swift`, `ChapterClips.swift`, `CarArtworkPath.swift`, `AuthScope.swift` or `TransportReports.swift` | [the iOS self-check](#the-ios-self-check) |
 | The watch's `targets/watch/Core/` | [`npm run test:watch`](#the-watch-core) |
 | The Wear OS app's `wear-core/` | [`npm run test:wear`](#the-wear-os-core) |
 | The rest of the Wear OS app, the phone's `modules/audiosilo-watch/android` | the Gradle tests after a prebuild, then the Wear OS emulator ([Wear OS](wear-os.md#tests)) |
@@ -511,13 +511,25 @@ Then exercise what the dependency does (playback, Cast, Android Auto) and watch
 
 ### The iOS self-check
 
-This needs no Simulator, only the Xcode toolchain. It compiles `VoiceBoostDSP.swift` and
-`ChapterClips.swift` with `SelfCheck/main.swift` (excluded from the pod). It checks the
-chapter-clip maths and the Voice boost DSP:
+This needs no Simulator, only the Xcode toolchain. It compiles `VoiceBoostDSP.swift`,
+`ChapterClips.swift`, `CarArtworkPath.swift`, `AuthScope.swift` and
+`TransportReports.swift` with `SelfCheck/main.swift` (excluded from the pod). It checks:
 
-- on synthetic signals, the ceiling holds and quiet speech comes up more than 8 dB;
-- on speech it makes with `say`, quiet, normal and loud must come up by more than 8, 6
-  and 3 dB.
+- the chapter-clip maths (`ChapterClips`): which clip a place is in, a chapter-relative
+  time mapped into its file, next and previous across files, and the 3 s restart rule;
+- the Voice boost DSP on synthetic signals: the ceiling holds and quiet speech comes up
+  more than 8 dB;
+- the Voice boost DSP on speech it makes with `say`: quiet, normal and loud must come
+  up by more than 8, 6 and 3 dB;
+- the car covers (`CarArtworkPath`): a cover the car snapshot names under an old app
+  container is found under the current one; only `Documents/` and `Library/` paths
+  move, and a `..` never leaves the container;
+- which of a track's headers go where (`AuthScope`, fe#295): an https origin gets
+  every header, a plain-http one the token only, and another host, port or scheme,
+  or a local file, gets none;
+- what an emptied queue reports (`TransportReports`, fe#510): a remote skip off the
+  queue sends the move and progress at the last file's end, then `ended`; a natural
+  end, or a last file of unknown length, sends `ended` alone.
 
 It prints the measured lifts and exits non-zero on a failure:
 
