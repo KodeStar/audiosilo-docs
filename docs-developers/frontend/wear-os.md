@@ -281,7 +281,8 @@ offers "Get AudioSilo on your phone", which opens Play on the phone (`RemoteActi
 
 Whose a 401 is, and what a proxy's 401 does at sign-in and to a book, are the
 [Apple Watch's](apple-watch.md#playing-and-syncing) (`UnauthorizedOrigin.kt`, the same
-`unauthorized-origin.json` cases; `RenditionPlan.Refusal.Proxy`). `ApiClient` takes
+`unauthorized-origin.json` cases; `RenditionPlan.Refusal.Proxy`), except that a new token takes
+up no failed book here (above) and there is no background download session. `ApiClient` takes
 `marksUnauthorized` from the kept `/server`, in `AppModel.client()`, the sync worker and
 `BookWorker`.
 

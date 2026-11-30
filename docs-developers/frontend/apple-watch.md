@@ -321,7 +321,8 @@ same `answered` list as Jump and Stay (`ignoreOffer`, nothing acknowledged), so 
 not offered again.
 
 **Addresses.** The home rule is the [phone's](connect-and-addresses.md#the-pick-rule-srclibserver-addressts):
-no token before the `server_id` probe. The pick is dropped on backgrounding and probed again while active.
+no token before the `server_id` probe. A home pick is dropped on backgrounding (`AddressRouter.leaveHome`),
+and the pick is probed again while active.
 With no home address and an away address other than the paired URL (`AddressPicker.standIn`),
 the pick asks the paired URL who it is, with no token, and keeps it while it answers as this
 server, else uses away (`AddressPicker.pick`, both watches, shared cases in `address-pick.json`).
@@ -932,10 +933,10 @@ messages away. So each side has exactly one, and **nothing else may set
   rendition request. A background sign-in's capability check runs beside the turns
   (`PhoneInbox.checkServer`), so a slow server holds no later message, and it can still release a
   held book in the same wake. While a replace signs in to another account, held books stay held;
-  a replace that fails releases them. Other wakes (URL session, upload, refresh) wait for the
-  inbox's turns up to the same 20 s from the wake's start (`finishWake(until:)`,
-  `PhoneLink.wakeDeadline()`); for a URL-session wake that start is before the session delivers
-  its events. A sign-in or server check that runs longer keeps its turn and goes on in the next run.
+  a replace that fails releases them. Other wakes (the download and upload URL sessions, refresh)
+  wait for the inbox's turns up to the same 20 s from the wake's start (`finishWake(until:)`,
+  `PhoneLink.wakeDeadline()`); for either URL-session wake that start is before its session
+  delivers its events. A sign-in or server check that runs longer keeps its turn and goes on in the next run.
 - **The phone:** `modules/audiosilo-watch/ios/WatchLink.swift`, activated by
   `AudiosiloWatchAppDelegateSubscriber` (`appDelegateSubscribers` in `expo-module.config.json`), not
   by editing the AppDelegate text. So `withCarPlay` stays untouched, and a CarPlay-first or
