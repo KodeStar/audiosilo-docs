@@ -1504,22 +1504,29 @@ The swap **keeps the engine's file order**:
 #### While the track index moves
 
 The store holds the download's queue in `swapHold` from the swap's start to its
-commit. Until the engine is on the download, the snapshot intake reads the engine's
-reports at the download's index back onto the stream's queue by file
+commit whenever the download keeps another file order than the stream, whether or
+not the playing file's index moves (fe#489). Once the engine is on the download,
+the snapshot intake reads the engine's reports back onto the stream's queue by file
 (`throughSwap`). A file the stream lacks keeps the store's place. So a stop, a
 sign-out, a person switch, the sleep timer and jump undo all read the playing
 file's place, and a place saved during the hold is the playing file's.
 
+- A report at the playing file's index in the stream is read as the stream's. A
+  progress tick carries no load tag, and the stream's own ticks still come until
+  the native load replaces its queue. Where the download keeps the playing file at
+  that index, both readings name the same file.
+- A seek or skip the listener makes once the engine is on the download is mapped
+  the other way: the scrubber still shows the stream's file, so the store finds the
+  same file and place in the download's queue (`locateBookPlace`) before it calls
+  the engine.
 - The engine is on the download after a load from the swap's own call, or after a
   gapless swap's switch (`swapTo`'s `onSwitch`). While the web copy buffers, the
   engine goes on reporting the stream, in the stream's order.
-- A native swap holds the download's queue when the playing file's index changes
-  or the download keeps another file order. Its load records its load number
-  (`loadGeneration()`) in the hold. A car or headset move tagged with that number is
-  on the download's queue, so the store commits that queue first and then reads the
-  move's file index and saves it. A move tagged with another number is dropped.
-  When the playing file's index changes, `persist` and an untagged move refuse a
-  place at any other index until the commit.
+- A native swap's load records its load number (`loadGeneration()`) in the hold. A
+  car or headset move tagged with that number is on the download's queue, so the
+  store commits that queue first and then reads the move's file index and saves it.
+  A move tagged with another number is dropped. Until the commit, `persist` and an
+  untagged move refuse a place at any index but the playing file's in the stream.
 - The commit moves the store's snapshot onto the download's index by file. A stream
   in `error` holds back the engine's own report, so this is what lands it there.
 
