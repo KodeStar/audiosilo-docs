@@ -286,27 +286,36 @@ receiver stopped there, `load` loads the place again playing, since a bare play 
 reach no media. A newer queue sent since the refusal carries the place and the play
 intent instead. `load` sends neither while another load or mint of ours is in flight
 (`loadsInFlight` above 1), since a play sent now would reach the media that load
-replaces. That load goes out playing or is played once it answers. If no answer comes
-within `LOAD_ANSWER_MS` (20 seconds), it becomes the unlanded queue below.
+replaces. That load goes out playing or is played once it answers. If its queue neither
+lands nor is answered within `LOAD_ANSWER_MS` (20 seconds), it becomes the unlanded queue
+below.
 
 The last queue sent, if the receiver neither answered it within `LOAD_ANSWER_MS` nor
 landed it, is an unlanded queue (`unlandedQueue`). The receiver may still hold the
 media it replaces, so no play, seek or speed goes there:
 
-- A play is held. A paused landing within `PLAY_HOLD_MS` of the send plays it, and a
-  play pressed after those 25 seconds sends the queue again, playing, at the place it
-  asked for.
+- A play is held. A paused landing within `PLAY_HOLD_MS` of the send plays it. A play
+  pressed after those 25 seconds, or once the receiver said it has no media, sends the
+  queue again, playing, at the place the queue asked for.
 - A seek sends the queue again at the new place.
 - A speed set since the send goes out as the queue lands.
 - A pause is sent, because it stops whatever the receiver still plays. It is also owed
   to the queue (`pauseOwed`): should the queue land playing, it is paused again, unless
   a play, pause or queue came since.
 
-Some of what the replaced media says is not taken as the book's: its late `interrupted`,
-the statuses of any book replaced since one last landed (`replaced`), and its `paused`
-within the 25 seconds while a play is held over a queue sent paused or a pause owed
-(`underUnlanded`). Its `playing` on another file than the queue asked for is followed as
-the receiver's own, so a play from the TV remote there ends the owed pause.
+Some of what the replaced media says is not taken as the book's:
+
+- Its late `interrupted`.
+- The statuses of any book replaced since a queue last landed (`replaced`).
+- Its `paused` within the 25 seconds while the book is meant to play (`underUnlanded`).
+  On the file the queue asked for, only a `paused` naming another URL is left out. On
+  another file where the media was, its `paused` is left out only when the queue was sent
+  paused or a pause was owed to it.
+
+Its `playing` on another file than the queue asked for is followed as the receiver's own.
+On the file it was on when the queue was sent, a play from the TV remote also ends the
+owed pause. On any other file, or when that file is not known (a cast just begun), the
+owed pause is sent once more.
 
 A handover whose play is held this way shows a spinner and then **Retry**
 (`showHeldPlay`).
