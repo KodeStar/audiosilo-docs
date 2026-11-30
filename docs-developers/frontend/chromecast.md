@@ -131,8 +131,9 @@ kept moves it, so answers that arrive out of order never restore the wrong mappi
   latest send counts as taken when its answer never comes.
 - When the receiver lands the place the latest queue asked for, the kept mapping
   moves to that queue, unless the book reads by a mapping a rejected send restored.
-- The place this phone means (`intended`) goes back with the mapping. `sending.meant`
-  keeps the place meant with the kept mapping: the one from before the sends, then the
+- The place this phone means (`intended`, see
+  [A receiver refused its token](#a-receiver-refused-its-token)) goes back with the
+  mapping. `sending.meant` holds the place that goes with the kept mapping: the one from before the sends, then the
   place of each newer send the receiver takes. An earlier send taken after the rejection
   makes its place the one meant. When the latest send fails for good (`sendFailed`), the
   place meant is the one from before it (`restoredMeant`). A fresh-token resend keeps

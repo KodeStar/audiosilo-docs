@@ -863,8 +863,8 @@ that start (`pressDuringStart`):
   and sets `pausedAt`, so a play after a long pause is a
   [pick-up](#picking-up-another-devices-place-place-reconcilets). The start pauses the
   book as its load lands and never calls `startEngine`. The phone's engine is paused at
-  once. A Cast receiver is not, because that pause would reach the media the queue
-  replaces. The queue, sent paused, stops that media.
+  once. A Cast receiver is left alone: the queue, sent paused, stops the media it
+  replaces.
 - The next press turns it on again. The spinner and the stall watchdog come back, and
   the start plays the book once it is loaded.
 - A press turns the play on whenever the start would not play. That includes a start
@@ -883,7 +883,7 @@ Only the latest start of the book the store holds takes the press (`pressableSta
 and none does once a `stop` or a sign-out took the book. A start of the same book made
 while another loads, such as a chapter tap, takes the press from then. Once that later
 start reached its play attempt (`attemptedStart`), the earlier start never plays the
-engine, also after the later one ended. The earlier start still flushes the progress
+engine, even after the later one ended. The earlier start still flushes the progress
 queue and asks for the auto-download.
 
 **Playing on through a stall.** When the listener presses Play on a chapter or
