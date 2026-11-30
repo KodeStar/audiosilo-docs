@@ -171,11 +171,11 @@ If the server is older than 2.6 or has no ffmpeg, the watch says so instead of s
 
 If the watch can't read some of its own files when the app starts, such as the ones that hold its sign-in or your places in its books, it doesn't guess. It shows *Waiting to read your watch storage.* and tries again every 5 seconds. Once the files read, the watch carries on by itself.
 
-If they still can't be read after about 30 seconds, the screen adds *Some files on this watch still can't be read.* and a **Start over** button. Tap it, then confirm under **Start over?**, which says: *The files that can't be read are kept aside, and the watch carries on without them. You may need to pair it again from your phone.*
+If they still can't be read after about 30 seconds, the screen adds *Some files on this watch still can't be read.* and a **Start over** button. Tap it, and the watch asks **Start over?**: *The watch stops waiting and carries on without the files it can't read. They stay on the watch, unused. Your place in some books may be lost, and you may need to pair again from your phone.* Tap the tick, **Confirm**, to start over, or the cross, **Dismiss**, to keep waiting.
 
-Start over doesn't delete anything. It moves only the files that still can't be read out of the way, and keeps them on the watch. Files that read fine stay in use, and so does anything that reads again in the meantime. What the set-aside files held isn't used, but your server keeps the listening the watch already sent.
+Start over doesn't delete anything. It renames only the files that still can't be read, so they're kept aside on the watch, and carries on without them. Files that read fine stay in use, and so does anything that reads again in the meantime. What the set-aside files held isn't used, but your server keeps the listening the watch already sent.
 
-If the files that hold the watch's sign-in were set aside, the watch asks to be set up again. Tap **Set up your watch** on the account's card on your phone. Setting the watch up from your phone while it's waiting also starts over, without the 30 seconds.
+If the files that hold the watch's sign-in read fine, the watch stays signed in and goes to its home screen. If they were set aside, the watch asks to be set up again. Tap **Set up your watch** on the account's card on your phone. Setting the watch up from your phone while it's waiting also starts over, without the 30 seconds.
 
 ## At home and away
 
