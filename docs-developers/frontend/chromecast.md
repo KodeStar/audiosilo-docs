@@ -72,9 +72,12 @@ The queue goes in an `audioBook` container, starting at `(startIndex, startTime)
 the store's `playbackRate`.
 
 The receiver's status maps back into the same per-track snapshot (`castTrackIndex`,
-`castState`). A buffer during play, or an idle with no reason between files, keeps
-the `playing` state until the stall window ends (see
+`castState`). A buffer during play keeps the `playing` state until the stall
+window ends (see
 [Receiver progress and stalled streams](#receiver-progress-and-stalled-streams)).
+So does the receiver going on to its next file, in either shape it reports that
+in: an idle with no reason, or `loading` with a `loadingItemId` (`loadingOn`).
+While a load of ours is in flight, both show `loading` instead.
 A move that nobody here asked for, from the TV remote,
 Google Home or the Cast notification, is reported through `onRemoteMove`. The native
 engines report the lock screen's moves the same way, so the store lowers its resume
@@ -106,7 +109,12 @@ Both drivers read the receiver queue's item IDs (`queueItemIds`) and URLs
 (`fromSdkStatus`). `adoptQueue` keeps the adopting status's lists (`adopted`), so a
 later status that names only its `currentItemId` still identifies the file. The
 item's numeric index is the fallback when no URL is known for it. A reload's fresh
-token keeps `adopted`. Sending the phone's own queue drops it. Adopting also
+token keeps `adopted`, and the URLs and offsets last sent, until its queue goes out.
+Sending the phone's own queue drops `adopted`. If the SDK rejects that send outright,
+with no error from the receiver, the mapping it replaced comes back
+(`Loaded.replacing`: the adopted order, or the URLs and offsets last sent, a
+transcoded file's `&t=` included), because the receiver plays on what it had and its
+statuses must read as before. Adopting also
 records the adopted queue's item IDs, so that queue's last error is never read as
 the refusal of a later reload ([`ofEarlierQueue`](#a-receiver-refused-its-token)).
 
@@ -120,7 +128,10 @@ These guards keep a route switch correct:
 - **Stale work is dropped.** The router's switches (`beginCast`, the hand-back) and
   the session sync's event handling each carry a generation. A switch or event that a
   newer one overtook while it awaited does nothing when it resumes. A status from
-  the queue a load replaced cannot change the new book's place.
+  the queue a load replaced cannot change the new book's place. A load the route
+  makes on the phone by itself (a hand-back) names its book (`OwnLoadHandler`), and
+  the store follows it only while that is still the store's book, so a Play on
+  another book during a hand-back keeps that book.
 - **Foreign media is left alone.** The route tells our media apart by stream identity
   or by the book a receiver item names. `streamIdentity` in `cast-media.ts` compares the
   URL's route and its `path` and `transcode` parameters, ignoring the address, `token=`
@@ -221,8 +232,15 @@ in that second stands the stop down; a pause lets it land.
 On Android a refused queue can report its next file playing at the refused time
 for a moment; the sender still waits for that queue's last error before it
 reloads. While a reload's load is in flight, an error heard before any status
-naming a newer item than the receiver listed before (`ofEarlierQueue`) is the
-old queue ending, never the reload's refusal. If the listener stops casting
+naming a newer item than the receiver named or listed before (`ofEarlierQueue`)
+is taken for the old queue ending. An error that names no item and no media
+(`namesNoItem`) can belong to either queue, so once the load answers the sender
+reads the receiver again: if it still reports that end, the error is the reload's
+refusal. A playing or paused status of an item from before the send is ignored
+while the load is in flight, even when it names the URL the load asks for (a
+resend with the same token). One with no media counts as the old queue only for an
+item that was current or listed before the send, not for one only ever seen
+loading. If the listener stops casting
 while the fresh token is being fetched, the book goes back paused at its place
 with no error. If the receiver starts a later file after rejecting a pause,
 the sender resends the pause unless a newer command superseded it. A play asked
@@ -262,8 +280,11 @@ After the fresh-token retry, the sender checks what the receiver still has to pl
 - If the receiver still holds media of the book (`holdsBook`: playing, paused,
   buffering or loading one of its files), the cast stays connected. The player
   follows that file's place and its play and pause controls.
-- If the receiver has none of the book left to play and never played any of it,
-  `returnUnplayable` ends the cast and restores the book on the phone paused.
+- If the read finds no media of the book, and the receiver never played any of
+  it, `returnUnplayable` ends the cast and restores the book on the phone paused.
+- If the read gets no answer, nothing is known about the receiver, so the book
+  stays on the cast. A refused reload that showed `playing` on the phone's word
+  alone turns to `loading`, which the store's watchdog turns into **Retry**.
 - If the receiver runs out of playable files after playing part of this book,
   the player stays connected and offers **Retry** at the failed place. A retry
   of the same book preserves `bookPlayed`.
@@ -284,7 +305,9 @@ stay idle between files. After 60 seconds without progress the sender checks
 its status. If the receiver is still stuck, the sender reports `loading` at
 the last confirmed place, and the store's
 [watchdog](playback.md#the-stall--error-watchdog) turns that into **Retry**. If the last status said `playing` and the read times out, the
-sender waits for another report at that place before declaring a stall.
+sender waits for another report at that place before declaring a stall. A frozen
+`playing` status pushed once the window has run out (as after the app was suspended)
+gets a fresh read before the phone shows `loading`.
 
 A reload has a separate deadline so the store can give the receiver time to
 take the queue. A reload meant to play shows `playing` while the sender gets
@@ -309,10 +332,22 @@ callers share an outstanding request and can start a new one if it is still
 pending after 10 seconds. A newer status event takes precedence over a poll that
 was already in flight.
 
+A read tells two answers apart (`CastStatusRead`): `null` means the receiver has
+no media, and `undefined` means the read got no answer (the driver's read timed out
+or failed, or a newer queue or load overtook the service's read). The web driver
+answers `null` only when the media session is gone; if other media replaced it
+meanwhile, the read is `undefined`.
+Only a `null` can hand the book back to the phone (`checkUnplayable`, `holdsBook`);
+after an `undefined` the book stays on the cast.
+
 `fromSdkStatus` (`sdk-shapes.ts`) reads the idle reason only on an `idle` status.
-The Android SDK keeps the last idle reason on every status after it, so a
-receiver loading a file would otherwise still report the `cancelled` or `error`
-of a queue it ended long ago.
+The Android SDK merges each media status into the last and changes the idle reason
+only when a status carries one, so a receiver going idle again could still report
+the `cancelled` or `error` of a queue it ended long ago. The patched Android bridge
+(`RNGCMediaStatusMessage`) gives an explicit `IDLE` with no idle reason the reason
+`NONE` before the SDK merges it. Other states can still carry the previous idle's
+reason, which is why only an `idle` status's reason is read. A status with no
+player state that names a `loadingItemId` reads as `loading`; with none, as `idle`.
 
 ### Native
 
@@ -404,6 +439,12 @@ On Android the SDK's state can stay `noDevicesAvailable` while the media router
 lists devices (Play services found them before the app asked), so the pill also
 draws while `getDiscoveryManager().getDevices()` lists one (`onDevicesUpdated`, and
 read again every 2 s, 15 times, after mount and after each return to the foreground).
+The patched Android bridge asks the media router to discover the app's receivers
+(the Cast context's selector, which includes `CC1AD845`) on each resume and on each
+`startDiscovery`, and withdraws the request on pause. Each of those read windows
+calls `startDiscovery` too. A request is made only while the app is resumed and its
+Cast context exists, which an app started while the phone was locked can miss, so it
+still finds devices once the phone is unlocked.
 A cast state not read yet, or a read that fails, draws the button as before. A book
 that can't be cast keeps our own button, which says why. When `castBlockReason` blocks the book, the button
 explains why in a toast rather than casting. Strings are in the `cast` namespace.
@@ -438,7 +479,12 @@ that order, over the SDK 58 AppDelegate fixture.
   default is `+`, a build that changes under us. The library's expanded controller
   activity is declared here, not exported, because the Cast notification opens it. The
   plugin declares it only with `expandedController`, which would also turn on iOS's
-  automatic expanded controls.
+  automatic expanded controls. The library's Android bridge is patched
+  (`patches/react-native-google-cast+4.9.1.patch`) to request device discovery on
+  resume and `startDiscovery` ([The Cast button](#the-cast-button)) and to give an
+  explicit `IDLE` with no idle reason the reason `NONE` before the SDK merges it
+  ([Reading the receiver](#reading-the-receiver)). `withCast.test.ts` checks both
+  are in place.
 - **Stop casting stops the receiver's app**, with the book, on both platforms. Left
   alone, the Cast dialog's Stop casting only leaves the session, so the TV plays on
   while the book comes back to the phone paused. A network drop never stops it.
