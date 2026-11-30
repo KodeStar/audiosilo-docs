@@ -385,8 +385,10 @@ buttons or the track buttons. Headsets and CarPlay send the track commands.
   discards completions from superseded seeks.
 - **Queue rebuild.** A move to another file (a chapter there, or the next or
   previous file without chapters) rebuilds the queue, and so does a remote seek
-  while the item is still loading or its start seek is pending. Such a seek in the
-  last file stops at the end of that item's length. As soon as the
+  while the item is still loading or its start seek is pending. Such a remote seek
+  lands inside its file, whichever file it is: no further than that item's length when
+  it is known, and never before its start (`TransportReports.remoteSkipTarget`). Android's
+  `seekForward` clamps within the item the same way. As soon as the
   engine installs the item, it sends `onRemoteMove` with the chosen file and
   position, then `onTrackChange` and `onProgress`. Only this first report is a
   remote move.
@@ -739,7 +741,9 @@ timeline. Speed is clamped to 0.5–2×.
   stands back. The store ends the [listening span](#listening-spans-sync-v2) at
   the last place the engine reported before the move, read before the
   destination reaches the snapshot, and saves the destination a microtask later,
-  once its snapshot contains the new place.
+  once its snapshot contains the new place. It records the place the move left
+  (`noteMoveLeft`), so a report from before the move that arrives after it is kept
+  out ([A report from before a move](#a-report-from-before-a-move)).
   The store ignores a move while `loadingBook` is set. During a native download
   swap, the move's load number says which queue it is on
   ([While the track index moves](offline.md#while-the-track-index-moves)).
@@ -1271,6 +1275,36 @@ span claims audio nobody heard. If that call lands after all, with no ask since,
 it is the listener's move (`landGivenUpSeek`). The span moves to the target and
 the resume floor is lowered to it.
 
+#### A report from before a move
+
+On a busy JS thread, a report the engine made before a move can arrive after the
+move settled. `observeSeek` covers that only while a seek is out. After it, the store
+keeps the last move in `seekLeft`: its target and the places the moves left, each with
+its own time and the Smart speed silence skipped since. `noteMoveLeft` records them for
+the store's own seek (`askEngineTo`), a given-up seek that lands after all
+(`landGivenUpSeek`) and the listener's move from the lock screen, a headset, the car or
+a Cast receiver (`onRemoteMove`). It keeps the places left by earlier moves within
+`ASK_SETTLE_MAX_MS` (10 s), so a report from before the first of two quick skips is
+caught too. A seek still out when a new one is made leaves its target as one more
+place, because the engine may already be there.
+
+`staleSinceSeek` reads every report against that record. A report is stale when all of
+these hold:
+
+- No seek is out, and the last move was made less than 10 s ago.
+- The report is in a file a move left, at most 2 s (`SAME_PLACE_S`) behind the place
+  it left there and no further on from it than playing since could take it.
+- It is not the engine playing on from the place the snapshot shows.
+- Playing from the last move's target does not explain it. A play from a pause allows
+  up to `autoRewindMax` behind the target (`seekLeft.rewound`), since the engine's own
+  auto-rewind can land there.
+
+A stale report keeps the snapshot's file and place, so no span, keep, save or kill's
+resume takes the place the move left. Its state still goes through. The record ends
+with the seeks (`dropSeeks`), with any ask that is not a seek and with a refused seek.
+`moveAsk` moves it onto the download's queue with the book, and drops it when that
+queue lacks the target's file.
+
 #### After a move back
 
 After a move back (a span that opens `moved_back`), the engine can still report the
@@ -1288,10 +1322,15 @@ move (`rewindGuard`, fe#513), the time a report from before a seek can still com
 The guard is measured from the move's own time and place (`rewindSample`), never
 from a later end. An end taken since can reach JS late on a busy thread, and
 counted from its arrival the play since would fall short and refuse real
-listening. A cut during the guard carries it into the `continue` span. When the
-10 s are over the guard ends, so a jump that playing cannot explain, such as the
-next file of one the engine measured short, no longer freezes the span's end at
-the place before it.
+listening. A cut during the guard carries it into the `continue` span.
+
+The guard ends at the first keep that takes a forward end (`keepOpenSpan`), because
+the engine then plays on from the move. Otherwise a move back told late would have
+every end after it refused. Without a forward keep, the guard ends after the 10 s, so
+a jump that playing cannot explain, such as the next file of one the engine measured
+short, no longer freezes the span's end at the place before it. A report from before
+the move is kept out before it reaches the span at all
+([A report from before a move](#a-report-from-before-a-move)).
 
 ### Stay wins
 
