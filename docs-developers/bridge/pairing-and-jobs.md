@@ -158,15 +158,16 @@ libraries to map, and `accepts`.
 The server decodes the heartbeat **strictly** (an unknown field is a `400`), so a
 newer Bridge can't simply add a field. The two sides negotiate instead. The reply
 carries `accepts`, the optional protocol features this server reads
-(`bridge.HeartbeatAccepts`, `["setup", "claim_min_priority"]` today). An older
-server sends none. `setup` names a heartbeat block; `claim_min_priority`
-permits a claim query option, not a new heartbeat request field. The
-Bridge (`link.StatusReply.Accepting`, `internal/app`):
+(`bridge.HeartbeatAccepts`, `["setup", "claim_min_priority", "internet_reachable"]`
+today). An older server sends none. `setup` names a heartbeat block and
+`internet_reachable` a top-level boolean, while `claim_min_priority` permits a
+claim query option, not a new heartbeat request field. The Bridge
+(`link.StatusReply.Accepting`, `internal/app`):
 
-- sends `setup` only after a reply listed it, per pairing and in memory, and
-  kicks a second beat at once when it first appears, so the console doesn't wait
-  30 seconds for the checklist;
-- on a `400` to a beat that carried an optional block (the server was downgraded),
+- sends `setup` or `internet_reachable` only after a reply listed it, per
+  pairing and in memory, and kicks a second beat at once when one first appears,
+  so the console doesn't wait 30 seconds for the checklist;
+- on a `400` to a beat that carried an optional field (the server was downgraded),
   drops them all, resends once without them, and ignores `accepts` for an hour;
 - forgets all of it on every pair and unpair, and when the server refuses its
   token or takes it again.
@@ -176,6 +177,35 @@ console), and an older Bridge works with a server that accepts it (no `setup`
 sent, none shown).
 The link separately remembers `claim_min_priority` for that pairing. Without
 it, the runner makes ordinary claims and uses two ordinary download slots.
+
+### Internet reachability
+
+`internet_reachable` is the Bridge's own outbound connectivity. The server uses
+it to tell a dead feed from a dead connection
+([When the Bridge's internet is down](podcasts.md#when-the-bridges-internet-is-down)).
+The Bridge (`internal/app/connectivity.go`) leaves the field out until it has
+evidence:
+
+- Every dial of the podcast and LibriVox clients (`netguard.Options.OnInternetDial`)
+  is evidence. A connection to a public address sets it `true`. A DNS failure,
+  or a failed dial whose addresses were all public, asks for a check. A LAN
+  address allowed by `podcasts.allow_networks`, a refused address and a dial cut
+  short by the Bridge stopping say nothing.
+- The check (`netguard.CheckInternet`) runs on the next beat, at most once per
+  heartbeat interval (30 s). It opens a bare TCP connection, with no request
+  sent, to the host of `metadata.base_url` and to `archive.org:443`, side by
+  side, public addresses only, within 2 seconds. A metadata host on the LAN is
+  refused by that policy, which leaves archive.org.
+- The field is `false` only when both connections fail. While it is `false`, the
+  Bridge checks again on every beat, even when the server queues no feed
+  polls. Any public connection sets it `true` at once, and kicks a beat when it
+  was `false` or unknown.
+- A failed dial kicks at most one beat per interval, so the check reaches the
+  server within seconds instead of waiting for the next 30 s beat.
+
+An older server never lists `internet_reachable`, so a new Bridge sends nothing
+there. An older Bridge never sends the field, and the server's
+per-feed rules apply as before.
 
 ### The setup checklist
 

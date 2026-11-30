@@ -1388,6 +1388,17 @@ it ignores an unknown key and drops a bad block, never the heartbeat. A `setup`
 block is read the same way. The Bridge sends `setup` only once a reply's `accepts`
 lists `setup`, because an older server refuses an unknown heartbeat field.
 
+`accepts` also lists `internet_reachable`, an optional top-level boolean the
+Bridge then sends once it has evidence about its own connection. It sends `false`
+only after a public dial failed and a bare TCP check of its metadata host and
+`archive.org:443` failed too. While an online Bridge reports `false`, the server
+pauses scheduled podcast polls and episode downloads, charges no feed for a
+network failure, lets one canary poll through every 15 minutes, and after 10
+minutes raises one `podcast_feed_failing` with `code: "bridge_internet_offline"`.
+An older Bridge sends no field and an older server lists none, so either keeps
+the per-feed rules. See
+[When the Bridge's internet is down](../bridge/podcasts.md#when-the-bridges-internet-is-down).
+
 ### The claim floor
 
 `accepts` may also list `claim_min_priority`. It permits an optional signed int32

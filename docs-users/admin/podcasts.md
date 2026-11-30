@@ -94,6 +94,17 @@ The server has the Bridge check each followed show's feed for new episodes. It
 checks recently active shows more often than quiet ones. The console's Bridge job list
 leaves these routine checks out.
 
+When a feed check can't connect, the Bridge tests its internet. It opens a
+connection to its community metadata server and to archive.org, and sends
+nothing. If neither answers, the server pauses its routine feed checks and
+episode downloads, and a check that can't connect doesn't count against its
+feed. A listener's
+**Check for new episodes** and an episode someone plays still go to the Bridge.
+
+During such an outage the server lets one feed check through every 15 minutes.
+Routine checks resume when that check reaches its feed, or when the Bridge's
+internet is back.
+
 You can get a [notification](notifications.md#podcasts) when a followed show has
 new episodes, or when its feed keeps failing. A listener's **Check for new
 episodes** doesn't count toward a failing feed.
