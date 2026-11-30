@@ -35,8 +35,13 @@ live in shared JS, so all three platforms behave identically.
   - `book` (`BookRef`: connection id, library id, path) optionally names the book.
     A native engine that outlives the JS, such as the Android service played from
     the car, can then say later which book its queue is. `swapTo` takes it too.
-- `play`, `pause`, `seekTo(positionInTrack)`, `skipToTrack(index, pos?)`, `setRate`
-  and `reset`.
+- `play`, `pause`, `seekTo(positionInTrack, trackIndex?)`, `skipToTrack(index, pos?)`,
+  `setRate` and `reset`.
+  - `seekTo`'s `trackIndex` is the file the place is in, the one the scrubber
+    showed. An engine in another file moves to that one, so a scrub made just
+    before JS hears a lock-screen or car move lands in the file it was made in
+    (fe#509). Without it, the seek is in the current file. The web engine and the
+    Cast route skip to the named file when it is not theirs.
 - `swapTo?(…)` is an optional gapless queue swap. It moves a streaming book onto its
   just-finished download without an audible gap. It resolves a `SwapOutcome`:
   `'swapped'` when the copy takes over, `'moved'` when the stream moved to another
@@ -221,6 +226,14 @@ with more arguments than it declares throws. `load`'s 5th argument, `book`, is
 passed only when the binary also has `getLoadedBook` (`moduleTakesBook`), since the
 two ship together. `setVolume` is detected the same way.
 
+`seekTo`'s second argument, the file index, goes to the module only when the
+binary has the `supportsIndexedSeek` constant. On an older binary the bridge
+sends a seek given a file as `skipToTrack(index, seconds)` instead, which on iOS
+rebuilds the queue even within the same file. A seek given no file stays the
+one-argument call there, unless a move held for its report has left the
+snapshot's file. Either way the bridge's snapshot takes the file and the seconds
+once the move resolves.
+
 ## The native module (`modules/audiosilo-player`)
 
 A local Expo module in Swift and Kotlin:
@@ -235,8 +248,9 @@ gapless multi-file playback, pitch-corrected speed, the audio effects and the ca
 
 A JS reload does not reload native code, so a change needs a **native rebuild**
 (`npx expo run:ios` or `run:android`). Only its pure parts (`TimelineMap`, the
-effects processors, `VoiceBoostDSP`, `ChapterClips`) have checks that need neither
-a device nor the Simulator ([Native checks](testing.md#native-checks)). Its
+effects processors, `VoiceBoostDSP`, `ChapterClips`, `CarArtworkPath`, `AuthScope`,
+`TransportReports`) have checks that need neither a device nor the Simulator
+([Native checks](testing.md#native-checks)). Its
 TypeScript surface is `modules/audiosilo-player/src/AudiosiloPlayer.types.ts` and
 `AudiosiloPlayerModule.ts`.
 
@@ -245,6 +259,8 @@ older binary, and JS detects it.
 
 | | Name | What |
 |---|---|---|
+| Constant | `supportsIndexedSeek` | `true` on a binary whose `seekTo` takes the file index. Absent on older binaries |
+| Argument | `seekTo(seconds, fileIndex?)` | The file the seek is in. iOS rebuilds when the player is in another file; Android maps the file and seconds to its chapter item. Without it, the file JS was last told of |
 | Event | `onRemoteMove { trackIndex, position, duration? }` | A lock-screen, notification, headset or car control (chapter lists included) chose a position in seconds within a file. Sent before the `onTrackChange` or `onProgress` that reports the destination. iOS includes the file's duration. JS requests, auto-rewind, Smart speed and a file running on into the next send none |
 | Event | `onTrackChange { index, duration?, position? }` | The file index and its duration. Android also sends seconds into that file. Older binaries send only the index |
 | Event | `onRateChange { rate }` | The OS changed the speed (iOS `changePlaybackRateCommand`, CarPlay's rate button, an Android controller). Already applied |
@@ -285,6 +301,12 @@ Each behavior below guards against a specific OS quirk:
   flight, the engine records the intent, reports `loading`, and starts the player
   **only in the seek's completion handler**. Audio therefore never plays briefly
   from 0 before jumping. `skip(to:)` routes through `play()` for the same reason.
+  - While that play waits, the rebuilt player's `.paused` status is reported as
+    `loading`, not `paused` (fe#511). The JS watchdog then sees a stalled stream,
+    and a press does not pause what still wants to play.
+  - A `pause()` during the wait cancels the start. No status change follows,
+    since the player was paused already, so the engine reports `paused` itself
+    and updates Now Playing's state.
 - **Progress suppression during (re)load.** The 1 Hz progress timer emits nothing
   while `pendingSeek != 0` or while the current item isn't `.readyToPlay`. A fresh
   item reads `currentTime() == 0`, and emitting that would overwrite the saved
@@ -363,7 +385,8 @@ buttons or the track buttons. Headsets and CarPlay send the track commands.
   discards completions from superseded seeks.
 - **Queue rebuild.** A move to another file (a chapter there, or the next or
   previous file without chapters) rebuilds the queue, and so does a remote seek
-  while the item is still loading or its start seek is pending. As soon as the
+  while the item is still loading or its start seek is pending. Such a seek in the
+  last file stops at the end of that item's length. As soon as the
   engine installs the item, it sends `onRemoteMove` with the chosen file and
   position, then `onTrackChange` and `onProgress`. Only this first report is a
   remote move.
@@ -371,10 +394,23 @@ buttons or the track buttons. Headsets and CarPlay send the track commands.
     until the item is ready and the seek completes. The landing arrives as a
     file change if the seek ran into another item, then a progress tick.
   - Retry or a relaunch during the wait can use the chosen place.
+- **Off the end of the queue.** A remote seek past the last file's end (a skip
+  forward near the end of the book) leaves the player with no item. The engine
+  then sends `onRemoteMove` and `onProgress` at the last file's end, then
+  `ended` (`TransportReports.queueEnded`, fe#510), so the store sees where the
+  move went before the book ends. A natural end, or a last file of unknown
+  length, sends `ended` alone. The seek's completion, the current-item observer
+  and the paused status can each see the empty queue first; whichever does
+  reports it, once per queue (`queueEndReported`). The end is the last item's
+  measured length, else the loaded track's.
 
-A JS `seekTo` lands in the file the engine last reported (`publishedIndex`). One
-sent while a remote seek is still held drops that move, which never reaches JS,
-as Android's `supersede()` does.
+A JS `seekTo(seconds, fileIndex)` lands in `fileIndex`, the file the scrubber
+showed. When the player is in another file, because a remote move or a file change
+has not reached JS yet, the engine
+rebuilds at that file and place. A call with no index (older JS) lands in the file
+the engine last reported (`publishedIndex`). A JS seek sent while a remote seek is
+still held drops that move, which never reaches JS, as Android's `supersede()`
+does.
 
 The move, file change and progress reports all use `currentDuration()`. It
 reads the measured item duration, falls back to the loaded track's duration,
@@ -701,7 +737,8 @@ timeline. Speed is clamped to 0.5–2×.
   lowers the resume floor to it, and `localMoves` counts it, so a
   [place reconcile](#picking-up-another-devices-place-place-reconcilets) in flight
   stands back. The store ends the [listening span](#listening-spans-sync-v2) at
-  the end it last stored for it and saves the destination a microtask later,
+  the last place the engine reported before the move, read before the
+  destination reaches the snapshot, and saves the destination a microtask later,
   once its snapshot contains the new place.
   The store ignores a move while `loadingBook` is set. During a native download
   swap, the move's load number says which queue it is on
@@ -1119,11 +1156,16 @@ A span's life:
   the book.
   - While casting, a file change also closes the span (see
     [Receiver progress and stalled streams](chromecast.md#receiver-progress-and-stalled-streams)).
-  - For a remote move, the store closes the open span at the end it last stored
-    (the latest save or 5 s keep, or a seek's target still landing) and starts
-    the next at the destination. It compares whole-book positions,
+  - For a remote move, the store closes the open span at the last place the
+    engine reported before the move, or a seek's target still landing, so the
+    listening since the last 5 s keep counts (fe#512). A place behind the span's
+    stored end, one the [rewind guard](#after-a-move-back) refuses, or none (a
+    load or the hot-swap holds it) leaves the stored end. The next span starts
+    at the destination. It compares whole-book positions,
     so a chapter in an earlier file can count as a move back. A target more than
     one second behind a known origin gets `moved_back`. Other moves get `jump`.
+    The origin is where the closed span ended, so a late report the span refused
+    does not decide the direction.
     If buffering already closed the span, `bufferedPlay` lets the handler use
     the store's last trusted position for that book. While paused, the store
     records the move immediately with both ends at the destination.
@@ -1184,10 +1226,9 @@ A span's life:
   - A kill therefore loses at most 5 s. The next launch closes the stored span into
     the outbox (`recoverOpenSpan`) and brings this device's own record of the book
     up to its end ([What a kill leaves behind](#what-a-kill-leaves-behind)).
-  - For a `moved_back` span, `keepOpenSpan` takes `engineEnd()` even when it is
-    behind the stored end, so the next keep corrects an end a late sample from
-    before the move left on disk. For other spans, it ignores a position more than
-    1 s behind the stored end.
+  - `keepOpenSpan` never moves the stored end back: a place behind it is a late
+    report and is ignored. After a move back, a forward one must pass the
+    [rewind guard](#after-a-move-back) too.
   - An event never claims more than 23 h of wall clock (`MAX_EVENT_SPAN_MS`), for
     timers that stood still while the app slept.
 - **A play with no span open gets one at the 5 s keep** (`openMissingSpan`). A
@@ -1229,6 +1270,28 @@ target ends there, and a new span goes on from the engine's place (a move), so n
 span claims audio nobody heard. If that call lands after all, with no ask since,
 it is the listener's move (`landGivenUpSeek`). The span moves to the target and
 the resume floor is lowered to it.
+
+#### After a move back
+
+After a move back (a span that opens `moved_back`), the engine can still report the
+old, further place for a moment. A keep or a close that took it would count the
+part between the two places twice. So for `ASK_SETTLE_MAX_MS` (10 s) after the
+move (`rewindGuard`, fe#513), the time a report from before a seek can still come:
+
+- A report behind the span's stored end is refused.
+- A report ahead of it is taken only if playing could have reached it from the
+  move's place. The reach is the time from the move to the latest position report,
+  at the faster of the move's speed and the span's, plus the silence Smart speed
+  skipped since the move (`silenceDelta`), plus 2 s (`SAME_PLACE_S`).
+- A refused report leaves the span's last trusted file and seconds together.
+
+The guard is measured from the move's own time and place (`rewindSample`), never
+from a later end. An end taken since can reach JS late on a busy thread, and
+counted from its arrival the play since would fall short and refuse real
+listening. A cut during the guard carries it into the `continue` span. When the
+10 s are over the guard ends, so a jump that playing cannot explain, such as the
+next file of one the engine measured short, no longer freezes the span's end at
+the place before it.
 
 ### Stay wins
 
