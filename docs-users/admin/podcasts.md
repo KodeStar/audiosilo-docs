@@ -98,12 +98,12 @@ When a feed check can't connect, the Bridge tests its internet. It opens a
 connection to its community metadata server and to archive.org, and sends
 nothing. If neither answers, the server pauses its routine feed checks and
 episode downloads, and a check that can't connect doesn't count against its
-feed. A listener's
-**Check for new episodes** and an episode someone plays still go to the Bridge.
+feed. A listener's **Check for new episodes** and an episode someone plays
+still go to the Bridge.
 
-During such an outage the server lets one feed check through every 15 minutes.
-Routine checks resume when that check reaches its feed, or when the Bridge's
-internet is back.
+During such an outage the server lets one feed check through after 5 minutes,
+then one every 15 minutes. Routine checks resume when such a check reaches its
+feed, or when the Bridge's internet is back.
 
 You can get a [notification](notifications.md#podcasts) when a followed show has
 new episodes, or when its feed keeps failing. A listener's **Check for new

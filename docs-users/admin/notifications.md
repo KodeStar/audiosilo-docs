@@ -93,7 +93,8 @@ like this:
   outage of the Bridge's own internet never counts against a feed.
 - When the Bridge reports for 10 minutes that it can't reach the internet, you
   get one notice for all feeds instead: **The Bridge cannot reach the
-  internet**. Feed checks pause meanwhile (see
+  internet**. None comes if the feed check the server lets through after 5
+  minutes reaches its feed. Feed checks pause meanwhile (see
   [Podcasts](podcasts.md#following-and-feed-checks)). Another outage within 6
   hours sends nothing, and no message comes when the internet is back.
 - A feed that reports it is gone, and a private feed whose address the Bridge

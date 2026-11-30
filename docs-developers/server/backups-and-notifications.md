@@ -515,8 +515,9 @@ stored heartbeat (`outage_since`, see the
 [data model](data-model.md#bridge_status)). The first beat that still reports
 `internet_reachable: false` once `bridge.OutageNoticeAfter` (10 minutes) has
 passed since that start calls `catalog.RecordPodcastOutage` in the same
-transaction. A router
-restart therefore pauses the polls for a beat or two and sends nothing. The
+transaction. A router restart therefore pauses the polls for a beat or two and
+sends nothing, and the first canary poll (`bridge.FirstCanaryAfter`, 5 minutes)
+comes before the notice, so a wrong verdict it lifts sends nothing either. The
 event is recorded only while:
 
 - the Podcasts module is on and the Bridge offers `podcast.poll`;
