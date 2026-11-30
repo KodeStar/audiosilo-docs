@@ -172,10 +172,10 @@ claim query option, not a new heartbeat request field. The Bridge
 - forgets all of it on every pair and unpair, and when the server refuses its
   token or takes it again.
 
-The `400` doesn't name the field (an unknown one is a bare `invalid request`).
-With both fields sent, the Bridge tries without `setup`, then without
-`internet_reachable`, then with neither, so a refused `setup` block never stops
-the reachability report. A retry that goes through holds off each field it left
+The `400` doesn't name the field. A server refuses an unknown one with a bare
+`invalid request`, or `invalid status` before 2.7.0. With both fields sent, the
+Bridge tries without `setup`, then without `internet_reachable`, then with
+neither, so a refused `setup` block never stops the reachability report. A retry that goes through holds off each field it left
 out for an hour, on that field's own timer, and ignores `accepts` for it until
 then. The other field keeps going. A failure other than a `400` before the last
 try holds nothing off, and the next beat sends the fields again. When the beat
