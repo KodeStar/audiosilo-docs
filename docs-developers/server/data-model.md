@@ -862,6 +862,7 @@ PK `(user_id, library_id, rel_path)`. Columns:
 - `span_at` and `span_version` *(0062)*.
 - `change_seq` *(0066)*.
 - `stay_version` and `edit_version` *(0080)*.
+- `last_span_end`, `last_span_pos` and `last_span_version` *(0098)*.
 
 **Start and finish times.** The first save stamps `started_at`, and later saves
 keep it. `finished_at` is stamped when `finished` turns on and cleared when it
@@ -927,6 +928,22 @@ them. With a stale version, the old rule applies.
   not win.
 
 See [A Stay](api/reference.md#a-stay) for the rule.
+
+**Last span columns** *(0098)*. All three are `NULL` for none. They hold the
+listen span that last placed the row, as its device sent it:
+
+- `last_span_end` is the span's `ended_at` on that device's own clock, in
+  fixed-width UTC milliseconds, never corrected for clock skew.
+- `last_span_pos` is the span's `to_pos`, before the file remap.
+- `last_span_version` is the row's version that the span's write left.
+
+A sync `listen` that places the row writes all three. A furthest-only place (an
+Audible account's) writes `NULL` into the first two. Every other writer (a `PUT`, an edit, an
+import's write, a move, join or re-key) clears them. A sync `finish` or
+`unfinish` leaves them but moves the row to a new version. Reads carry them as
+[`last_span`](api/reference.md#get-apiv1meprogress) only while
+`last_span_version` equals the row's `version`. All three are free in the
+user-state rule.
 
 **Change order** *(0066)*. `change_seq` is the order this server wrote progress
 rows in. It is drawn from the one-row, server-wide

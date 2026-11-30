@@ -2373,6 +2373,10 @@ full seam.
   `client.syncListening(body, {keepalive})`.
 - Every progress response gains `device_name` and `other_place` (`Progress`,
   `ListeningOtherPlace`), both omitempty.
+- A progress read and the sync answer also carry `last_span` (`ListeningLastSpan`,
+  omitempty, from 2.7.0): the listen span that last placed the row, as its device
+  sent it, dropped by every other write. Only the watches read it, to take their own
+  row on resume ([Apple Watch](../frontend/apple-watch.md#playing-and-syncing)).
 
 ### The ack rule
 

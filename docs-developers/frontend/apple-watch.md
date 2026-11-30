@@ -258,12 +258,32 @@ or scrub given only book seconds, it prefers the playing file among tied files.
 
 **Resume** (`Resume.plan`, `Core/PlayerRules.swift`) follows the phone's
 ([Resume protection](playback.md#resume-protection)) on the watch's clock. It moves
-these server times back by `clockSkewMs`: the time of the watch's own row, another
-device's `updated_at` and a finish's `finished_at`. The skew is 0 until the answer
+these server times back by `clockSkewMs`: the time of the watch's own row from a
+server without `last_span`, another device's `updated_at` and a finish's
+`finished_at`. The skew is 0 until the answer
 to a foreground batch measures it (a single-event retry's or a background upload's
 never does). Unlike the phone, which weighs the times alone, another device's row
 replaces the place here only when it is newer and its version is above the watch's
 acknowledged one, and an unfinished row with no device id never does.
+
+The watch's **own row** (its device id) replaces the place it keeps only when the
+row is unfinished, its position differs, its version is at least the acknowledged
+one, and it is newer. Newer is read from the row's
+[`last_span`](../server/api/reference.md#get-apiv1meprogress) when the server
+sends one (fe#421): the span's own `ended_at`, already on the watch's clock, must be
+more than 1 ms (`Resume.SAME_MOMENT`) after the local place, compared in whole
+microseconds on both watches. The row's `updated_at` is the span's end shifted by
+the batch's clock correction, which includes the request's time on the way, so a
+seek made just before a reload, or a skip back made offline before a background
+upload landed, could otherwise read as older than the cut before it. A
+row whose `position` is more than 0.01 s (`Resume.REMAP_SLACK`) from
+`last_span.to_pos` was moved onto the server's file order and carries no file, so
+it never replaces a place kept here. With no place kept, the row is the place to
+start from, as any row is. A server without `last_span` keeps the earlier rule: the
+row's `updated_at`, moved back by the skew, is later than the local place. Taken,
+the row becomes the watch's place (`LocalPlace.fromRow`, dated by the span's end
+when it has one), so a play that saves none still leaves it. Both Cores run the
+shared vectors in `watch-core/Tests/WatchCoreTests/Fixtures/resume-own-row.json`.
 
 **Spans** follow the phone's rules
 ([Listening spans](playback.md#listening-spans-sync-v2)), except that the watch cuts every 15 s

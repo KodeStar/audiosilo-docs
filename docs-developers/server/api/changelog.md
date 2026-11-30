@@ -92,6 +92,14 @@ Additions:
   A `finish` made at or before another device's Stay that holds the row is
   answered `not_applied` with the `reason` `behind`, which only the Bridge's
   Audible route sent before. Treat an unknown `reason` as `not_applied`.
+- **The listen span that last placed a progress row.** An optional
+  [`last_span`](reference.md#get-apiv1meprogress) `{ended_at, to_pos}` on the
+  rows of `GET /me/progress`, `GET /libraries/{id}/progress` and the
+  `POST /me/listening/sync` answer: the span's end on its device's own clock and
+  its place before the server remapped it onto the book's file order. Only an
+  applied sync `listen` sets it, and every other write drops it. A `PUT` body's
+  `last_span` is ignored. No capability flag: an older server never sends it, so
+  read it when it is there.
 - **How a transcode is going.** A `HEAD` of a stream with `transcode=1` carries
   `X-AudioSilo-Transcode-Sent`, the bytes the same ask's running `GET` has
   written so far ([Transcode slots](reference.md#get-apiv1librariesidstream)).
