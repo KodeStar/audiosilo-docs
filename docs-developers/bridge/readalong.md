@@ -207,7 +207,7 @@ transcript a chapter already has when that chapter's raw output is incomplete.
 On either goal, a chapter with no length in the manifest is measured by its FLAC
 (`flacLength`), else by the last end time in its transcripts. The QA sweep's words per
 hour, the choice between a chapter's original and its re-run, and the clip repair all
-use that length.
+use that length, except that a mid-chapter clip keeps its own window.
 
 A resumed stage reuses the re-run it already decoded. When the rule keeps the
 original but the chapter's raw already holds that re-run (adopted before a
