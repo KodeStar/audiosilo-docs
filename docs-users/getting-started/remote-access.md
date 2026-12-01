@@ -61,8 +61,6 @@ trusted_proxies: ["127.0.0.1/32"]
 1. Point the proxy at `http://<server>:8080`. No special proxy rules are needed.
 2. Set **Trusted proxies** (`trusted_proxies`) to the address your proxy connects from. The console also takes a plain address.
 
-If your proxy sends `http://` visitors on to `https://`, use the `https://` address everywhere: in **Public address** (below) and when you connect a phone. A watch set up with the `http://` address may not sign in, or may say *Can't reach your server.*
-
 Trusted proxies matter. Without them, the server sees every visitor as the proxy, so one device retrying an old sign-in can lock everyone out for a while (see [Everyone gets "Too many tries" at once](../troubleshooting.md#everyone-gets-too-many-tries-at-once)).
 
 If the web player opens but says to check the server address and proxy settings, open
@@ -77,6 +75,18 @@ forwards `/api/` to the same AudioSilo server as `/web/`.
 :::warning
 Only turn HTTPS off behind a proxy that handles HTTPS. Plain HTTP open to the internet sends passwords and audio unencrypted.
 :::
+
+### If the proxy sends http:// on to https:// {/* #http-to-https */}
+
+Set [**Public address**](#tell-the-server-its-public-address) to the `https://` address, even if every phone already uses it. Connect phones with that address too. Otherwise a watch may not finish setting up, or may say *Can't reach your server.*
+
+To move a phone and its watch off the `http://` address:
+
+1. If the phone was connected with the `http://` address, connect it with the `https://` one:
+   - **Public address isn't the `https://` address yet:** tap **Add a server** in the app, enter the `https://` address and sign in to the same account. The phone keeps its downloads and doesn't list the server twice.
+   - **Public address already is:** [sign out](../listening/account.md#signing-out) on the phone, which deletes the server's downloads there. On the connect screen, under **Reconnect**, tap the cross beside the server. Then sign in with the `https://` address.
+2. Set **Public address** to the `https://` address.
+3. On the account's card for the watch, tap **Send again**, or the set-up button if it shows that instead.
 
 ### Behind a sign-in proxy {/* #behind-a-sign-in-proxy */}
 

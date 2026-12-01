@@ -191,7 +191,7 @@ The watch uses home and away addresses, like the iOS and Android apps (see [At h
 
 Once signed in, the watch checks that the server at an address really is yours before it uses the address. It doesn't send its sign-in to check. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
 
-If your server's `http://` address sends visitors on to `https://`, sign in on your phone with the `https://` address, then set up the watch. The watch doesn't take its sign-in from `http://` to `https://`, so with the `http://` address it may not finish setting up, or may say *Can't reach your server.* If it's already set up that way, sign in again on your phone with the `https://` address, then tap **Send again** on the account's card.
+If a proxy sends your server's `http://` address on to `https://`, the watch may not finish setting up, or may say *Can't reach your server.* It doesn't take its sign-in from `http://` to `https://`. See [If the proxy sends http:// on to https://](../getting-started/remote-access.md#http-to-https).
 
 ### When the first address doesn't answer {/* #when-the-first-address-doesnt-answer */}
 
@@ -219,7 +219,7 @@ When the watch recognises the proxy's refusal, it stays signed in:
 - **While you set the watch up**, a refusal at the address your phone set it up with makes the watch try your away address. If that doesn't sign it in either, the watch says *The server's sign-in proxy turned this watch away. The watch can't send proxy headers, so it needs an address the proxy lets through.* Once the proxy lets the watch through, tap **Set up your watch** or **Send again** on the account's card on your phone.
 - **Once it's signed in**, a book, or **Continue listening**, says *The server's sign-in proxy turned this watch away. Try again once it lets the watch through.* Then tap **Try again** on the book's Continue listening row, or send the book again from your phone.
 
-The watch can't recognise every proxy refusal. Some make the watch say *Can't reach your server.*, or a book say *This book is no longer on the server.* With a server older than 2.7, a book may say **Signed out** instead.
+The watch can't recognise every proxy refusal. Some leave the watch on **Waiting for your server to sign in**, make it say *Can't reach your server.*, or make a book say *This book is no longer on the server.* With a server older than 2.7, a book may say **Signed out** instead.
 
 ## Signing out and switching accounts
 
