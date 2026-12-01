@@ -191,6 +191,8 @@ The watch uses home and away addresses, like the iOS and Android apps (see [At h
 
 Once signed in, the watch checks that the server at an address really is yours before it uses the address. It doesn't send its sign-in to check. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
 
+If your server's `http://` address sends visitors on to `https://`, sign in on your phone with the `https://` address, then set up the watch. The watch doesn't take its sign-in from `http://` to `https://`, so with the `http://` address it may not finish setting up, or may say *Can't reach your server.* If it's already set up that way, sign in again on your phone with the `https://` address, then tap **Send again** on the account's card.
+
 ### When the first address doesn't answer {/* #when-the-first-address-doesnt-answer */}
 
 If your server has an away address but no home address, the watch first tries the address your phone set it up with. If your server doesn't answer there, the watch signs in through the away address. That covers no answer at all, a Wi-Fi sign-in page, a proxy that can't reach your server, or a [sign-in proxy that turns the watch away](#if-a-sign-in-proxy-turns-the-watch-away).

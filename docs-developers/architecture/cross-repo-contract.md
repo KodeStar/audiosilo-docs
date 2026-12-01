@@ -587,8 +587,12 @@ phone. They send no session token to any address, the only one included, that ha
 the account's server itself in the last 90 s. That answer is a tokenless `GET /server` with the
 account's `server_id`, or the sign-in's own exchange. The exceptions are a transfer an Apple Watch
 has already handed to watchOS, and the listening it hands over offline to an `https` address that
-answered earlier in the sign-in ([Addresses](../frontend/apple-watch.md#playing-and-syncing)). The
-messages between phone and watch are a contract inside the frontend repo, not the server's (see
+answered earlier in the sign-in ([Addresses](../frontend/apple-watch.md#playing-and-syncing)).
+A watch's POST follows a redirect only as a POST (307 or 308) to the scheme, host and port it asked,
+or from http to https of the same host on the default ports. Any 3xx not followed is no answer. A
+GET is followed anywhere, without the token elsewhere. watchOS follows a background upload's
+redirects itself, without the token but with the body on a 307 or 308, and the watch applies no
+answer from elsewhere. The messages between phone and watch are a contract inside the frontend repo, not the server's (see
 [The message contract](../frontend/apple-watch.md#the-message-contract) and
 [The Data Layer contract](../frontend/wear-os.md#the-data-layer-contract)).
 

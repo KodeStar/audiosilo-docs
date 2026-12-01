@@ -312,6 +312,11 @@ worker's clients) and `BookWorker`. The kept `/server` is this server's, as the
 [Apple Watch's](apple-watch.md#playing-and-syncing) is (`AddressPicker.isThisServer`, and
 `keptServerOf` at launch).
 
+What follows a redirect is the [Apple Watch's](apple-watch.md#playing-and-syncing) rule too.
+`ApiClient.shared`'s network interceptor (`OwnAddressOnly`) applies it, so it covers the workers and a
+client bound to a network. It decides as the redirect arrives, before anything is looked up or opened
+at the target. OkHttp keeps the token on a redirect within the address and drops it on any other.
+
 **Sign-out ends the session on its server, later if need be.** Before a sign-out or an account
 switch (`leaveAccount`) removes the local session, the watch seals a `RevokeRequest` (the
 server id, its home and away addresses and server URL, and the token) with its own Keystore key
@@ -379,8 +384,8 @@ told. So if the app is closed or the watch loses power once the session is recor
 finishes: either the watch is signed in, or the session is ended on the server once the watch can
 reach it, within the 30 days above. The record is a sealed request like a sign-out's, as
 `<SHA-256 of the token>.exchanged`, so it never marks a session as left. The address that answered
-the exchange comes first in its list, however old that answer is, unless it only redirected to the
-server. A pass leaves the record alone while the sign-in is under way (`inHand`, in memory).
+the exchange comes first in its list, however old that answer is. A pass leaves the
+record alone while the sign-in is under way (`inHand`, in memory).
 
 | How it ends | The record |
 |---|---|
@@ -390,9 +395,8 @@ server. A pass leaves the record alone while the sign-in is under way (`inHand`,
 | A kill in between, no session on disk or another one | logged out by a later pass |
 | A kill in between, the session on disk won't read or open | waits, up to its 30 days |
 
-The one try is skipped where the address only redirected to the server, or its answer is 90 s old
-by the time of the try. When a session can't be recorded (a full disk), the watch tries to record it
-again if it isn't kept. If that fails too, the session gets that one try at most. A session whose
+The one try is skipped when the answer is 90 s old by the time of the try. When a session can't be
+recorded (a full disk), the watch tries to record it again if it isn't kept. If that fails too, the session gets that one try at most. A session whose
 exchange answer never reached the watch has no record.
 
 A kill inside the write of a record or a sign-out's request leaves its sealed bytes under the
@@ -420,8 +424,7 @@ request and again after a 401, so a 401 that crosses the logout is not a sign-ou
 A `BookWorker` run, or a `SyncWorker` run still looking for an address, is retried with the new token.
 
 A session issued by another server, or as another user, is never kept (`AppModel.endStray`). It is
-recorded under the server that issued it and logged out only at the address that issued it. Where
-that address only redirected, the session is not recorded or ended, and the token is sent nowhere.
+recorded under the server that issued it and logged out only at the address that issued it.
 
 **A pair for the account on disk** signs in over it, keeping its listening, only when no sign-out of
 it is under way (`signsInOverOwner`): no emptied session (`signOutPending`), and no request

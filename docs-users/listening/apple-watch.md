@@ -195,6 +195,8 @@ The watch uses home and away addresses, like the iOS and Android apps (see [At h
 
 Once signed in, the watch checks that the server at an address really is yours before it uses the address. It doesn't send its sign-in to check. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
 
+If your server's `http://` address sends visitors on to `https://`, sign in on your iPhone with the `https://` address, then set up the watch. The watch doesn't take its sign-in from `http://` to `https://`, so with the `http://` address it may not finish setting up, or may say *Can't reach your server.* If it's already set up that way, sign in again on your iPhone with the `https://` address, then tap **Send again** on the account's card.
+
 The exception is work the watch has already handed to watchOS. A download that started at home keeps using the home address, with the watch's sign-in, until you next open AudioSilo. This holds even after the watch leaves home. Opening the app moves the download to your away address.
 
 Listening recorded offline can be handed over too, when the address starts with `https`, isn't your home address, and your server has answered there since the watch signed in. watchOS sends it there, with the watch's sign-in, once the watch is online. It can't first check whose server is there. The watch checks again the next time you open AudioSilo online, and takes back what is not sent yet if something else answers there.

@@ -61,6 +61,8 @@ trusted_proxies: ["127.0.0.1/32"]
 1. Point the proxy at `http://<server>:8080`. No special proxy rules are needed.
 2. Set **Trusted proxies** (`trusted_proxies`) to the address your proxy connects from. The console also takes a plain address.
 
+If your proxy sends `http://` visitors on to `https://`, use the `https://` address everywhere: in **Public address** (below) and when you connect a phone. A watch set up with the `http://` address may not sign in, or may say *Can't reach your server.*
+
 Trusted proxies matter. Without them, the server sees every visitor as the proxy, so one device retrying an old sign-in can lock everyone out for a while (see [Everyone gets "Too many tries" at once](../troubleshooting.md#everyone-gets-too-many-tries-at-once)).
 
 If the web player opens but says to check the server address and proxy settings, open
