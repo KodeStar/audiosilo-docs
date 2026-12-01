@@ -412,7 +412,9 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   `AddressPicker.candidates`, home included (`AddressPicker.logoutBase`). It sends one
   `POST /auth/logout` to the first that answers with the account's exact, nonempty `server_id`, or
   none if no address does. Nothing waits for this, and the watch saves no logout for retry, where a
-  Wear OS watch [does](wear-os.md#sign-in).
+  Wear OS watch [does](wear-os.md#sign-in). A session issued as another server or user than the pair
+  names (`WrongServer`) ends the same way, at the address that issued it and only where that answers
+  as the issuer (`APIClient.endStray`).
 - **When it asks again.** `AddressRouter` asks every 90 s (`HOME_RECHECK`) in the foreground while
   nothing has answered, while there is a home address, or while away stands in for the paired URL
   (`AddressPicker.rechecks`).
