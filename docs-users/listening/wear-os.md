@@ -43,6 +43,10 @@ You can also install AudioSilo from Google Play on the watch itself. The card th
 
 The sign-in works once, for 10 minutes. If the watch says **Waiting for your server to sign in**, it can keep trying by itself while AudioSilo is open in that time. If the watch hasn't signed in, open AudioSilo on it. If the time runs out, tap **Send again** on the card. When the watch already uses this account and can reach your server, Send again keeps its sign-in, so the watch doesn't show up twice under **Signed-in devices**.
 
+If the watch loses power or AudioSilo closes while it's signing in, open AudioSilo on the watch. It's signed in, carries on signing in, or asks you to set it up or send again from your phone.
+
+If a different server answers at your server's address, the watch doesn't keep that sign-in and, where it can, ends it on that server. The watch can then say *Another server answered. Send again from your phone.*
+
 Until it is signed in, the watch asks you to set it up from your phone. If your phone doesn't have AudioSilo, tap **Get AudioSilo on your phone** on the watch.
 
 ![The watch before it is set up: Open AudioSilo on your phone, and Get AudioSilo on your phone](/img/screenshots/wear/watch-set-up.png)
@@ -233,7 +237,7 @@ Tap **Keep this account** to stay signed in. The watch drops the books the other
 
 Signing out on your phone leaves the watch signed in. To cut off a lost watch, tap **Sign out** on its row under [Signed-in devices](account.md#signed-in-devices).
 
-Sometimes the watch signs in but can't keep the sign-in, for example when you sign out on the watch while it's signing in. It then ends that sign-in on your server too. If it can't reach the server at once, it tries again later.
+Sometimes the watch signs in but can't keep the sign-in, for example when you sign out on the watch, or it loses power, while it's signing in. It then ends that sign-in on your server too. If it can't reach the server at once, it tries again later, for up to 30 days.
 
 If you set the watch up again for the same account before it has finished signing out, it finishes the sign-out before it signs in.
 
