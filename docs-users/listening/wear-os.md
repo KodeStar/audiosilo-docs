@@ -223,11 +223,13 @@ The watch can't recognise every proxy refusal. Some make the watch say *Can't re
 
 **Sign out** on the watch's home screen removes the account and its books from the watch. If listening hasn't synced yet, it asks you to sync first, or to discard it.
 
-Signing out also ends the watch's sign-in on your server, so it leaves [Signed-in devices](account.md#signed-in-devices). If the watch can't reach that server when you sign out, it tries again later, even if you've signed in to another account meanwhile. While AudioSilo stays open with a network, it tries several times over about 15 minutes. Opening AudioSilo again makes it try again. If the watch can't reach that server within 30 days, it stops trying. Sign the watch out under **Signed-in devices** instead.
+Signing out also ends the watch's sign-in on your server, so it leaves [Signed-in devices](account.md#signed-in-devices). If the watch can't reach that server when you sign out, it tries again later, even if you've signed in to another account meanwhile.
+
+While AudioSilo stays open and the watch has a network, it tries several times over about 16 minutes. It also tries when you open AudioSilo again, and can try when the watch gets back online. If the watch can't reach that server within 30 days, it stops trying. In that case, sign the watch out under **Signed-in devices** instead.
 
 ![Sign out on the watch: 2 listening updates not synced yet, and Sync now](/img/screenshots/wear/watch-sign-out.png)
 
-To switch accounts, tap **Set up your watch** on the other account's card on your phone. If the watch has no listening waiting to sync, it switches at once. Switching removes the old account's books from the watch, and ends the old account's sign-in on its server, like **Sign out** (later, if the watch is offline).
+To switch accounts, tap **Set up your watch** on the other account's card on your phone. If the watch has no listening waiting to sync, it switches at once. Switching removes the old account's books from the watch, and ends the old account's sign-in on its server, like **Sign out** (later, if the watch can't reach that server).
 
 If listening is waiting to sync, the watch asks first. You can sync and then tap **Switch**, or choose **Discard and switch**. If the watch couldn't reach your server after you chose **Discard and switch**, it may ask again when new listening is waiting.
 
@@ -237,7 +239,9 @@ Tap **Keep this account** to stay signed in. The watch drops the books the other
 
 Signing out on your phone leaves the watch signed in. To cut off a lost watch, tap **Sign out** on its row under [Signed-in devices](account.md#signed-in-devices).
 
-Sometimes the watch signs in but can't keep the sign-in, for example when you sign out on the watch, or it loses power, while it's signing in. It then ends that sign-in on your server too. If it can't reach the server at once, it tries again later, for up to 30 days. When a new sign-in replaces the watch's old one for the same account, the watch tries to end the old one in the same way.
+Sometimes the watch signs in but can't keep the sign-in, for example when you sign out on the watch, or it loses power, while it's signing in. It then ends that sign-in on your server too. If it can't reach the server at once, it tries again later, for up to 30 days.
+
+When a new sign-in replaces the watch's old one for the same account, the watch tries to end the old one in the same way.
 
 If you set the watch up again for the same account before it has finished signing out, it finishes the sign-out before it signs in.
 
