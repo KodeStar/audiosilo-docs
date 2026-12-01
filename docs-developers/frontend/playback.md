@@ -888,22 +888,27 @@ that start (`pressDuringStart`):
 
 Only the latest start of the book the store holds takes the press (`pressableStart`),
 and none does once a `stop` or a sign-out took the book. A start of the same book made
-while another loads, such as a chapter tap, takes the press once it reaches its play
-attempt (`attemptedStart`). While it still looks up its place, no start takes the
-press. `toggle` pauses as usual, and the earlier start, its play still on, plays the
-book as its load lands. Once the later start reached its play attempt, the earlier
-start never plays the engine, even after the later one ended. The earlier start still
-flushes the progress queue and asks for the auto-download.
+while another loads takes the press once it reaches its play attempt
+(`attemptedStart`). While it still looks up its place, no start takes the press.
+`toggle` pauses as usual, and the earlier start, its play still on, plays the book as
+its load lands. Once the later start reached its play attempt, the earlier start never
+plays the engine, even after the later one ended. The earlier start still flushes the
+progress queue and asks for the auto-download.
 
-**Playing on through a stall.** When the listener presses Play on a chapter or
-bookmark in a loaded book, `playOn` asks for the move once. If the book is paused
-or stopped when the seek request returns, `toggle(askedAt)` resumes it with the
-original press time. If the transport is still live, `playOnThroughStall` gives
-the move up to 30 s from the moment the seek call returns (`SEEK_PLAY_ON_MS`; on
-the web that is the moment it was asked). The watchdog can still show Retry after
-3 s, but it leaves the engine waiting for that audio, and the next `playing`
-clears the error (rule 3). A new play attempt replaces the
-request. A pause, a new choice of place, the sleep timer's end or the 30 s limit
+A pause by the listener or the sleep timer while a Retry's load is on its way stands. Once
+loaded, the book stays paused unless a play was pressed after that pause
+(`pausedAttempt`).
+
+**Playing on through a stall.** When the listener presses Play on a chapter or bookmark
+in a loaded book, `playOn` asks for the move once. If a pause or the sleep timer's end
+came since the press (`playOnDue`), or another book was loaded since, `playOn` does
+nothing more when the seek request returns. Otherwise, if the book is paused or stopped
+then, `toggle(askedAt)` resumes it with the original press time. If the transport is
+still live, `playOnThroughStall` gives the move up to 30 s from the moment the seek
+call returns (`SEEK_PLAY_ON_MS`; on the web that is the moment it was asked). The
+watchdog can still show Retry after 3 s, but it leaves the engine waiting for that
+audio, and the next `playing` clears the error (rule 3). A new play attempt replaces
+the request. A pause, a new choice of place, the sleep timer's end or the 30 s limit
 stops an engine still waiting in error, and another tab taking over pauses it.
 
 ### Resume protection
@@ -1483,8 +1488,9 @@ clock.
    which would read as a new play and take the connection back. On Cast the
    store asks the receiver to pause again on each late `playing` report until it
    reports `paused` or 3 s pass (`CAST_GIVE_WAY_FENCE_MS`). If the receiver
-   rejects the pause, the tab tells the listener to use the receiver's controls,
-   and the asking goes on until the receiver pauses or a new play is asked here.
+   rejects the pause, and no queue of ours is still to land there, the tab tells the
+   listener to use the receiver's controls, and the asking goes on until the receiver
+   pauses or a new play is asked here.
 6. It tells the listener (`onGaveWayToTab`).
 
 The tab keeps its book, and a play there claims the connection back.
