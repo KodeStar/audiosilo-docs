@@ -339,10 +339,12 @@ A successful logout, or a 401 `invalid or expired token` (the first logout lande
 lost answer), drops the file. Any other failure keeps it for the next attempt. A request for the
 session still on disk waits. While the session file won't read,
 a pass sends no logout, since any request may be for a live session. A request kept across later
-sign-ins still goes to its own server. If the watch can't save the request, it completes local
-sign-out immediately. In the background it asks the last selected address, then the account's other
-addresses, for their `server_id` without a token. It sends one logout to the first address that
-returns the issuing server's nonempty ID. If none matches, it sends no logout.
+sign-ins still goes to its own server. A request whose `server_id` is empty is dropped, since no
+address can match it. If the watch can't save the request (a full disk), it completes the local
+sign-out at once and saves the request again, now that the account's files are gone. If that fails
+too, in the background it asks the address in use, then the account's other addresses, for their
+`server_id` without a token. It sends one logout to the first address that returns the issuing
+server's nonempty ID. If none matches, it sends no logout.
 
 A file is dropped at once when no key opens it or it doesn't decode, and after 30 days
 (`PendingRevokes.MAX_AGE_MS`) without a logout, also while the session file won't read. While the
