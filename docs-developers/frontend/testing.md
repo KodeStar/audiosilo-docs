@@ -463,9 +463,10 @@ Not covered by Jest, by design or necessity:
 
 ## Native checks
 
-The pure parts of the native module and the Apple Watch HTTP client have host tests. Other checks need a
-build on a device, an emulator, the Android Auto Desktop Head Unit or the iOS
-Simulator. Jest and the web prove nothing about Swift or Kotlin.
+The pure parts of the native module and of both watch apps, and the Apple Watch's
+`APIClient.swift`, have host tests. So do parts of the Wear OS app and of the phone's Wear link, after
+an Android prebuild. Everything else needs a build on a device, an emulator, the Android Auto Desktop
+Head Unit or the iOS Simulator. Jest and the web prove nothing about Swift or Kotlin.
 
 | You changed... | Run... |
 |---|---|
@@ -542,9 +543,9 @@ modules/audiosilo-player/ios/SelfCheck/run.sh
 
 ### The watch Core
 
-SwiftPM builds `targets/watch/Core/` and `targets/watch/Net/APIClient.swift` in `watch-core/`
-and runs their tests on the host. The test script skips, and passes, without `swift`, and
-CI's `watch.yml` runs it on a macOS runner. See [Apple Watch](apple-watch.md#tests).
+This needs no Simulator either. SwiftPM builds `targets/watch/Core/` and
+`targets/watch/Net/APIClient.swift` through `watch-core/` and runs their XCTest on the host. It skips,
+and passes, without `swift`, and CI's `watch.yml` runs it on a macOS runner. See [Apple Watch](apple-watch.md#tests).
 
 ```sh
 npm run test:watch

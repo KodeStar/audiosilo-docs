@@ -16,7 +16,7 @@ page is the map.
 |---|---|
 | The watch app | `targets/watch/` (Swift, not bundled by Metro) |
 | Pure rules | `targets/watch/Core/` |
-| Host tests | `watch-core/` (SwiftPM, with symlinks under `Sources/` to `targets/watch/Core/` and `targets/watch/Net/APIClient.swift`) |
+| Host tests | `watch-core/` (SwiftPM, with symlinks under `Sources/` to `Core/` and `Net/APIClient.swift`) |
 | The watch's end of the messages | `targets/watch/Phone/PhoneLink.swift`, `Core/PhoneMessages.swift` |
 | The phone's module | `modules/audiosilo-watch` (its `ios/` half; the `android/` half is [Wear OS](wear-os.md)): `WatchLink.swift`, `AudiosiloWatchModule.swift`, the `AudiosiloWatchAppDelegateSubscriber` |
 | The phone's TS surface | `src/watch/`: `watch-model.ts` (messages and visibility, pure), `watch-rows.ts` (the Downloads rows, pure), `watch-ledger.ts`, `send.ts`, `use-watch.ts`, `watch-store.ts`, `original-quality.ts` and `watch-quality-dialog.tsx` (the quality choice), `link.native.ts` (iOS and Android), and `link.ts` (the no-op for web) |
@@ -56,9 +56,10 @@ home names as the phone.
 
 ## The Core boundary
 
-`targets/watch/Core/` imports only Foundation. For its host tests, `watch-core/` also compiles
-`Net/APIClient.swift`, which uses Foundation and Core. Only Xcode compiles the rest of `Net/`
-and the files in `Storage/`, `Phone/`, `Playback/` and `UI/`.
+`targets/watch/Core/` imports only Foundation, so `watch-core/` can compile it on the host. It also
+compiles `Net/APIClient.swift`, which uses only Foundation and Core. No Core file uses `APIClient`.
+The rest of `Net/`, with `Storage/`, `Phone/`, `Playback/` and `UI/`, is the platform shell around it,
+and only Xcode compiles that.
 
 The watch is a **hand port** of the rules it shares with the player, so a change to one of
 these changes both sides, with tests on both:
@@ -395,7 +396,7 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   and for home on backgrounding (`AddressRouter.leaveHome`). An answer asked for before a disproof
   proves nothing. Proofs are kept in memory only.
 - **Each request asks first.** `client()` is nil while no address is proven. A client outlives
-  neither its address's proof nor its session. Before it sends, every JSON request asks `holds`
+  neither its address's proof nor its session. Before it sends, each of its JSON requests asks `holds`
   (`AddressPick.holds`, Wear `AddressRouter.holds`), which probes nothing, and fails as offline when
   the answer is no.
 - **What waits.** `AppModel.provenClient()` joins the pick under way or starts one. When going to the
@@ -405,23 +406,22 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   proxy's refusal when the proxy turns the tokenless ask away with its own 401 (`APIClient.whyNoAnswer`),
   else no answer. With no answer, Refresh says "Can't reach your server." and a book waits on the
   connection. The outbox counts a failed attempt (`NoServer`).
-- **Ending a session.** Before each logout, the Apple Watch asks the address for its `server_id`
-  with a fresh, tokenless `GET /server`. On **Sign out** or an account switch, it checks the current
-  pick first if its proof still holds, giving it up to 10 s to answer. It then tries the remaining
-  candidates as needed, including home (`AddressPicker.logoutBase`). It sends one `POST /auth/logout`
-  with the session token to the first address that answers with the issuing server's exact, nonempty
-  ID. If none matches, it sends no logout. Sign-out and pairing proceed without waiting for this
-  best-effort attempt, and the Apple Watch saves no logout for retry.
+- **Ending a session.** On **Sign out** or an account switch, the Apple Watch asks the account's
+  addresses again with a tokenless `GET /server`, because it may have joined another network since the
+  last answer. It asks the pick first while its proof holds, for up to 10 s, then the rest of
+  `AddressPicker.candidates`, home included (`AddressPicker.logoutBase`). It sends one
+  `POST /auth/logout` to the first that answers with the account's exact, nonempty `server_id`, or
+  none if no address does. Nothing waits for this, and the watch saves no logout for retry, where a
+  Wear OS watch [does](wear-os.md#sign-in).
 - **When it asks again.** `AddressRouter` asks every 90 s (`HOME_RECHECK`) in the foreground while
   nothing has answered, while there is a home address, or while away stands in for the paired URL
   (`AddressPicker.rechecks`).
-- **In the background** an Apple Watch skips the home address while another is known, except
-  when checking where to send a logout (a Wear OS worker [makes its own pick](wear-os.md#sync),
-  home included). A watch that knows only a home address
-  asks it for each `provenClient()`, and it never becomes the pick. The background upload goes to
-  the away or paired address, never home (`AddressPicker.unattended`), and is built only once that
-  address is proven (`AddressPick.proves`) or, with nothing proven now, when it is remembered (next
-  point). The system's own later send or retry can't be probed, and neither can a background
+- **In the background** an Apple Watch asks no home address while another is known, except to end a
+  session. A Wear OS worker [makes its own pick](wear-os.md#sync), home included. A watch that knows
+  only a home address asks it for each `provenClient()`, and it never becomes the pick. The background
+  upload goes to the away or paired address, never home (`AddressPicker.unattended`), and is built only
+  once that address is proven (`AddressPick.proves`) or, with nothing proven now, when it is remembered
+  (next point). The system's own later send or retry can't be probed, and neither can a background
   download's.
 - **What is remembered** (`AddressPicker.remembered`, shared cases in `unattended-upload.json`). Only
   the Apple Watch's background upload uses this: no request the app makes itself, no download and
@@ -530,10 +530,12 @@ orphan folders (`DownloadIndexJoinTests`) and overlapping interruptions (`Interr
 `WatchScreenTests` covers the Continue status, chapter headings and chapter
 controls, a blank title falling back to the folder name, `TitleRefresh`, old flat Continue rows,
 and a failed item read that keeps the book's details while taking the new progress.
+`RedirectsTests` and `LogoutTests` send real requests to a local server. `LogoutTests` also checks the
+order a logout asks the addresses in.
 
 The phone's side is ordinary Jest with the module mocked ([the list](testing.md#whats-covered-today)).
 
-Neither proves anything about the shell. How to run the app on a simulator, including the
+Neither proves anything about the rest of the shell. How to run the app on a simulator, including the
 `DEBUG`-only launch variables (`AUDIOSILO_DEBUG_PAIR`, `_BOOK`, `_REMOVE`, `_PLAY`, compiled out
 of release, with `scripts/watch-debug-pair.mjs` to mint a pair) is in `CONVENTIONS.md`. Reaching
 any screen beyond Home needs a tap: `simctl` can't, `idb ui tap` can.
@@ -602,18 +604,16 @@ asks to send again.
 **Send again for the account signed in.** A `pair` for the account the watch already holds first
 asks `GET /me` with the token it keeps. The token stays only when the server answers with the
 pair's own user (`AccountRules.keepsToken`), so a Send again adds no session on the server, and
-the watch takes the pair's label, user name and addresses (`keepSignIn`). Otherwise the watch
-exchanges the pairing token. If it replaces the old token (`AccountRules.endsKeptToken`),
-the watch calls `DownloadManager.tokenReplaced` before trying to end the old session. This cancels
-transfers that use the old token and restarts pending downloads with the new one. If the app is
-in the background, those downloads resume when it next comes to the foreground.
+the watch takes the pair's label, user name and addresses (`keepSignIn`). A refusal or no answer
+exchanges the pair's token as a first sign-in does. The token kept is then ended on the server, best
+effort (`AccountRules.endsKeptToken`), but only once `DownloadManager.tokenReplaced` has cancelled
+the transfers and runs still carrying it and, in the foreground, asked for them again with the new
+one. Ended first, they would be refused `401` and fail their books as signed out.
 
-For that logout, the Apple Watch checks only the exchange address, and only if that address
-answered the exchange itself. It asks again with a tokenless `GET /server` and sends the old token
-only if the address identifies the issuing server. If the pair is no longer current when the
-exchange finishes, or if Keychain cannot save the new token, the watch makes the same check
-before trying to end the newly issued session.
-Wear OS [records the session it replaces](wear-os.md#sign-in) so it can retry the logout.
+That logout follows the rule under [Ending a session](#playing-and-syncing), at one address alone: the
+one that answered the exchange, if it answered itself. A new session the watch doesn't keep, because
+the pair is no longer current or the Keychain refuses its token, ends the same way. Wear OS keeps the
+token the same way, and [records the session it replaces](wear-os.md#sign-in), so it can retry the logout.
 
 **Choosing an address.** On both watches, `AddressPicker.exchange` tries:
 
