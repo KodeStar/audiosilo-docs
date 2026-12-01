@@ -463,15 +463,16 @@ Not covered by Jest, by design or necessity:
 
 ## Native checks
 
-The pure parts of the native module have tests of their own. Everything else needs a
-build on a device, an emulator, the Android Auto Desktop Head Unit or the iOS
-Simulator. Jest and the web prove nothing about Swift or Kotlin.
+The pure parts of the native module and of both watch apps, and the Apple Watch's
+`APIClient.swift`, have host tests. So do parts of the Wear OS app and of the phone's Wear link, after
+an Android prebuild. Everything else needs a build on a device, an emulator, the Android Auto Desktop
+Head Unit or the iOS Simulator. Jest and the web prove nothing about Swift or Kotlin.
 
 | You changed... | Run... |
 |---|---|
 | Android `TimelineMap` (in `MediaItems.kt`) or the effects processors | [the Android JVM tests](#android-jvm-tests) |
 | iOS `VoiceBoostDSP.swift`, `ChapterClips.swift`, `CarArtworkPath.swift`, `AuthScope.swift` or `TransportReports.swift` | [the iOS self-check](#the-ios-self-check) |
-| The watch's `targets/watch/Core/` | [`npm run test:watch`](#the-watch-core) |
+| The watch's `targets/watch/Core/` or `targets/watch/Net/APIClient.swift` | [`npm run test:watch`](#the-watch-core) |
 | The Wear OS app's `wear-core/` | [`npm run test:wear`](#the-wear-os-core) |
 | The rest of the Wear OS app, the phone's `modules/audiosilo-watch/android` | the Gradle tests after a prebuild, then the Wear OS emulator ([Wear OS](wear-os.md#tests)) |
 | The rest of the watch app, the phone's `modules/audiosilo-watch` | a simulator, then [a device](#on-devices) for what only a device shows ([Apple Watch](apple-watch.md#tests)) |
@@ -542,9 +543,9 @@ modules/audiosilo-player/ios/SelfCheck/run.sh
 
 ### The watch Core
 
-This needs no Simulator either. SwiftPM builds the Apple Watch app's Foundation-only `targets/watch/Core/`
-through `watch-core/` and runs its XCTest on the host. It skips, and passes, without `swift`, and
-CI's `watch.yml` runs it on a macOS runner. See [Apple Watch](apple-watch.md#tests).
+This needs no Simulator either. SwiftPM builds `targets/watch/Core/` and
+`targets/watch/Net/APIClient.swift` through `watch-core/` and runs their XCTest on the host. It skips,
+and passes, without `swift`, and CI's `watch.yml` runs it on a macOS runner. See [Apple Watch](apple-watch.md#tests).
 
 ```sh
 npm run test:watch

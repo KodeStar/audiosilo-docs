@@ -339,11 +339,14 @@ A successful logout, or a 401 `invalid or expired token` (the first logout lande
 lost answer), drops the file. Any other failure keeps it for the next attempt. A request for the
 session still on disk waits. While the session file won't read,
 a pass sends no logout, since any request may be for a live session. A request kept across later
-sign-ins still goes to its own server. If the request can't be saved (a full disk), the sign-out
-goes ahead and its logout is tried once, only where an address answers as the server.
+sign-ins still goes to its own server. If the watch can't save the request (a full disk), the
+sign-out goes ahead, and the watch tries again to save it once the account's files are gone. If that
+fails too, the watch asks the address in use, then the account's others, for their `server_id` without
+a token, and sends one logout to the first that matches (`PendingRevokes.endUnrecorded`).
 
-A file is dropped at once when no key opens it or it doesn't decode, and after 30 days
-(`PendingRevokes.MAX_AGE_MS`) without a logout, also while the session file won't read. While the
+A file is dropped at once when no key opens it, it doesn't decode or its `server_id` is empty (no
+address can match that), and after 30 days (`PendingRevokes.MAX_AGE_MS`) without a logout, also while
+the session file won't read. While the
 session file won't read or open, a sign-out's request is emptied in place where it would be dropped,
 for one of these reasons or because its logout landed: its token goes, and the name still marks the
 session as left, so a later launch that can open the session doesn't sign the account back in.
@@ -395,7 +398,8 @@ record alone while the sign-in is under way (`inHand`, in memory).
 | A kill in between, no session on disk or another one | logged out by a later pass |
 | A kill in between, the session on disk won't read or open | waits, up to its 30 days |
 
-The one try is skipped when the answer is 90 s old by the time of the try. When a session can't be
+The one try first asks the address for its `server_id` again, without a token, and sends the logout
+only if it is the issuing server's, because the watch may have changed network. When a session can't be
 recorded (a full disk), the watch tries to record it again if it isn't kept. If that fails too, the
 session gets that one try at most. A session whose exchange answer never reached the watch has no
 record.
@@ -581,8 +585,8 @@ After `npx expo prebuild -p android`, from `android/`:
 ./gradlew :audiosilo-watch:testDebugUnitTest    # the phone's WearRules
 ```
 
-`:wear`'s JVM tests cover `ApiClient` on MockWebServer, the router, `TokenStore`, Continue
-listening, the Media3 constants and the screens' words. `.github/workflows/wear.yml` runs the
+`:wear`'s JVM tests cover `ApiClient` on MockWebServer, the router, `TokenStore`,
+`PendingRevokes`, Continue listening, the Media3 constants and the screens' words. `.github/workflows/wear.yml` runs the
 core tests, then a prebuild and
 `:wear:assembleDebug :wear:testDebugUnitTest :wear:assembleRelease :app:assembleDebug`. It then
 checks that the release dex holds no debug sign-in and the release APK keeps its capability, and runs the phone
