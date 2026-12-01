@@ -143,13 +143,18 @@ during that wait, the next run picks up where it was. `DownloadRecord.stateBook`
 to the phone as `waiting: "wifi"`, a queued book's too, until Wi-Fi comes or the listener takes
 the slow connection ([the shared field](apple-watch.md#watch-state-watch-to-phone)).
 
-Each run picks its own address over its own network (`AddressPicker.pick`, home only after the
-`server_id` probe; with no home address, away while the paired URL doesn't answer as the server,
-as in the [Apple Watch's pick](apple-watch.md#playing-and-syncing)). Until that pick is made, no
-token goes to the paired URL (`AddressRouter.tokenBase`); Refresh, the pull before play and
-`syncInBackground` wait for `AddressRouter.proven`, and a sign-out picks before its logout
-(`leaveAccount`). A run can outlast that
-network, so `ProvenBookServer` proves a home pick again once it is 90 s old.
+Each run picks its own address over its own network by the
+[Apple Watch's rule](apple-watch.md#playing-and-syncing) (`AddressPicker.pick`). The session's token
+goes to no address that hasn't answered as the server in the last 90 s. When none answers, the row
+waits on the connection and the backoff takes over. When a sign-in proxy turns the tokenless ask away
+with its own 401 (`ApiClient.whyNoAnswer`), the book fails with the proxy's words instead.
+
+A run can outlast the network it picked on. `ProvenBookServer` makes the pick again, with no token,
+before the next request once it is 90 s old or disproved (`disproved`, after a 401 that isn't the
+account's server's). One that proves nothing ends the run. In the app, Refresh, the pull before
+play, a flush and a same-account sign-in's `GET /me` wait for `AddressRouter.proven`. Every request
+of their clients asks `AddressRouter.holds` first and fails as offline when the proof has ended or
+the session has been replaced. The clock is `elapsedRealtime` (`SINCE_BOOT`), which runs through Doze.
 
 The worker runs in the foreground (`dataSync`) with a "Getting (title) ready" notification. The
 watch asks for `POST_NOTIFICATIONS` once, after the first sign-in (Wear OS 4 and later; Wear OS 3
@@ -160,12 +165,13 @@ has no such question).
 `AppModel.schedule(trigger)` runs `SyncSchedule.plan`. In the foreground the watch flushes at
 launch (after `spans.recover()`), on the foreground, after each closed span, every 60 s while
 events wait, and when a network comes up. In the background `SyncWorker.expedite` enqueues
-unique work `sync` (`KEEP`, `CONNECTED`, `RUN_AS_NON_EXPEDITED` out of quota), with the 15 min
+unique work `sync` (`APPEND_OR_REPLACE`, `CONNECTED`, `RUN_AS_NON_EXPEDITED` out of quota), with the 15 min
 `sync-periodic` backstop while events wait.
 
 **Differs from the Apple Watch:** the worker builds the body when it runs, so each attempt sends
 a fresh `sent_at` and needs no `clock_offset`. The worker runs the `server_id` probe itself, so
-the home address is allowed in the background too. It never gates on a connectivity API: a
+the home address is allowed in the background too. With no address proven it counts a failed
+attempt (`NoServer`) and the next run picks again. It never gates on a connectivity API: a
 `NetworkCallback` only triggers a try.
 
 Sign-out, and a replacing account, are blocked while events wait unless the listener discards
@@ -294,10 +300,10 @@ offers "Get AudioSilo on your phone", which opens Play on the phone (`RemoteActi
 
 Whose a 401 is, and what a proxy's 401 does at sign-in and to a book, are the
 [Apple Watch's](apple-watch.md#playing-and-syncing) (`UnauthorizedOrigin.kt`, the same
-`unauthorized-origin.json` cases; `RenditionPlan.Refusal.Proxy`), except that a new token takes
-up no failed book here (above) and there is no background download session. `ApiClient` takes
-`marksUnauthorized` from the kept `/server`, in `AppModel.client()`, the sync worker and
-`BookWorker`. The kept `/server` is this server's, as the
+`unauthorized-origin.json` and `unauthorized-server.json` cases; `RenditionPlan.Refusal.Proxy`), except
+that a new token takes up no failed book here (above) and there is no background download session.
+`ApiClient` takes `marksUnauthorized` from the kept `/server`, in `AppModel.tokenClient` (the app's and the sync
+worker's clients) and `BookWorker`. The kept `/server` is this server's, as the
 [Apple Watch's](apple-watch.md#playing-and-syncing) is (`AddressPicker.isThisServer`, and
 `keptServerOf` at launch).
 
@@ -314,7 +320,8 @@ matches, since a saved address can belong to another server on another network. 
 (the first logout landed before a kill or a lost answer), removes the file. Any other failure
 keeps it for the next attempt. A request for the session still on disk, or while the session file
 won't read, waits. A request kept across later sign-ins still goes to its own server. If the
-request can't be saved (a full disk), the sign-out goes ahead and its logout is tried once.
+request can't be saved (a full disk), the sign-out goes ahead and its logout is tried once, only
+where an address answers as the server.
 
 A file is dropped at once when no key opens it or it doesn't decode, and after 30 days
 (`PendingRevokes.MAX_AGE_MS`) without a logout. The age is counted like this:
@@ -345,8 +352,9 @@ A file is dropped at once when no key opens it or it doesn't decode, and after 3
 A session the watch exchanged but doesn't keep (the account changed meanwhile, or the watch
 couldn't clear the previous account or keep the new token) is recorded as a sign-out's is, with
 the address that answered the exchange first in its list. Its logout is tried there once
-(`PendingRevokes.endUnkept`). If that logout fails, `retry` sends it later. One that can't be
-recorded (a full disk) gets the one try only.
+(`PendingRevokes.endUnkept`). An address that only redirected to the server, or whose answer is
+90 s old by then, is neither tried nor put first. `retry` then sends the logout later, as it does
+when the first try fails. A request that can't be recorded (a full disk) gets that one try at most.
 
 A pair for the account on disk signs in over it, keeping its listening, only when no sign-out of
 it is under way (`signsInOverOwner`): no emptied session (`signOutPending`), and no request

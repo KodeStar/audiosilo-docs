@@ -568,7 +568,8 @@ native, https, not a timeout, and no http retry was made.
 
 A watch gets its pairing token from the phone in a `pair` message rather than a
 link, and follows the same rules in Swift (`Core/AddressPicker.swift`) or Kotlin (`wear-core`'s
-`AddressPicker.kt`). See [Apple Watch](apple-watch.md#the-message-contract) and
+`AddressPicker.kt`). Once signed in, it is stricter. Every address, not only home, must answer as the
+server before the token goes there. See [Apple Watch](apple-watch.md#the-message-contract) and
 [Wear OS](wear-os.md#sign-in).
 
 ### Where the pick lives (`src/api/address-route.ts`)
