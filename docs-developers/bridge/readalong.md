@@ -148,8 +148,9 @@ fails and adopts the re-run otherwise.
    reached 70 words per minute, the re-run must too. For the 70 limit, both are
    counted without their duplicate copies, their fast tail and their crammed
    loops (below). Two sparse readings, such as music with a few spoken words, can
-   pass. When the chapter's length is unknown, the rates use the last end time in
-   either transcript. With no times at all, only the counts decide.
+   pass. When the chapter's length is unknown (neither the manifest nor the
+   chapter's FLAC gives one), the rates use the last end time in either transcript.
+   With no times at all, only the counts decide.
 2. The re-run has at most as many filler words as the original. One exception:
    the re-run may add filler when its only filler is the extra copies of one line
    of fewer than six tokens, repeated in a single run, too few copies to make a
@@ -197,7 +198,16 @@ do this.
   chapter out, and the clip repair fails. A raw output the disk can't read, or a
   complete one that can't be parsed, fails the stage.
 - **No chapter transcripts left at all**: the QA sweep rebuilds them only when
-  every chapter has a complete raw output, and fails otherwise.
+  every chapter has a complete raw output. Otherwise it fails, naming every chapter
+  whose raw output is missing or incomplete.
+
+Sanitizing makes every transcript from the raw outputs again, but it keeps the
+transcript a chapter already has when that chapter's raw output is incomplete.
+
+On either goal, a chapter with no length in the manifest is measured by its FLAC
+(`flacLength`), else by the last end time in its transcripts. The QA sweep's words per
+hour, the choice between a chapter's original and its re-run, and the clip repair all
+use that length.
 
 A resumed stage reuses the re-run it already decoded. When the rule keeps the
 original but the chapter's raw already holds that re-run (adopted before a
