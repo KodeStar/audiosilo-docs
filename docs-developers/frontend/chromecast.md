@@ -299,9 +299,14 @@ media it replaces, so no play, seek or speed goes there:
   queue again, playing, at the place the queue asked for.
 - A seek sends the queue again at the new place.
 - A speed set since the send goes out as the queue lands.
-- A pause is sent, because it stops whatever the receiver still plays. It is also owed
-  to the queue (`pauseOwed`): should the queue land playing, it is paused again, unless
-  a play, pause or queue came since.
+- A pause is owed to the queue (`pauseOwed`): should the queue land playing, it is paused,
+  unless a play, pause or queue came since. It is also sent at once, because it stops
+  whatever the receiver still plays. It is not sent when the receiver last said the media
+  is paused, or when a pause is already owed and the receiver last said nothing plays,
+  unless a play went there since. A `playing` of the replaced media within
+  `PAUSE_CROSS_MS` (2 seconds) of a pause not sent gets one (`crossesPause`). If the
+  receiver rejects the pause, no error is raised. The book shows paused at once, unless
+  it shows playing and the receiver last said its media plays.
 
 Some of what the replaced media says is not taken as the book's:
 
@@ -313,12 +318,15 @@ Some of what the replaced media says is not taken as the book's:
   paused or a pause was owed to it.
 
 Its `playing` on another file than the queue asked for is followed as the receiver's own.
+If the receiver then buffers on the file the queue asked for, it has taken the queue
+(`takesLate`), unless the status names an item known before that queue went out. The book
+goes to the place the queue asked for, reported through `onRemoteMove`.
 On the file it was on when the queue was sent, a play from the TV remote also ends the
 owed pause. On any other file, or when that file is not known (a cast just begun), the
-owed pause is sent once more.
+owed pause is sent there once.
 
-A handover whose play is held this way shows a spinner and then **Retry**
-(`showHeldPlay`).
+A play held this way on a book not shown playing shows a spinner and then **Retry**, and
+so does a handover's (`showHeldPlay`).
 
 A queue sent paused (a load, or a reload sent before the store's play came) lands
 paused even when a play reached the receiver while it still took the queue. When the

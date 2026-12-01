@@ -1488,8 +1488,9 @@ clock.
    which would read as a new play and take the connection back. On Cast the
    store asks the receiver to pause again on each late `playing` report until it
    reports `paused` or 3 s pass (`CAST_GIVE_WAY_FENCE_MS`). If the receiver
-   rejects the pause, the tab tells the listener to use the receiver's controls,
-   and the asking goes on until the receiver pauses or a new play is asked here.
+   rejects the pause, and no queue of ours is still to land there, the tab tells the
+   listener to use the receiver's controls, and the asking goes on until the receiver
+   pauses or a new play is asked here.
 6. It tells the listener (`onGaveWayToTab`).
 
 The tab keeps its book, and a play there claims the connection back.
