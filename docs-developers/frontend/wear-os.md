@@ -339,8 +339,10 @@ A successful logout, or a 401 `invalid or expired token` (the first logout lande
 lost answer), drops the file. Any other failure keeps it for the next attempt. A request for the
 session still on disk waits. While the session file won't read,
 a pass sends no logout, since any request may be for a live session. A request kept across later
-sign-ins still goes to its own server. If the request can't be saved (a full disk), the sign-out
-goes ahead and its logout is tried once, only where an address answers as the server.
+sign-ins still goes to its own server. If the watch can't save the request, it completes local
+sign-out immediately. In the background it asks the last selected address, then the account's other
+addresses, for their `server_id` without a token. It sends one logout to the first address that
+returns the issuing server's nonempty ID. If none matches, it sends no logout.
 
 A file is dropped at once when no key opens it or it doesn't decode, and after 30 days
 (`PendingRevokes.MAX_AGE_MS`) without a logout, also while the session file won't read. While the
@@ -395,10 +397,13 @@ record alone while the sign-in is under way (`inHand`, in memory).
 | A kill in between, no session on disk or another one | logged out by a later pass |
 | A kill in between, the session on disk won't read or open | waits, up to its 30 days |
 
-The one try is skipped when the answer is 90 s old by the time of the try. When a session can't be
-recorded (a full disk), the watch tries to record it again if it isn't kept. If that fails too, the
-session gets that one try at most. A session whose exchange answer never reached the watch has no
-record.
+Before trying to end an unkept, replaced or stray session, the watch checks the exchange address
+again with a tokenless `GET /server`. It sends the logout only if the reply contains the issuing
+server's nonempty `server_id`. Otherwise it keeps any recorded request for retry.
+
+When a session can't be recorded (a full disk), the watch tries to record it again if it isn't
+kept. If that fails too, the session gets that one try at most. A session whose exchange answer
+never reached the watch has no record.
 
 A kill inside the write of a record or a sign-out's request leaves its sealed bytes under the
 temporary name (`JsonFile.temporary`). The next pass deletes them when that token has a request or a
