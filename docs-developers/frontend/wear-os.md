@@ -151,11 +151,11 @@ with its own 401 (`ApiClient.whyNoAnswer`), the book fails with the proxy's word
 
 A run can outlast the network it picked on. `ProvenBookServer` makes the pick again, with no token,
 before the next request once it is 90 s old or disproved (`disproved`, after a 401 that isn't the
-account's server's). One that proves nothing ends the run, and so does a session that
-has been replaced (`ApiClient`'s `signedIn`, [below](#sign-in)). In the app, Refresh, the pull before
-play, a flush and a same-account sign-in's `GET /me` wait for `AddressRouter.proven`. Every request
-of their clients asks `AddressRouter.holds` first and fails as offline when the proof has ended or
-the session has been replaced. The clock is `elapsedRealtime` (`SINCE_BOOT`), which runs through Doze.
+account's server's). One that proves nothing ends the run, and so does a session that has been
+replaced (`ApiClient`'s `signedIn`, [below](#sign-in)). In the app, Refresh, the pull before play, a
+flush and a same-account sign-in's `GET /me` wait for `AddressRouter.proven`. Every request of their
+clients asks `AddressRouter.holds`, then `signedIn`, and fails as offline when the proof has
+ended or the session has been replaced. The clock is `elapsedRealtime` (`SINCE_BOOT`), which runs through Doze.
 
 The worker runs in the foreground (`dataSync`) with a "Getting (title) ready" notification. The
 watch asks for `POST_NOTIFICATIONS` once, after the first sign-in (Wear OS 4 and later; Wear OS 3
@@ -300,8 +300,8 @@ switch are the [Apple Watch's](apple-watch.md#pair-phone-to-watch). What is Wear
 pair is the phone's DataItem, left without a receipt (`PhoneInbox.take`), and the 30-second retry
 reads the current item again, so a newer pair takes the older one's place. The sweep at each start
 and foreground finds it too. A book failed as signed out stays failed until Try again. With no node
-advertising `audiosilo_phone_app`, Setup
-offers "Get AudioSilo on your phone", which opens Play on the phone (`RemoteActivityHelper`).
+advertising `audiosilo_phone_app`, Setup offers "Get AudioSilo on your phone", which opens Play on
+the phone (`RemoteActivityHelper`).
 
 Whose a 401 is, and what a proxy's 401 does at sign-in and to a book, are the
 [Apple Watch's](apple-watch.md#playing-and-syncing) (`UnauthorizedOrigin.kt`, the same
@@ -319,18 +319,20 @@ server id, its home and away addresses and server URL, and the token) with its o
 That name also marks the session as left (`PendingRevokes.contains`). The request keeps each address
 once, whatever its trailing slash (`AddressPicker.trimSlashes`). `PendingRevokes.retry` runs at
 launch, each return to the foreground, each network return, each wall-clock set, after the storage
-wait, after each sign-out and when the one try of an unkept or replaced session (below) doesn't end it. For each
-request it probes the saved addresses without a token (`ApiClient.probeServerId`) and sends
-`POST /auth/logout` only to an address whose server id matches, since a saved address can belong to
-another server on another network.
+wait, after each sign-out, when the one try of an unkept or replaced session (below) doesn't end it,
+and when a sign-in that would have replaced a session isn't kept. For each request it probes the
+saved addresses without a token (`ApiClient.probeServerId`) and sends `POST /auth/logout` only to an
+address whose server id matches, since a saved address can belong to another server on another
+network.
 
-While the app then stays in front, what is left is tried again after 15 s and at doubling waits,
-six times in all (`PendingRevokes.retryInFront`). Each try probes one saved address, the next in turn,
-and none runs with no network. Going to the background cancels them.
+While the app then stays in front, what is left is tried again after 15 s and at doubling waits, six
+times over about 16 min (`PendingRevokes.retryInFront`, `FRONT_RETRY_MS`). Each try probes one saved
+address, the next in turn. One that falls due with no network is skipped. Each of the times above
+starts the six again. Going to the background cancels them.
 
-A successful logout, or a 401 `invalid or expired token` (the
-first logout landed before a kill or a lost answer), drops the file. Any other failure keeps it for
-the next attempt. A request for the session still on disk waits. While the session file won't read,
+A successful logout, or a 401 `invalid or expired token` (the first logout landed before a kill or a
+lost answer), drops the file. Any other failure keeps it for the next attempt. A request for the
+session still on disk waits. While the session file won't read,
 a pass sends no logout, since any request may be for a live session. A request kept across later
 sign-ins still goes to its own server. If the request can't be saved (a full disk), the sign-out
 goes ahead and its logout is tried once, only where an address answers as the server.
@@ -400,15 +402,18 @@ record already, else takes them as a record (`takeCutShort`).
 **The session a sign-in replaces is recorded too** (`replacedSession`). That is the one a Send again
 writes over after it exchanged, or one that didn't open at launch and does now. An account switch
 signs the old account out instead (above). `takeExchanged` records the replaced session as
-`.exchanged` before the new token is written, and it stays in hand with the new one. On the same
-server, the new account's addresses go ahead of its own.
+`.exchanged` before the new token is written, and it stays in hand with the new one. When both are
+on the same server, the address that answered the exchange and the new account's addresses go ahead
+of its own.
 
 - **The new token is kept.** The old session's logout is tried once where the exchange was answered
-  (`endUnkept`), under the one try's rules above and only on the same server. `retry` takes it from there.
-- **The new token isn't kept, or a kill comes first.** The session on disk decides: the old token still
-  there means its record is dropped with no logout, and gone means a pass logs it out.
-- **It can't be recorded** (a full disk). The watch tries once more to record it, else the old session gets
-  the one try at most.
+  (`endUnkept`), under the one try's rules above and only on the same server. If that doesn't end it,
+  `retry` tries again.
+- **The new token isn't kept, or a kill comes first.** A pass decides by the session on disk. While
+  the old token is still there, the pass drops its record with no logout. Once it is gone, the pass
+  logs it out.
+- **The old session can't be recorded** (a full disk). The watch tries once more to record it. If that
+  fails too, the old session gets only the one try, and only when the new token is kept.
 
 A request that still uses the replaced token fails as offline. `ApiClient` asks `signedIn` before each
 request and again after a 401, so a 401 that crosses the logout is not a sign-out and fails no book.

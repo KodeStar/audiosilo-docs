@@ -376,11 +376,11 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   neither its address's proof nor its session. Before it sends, every JSON request asks `holds`
   (`AddressPick.holds`, Wear `AddressRouter.holds`), which probes nothing, and fails as offline when
   the answer is no.
-- **What waits.** `AppModel.provenClient()` joins the pick under way or starts one. When leaving home
-  drops the one it started, it starts one more on both watches (`AddressPick.proven`, Wear
-  `AddressRouter.proven`), so a Send again can still ask `GET /me`. Refresh and a book's
-  run use `serverClient()`, which throws why there is none. That is the sign-in proxy's
-  refusal when the proxy turns the tokenless ask away with its own 401 (`APIClient.whyNoAnswer`),
+- **What waits.** `AppModel.provenClient()` joins the pick under way or starts one. When going to the
+  background drops the one it started, it starts one more on both watches
+  (`AddressPick.proven`, Wear `AddressRouter.proven`), so a Send again can still ask `GET /me`.
+  Refresh and a book's run use `serverClient()`, which throws why there is none. That is the sign-in
+  proxy's refusal when the proxy turns the tokenless ask away with its own 401 (`APIClient.whyNoAnswer`),
   else no answer. With no answer, Refresh says "Can't reach your server." and a book waits on the
   connection. The outbox counts a failed attempt (`NoServer`). A logout is not sent (`endSession`;
   a Wear OS watch [keeps it for later](wear-os.md#sign-in)).
