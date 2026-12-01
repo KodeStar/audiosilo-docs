@@ -402,7 +402,8 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   account's server there (another server, a page, a refusal, a gateway's 502 or a redirect). No answer drops nothing.
   An upload already handed over to an address disproved this way, to an away address the account no
   longer has, or to the old paired URL after a Send again with another one, is taken back
-  (`SyncUploader.cancel`). Its events stay in the outbox.
+  (`SyncUploader.cancel`). A sign-out, or a Send again that exchanges a new token, takes back every
+  upload handed over, whatever its address (`ProvenAddresses.end`). The events stay in the outbox.
 
 **The kept `/server` is this server's.** `checkServer` turns down a `/server` answer whose
 `server_id` is missing or isn't the account's (`AddressPicker.isThisServer`, both watches,
