@@ -171,7 +171,7 @@ After a call or Siri, the book can carry on by itself in the same headphones onc
 2. **Leave the phone.** Connect your headphones and play. No connection is needed.
 3. **Come back.** The watch sends what you heard to your server, with the times you heard it.
 
-Listening is sent when you open the app, and about once a minute while it's open. With the app closed, watchOS sends it when it can. Listening recorded offline may take longer. watchOS decides when to send it, and may not send it at all until you open the app. Opening the app is the sure way.
+Listening is sent when you open the app, and about once a minute while it's open. With the app closed, watchOS sends it when it can. Listening recorded offline may take longer. watchOS decides when, and may not send it at all until you open the app.
 
 If the watch skips ahead in a book without you asking, such as past a file that can't play, the part it skipped doesn't count as listened.
 
@@ -197,7 +197,7 @@ Once signed in, the watch checks that the server at an address really is yours b
 
 The exception is work the watch has already handed to watchOS. A download that started at home keeps using the home address, with the watch's sign-in, until you next open AudioSilo. This holds even after the watch leaves home. Opening the app moves the download to your away address.
 
-Listening recorded offline can be handed over too, when the address starts with `https`, isn't your home address, and your server has answered there since the watch signed in. watchOS sends it there, with the watch's sign-in, once the watch is online. It can't first check whose server is there. The watch checks again the next time you open AudioSilo online.
+Listening recorded offline can be handed over too, when the address starts with `https`, isn't your home address, and your server has answered there since the watch signed in. watchOS sends it there, with the watch's sign-in, once the watch is online. It can't first check whose server is there. The watch checks again the next time you open AudioSilo online, and takes back what is not sent yet if something else answers there.
 
 ### When the first address doesn't answer {/* #when-the-first-address-doesnt-answer */}
 
