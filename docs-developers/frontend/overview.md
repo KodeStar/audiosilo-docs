@@ -104,7 +104,7 @@ modules/audiosilo-watch/   the phone's watch link: WatchConnectivity on iOS, the
                            Data Layer on Android
 targets/watch/      the Apple Watch app (Swift, not bundled by Metro): Core/ (Foundation
                     only), Net/, Storage/, Phone/, Playback/, UI/
-watch-core/         SwiftPM package over targets/watch/Core, for its tests on the host
+watch-core/         SwiftPM host tests for targets/watch/Core/ and targets/watch/Net/APIClient.swift
 wear/               the Wear OS app, Gradle module :wear (Kotlin, Compose for Wear OS)
 wear-core/          the Wear OS app's pure Kotlin/JVM rules and their JUnit tests
 plugins/            config plugins (CarPlay scenes, Cast, the watch scheme, the Xcode 26
