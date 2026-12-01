@@ -366,7 +366,29 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   host or port is no proof, except from http on port 80 to https on port 443 of the same host
   (`AddressPicker.answersItself`, shared cases in `redirected-answer.json`). A sign-in's exchange is
   an answer too, so `AddressRouter.start(at:)` makes the address that answered it the pick and drops
-  a probe still in flight. When that address only redirected, the sign-in stands with no pick.
+  a probe still in flight. The Apple Watch's sign-in stands with no pick when the system itself moved
+  the exchange to https on another port.
+- **What follows a redirect** (both watches, `AddressPicker.followsRedirect`, shared cases in
+  `redirect-followed.json`). A POST (the exchange, a sync, a rendition request, a logout) follows one
+  only as a POST, and only to the address it asked (http on 80 to https on 443 of the same host counts,
+  as above). A 301, 302 or 303 would make it a GET without its body, so it is not followed. Nothing is
+  sent to the refused target. Any 3xx not followed, whatever the request, is no answer: listening and
+  the pairing token are kept, a Wear logout waits, and nobody is signed out. Only the Apple Watch's
+  tokenless ask takes one as something else answering, so it drops what is remembered there (below).
+- **The token on a redirect.** A GET is followed anywhere, but its token stays at the scheme, host and
+  port asked. OkHttp does that itself. watchOS drops the token on every redirect, so
+  `Core/Redirects.swift` puts it back on one that stays there. In the app's own requests a server's 401
+  to a request whose token a redirect dropped is no answer either. A watch paired at an `http` address
+  that redirects to `https` (port 80 to 443) proves that address but can't carry the token over, so it
+  stays offline there. With no home address, it picks that address over a working `https` away one.
+  Every request the app makes itself goes through `Redirects.data` (Wear:
+  [its interceptor](wear-os.md#sign-in)), and a new one must too.
+- **A background session's redirects can't be refused.** The system follows them without asking its
+  delegate. The token doesn't go along, but an upload's body does on a 307 or 308. An answer
+  that came by a redirect the rule above refuses is not the batch's (`BackgroundSync.outcome`, `itself`),
+  so the events stay in the outbox and the address is asked again (`AppModel.recheck`). A background
+  download follows as a GET, and one whose redirect ends in a 401 that counts (**Whose a 401 is**,
+  below) still fails its book as signed out.
 - **How long a proof lasts** (`AddressPick.PROOF`): 90 s from the ask, not the answer, on a clock
   that runs while the watch sleeps. It ends sooner when a pick asks the address in vain, when
   another server answers there or a 401 can't be confirmed (`disproved`), at a sign-in or a sign-out,
@@ -404,8 +426,9 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   account's server there (another server, a page, a refusal, a gateway's 502 or a redirect). No answer drops nothing.
   An upload already handed over to an address disproved this way, to an away address the account no
   longer has, or to the old paired URL after a Send again with another one, is taken back
-  (`SyncUploader.cancel`). A sign-out, or a Send again that exchanges a new token, takes back every
-  upload handed over, whatever its address (`ProvenAddresses.end`). The events stay in the outbox.
+  (`SyncUploader.cancel`). One whose task isn't made yet gets none (`UploadTurn`). A sign-out, or a Send
+  again that exchanges a new token, takes back every upload handed over, whatever its address
+  (`ProvenAddresses.end`). The events stay in the outbox.
 
 **The kept `/server` is this server's.** `checkServer` turns down a `/server` answer whose
 `server_id` is missing or isn't the account's (`AddressPicker.isThisServer`, both watches,
@@ -461,11 +484,11 @@ background send, since the wake can end during it, and by a background launch th
 listening a crash left (`scheduleRecovered`). Replays are safe (event ids are the idempotency keys). An answer that
 arrives on a wake is applied like a foreground one, for the account it was sent for. An upload's
 401 signs nobody out. After any answer that is not the batch's, the watch asks that address again with
-no token (`AppModel.recheck`). If the account's server no longer answers there, the address is no longer
-proven or remembered. With no answer to that ask, only a 401 that reads as a server's drops it. The upload's tag
-(`SyncUploadTag`) records that account, the event ids and whether the body sent a `stay`
-(`sentStay`), so the wake judges a held Stay by what was sent. In the foreground the
-watch sends the outbox at launch, on the foreground, after each closed span, and every 60 s while
+no token (`AppModel.recheck`). If something else answers there, the address is no longer proven or
+remembered. With no answer to that ask, it is dropped only when the upload's answer was that address's
+own 401 and reads as a server's. The upload's tag (`SyncUploadTag`) records that account, the event ids
+and whether the body sent a `stay` (`sentStay`), so the wake judges a held Stay by what was sent.
+In the foreground the watch sends the outbox at launch, on the foreground, after each closed span, and every 60 s while
 events wait. It never gates on `NWPathMonitor`, which was seen reporting `unsatisfied` while
 `URLSession` worked. It tries, and a failure with no answer means offline.
 
@@ -589,10 +612,10 @@ address itself. Wear OS keeps the token the same way, and
    [`pairingFallback`'s rule](connect-and-addresses.md#pairing-at-a-self-signed-servers-home-http).
 
 The server's own answer at any address ends it, since the token is single use. At the base,
-anything else moves on: no answer, a page that isn't the server's (a captive portal's), a
-proxy's 502, 503 or 504 (`AddressPicker.noAnswer`), or a sign-in proxy's 401
-([whose a 401 is](#playing-and-syncing)). Unlike the phone's rule, an HTTP 502 or 503
-at the base still allows home, while a timeout or a 504 rules it out. At `away` or home only an
+anything else moves on: no answer (a [redirect not followed](#playing-and-syncing) included), a page
+that isn't the server's (a captive portal's), a proxy's 502, 503 or 504 (`AddressPicker.noAnswer`), or
+a sign-in proxy's 401 ([whose a 401 is](#playing-and-syncing)). Unlike the phone's rule, an HTTP 502 or
+503 at the base still allows home, while a timeout or a 504 rules it out. At `away` or home only an
 answer that left the token unused moves on: no answer, one of those gateway statuses or a
 proxy's 401 (`AddressPicker.tokenUnused`). If no other address answers, the base's error
 stands. When that is a proxy's 401, the attempt fails for good with
@@ -601,11 +624,12 @@ only an address the proxy lets through can help.
 
 **Retry and expiry.** When the error that stands is no answer or a gateway status, the token may
 be unused, so the attempt stays pending and says "Waiting for your server to sign in". A captive
-portal's page at the base is a definitive failure, even when `away` and home gave no answer,
-since its error is the one that stands. While the app runs, either watch tries again after about
-30 seconds with the same token, up to `expires_at`. A switch waiting on the listener's choice also stays pending. A retry keeps an
-earlier **Discard and switch** only while every event waiting now was waiting when they chose
-(`AccountRules.keepsDiscard`); listening recorded since asks again.
+portal's page served at the base itself is a definitive failure, even when `away` and home gave no
+answer, since the page's error is the one that stands. A page it redirects to is no answer. While the
+app runs, either watch tries again after about 30 seconds with the same token, up to `expires_at`. A
+switch waiting on the listener's choice also stays pending. A retry keeps an earlier **Discard and switch** only
+while every event waiting now was waiting when they chose (`AccountRules.keepsDiscard`); listening
+recorded since asks again.
 
 ### `book`, phone to watch
 

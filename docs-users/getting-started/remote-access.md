@@ -76,6 +76,18 @@ forwards `/api/` to the same AudioSilo server as `/web/`.
 Only turn HTTPS off behind a proxy that handles HTTPS. Plain HTTP open to the internet sends passwords and audio unencrypted.
 :::
 
+### If the proxy sends http:// on to https:// {/* #http-to-https */}
+
+Set [**Public address**](#tell-the-server-its-public-address) to the `https://` address, even if every phone already uses it. Connect phones with that address too. Otherwise a watch may not finish setting up, or may say *Can't reach your server.*
+
+To move a phone and its watch off the `http://` address:
+
+1. If the phone was connected with the `http://` address, connect it with the `https://` one:
+   - **Public address isn't the `https://` address yet:** tap **Add a server** in the app, enter the `https://` address and sign in to the same account. The phone keeps its downloads and doesn't list the server twice.
+   - **Public address already is:** [sign out](../listening/account.md#signing-out) on the phone, which deletes the server's downloads there. On the connect screen, under **Reconnect**, tap the cross beside the server. Then sign in with the `https://` address.
+2. Set **Public address** to the `https://` address.
+3. On the account's card for the watch, tap **Send again**, or the set-up button if it shows that instead.
+
 ### Behind a sign-in proxy {/* #behind-a-sign-in-proxy */}
 
 A sign-in proxy (Cloudflare Access, Authentik, Authelia and the like) turns away requests without its sign-in. In a browser you sign in to the proxy, so the web player works as it is. The iOS and Android apps can't show that sign-in page. Instead they send the headers the proxy accepts, such as a Cloudflare Access service token, with their requests to the server's `https://` address.

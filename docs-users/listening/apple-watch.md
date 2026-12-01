@@ -199,6 +199,8 @@ The exception is work the watch has already handed to watchOS. A download that s
 
 Listening recorded offline can be handed over too, when the address starts with `https`, isn't your home address, and your server has answered there since the watch signed in. watchOS sends it there, with the watch's sign-in, once the watch is online. It can't first check whose server is there. The watch checks again the next time you open AudioSilo online, and takes back what is not sent yet if something else answers there.
 
+If a proxy sends your server's `http://` address on to `https://`, the watch may not finish setting up, or may say *Can't reach your server.* It doesn't take its sign-in from `http://` to `https://`. See [If the proxy sends http:// on to https://](../getting-started/remote-access.md#http-to-https).
+
 ### When the first address doesn't answer {/* #when-the-first-address-doesnt-answer */}
 
 If your server has an away address but no home address, the watch first tries the address your iPhone set it up with. If your server doesn't answer there, the watch signs in through the away address. That covers no answer at all, a Wi-Fi sign-in page, a proxy that can't reach your server, or a [sign-in proxy that turns the watch away](#if-a-sign-in-proxy-turns-the-watch-away).
@@ -227,7 +229,7 @@ When the watch recognises the proxy's refusal, it stays signed in:
 - **While you set the watch up**, a refusal at the address your iPhone set it up with makes the watch try your away address. If that doesn't sign it in either, the watch says *The server's sign-in proxy turned this watch away. The watch can't send proxy headers, so it needs an address the proxy lets through.* Once the proxy lets the watch through, tap **Set up Apple Watch** or **Send again** on the account's card on your iPhone.
 - **Once it's signed in**, a book's row, or **Continue listening**, says *The server's sign-in proxy turned this watch away. Try again once it lets the watch through.* Then tap **Try again** on the book's Continue listening row, or send the book again from your iPhone. Setting the watch up again doesn't restart that download.
 
-The watch can't recognise every proxy refusal. Some make the watch say *Can't reach your server.*, or a book say *This book is no longer on the server.* With a server older than 2.7, a book may say **Signed out** instead.
+The watch can't recognise every proxy refusal. Some leave the watch on **Waiting for your server to sign in**, make it say *Can't reach your server.*, or make a book say *This book is no longer on the server.* With a server older than 2.7, a book may say **Signed out** instead.
 
 ## Signing out and switching accounts
 
