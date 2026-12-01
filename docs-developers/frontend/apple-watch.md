@@ -389,8 +389,17 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   worker [makes its own pick](wear-os.md#sync), home included). A watch that knows only a home address
   asks it for each `provenClient()`, and it never becomes the pick. The background upload goes to
   the away or paired address, never home (`AddressPicker.unattended`), and is built only once that
-  address is proven (`AddressPick.proves`). The system's own later send or retry can't be probed,
-  and neither can a background download's.
+  address is proven (`AddressPick.proves`) or, with nothing proven now, when it is remembered (next
+  point). The system's own later send or retry can't be probed, and neither can a background
+  download's.
+- **What is remembered** (`AddressPicker.remembered`, shared cases in `unattended-upload.json`). Only
+  the Apple Watch's background upload uses this: no request the app makes itself, no download and
+  nothing on Wear OS does. The address must be `https`, must not have home's scheme, host and port,
+  and must have answered as the account's server earlier in this sign-in. `ProvenAddresses` keeps that
+  in `proven-addresses.json`, written when a pick, an upload's ask or a sign-in's exchange proves an
+  address. All of it is dropped at a sign-in, a sign-out, a Send again or a changed away address. One
+  address is dropped at `disproved`, or when a pick or an upload's ask hears something other than the
+  account's server there (another server, a page, a refusal or a redirect). No answer drops nothing.
 
 **The kept `/server` is this server's.** `checkServer` turns down a `/server` answer whose
 `server_id` is missing or isn't the account's (`AddressPicker.isThisServer`, both watches,
@@ -436,13 +445,17 @@ port only the 401 half of the phone's rule: a proxy's 403 page fails a book as g
 
 **Background sync.** Going to the background cuts the span. Once the address is proven (the app
 is kept running for that, `BackgroundSession.keepingAlive`), the watch queues the outbox's first
-chunk with `clock_offset`. It also requests an app refresh. With no address proven, nothing is
-handed to the system. Listening recorded offline while the app is in the background is then sent
-when a later span closes while the app still runs, at the next background refresh (about every
-15 minutes when watchOS allows, `REFRESH_INTERVAL`), or when the app is opened. A refresh is
+chunk with `clock_offset`. It also requests an app refresh. With no address proven now, as after
+a run without the phone, it hands the upload to the system only for a remembered address
+(above), and the system sends it when a network appears. Otherwise
+nothing is handed over. That listening is then sent when a later span closes while the app still
+runs, at the next background refresh, or when the app is opened. The refresh is asked for 15 minutes
+ahead (`REFRESH_INTERVAL`), but watchOS decides when it comes and may not wake the app at all. A refresh is
 scheduled before a background send, since the wake can end during it, and by a background launch that reads back listening a crash left
 (`scheduleRecovered`). Replays are safe (event ids are the idempotency keys). An answer that
-arrives on a wake is applied like a foreground one, for the account it was sent for. The upload's tag
+arrives on a wake is applied like a foreground one, for the account it was sent for. An upload's
+401 signs nobody out. The watch asks that address again with no token (`AppModel.recheck`), and unless
+the 401 stands the address is no longer proven or remembered. The upload's tag
 (`SyncUploadTag`) records that account, the event ids and whether the body sent a `stay`
 (`sentStay`), so the wake judges a held Stay by what was sent. In the foreground the
 watch sends the outbox at launch, on the foreground, after each closed span, and every 60 s while
