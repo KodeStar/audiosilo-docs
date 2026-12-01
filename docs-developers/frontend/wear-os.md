@@ -218,7 +218,8 @@ so a first play while offline dates this watch's own cut by it, as the Apple Wat
 ## Storage and identity
 
 `TokenStore` seals the token with a non-exportable Android Keystore AES-GCM key
-(`audiosilo.session`). The ciphertext and `device_id` live in `noBackupFilesDir`.
+(`audiosilo.session`), made by one thread at a time (`KeystoreCipher.key`). The ciphertext and
+`device_id` live in `noBackupFilesDir`.
 `allowBackup=false`, and `data_extraction_rules.xml` excludes every domain. `device_name` at the
 exchange is `Settings.Global.DEVICE_NAME`, else `Build.MODEL`, so the User Guide does not promise
 the watch's own name.
@@ -281,7 +282,9 @@ confirm dialog (`AppModel.startOver`). It renames each file of `Files.storageGat
 won't read (the session, the account and the listening files above) to
 `<name>.unreadable-<epoch ms>` in its own folder, and never deletes it. It then runs
 `restoreSession` again and does the launch's skipped work (`storageRead`). A file that reads
-again meanwhile stays and is used. A fresh pair from the phone while waiting (not expired, not the
+again meanwhile stays and is used. The moves hold `TokenStore`'s lock (`TokenStore.holding`), so a
+pending-logout pass never takes a session file that goes back for gone, and a token opened before
+the move is forgotten with its file. A fresh pair from the phone while waiting (not expired, not the
 last pair taken: `startsOverWhileWaiting`) starts over at once and signs in.
 
 `network_security_config.xml` allows cleartext, as the phone's `usesCleartextTraffic` does, for
@@ -310,53 +313,87 @@ worker's clients) and `BookWorker`. The kept `/server` is this server's, as the
 **Sign-out ends the session on its server, later if need be.** Before a sign-out or an account
 switch (`leaveAccount`) removes the local session, the watch seals a `RevokeRequest` (the
 server id, its home and away addresses and server URL, and the token) with its own Keystore key
-(`audiosilo.revokes`) under `noBackupFilesDir/pending-revokes/`, one file per session, named by
-the token's SHA-256. It keeps each address once, whatever its trailing slash
+(`audiosilo.revokes`) under `noBackupFilesDir/pending-revokes/`, as `<SHA-256 of the token>.bin`.
+That name also marks the session as left (`PendingRevokes.contains`). The request keeps each address
+once, whatever its trailing slash
 (`AddressPicker.trimSlashes`). `PendingRevokes.retry` runs at launch, each return to the
 foreground, each network return, each wall-clock set, after the storage wait and after each
 sign-out. For each request it probes the saved addresses without a token
 (`ApiClient.probeServerId`) and sends `POST /auth/logout` only to an address whose server id
 matches, since a saved address can belong to another server on another network. A successful logout, or a 401 `invalid or expired token`
 (the first logout landed before a kill or a lost answer), removes the file. Any other failure
-keeps it for the next attempt. A request for the session still on disk, or while the session file
-won't read, waits. A request kept across later sign-ins still goes to its own server. If the
-request can't be saved (a full disk), the sign-out goes ahead and its logout is tried once, only
+keeps it for the next attempt. A request for the session still on disk waits. While the session
+file won't read, a pass sends no logout, since any request may be for a live session. A request kept
+across later sign-ins still goes to its own server. If the request can't be saved (a full disk), the sign-out goes ahead and its logout is tried once, only
 where an address answers as the server.
 
 A file is dropped at once when no key opens it or it doesn't decode, and after 30 days
-(`PendingRevokes.MAX_AGE_MS`) without a logout. The age is counted like this:
+(`PendingRevokes.MAX_AGE_MS`) without a logout, also while the session file won't read. While that
+file won't read or open, a sign-out's request to be dropped, for one of these reasons or because its
+logout landed, is emptied in place instead: its token goes, and the name still marks the session as
+left, so a later launch that can open the session doesn't sign the account back in.
+
+A kill inside a request's write leaves its sealed bytes under the temporary name
+(`JsonFile.temporary`). The next pass drops them beside a request for that token, else takes them
+as an exchanged session's record, below (`takeCutShort`).
+
+The age is counted like this:
 
 - The request carries the boot that wrote it (`boot`, from `PendingRevokes.bootId`: the kernel's
   `/proc/sys/kernel/random/boot_id`, else `Settings.Global.BOOT_COUNT`) and `sinceBootMs`
-  (`elapsedRealtime`). Within that boot its age is monotonic, so a wall clock behind at the
+  (`elapsedRealtime`). The file also has both in the clear before the sealed bytes (`clearStamp`),
+  for a pass where the request won't open. A sealed stamp of the current boot always wins. Within
+  that boot its age is monotonic, so a wall clock behind at the
   sign-out and set right since never drops it early. Each pass in that boot also moves the file's
   write time forward to where the wall clock now puts the write, never back.
 - In a later boot, or with no boot identity (a request an earlier build wrote, or a boot that
-  can't be read), the age is counted from the file's write time. A request that won't open on
-  this pass (a read that fails, a Keystore that refuses) is aged the same way, and the next pass
-  tries it again. A write time ahead of the clock (set back since, or a boot not given the time
-  yet) starts the count again from now, and the request is restamped with this boot where it can
-  be.
+  can't be read), the age is counted from the file's write time. A write time ahead of the clock
+  (set back since, or a boot not given the time yet) starts the count again from now, and the
+  request is stamped with this boot where it can be.
+- A request that won't open on this pass (a read that fails, a Keystore that refuses) ages by its
+  stamp in the clear within the boot that stamp names, else by the write time. One whose write time
+  is ahead of the clock is stamped with this boot in the clear alone (`restamp`). The next pass
+  tries it again.
 - When the wall clock is set (`ACTION_TIME_CHANGED`), `ClockChangeReceiver` moves forward at
   once, never back and with no network, the write times of the requests this boot wrote
   (`PendingRevokes.reanchor`), and asks for a pass, which it doesn't wait for. The move doesn't
   wait for a pass in flight either, but takes the same write-time lock a pass does, so neither
   puts back what the other moved on. The receiver runs with the app closed too. It is off in the
-  manifest and on only while a request waits (`ClockChangeReceiver.enable`), so a watch with no
-  request waiting isn't woken each time the clock is set. A time zone change leaves the wall
+  manifest and on only while a request or an exchanged session's record waits
+  (`ClockChangeReceiver.enable`), so a watch with none isn't woken each time the clock is set. An
+  emptied request doesn't keep it on. A time zone change leaves the wall
   clock's milliseconds as they were, so it isn't listened for.
 - A gap remains. A request written while the clock was wrong, followed by a reboot before the
   clock is set right, is still aged from the write time the wrong clock gave it, so it can be
   dropped early.
 
-A session the watch exchanged but doesn't keep (the account changed meanwhile, or the watch
-couldn't clear the previous account or keep the new token) is recorded as a sign-out's is, with
-the address that answered the exchange first in its list. Its logout is tried there once
-(`PendingRevokes.endUnkept`). An address that only redirected to the server, or whose answer is
-90 s old by then, is neither tried nor put first. `retry` then sends the logout later, as it does
-when the first try fails. A request that can't be recorded (a full disk) gets that one try at most.
+**A session is recorded before it is kept.** If the watch is closed or loses power once it
+has its session, it finishes on the next start: either it is signed in, or the unfinished sign-in is
+ended on the server once the watch can reach it.
+`PendingRevokes.takeExchanged` records a session as soon as the exchange answers, synchronously,
+before its token is kept or not and before the phone is told. The record is a sealed request like a
+sign-out's, as `<SHA-256 of the token>.exchanged`, so it never marks a session as left. The address
+that answered the exchange comes first in its list, however old that answer is, unless it only
+redirected to the server. A pass leaves the record alone while the sign-in is under way (`inHand`,
+in memory).
 
-A pair for the account on disk signs in over it, keeping its listening, only when no sign-out of
+| How it ends | The record |
+|---|---|
+| The token is kept | dropped, with no logout |
+| Not kept: the account changed meanwhile, or the watch couldn't clear the previous account or keep the new token | renamed to a sign-out's `.bin`, then its logout is tried once at the address that answered (`PendingRevokes.endUnkept`); `retry` sends it later if that fails |
+| A kill in between | a later pass decides by the session on disk: that token there means it was kept, and none or another means it is logged out; while the session won't read or open, the record waits, up to its 30 days |
+
+The one try is skipped where the address only redirected to the server, or its answer is 90 s old
+by then. A session that can't be recorded (a full disk) is recorded again if it isn't kept, and
+gets that one try at most if that fails too. A session whose exchange answer never reached the
+watch has no record.
+
+If another server answers the sign-in, the watch doesn't keep that sign-in and ends it on that
+server. The same goes for a session issued as another user (`AppModel.endStray`). The session is
+recorded under the server that issued it and logged out only at the address that issued it. Where
+that address only redirected, the token is sent nowhere.
+
+**A pair for the account on disk** signs in over it, keeping its listening, only when no sign-out of
 it is under way (`signsInOverOwner`): no emptied session (`signOutPending`), and no request
 recorded for the token still on disk (as at launch, that request marks a sign-out whose two local
 markers both failed). Otherwise the pair goes through `forgetAccount`, whose drain waits for the
