@@ -376,9 +376,11 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   neither its address's proof nor its session. Before it sends, every JSON request asks `holds`
   (`AddressPick.holds`, Wear `AddressRouter.holds`), which probes nothing, and fails as offline when
   the answer is no.
-- **What waits.** `AppModel.provenClient()` joins the pick under way or starts one. Refresh and a
-  book's run use `serverClient()`, which throws why there is none. That is the sign-in proxy's
-  refusal when the proxy turns the tokenless ask away with its own 401 (`APIClient.whyNoAnswer`),
+- **What waits.** `AppModel.provenClient()` joins the pick under way or starts one. When going to the
+  background drops the one it started, it starts one more on both watches
+  (`AddressPick.proven`, Wear `AddressRouter.proven`), so a Send again can still ask `GET /me`.
+  Refresh and a book's run use `serverClient()`, which throws why there is none. That is the sign-in
+  proxy's refusal when the proxy turns the tokenless ask away with its own 401 (`APIClient.whyNoAnswer`),
   else no answer. With no answer, Refresh says "Can't reach your server." and a book waits on the
   connection. The outbox counts a failed attempt (`NoServer`). A logout is not sent (`endSession`;
   a Wear OS watch [keeps it for later](wear-os.md#sign-in)).
@@ -576,7 +578,8 @@ best effort (`AccountRules.endsKeptToken`), but only once `DownloadManager.token
 cancelled the transfers and runs still carrying it and asked for them again with the new one. Ended
 first, they would be refused `401` and fail their books as signed out. The logout goes to the
 address that answered the exchange, and only while that answer is under 90 s old and came from the
-address itself. Wear OS keeps the token the same way, but ends no kept token.
+address itself. Wear OS keeps the token the same way, and
+[records the session it replaces](wear-os.md#sign-in), so a logout that gets no answer is tried again.
 
 **Choosing an address.** On both watches, `AddressPicker.exchange` tries:
 
