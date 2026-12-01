@@ -396,8 +396,9 @@ record alone while the sign-in is under way (`inHand`, in memory).
 | A kill in between, the session on disk won't read or open | waits, up to its 30 days |
 
 The one try is skipped when the answer is 90 s old by the time of the try. When a session can't be
-recorded (a full disk), the watch tries to record it again if it isn't kept. If that fails too, the session gets that one try at most. A session whose
-exchange answer never reached the watch has no record.
+recorded (a full disk), the watch tries to record it again if it isn't kept. If that fails too, the
+session gets that one try at most. A session whose exchange answer never reached the watch has no
+record.
 
 A kill inside the write of a record or a sign-out's request leaves its sealed bytes under the
 temporary name (`JsonFile.temporary`). The next pass deletes them when that token has a request or a
