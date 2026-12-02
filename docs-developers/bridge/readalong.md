@@ -395,9 +395,9 @@ against the pin.
 The job reads the map from the work folder and:
 
 1. **Refuses a poor match.** The Bridge uses the final pass's `body_coverage` from
-   `align_report.json`, the share of sentence characters aligned between the first
-   and last aligned sentences. For an older report without that field, it uses
-   the map's `coverage.text`. Below **50%**, it leaves any existing map in place
+   `align_report.json`: [`coverage.text`](#the-map-audiosilo-readalongv1) over the
+   read body alone, never widened for lost chapters. For an older report without
+   that field, it uses the map's `coverage.text`. Below **50%**, it leaves any existing map in place
    and reports "the ebook and the narration don't match: N% lined up", with the
    body percentage rounded down. If the report has a warning, the failed job
    returns only `{"warning": "..."}`, shown below the error on the Bridge's
@@ -472,13 +472,13 @@ after a cut-short [re-transcription](#the-mechanical-loop-repair).
 - `generator.asr` names the model from the [first-pass segment records](workers.md#what-decoded-each-segment),
   or `mixed` when their models differ. The Bridge uses the configured model if
   the records supply none. The `aligner` is `whisper-words/1`.
-- `coverage.text` measures the share of sentence characters lined up. It normally
-  counts from the first aligned sentence to the last. If a chapter with missing
-  or partial text comes before the first aligned chapter, leading unaligned text
-  also counts. If one falls in or after the last aligned chapter, trailing text
-  counts. A lost chapter between those ends is already in the body. If the
-  timeline cannot place a lost chapter, both ends count. The map and the success
-  result can therefore show less than 50% even when the job publishes.
+- `coverage.text` is the share of the **read body**'s sentence characters lined
+  up. The read body runs from the first aligned sentence to the last, so front and
+  back matter the narrator skips don't count. A chapter with missing or partial
+  text widens it: one before the first aligned sentence's chapter adds the
+  unaligned text before it, and one in or after the last's chapter the text after
+  it (one the timeline can't place, both). So the map and the success result can
+  show under 50% for a published map.
 - `coverage.audio` is the share of the audio inside a span.
 - `sections` come in spine order, with `href` relative to the OPF's folder.
   - `spans` come in text order, one per sentence, with `start` the seek target.

@@ -394,7 +394,7 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   download follows as a GET, and one whose redirect ends in a 401 that counts (**Whose a 401 is**,
   below) still fails its book as signed out.
 - **How long a proof lasts** (`AddressPick.PROOF`): 90 s from the ask, not the answer, on a clock
-  that runs while the watch sleeps. It ends sooner when a pick asks the address in vain (a tokenless 502, 503 or 504 included), when
+  that runs while the watch sleeps. It ends sooner when a pick asks the address in vain (a timeout or a tokenless 408, 429 or 5xx included), when
   another server answers there or a 401 can't be confirmed (`disproved`), at a sign-in or a sign-out,
   and for home on backgrounding (`AddressRouter.leaveHome`). An answer asked for before a disproof
   proves nothing. Proofs are kept in memory only.
@@ -434,10 +434,9 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   and must have answered as the account's server earlier in this sign-in. `ProvenAddresses` keeps that
   in `proven-addresses.json`, written when a pick, an upload's ask or a sign-in's exchange proves an
   address. All of it is dropped at a sign-in, a sign-out, a Send again or a changed away address. One
-  address is dropped when the check identifies another server, gets a page or a definitive refusal
-  such as HTTP 403, or encounters a forbidden redirect. `APIClient.answerAt` treats a timeout,
-  HTTP 408, 429 or any 5xx as no answer. The live proof ends, but the watch keeps the remembered
-  HTTPS address for background uploads.
+  address is dropped when the check finds another server, a page, another refusal (a 403, say) or a
+  forbidden redirect. A timeout, HTTP 408, 429 or any 5xx is no answer (`APIClient.answerAt`): it ends
+  the live proof but drops nothing, so the background upload can still use the remembered address.
   An upload already handed over to an address disproved this way, to an away address the account no
   longer has, or to the old paired URL after a Send again with another one, is taken back
   (`SyncUploader.cancel`). One whose task isn't made yet gets none (`UploadTurn`). A sign-out, or a Send

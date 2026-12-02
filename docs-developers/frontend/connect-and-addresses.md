@@ -439,8 +439,10 @@ Two sign-ins skip `finishConnect`:
   HTTPS address that answered, even if it is the home address. A pairing link
   with an HTTPS base can reuse the previous HTTP URL only when its fallback
   signed in at that URL itself (`lentUrlAfterSignIn`). Another person gets a separate connection.
-- **After a reset**, the player carries the known addresses over and checks home
-  against the new `server_id` before using it. When the sign-in upgrades the
+- **After a reset**, when the banner's connection, reached through its paired or
+  away address, answers with a new `server_id` for the same person, the player
+  carries the known addresses over and checks home against the new `server_id`
+  before using it. When the sign-in upgrades the
   paired URL, `finishConnect` looks for dead identities at both the URL it saves
   and the former paired URL (`staleAt`). It retires only the re-pairing person's
   old connection. The new one takes its place in their profile. See
@@ -520,10 +522,10 @@ The rule is pure and tested:
 - No `home`: use `serverUrl`.
 - With a `home`, ask `GET <home>/api/v1/server` **without a token**. Use `home`
   only when it answers with this connection's `server_id`.
-- If home fails the check, use `away` when available, else `serverUrl`. Switching
-  from a paired HTTPS URL to an HTTP away address requires the same tokenless check
-  at the away address. If that check fails, keep `serverUrl`. Each check uses
-  `probeServerId` with a 2.5 s timeout (`PROBE_TIMEOUT_MS`).
+- If home fails the check, use `away`, else `serverUrl`. An HTTP `away` replaces an
+  HTTPS `serverUrl` only after the same tokenless check there (`fallbackAddress`).
+  Each check is `probeServerId` (`src/api/server-id-probe.ts`) with a 2.5 s
+  timeout (`PROBE_TIMEOUT_MS`).
 
 The connection client also checks each successful `/server` read before using
 its flags (`acceptsServerAnswer`, `src/api/connection-clients.ts`). It takes the
@@ -545,10 +547,10 @@ has no address, so it is checked by its `server_id` alone and never marks a rese
 
 :::danger[Never send a token to an unverified home address]
 A home address is a private IP or a local name, and another network can have a
-different machine at the same address. A connection's token goes to its home address
-only after a tokenless probe there answered with that connection's `server_id`, and a
-home pick is dropped the moment the device changes network, before anything else is
-sent. Any new code path that talks to a home address must keep this order.
+different machine at the same address. A connection's token goes to its home address,
+or to an HTTP away address in place of an HTTPS `serverUrl`, only after a tokenless
+probe there answered with that connection's `server_id`. Such a pick is dropped the
+moment the device changes network, before anything else is sent. Any new code path that talks to a home address must keep this order.
 :::
 
 ### Pairing at a self-signed server's home HTTP

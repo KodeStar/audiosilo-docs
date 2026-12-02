@@ -1647,11 +1647,9 @@ The session store holds several connections. A `Connection` is
   [Connection identity](#connection-identity-server_iduser_id)). It keys every
   per-connection store.
 - `serverId` is the server's `server_id`, read through `serverIdOf(conn)`.
-- `serverUrl` is the connection's saved address. Only a sign-in rewrites it.
-  A sign-in to the same account can upgrade HTTP to HTTPS. If the previous
-  paired URL was HTTP, a new person signing in over HTTPS saves the HTTPS
-  address. This also applies to a remembered server or a confirmed reset. See
-  [the saved address and HTTP fallback rules](connect-and-addresses.md#what-a-sign-in-stores-repairplan).
+- `serverUrl` is the connection's saved address. Only a sign-in rewrites it, and
+  it can go from HTTP to HTTPS, never back (see
+  [What a sign-in stores](connect-and-addresses.md#what-a-sign-in-stores-repairplan)).
 - `addresses` holds the server's home and away addresses (capability
   `addresses`). Which one requests go to right now is an in-memory pick, never
   stored (see
@@ -1737,9 +1735,10 @@ or updates **by server and user**.
 flags raised or cleared for other accounts during the write. Refreshing a user
 and removing a connection also use the current list after writing.
 
-**Stale identities.** A rebuilt server gets a new `server_id`. When a sign-in
-upgrades its paired URL, `staleIdentities` checks both the URL the sign-in saves
-and the former paired URL (`staleAt`) for connections with the old identity.
+**Stale identities.** A connection at the same URL **whose `server_id` differs**
+(`staleIdentities`) is a dead identity, because a rebuilt server mints a new
+`server_id` at the same address. When a sign-in upgrades the paired URL, the former
+paired URL (`staleAt`) is checked too.
 Only the stale identities named in `retire` go, with their token and scoped state.
 
 - `finishConnect` names the **re-pairing person's own** (`staleToRetire`). Those

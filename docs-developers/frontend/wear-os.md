@@ -148,9 +148,8 @@ the slow connection ([the shared field](apple-watch.md#watch-state-watch-to-phon
 Each run picks its own address over its own network by the
 [Apple Watch's rule](apple-watch.md#playing-and-syncing) (`AddressPicker.pick`), proofs included:
 the session's token goes only to the base that answered as the server in the last 90 s.
-A rate limit (HTTP 429) or a gateway outage gives no answer. Either ends the proof,
-as does a different server, a page or a forbidden redirect. Wear OS keeps no remembered
-upload address and handles downloads in its own worker.
+Any other result of the tokenless check, no answer included, only ends that proof: Wear OS keeps
+no remembered upload address and handles downloads in its own worker.
 When no address answers, the book waits for a connection and the worker retries with backoff. When a
 sign-in proxy turns the tokenless check away with its own 401 (`ApiClient.whyNoAnswer`), the book
 fails with the proxy's message.

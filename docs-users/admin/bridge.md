@@ -175,21 +175,22 @@ after the third try.
 
 ### When a job warns about missing chapter text
 
-Choose **Open its page** on the Bridge card, then **Jobs**. A characters-and-recaps
-or read-along job lists any chapters whose transcript was missing or incomplete.
-If a read-along fails because too little text matched, its card shows the warning
-below the error.
+A characters-and-recaps or read-along job can warn that the Bridge had only part
+of a chapter's transcript, or none of it. The job still finishes with the text it
+has. This can happen when the Bridge reuses an earlier transcript that was partly
+deleted, or that an earlier job left unfinished. The warning also names a chapter
+the Bridge transcribed again when the new transcript ended early: it keeps the
+first one, so check that chapter.
 
-A separate warning means the Bridge tried transcribing a chapter again and the
-new transcript ended early. The Bridge keeps the first transcript and names
-the chapter so you can check it.
+To see the warning, choose **Open its page** on the Bridge card above, then
+**Jobs**. The job's card lists the chapters. A read-along that fails because too
+little text matched shows them below the error.
 
-- When you first choose **Generate** for characters and recaps after a read-along,
-  the Bridge checks any partial chapters it reuses. If it still has the complete
-  transcription for a chapter, it restores the text. Otherwise it uses what it
-  has and names the chapter in the warning.
-  **Regenerate** transcribes the book again if the kept transcript has missing text.
-- Making the **read-along** again reuses the kept transcript and warns again
+- **Characters and recaps**: the first **Generate** after a read-along fills in a
+  chapter's missing text when the Bridge still has it, and names the chapter
+  otherwise. **Regenerate** doesn't reuse a transcript with missing text, so it
+  transcribes the whole book again.
+- **Read-along**: making it again reuses the kept transcript and warns again
   while the same text is missing. Once the Bridge deletes the kept transcripts, it
   transcribes the whole book. The Bridge deletes them about 30 days after the
   book's last job, or after the number of days set in
