@@ -365,7 +365,7 @@ The other fields:
   If the direct peer is in `trusted_proxies` and reports HTTPS, the base is
   `https://<Host>` even when the proxy reaches the server over HTTP (which
   headers count is in [Server and network configuration](../configuration.md#server--network)).
-  For other peers it uses the direct connection rules. `web_url`, the `server` parameter in `uri`, `links.web` and `links.admin`
+  Otherwise (an untrusted peer, or no clear HTTPS report) it uses the direct connection rules. `web_url`, the `server` parameter in `uri`, `links.web` and `links.admin`
   all use this base.
 - `server_name` is the server's display name, as `GET /server`'s `name`.
 - `server_id` is its stable id, as `GET /server`'s `server_id`. Both links end with
@@ -11791,8 +11791,10 @@ server's [home address](#home-and-away-addresses) when it has one (its address o
 the local network, plain `http` for a server with a self-signed certificate, which
 a Bridge can't verify). Without a home address it uses `public_url` if set.
 Otherwise the server uses the direct base at the request's `Host`, ignoring the
-proxy's HTTPS report. For example, a Bridge can reach a TLS-off server at
-`http://audiosilo:8080`. The audit event is `bridge.code`.
+proxy's HTTPS report: for a TLS-off server behind a proxy that passes the public
+`Host`, that is `http://books.example.com`. A Bridge beside the server usually
+reaches it directly instead (such as `http://audiosilo:8080`), an address it is
+given on its own side. The audit event is `bridge.code`.
 
 | Status | Meaning |
 |---|---|
