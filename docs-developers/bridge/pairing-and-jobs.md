@@ -490,7 +490,12 @@ other five locales keep the same placeholders.
 ### Job results
 
 The server stores the Bridge's `result` JSON as it arrives; each kind's page
-gives its shape. A result that filed a GitHub issue can carry an optional
+gives its shape. A [`sidecars.generate`](generating.md#the-result) or
+[`readalong.align`](readalong.md#at-done-the-50-refusal-and-the-write) result
+that is `done` can carry a `warning` naming the chapters the job went on without
+all of their text.
+
+A result that filed a GitHub issue can carry an optional
 routing note for an issue a maintainer must send to intake
 ([Intake routing](contributions.md#result-and-failures)):
 

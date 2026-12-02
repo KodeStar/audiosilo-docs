@@ -235,6 +235,8 @@ The page has seven tabs:
   - Once the job is done it shows the files it saved and whether a description
     came. For a describe job it shows what its check measured against, and for a
     chapters job how many chapters it found.
+  - A finished generate or read-along job displays its
+    [result warning](pairing-and-jobs.md#job-results) when chapter text was missing.
   - A known kind is named in words only, with its raw kind in the label's tooltip.
   - A park leads with its hint for people, with the engine's own message under a
     collapsed **Details** line.

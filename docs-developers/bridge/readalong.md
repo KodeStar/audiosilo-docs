@@ -201,8 +201,13 @@ do this.
   every chapter has a complete raw output. Otherwise it fails, naming every chapter
   whose raw output is missing or incomplete.
 
-Sanitizing makes every transcript from the raw outputs again, but it keeps the
-transcript a chapter already has when that chapter's raw output is incomplete.
+Sanitizing visits each chapter that has a raw output file (`sanitizedChapter`).
+A complete raw output makes the chapter's transcript again. When it is
+incomplete, sanitizing keeps the transcript the chapter has. If there is none, or
+it can't be read, sanitizing rebuilds what the raw output holds and marks it
+`from_incomplete_raw`. When that raw output is cut short past parsing, a chapter
+with no transcript goes on without one, and one with an unreadable transcript
+fails the stage. A transcript an older Bridge rebuilt this way has no mark.
 
 On either goal, a chapter with no length in the manifest is measured by its FLAC
 (`flacLength`), else by the last end time in its transcripts. The QA sweep's words per
@@ -349,7 +354,8 @@ first looks, or when the server moved the job with its book.
      earlier than its raw start - 0.5 s.
 7. **Write** `readalong/map.json`, `words.json` and `align_report.json`. The report
    holds the coverage, the first pass's coverage, the heal windows and seconds, the
-   snap statistics, the ebook's sha256, and what was cut again.
+   snap statistics, the ebook's sha256, what was cut again, and the `warning`
+   naming the chapters it aligned without all of their text.
 
 **Whole-book time is the server's.** Transcript times are chapter-relative, and the
 manifest only places a chapter in its file. A files manifest places it at 0;
@@ -383,8 +389,10 @@ The job reads the map from the work folder and:
 
 1. **Refuses a poor match.** Text coverage under **50%** fails the job with "the
    ebook and the narration don't match: N% lined up", and the job **writes
-   nothing**. N is rounded down, so 49.7% says "49%", never "50%". Such a match is
-   another edition, or another book.
+   nothing**. N is rounded down, so 49.7% says "49%", never "50%". Such a match
+   is usually another edition, or another book. Missing transcript text can also
+   put coverage below this threshold: `align_report.json` names those chapters in
+   its `warning`, but a failed job has no result to carry it.
 2. Refuses a map over 16 MiB, which the server wouldn't read.
 3. **Hashes the current EPUB again.** If the digest differs from the one recorded
    during alignment, the job fails "the ebook changed while aligning; run it
@@ -410,12 +418,18 @@ result:
   "coverage": { "text": 0.996, "audio": 0.987 },
   "sections": 9, "spans": 1830, "audio_gaps": 2, "heal_windows": 14,
   "transcribed": true,
-  "ebook_sha256": "<64 lowercase hex>"
+  "ebook_sha256": "<64 lowercase hex>",
+  "warning": "The full transcript was unavailable for chapter 2."
 }
 ```
 
 `transcribed` is `true` when speech recognition ran for this job, `false` when an
 earlier run's transcript was reused (the console says "the transcript was reused").
+
+`warning` is copied from `align_report.json`: the chapters aligned from a
+`from_incomplete_raw` transcript or left out with no transcript
+([above](#the-mechanical-loop-repair)). It is absent when every chapter had all of
+its text.
 
 ## The map: `audiosilo-readalong/v1`
 

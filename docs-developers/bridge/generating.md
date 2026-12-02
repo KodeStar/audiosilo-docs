@@ -421,9 +421,16 @@ On `done` (at most 64 KiB):
   "work_id": "the-way-of-kings",
   "contributed": { "characters": "https://github.com/...", "recaps": "https://github.com/..." },
   "intake_notes": { "characters": "This issue was filed outside the AudioSilo GitHub App. A maintainer needs to route it to intake manually." },
-  "description": true
+  "description": true,
+  "warning": "The full transcript was unavailable for chapters 2, 5."
 }
 ```
+
+The optional `warning` names the chapters in the latest successful `qa_sweep`'s
+`lost_text` metric: those with no transcript and no complete raw output, and those
+whose transcript is marked `from_incomplete_raw`
+([sanitizing](readalong.md#the-mechanical-loop-repair)). It is absent when the
+sweep lost no text.
 
 `files` are the names written into `.audiosilo/` (with the `<stem>.` prefix for a
 single-file book; `chapters.json` too for a book whose chapters were found in the

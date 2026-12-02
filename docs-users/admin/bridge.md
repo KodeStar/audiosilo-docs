@@ -173,6 +173,24 @@ A job that **Needs attention** says why, with **Open in the Bridge**. There,
 queues it again after about two minutes. A job that keeps failing this way fails
 after the third try.
 
+### When a job warns about missing chapter text
+
+A finished characters-and-recaps or read-along job can warn that the Bridge had
+only part of a chapter's transcript, or none of it. The job still finishes with
+the text it has. To see the warning, choose **Open its page** on the Bridge card
+above, then **Jobs**. The job's card lists the chapters.
+
+This can happen when the Bridge reuses an earlier transcript that was partly
+deleted, or that an earlier job left unfinished.
+
+- **Characters and recaps**: **Regenerate** doesn't reuse a transcript with
+  missing text, so it transcribes the whole book again.
+- **Read-along**: making it again reuses the kept transcript and warns again,
+  until the Bridge deletes the book's kept transcripts. After that, it
+  transcribes the whole book. The Bridge deletes them about 30 days after the
+  book's last job, or after the number of days set in
+  [Running a Bridge](../getting-started/running-a-bridge.md#costs-and-limits).
+
 ## Share with the community {/* #share-with-the-community */}
 
 When characters and recaps were kept on this server, you can still send them to
