@@ -191,7 +191,7 @@ The watch uses home and away addresses, like the iOS and Android apps (see [At h
 
 Once signed in, the watch checks that the server at an address really is yours before it uses the address. It doesn't send its sign-in to check. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
 
-If a proxy sends your server's `http://` address on to `https://`, the watch may not finish setting up, or may say *Can't reach your server.* It doesn't take its sign-in from `http://` to `https://`. See [If the proxy sends http:// on to https://](../getting-started/remote-access.md#http-to-https).
+If your `http://` address redirects to `https://` on the same host, the watch uses the HTTPS address once it recognises your server there. It stops checking if the redirect leads to another host or back to HTTP. If your proxy temporarily loses contact with your server, the watch keeps the address and checks again. See [how to update the address on your phone](../getting-started/remote-access.md#http-to-https).
 
 ### When the first address doesn't answer {/* #when-the-first-address-doesnt-answer */}
 

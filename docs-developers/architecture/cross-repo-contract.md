@@ -589,16 +589,18 @@ The phone mints a token for its own user (`POST /auth/pair {"ttl_seconds": 600}`
 It sends the token to the watch in a `pair` message, not a link: over WatchConnectivity
 to an Apple Watch, as a Data Layer item to a Wear OS watch. The watch exchanges it with
 `POST /auth/exchange` under the same address rules, and identifies as
-`audiosilo-watch/<ver> (watchos)` or `(wearos)`. Once signed in, the watches are stricter than the
-phone. They send no session token to any address, the only one included, that has not answered as
-the account's server itself in the last 90 s. That answer is a tokenless `GET /server` with the
-account's `server_id`, or the sign-in's own exchange. The exceptions are a transfer an Apple Watch
-has already handed to watchOS, and the listening it hands over offline to an `https` address that
-answered earlier in the sign-in ([Addresses](../frontend/apple-watch.md#playing-and-syncing)).
+`audiosilo-watch/<ver> (watchos)` or `(wearos)`. Both watches check `GET /server` without a token.
+The check can follow HTTP to HTTPS on the same host, even on a custom port. It stops before
+visiting another host or following a downgrade. The watch pairs at the base that returned the
+expected, nonempty `server_id`. Signed-in requests need a matching answer from the past 90 seconds,
+even for an account with just one address. The exchange itself counts. On Apple Watch, transfers
+already with watchOS can continue, and background listening sync can use a remembered HTTPS
+address. See [how the watches choose an address](../frontend/apple-watch.md#playing-and-syncing).
 
 A watch's POST follows a redirect only as a POST (307 or 308) to the scheme, host and port it asked,
-or from http to https of the same host on the default ports. Any 3xx not followed is no answer. A
-GET is followed anywhere, its token only to the scheme, host and port asked. watchOS follows a
+or from http to https of the same host on the default ports. An unfollowed redirect counts as
+no answer to the POST. A GET for data can follow a redirect anywhere, with its token only at
+the original scheme, host and port. watchOS follows a
 background upload's redirects itself, without the token but with the body on a 307 or 308, and the
 watch applies no answer that came by a redirect its own rule refuses.
 
