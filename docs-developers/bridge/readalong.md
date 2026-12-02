@@ -214,12 +214,12 @@ it can't be read, sanitizing rebuilds what the raw output holds and marks it
 with no transcript goes on without one, and one with an unreadable transcript
 fails the stage.
 
-An older Bridge could adopt an incomplete re-transcription without marking the chapter.
-The QA sweep and alignment recognise it when normalising the incomplete chapter raw output
-reproduces the saved transcript exactly, including word timings (`markLegacyPartial`).
-The saved repair raw output must also match the chapter raw output byte for byte. If cleanup
-removed the repair copy, the Bridge requires a recorded adoption and a chapter raw file no
-newer than the transcript. It marks the transcript and names the chapter in the warning.
+An older Bridge could adopt an incomplete re-transcription without the mark. The QA sweep
+and alignment recognise one (`markLegacyPartial`) when normalising the chapter's incomplete
+raw output reproduces the saved transcript exactly, word timings included, and the saved
+repair raw output matches the chapter's byte for byte. If cleanup removed the repair copy,
+they need a recorded adoption and a chapter raw file no newer than the transcript instead.
+They mark the transcript and name the chapter in the warning.
 
 On either goal, a chapter with no length in the manifest is measured by its FLAC
 (`flacLength`), else by the last end time in its transcripts. The QA sweep's words per
@@ -324,7 +324,7 @@ first looks, or when the server moved the job with its book.
    `from_incomplete_raw` and its complete raw output is available again, alignment
    rebuilds the transcript only if the chapter has no repaired or corrected text.
    If either exists, the Bridge preserves it and aligns the words already in the
-   chapter transcript. The warning names each chapter that remains partial.
+   chapter transcript.
 2. **Cut again** every chapter FLAC a purge took. The heal and the onset snap need
    the 16 kHz audio, and the done-time purge removes `chapters/`.
 3. **Read and hash the whole EPUB.** The aligner walks every content document

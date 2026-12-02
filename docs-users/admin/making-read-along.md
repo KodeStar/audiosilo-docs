@@ -56,8 +56,8 @@ Once transcription starts, the row shows progress and an estimate of the time
 left when available. When the read-along is ready, the book's card says how much
 of the text lined up.
 
-If the job names a chapter with missing words, **Make again** can recover words
-from the saved transcription. See [when the Bridge can fill in missing chapter text](bridge.md#when-a-job-warns-about-missing-chapter-text).
+A finished job can warn that some chapters' text was missing
+([what to do](bridge.md#when-a-job-warns-about-missing-chapter-text)).
 
 ### From the player {/* #from-the-player */}
 

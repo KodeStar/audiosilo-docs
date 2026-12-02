@@ -596,7 +596,7 @@ another host, another port in the same scheme, or a downgrade. The watch pairs a
 expected, nonempty `server_id`. Signed-in requests need a matching answer from the past 90 seconds,
 even for an account with just one address. The exchange itself counts. On Apple Watch, transfers
 already with watchOS can continue, and background listening sync can use a remembered HTTPS
-address. See **Addresses** under [Playing and syncing](../frontend/apple-watch.md#playing-and-syncing).
+address. See [how the watches check an address](../frontend/apple-watch.md#how-the-watches-check-an-address).
 
 A watch's POST follows a redirect only as a POST (307 or 308) to the scheme, host and port it asked,
 or from http to https of the same host on the default ports. An unfollowed redirect is no answer

@@ -146,8 +146,7 @@ the slow connection ([the shared field](apple-watch.md#watch-state-watch-to-phon
 
 Each run picks its own address over its own network (`AddressPicker.pick`). Wear measures
 the [shared 90-second proof lifetime](apple-watch.md#how-the-watches-check-an-address) with
-`elapsedRealtime`, which runs through Doze. A late server check can neither establish the
-address nor invalidate a newer proof. Wear keeps no remembered upload address and handles
+`elapsedRealtime`, which runs through Doze. Wear keeps no remembered upload address and handles
 downloads in its own worker.
 When no address answers, the book waits for a connection and the worker retries with backoff. When a
 sign-in proxy turns the tokenless check away with its own 401 (`ApiClient.whyNoAnswer`), the book
@@ -299,10 +298,9 @@ It trusts system CAs only. An away address needs trusted HTTPS.
 
 ## Sign-in
 
-`AppModel.receive` handles one message at a time. Both watches use the same
-[pair message and account switch](apple-watch.md#pair-phone-to-watch).
-The [pairing address rules](apple-watch.md#choosing-a-pairing-address) distinguish a failed
-tokenless check from a lost exchange reply and say when to wait for away. On Wear, a pending
+`AppModel.receive` handles one message at a time. Both watches share the
+[pair message and account switch](apple-watch.md#pair-phone-to-watch) and the
+[pairing address rules](apple-watch.md#choosing-a-pairing-address). On Wear, a pending
 pair stays in the phone's DataItem without a receipt (`PhoneInbox.take`). The 30-second retry
 reads the current item again, so a newer pair takes the older one's place. The sweep at each start
 and foreground finds it too. A book failed as signed out stays failed until Try again. With no node
@@ -310,12 +308,12 @@ advertising `audiosilo_phone_app`, Setup offers "Get AudioSilo on your phone", w
 the phone (`RemoteActivityHelper`).
 
 Whose a 401 is, and what a proxy's 401 does at sign-in and to a book, are the
-[Apple Watch's](apple-watch.md#playing-and-syncing) (`UnauthorizedOrigin.kt`, the same
+[Apple Watch's](apple-watch.md#how-the-watches-check-an-address) (`UnauthorizedOrigin.kt`, the same
 `unauthorized-origin.json` and `unauthorized-server.json` cases; `RenditionPlan.Refusal.Proxy`), except
 that a new token takes up no failed book here (above) and there is no background download session.
 `ApiClient` takes `marksUnauthorized` from the kept `/server`, in `AppModel.tokenClient` (the app's and the sync
 worker's clients) and `BookWorker`. The kept `/server` is this server's, as the
-[Apple Watch's](apple-watch.md#playing-and-syncing) is (`AddressPicker.isThisServer`, and
+[Apple Watch's](apple-watch.md#how-the-watches-check-an-address) is (`AddressPicker.isThisServer`, and
 `keptServerOf` at launch).
 
 Before pairing, `ApiClient.pairingBase` makes the tokenless check. Pairing, signed-in requests,

@@ -176,22 +176,20 @@ after the third try.
 ### When a job warns about missing chapter text
 
 A characters-and-recaps or read-along job can warn that it had only part of a
-chapter's transcript, or none of it. This includes chapters from older jobs when the
-saved files show that some text was missing. If a second transcription ends early,
-the Bridge keeps the first one and names the chapter so you can check it.
+chapter's transcript, or none of it. Chapters from jobs an older Bridge made can be
+named too. If the Bridge transcribes a chapter, or part of one, again and the new text
+ends early, it keeps the text it had and names the chapter so you can check it.
 
 To see the warning, choose **Open its page** on the Bridge card above, then
 **Jobs**. The job's card lists the chapters. A read-along that fails because too
 little text matched shows them below the error.
 
-- When a characters-and-recaps job repairs a short passage, the Bridge keeps the
-  existing text if the new passage ends early. The warning names the chapter for
-  that run. If **Retry** restarts the checks on a paused job, the Bridge tries the
-  passage again.
-- The first **Generate** after a read-along fills in a chapter's missing text
-  when the Bridge still has it. Otherwise the warning names the chapter.
-  **Regenerate** transcribes the whole book again if the saved transcript is incomplete.
-- For a **read-along**, **Make again** can fill in missing words if the Bridge
+- **Characters and recaps**: the first **Generate** after a read-along fills in a
+  chapter's missing text when the Bridge still has it. Otherwise the warning names
+  the chapter. **Regenerate** transcribes the whole book again if the saved transcript
+  is incomplete. When **Retry** restarts the checks on a paused job, a short passage
+  that ended early is tried again.
+- **Read-along**: **Make again** can fill in missing words if the Bridge
   still has the full transcription and the chapter has no repairs or corrections.
   Otherwise it lines up the words it has and names the chapter in the warning.
   Once the [saved transcripts expire](../getting-started/running-a-bridge.md#costs-and-limits),
