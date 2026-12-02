@@ -15,7 +15,7 @@ Both need a domain name, such as `books.example.com`, pointing at your home.
 1. **Get a domain name** and point it at your home's internet address.
 2. **Forward a port** on your router to the server, and allow it through the server's firewall (see [Ports and firewalls](#ports-and-firewalls)).
 3. **Turn on HTTPS** with [Let's Encrypt](#a-real-certificate-with-autocert-lets-encrypt) or a [reverse proxy](#behind-a-reverse-proxy).
-4. To use the same address for every invite link and QR code, [set the public address](#tell-the-server-its-public-address).
+4. [Set the public address](#tell-the-server-its-public-address). Every invite link and QR code then uses it, and the iOS and Android apps use it as the away address when you're out.
 
 You can change these settings in the admin console under [Server > Settings](../admin/server.md#settings), or in `config.yaml` in the data folder. That file holds only the settings that differ from the defaults, so add a key that isn't there yet (the [configuration reference](/developers/server/configuration) lists them all). HTTPS settings apply at the next restart. An `AUDIOSILO_*` environment variable wins over both, and the console then shows that setting as locked.
 

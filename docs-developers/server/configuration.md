@@ -229,7 +229,7 @@ and a check with no record uses `/data`. Docker only marks the container
 | `bind` | string, `"0.0.0.0:8080"` | `host:port` to listen on. Must parse with `net.SplitHostPort` |
 | `public_url` | string, `""` | The public base URL for pairing, invite links and the first-run banner's setup URL. It also supplies the apps' **away** address. When empty, pairing and invite links use the request's `Host` and the scheme described below. |
 | `lan_url` | string, `""` | The server's [home address](#home-address-lan_url), e.g. `http://192.168.1.20:8080`. When empty, the server can derive it from a direct request to a home-network host. |
-| `trusted_proxies` | []string (CIDRs), `[]` | Address ranges of the proxies that connect directly to the server. Their `X-Forwarded-For` supplies the client IP for [rate limits](#rate-limits-rate_limit) and lockouts. They can also report HTTPS for pairing and invite links. |
+| `trusted_proxies` | []string (CIDRs), `[]` | Address ranges of the proxies that connect directly to the server. Their `X-Forwarded-For` supplies the client IP for [rate limits](#rate-limits-rate_limit) and lockouts. They can also report HTTPS for pairing and invite links. Each entry must be a valid CIDR |
 | `cors_origins` | []string, `[]` | Browser origins granted CORS (methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`). Empty means no cross-origin headers at all; native apps and same-origin web still work. `"*"` disables the check entirely. Needed for a hot-reload frontend dev server, e.g. `http://localhost:8081`. Once set, every authenticated media answer (covers, streams) is `Cross-Origin-Resource-Policy: cross-origin`, so a player on another site shows covers and plays audio (see [Transport hardening](auth-and-security.md#transport-hardening)) |
 | `max_upload_bytes` | int64, `2147483648` (2 GiB) | Reserved for the planned `POST /uploads` and **not yet enforced**. JSON request bodies use a fixed 1 MiB cap regardless |
 
@@ -1085,7 +1085,7 @@ jobs live in the database (`bridge_status`, `bridge_jobs` and a `tokens` row; se
   server's [home address](#home-address-lan_url) when it has one. For a
   self-signed server that is plain `http` on the local network, because the Bridge
   can't verify the certificate. Without a home address it is `public_url`, else the
-  request's own scheme and `Host` (`directBaseURL`, which ignores a proxy's HTTPS
+  direct base at the request's `Host` (`directBaseURL`, which ignores a proxy's HTTPS
   report). When the Bridge runs in a container beside the server, it usually reaches the server by another address (a compose
   service name), which it is given on its own side.
 - **`libraries[].root`** is where the Bridge looks for each library unless it is
