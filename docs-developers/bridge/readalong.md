@@ -201,8 +201,11 @@ do this.
   every chapter has a complete raw output. Otherwise it fails, naming every chapter
   whose raw output is missing or incomplete.
 
-Sanitizing makes every transcript from the raw outputs again, but it keeps the
-transcript a chapter already has when that chapter's raw output is incomplete.
+When raw output is incomplete, sanitizing keeps the transcript the chapter
+already has. If the transcript is missing, sanitizing marks any transcript it
+can rebuild from incomplete output with `from_incomplete_raw`. A file cut
+short beyond parsing leaves the chapter without a transcript. Older transcripts
+without the marker carry no record of partial recovery.
 
 On either goal, a chapter with no length in the manifest is measured by its FLAC
 (`flacLength`), else by the last end time in its transcripts. The QA sweep's words per
@@ -383,8 +386,8 @@ The job reads the map from the work folder and:
 
 1. **Refuses a poor match.** Text coverage under **50%** fails the job with "the
    ebook and the narration don't match: N% lined up", and the job **writes
-   nothing**. N is rounded down, so 49.7% says "49%", never "50%". Such a match is
-   another edition, or another book.
+   nothing**. N is rounded down, so 49.7% says "49%", never "50%". Missing
+   transcript text can also put coverage below this threshold.
 2. Refuses a map over 16 MiB, which the server wouldn't read.
 3. **Hashes the current EPUB again.** If the digest differs from the one recorded
    during alignment, the job fails "the ebook changed while aligning; run it
@@ -410,12 +413,20 @@ result:
   "coverage": { "text": 0.996, "audio": 0.987 },
   "sections": 9, "spans": 1830, "audio_gaps": 2, "heal_windows": 14,
   "transcribed": true,
-  "ebook_sha256": "<64 lowercase hex>"
+  "ebook_sha256": "<64 lowercase hex>",
+  "warning": "The full transcript was unavailable for chapter 2."
 }
 ```
 
 `transcribed` is `true` when speech recognition ran for this job, `false` when an
 earlier run's transcript was reused (the console says "the transcript was reused").
+
+During alignment the Bridge uses the surviving words of a transcript marked
+`from_incomplete_raw`. It skips a chapter when both its transcript and the
+complete raw output are missing. It lists the chapter numbers for both cases
+in the `warning` string in `align_report.json`. A successful job copies the warning
+into its result. It omits the field when every chapter's full transcript was
+available.
 
 ## The map: `audiosilo-readalong/v1`
 

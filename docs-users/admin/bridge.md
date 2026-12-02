@@ -173,6 +173,17 @@ A job that **Needs attention** says why, with **Open in the Bridge**. There,
 queues it again after about two minutes. A job that keeps failing this way fails
 after the third try.
 
+### When a job warns about missing chapter text
+
+Choose **Open its page** in the console, then **Jobs** on the Bridge's own page.
+Find the finished job that generated characters and recaps or made a read-along.
+A warning on its card lists each chapter for which the Bridge had only part of
+the transcript or none at all.
+
+This can happen when the Bridge reuses an earlier run after someone deleted
+transcript files or the Bridge stopped partway through cleaning them up.
+The job finishes using the text it still has.
+
 ## Share with the community {/* #share-with-the-community */}
 
 When characters and recaps were kept on this server, you can still send them to

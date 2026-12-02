@@ -421,9 +421,16 @@ On `done` (at most 64 KiB):
   "work_id": "the-way-of-kings",
   "contributed": { "characters": "https://github.com/...", "recaps": "https://github.com/..." },
   "intake_notes": { "characters": "This issue was filed outside the AudioSilo GitHub App. A maintainer needs to route it to intake manually." },
-  "description": true
+  "description": true,
+  "warning": "The full transcript was unavailable for chapters 2, 5."
 }
 ```
+
+The optional `warning` string lists every chapter the latest successful
+`qa_sweep` recorded in its `lost_text` metric. The sweep includes chapters it
+couldn't rebuild from raw speech recognition output and transcripts marked
+`from_incomplete_raw`. The Bridge omits `warning` when the sweep finds no lost
+text.
 
 `files` are the names written into `.audiosilo/` (with the `<stem>.` prefix for a
 single-file book; `chapters.json` too for a book whose chapters were found in the
