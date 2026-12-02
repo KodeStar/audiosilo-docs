@@ -486,11 +486,11 @@ other five locales keep the same placeholders.
 
 ### Job results
 
-The server stores the Bridge's `result` JSON as it arrives. A
-[`sidecars.generate`](generating.md#the-result) or [`readalong.align`](readalong.md#at-done-the-50-refusal-and-the-write)
-result can include a `warning` string listing the chapters whose full transcript
-was unavailable. The job reports `done`, and the Bridge's **Jobs** tab shows
-the warning on its card.
+The server stores the Bridge's `result` JSON as it arrives; each kind's page
+gives its shape. A [`sidecars.generate`](generating.md#the-result) or
+[`readalong.align`](readalong.md#at-done-the-50-refusal-and-the-write) result
+that is `done` can carry a `warning` naming the chapters the job went on without
+all of their text.
 
 A result that filed a GitHub issue can carry an optional
 routing note for an issue a maintainer must send to intake

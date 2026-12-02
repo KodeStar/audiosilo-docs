@@ -12001,8 +12001,7 @@ The kinds:
     for the book (`contribute_open`), because it would replace what is being
     filed. It cancels a parked one, or a queued one held while the `contributions`
     module is off (no claim hands it out).
-  - Its [result](../../bridge/generating.md#the-result) can include a `warning`
-    string naming the chapters whose full transcript was unavailable.
+  - Its [result](../../bridge/generating.md#the-result) can carry a `warning`.
 - **`sidecars.describe`** writes a book's own-words description from
   the notes the Bridge kept when it generated the book (no new speech
   recognition) into its `.audiosilo/` folder. It needs `library_id` **and** a book
@@ -12042,8 +12041,7 @@ The kinds:
   - Its progress is `chapters.detect`'s shape (`stage` including
     `readalong_aligning`). Its result is `{library_id, path, file, coverage: {text,
     audio}, sections, spans, audio_gaps, heal_windows, transcribed, ebook_sha256,
-    warning?}`. The optional string names the chapters whose full transcript was
-    unavailable during alignment.
+    warning?}` ([the result](../../bridge/readalong.md#at-done-the-50-refusal-and-the-write)).
   - A map under 50% text coverage fails the job and writes nothing.
 - **`sidecars.contribute`** files the characters and recaps the Bridge
   generated for the book earlier on this server and kept (its own copy, not the

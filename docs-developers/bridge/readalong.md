@@ -201,11 +201,11 @@ do this.
   every chapter has a complete raw output. Otherwise it fails, naming every chapter
   whose raw output is missing or incomplete.
 
-When raw output is incomplete, sanitizing keeps the transcript the chapter
-already has. If the transcript is missing, sanitizing marks any transcript it
-can rebuild from incomplete output with `from_incomplete_raw`. A file cut
-short beyond parsing leaves the chapter without a transcript. Older transcripts
-without the marker carry no record of partial recovery.
+When a chapter's raw output is incomplete, sanitizing keeps the transcript the
+chapter already has. If it has none, sanitizing rebuilds what the raw output holds
+and marks it `from_incomplete_raw`. A raw output cut short past parsing leaves the
+chapter without a transcript. A transcript an older Bridge rebuilt this way has no
+mark.
 
 On either goal, a chapter with no length in the manifest is measured by its FLAC
 (`flacLength`), else by the last end time in its transcripts. The QA sweep's words per
@@ -352,7 +352,8 @@ first looks, or when the server moved the job with its book.
      earlier than its raw start - 0.5 s.
 7. **Write** `readalong/map.json`, `words.json` and `align_report.json`. The report
    holds the coverage, the first pass's coverage, the heal windows and seconds, the
-   snap statistics, the ebook's sha256, and what was cut again.
+   snap statistics, the ebook's sha256, what was cut again, and the `warning`
+   naming the chapters it aligned without all of their text.
 
 **Whole-book time is the server's.** Transcript times are chapter-relative, and the
 manifest only places a chapter in its file. A files manifest places it at 0;
@@ -421,12 +422,10 @@ result:
 `transcribed` is `true` when speech recognition ran for this job, `false` when an
 earlier run's transcript was reused (the console says "the transcript was reused").
 
-During alignment the Bridge uses the surviving words of a transcript marked
-`from_incomplete_raw`. It skips a chapter when both its transcript and the
-complete raw output are missing. It lists the chapter numbers for both cases
-in the `warning` string in `align_report.json`. A successful job copies the warning
-into its result. It omits the field when every chapter's full transcript was
-available.
+`warning` is copied from `align_report.json`: the chapters aligned from a
+`from_incomplete_raw` transcript or left out with no transcript
+([above](#the-mechanical-loop-repair)). It is absent when every chapter had all of
+its text.
 
 ## The map: `audiosilo-readalong/v1`
 

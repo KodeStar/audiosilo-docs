@@ -175,14 +175,16 @@ after the third try.
 
 ### When a job warns about missing chapter text
 
-Choose **Open its page** in the console, then **Jobs** on the Bridge's own page.
-Find the finished job that generated characters and recaps or made a read-along.
-A warning on its card lists each chapter for which the Bridge had only part of
-the transcript or none at all.
+A finished characters-and-recaps or read-along job can warn that the Bridge had
+only part of a chapter's transcript, or none of it. The job still finishes with
+the text it has. To see the warning, choose **Open its page** on the Bridge card
+above, then **Jobs**. The job's card lists the chapters.
 
-This can happen when the Bridge reuses an earlier run after someone deleted
-transcript files or the Bridge stopped partway through cleaning them up.
-The job finishes using the text it still has.
+This can happen when the Bridge reuses an earlier transcript that was partly
+deleted, or that an earlier job left unfinished. Once the Bridge has deleted the
+book's kept transcripts, running the job again transcribes the whole book. It
+deletes them 30 days after the book's last job, or at the time set in
+[Running a Bridge](../getting-started/running-a-bridge.md#costs-and-limits).
 
 ## Share with the community {/* #share-with-the-community */}
 

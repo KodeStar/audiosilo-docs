@@ -56,11 +56,8 @@ Once transcription starts, the row shows progress and an estimate of the time
 left when available. When the read-along is ready, the book's card says how much
 of the text lined up.
 
-If the Bridge had only part of a chapter's transcript or none at all, check the
-finished job on its [**Jobs** tab](bridge.md#when-a-job-warns-about-missing-chapter-text).
-Its warning lists each affected chapter. **Make again** can reuse the same text.
-For a fresh transcription, use **Make again** after the Bridge's scheduled
-cleanup has removed the book's saved transcripts.
+A finished job can warn that some chapters' text was missing
+([what to do](bridge.md#when-a-job-warns-about-missing-chapter-text)).
 
 ### From the player {/* #from-the-player */}
 
@@ -80,8 +77,9 @@ Most of the time goes on transcribing the book, which takes as long as when
 A [worker](../getting-started/running-a-worker.md) on a faster computer shortens
 it.
 
-By default, the Bridge keeps a book's transcripts for 30 days. If it transcribed
-the book recently, for characters and recaps, for
+The Bridge keeps a book's transcripts for 30 days after its last job
+([you can change this](../getting-started/running-a-bridge.md#costs-and-limits)).
+If it transcribed the book recently, for characters and recaps, for
 [Detect chapters](chapter-detection.md)
 or for an earlier read-along, making the read-along takes minutes, not hours.
 
@@ -95,8 +93,9 @@ the last, that was found in the narration. With the right edition it is usually
 well over 90%.
 
 **At least half must line up.** Below 50%, the job fails and saves nothing.
-Check that the EPUB beside the audio is the same book and edition before making
-the read-along again.
+Check that the EPUB beside the audio is the same book and edition. If it is,
+chapters missing from the kept transcripts can also pull the share under half
+([what to do](bridge.md#when-a-job-warns-about-missing-chapter-text)).
 
 A job also fails when the ebook is DRM-protected, isn't a readable EPUB, or is
 over 256 MiB, or when the folder has two EPUBs.
