@@ -12047,10 +12047,12 @@ The kinds:
     job is refused while one is open.
   - Re-aligning a book with a ready map is allowed.
   - Its progress is `chapters.detect`'s shape (`stage` including
-    `readalong_aligning`). Its result is `{library_id, path, file, coverage: {text,
+    `readalong_aligning`). A successful job returns `{library_id, path, file, coverage: {text,
     audio}, sections, spans, audio_gaps, heal_windows, transcribed, ebook_sha256,
     warning?}` ([the result](../../bridge/readalong.md#at-done-the-50-refusal-and-the-write)).
-  - A map under 50% text coverage fails the job and writes nothing.
+  - Below 50% body coverage the job fails and keeps any existing map. Its only
+    result field is `warning` when the report has a chapter warning. Otherwise
+    there is no result.
 - **`sidecars.contribute`** files the characters and recaps the Bridge
   generated for the book earlier on this server and kept (its own copy, not the
   book's `.audiosilo/` files), to the community metadata

@@ -140,7 +140,12 @@ one letter or digit. For example, "don't" counts as one word even when the loop
 detector splits it into two tokens, and a symbol such as "♪" or "..." is not a
 word, so a re-run can't pad with symbols in place of narration it dropped.
 
-Generate uses `repair.AdoptFresh` for a whole chapter. A read-along uses
+Before comparing whole-chapter transcripts, both jobs check the new raw output
+with `transcript.Complete`. If it ends early, the Bridge keeps the original and
+records `incomplete` in `repair_outcomes.json`. The job warning names the chapter.
+Generate accepts a still-flagged chapter with that outcome at its next QA review.
+
+For a complete re-run, Generate uses `repair.AdoptFresh`. A read-along uses
 `repair.AdoptFreshReadalong`, which keeps the original when any of these checks
 fails and adopts the re-run otherwise.
 
@@ -214,7 +219,7 @@ On either goal, a chapter with no length in the manifest is measured by its FLAC
 hour, the choice between a chapter's original and its re-run, and the clip repair all
 use that length, except that a mid-chapter clip keeps its own window.
 
-A resumed stage reuses the re-run it already decoded. When the rule keeps the
+A resumed stage reuses a complete re-run it already decoded. When the rule keeps the
 original but the chapter's raw already holds that re-run (adopted before a
 restart), the read-along adopts it again, which only derives the same layers once
 more.
@@ -279,9 +284,11 @@ manifest's transcription record.
 Other jobs meet the same engine books:
 
 - **A `sidecars.generate` job continues a done read-along run** at `qa_sweep` with
-  goal `""`. The agent's adjudication then runs on the already repaired transcript,
-  and nothing is transcribed twice. It never continues a read-along transcribed in
-  windows, since that run's chapters were never found.
+  goal `""`. Before the sweep, it checks chapters marked `from_incomplete_raw`.
+  If complete raw output is available, it rebuilds the chapter and drops any repairs
+  or corrections based on the partial text. Otherwise the partial text keeps its
+  mark and the sweep names the chapter in the warning. Generate skips read-alongs
+  transcribed in windows, since that run's chapters were never found.
   - When the read-along was an audio run beside an ebook run, a generate job
     reading the audio clears the ebook run first, since generate always replaces
     the book's earlier run. Then it re-keys the audio run to the book's path.
@@ -353,9 +360,9 @@ first looks, or when the server moved the job with its book.
    - Either way the start is never past the sentence's end - 0.2 s, and never
      earlier than its raw start - 0.5 s.
 7. **Write** `readalong/map.json`, `words.json` and `align_report.json`. The report
-   holds the coverage, the first pass's coverage, the heal windows and seconds, the
-   snap statistics, the ebook's sha256, what was cut again, and the `warning`
-   naming the chapters it aligned without all of their text.
+   holds the map coverage, the first pass's text coverage, and `body_coverage` for
+   the publish decision. It also records the heal windows and seconds, snap statistics,
+   the ebook's sha256, what was cut again, and any chapter warnings.
 
 **Whole-book time is the server's.** Transcript times are chapter-relative, and the
 manifest only places a chapter in its file. A files manifest places it at 0;
@@ -387,12 +394,14 @@ against the pin.
 
 The job reads the map from the work folder and:
 
-1. **Refuses a poor match.** Text coverage under **50%** fails the job with "the
-   ebook and the narration don't match: N% lined up", and the job **writes
-   nothing**. N is rounded down, so 49.7% says "49%", never "50%". Such a match
-   is usually another edition, or another book. Missing transcript text can also
-   put coverage below this threshold: `align_report.json` names those chapters in
-   its `warning`, but a failed job has no result to carry it.
+1. **Refuses a poor match.** The Bridge uses the final pass's `body_coverage` from
+   `align_report.json`, the share of sentence characters aligned between the first
+   and last aligned sentences. For an older report without that field, it uses
+   the map's `coverage.text`. Below **50%**, it leaves any existing map in place
+   and reports "the ebook and the narration don't match: N% lined up", with the
+   body percentage rounded down. If the report has a warning, the failed job
+   returns only `{"warning": "..."}`, shown below the error on the Bridge's
+   **Jobs** card. With no warning, the refusal has no result.
 2. Refuses a map over 16 MiB, which the server wouldn't read.
 3. **Hashes the current EPUB again.** If the digest differs from the one recorded
    during alignment, the job fails "the ebook changed while aligning; run it
@@ -408,8 +417,8 @@ The job reads the map from the work folder and:
 The job reports the same [progress fields](generating.md#progress) as generate,
 including the `readalong_aligning` stage. It omits `cost_usd`. Parks
 use the existing codes only: `asr_worker_waiting`, `asr_unavailable`,
-`asr_decode_timeout`, `book_not_writable` and `library_not_writable`. Its
-result:
+`asr_decode_timeout`, `book_not_writable` and `library_not_writable`. A
+successful job returns a result like this.
 
 ```json
 {
@@ -426,10 +435,9 @@ result:
 `transcribed` is `true` when speech recognition ran for this job, `false` when an
 earlier run's transcript was reused (the console says "the transcript was reused").
 
-`warning` is copied from `align_report.json`: the chapters aligned from a
-`from_incomplete_raw` transcript or left out with no transcript
-([above](#the-mechanical-loop-repair)). It is absent when every chapter had all of
-its text.
+`warning`, when present, comes from `align_report.json`. It names chapters
+with missing or partial transcripts and any whose original the Bridge kept
+after a cut-short [re-transcription](#the-mechanical-loop-repair).
 
 ## The map: `audiosilo-readalong/v1`
 
@@ -464,10 +472,14 @@ its text.
 - `generator.asr` names the model from the [first-pass segment records](workers.md#what-decoded-each-segment),
   or `mixed` when their models differ. The Bridge uses the configured model if
   the records supply none. The `aligner` is `whisper-words/1`.
-- `coverage.text` is the share of the **read body**'s sentence characters lined
-  up. The read body runs from the first aligned sentence to the last, so front and
-  back matter the narrator skips don't count. `coverage.audio` is the share of the
-  audio inside a span.
+- `coverage.text` measures the share of sentence characters lined up. It normally
+  counts from the first aligned sentence to the last. If a chapter with missing
+  or partial text comes before the first aligned chapter, leading unaligned text
+  also counts. If one falls in or after the last aligned chapter, trailing text
+  counts. A lost chapter between those ends is already in the body. If the
+  timeline cannot place a lost chapter, both ends count. The map and the success
+  result can therefore show less than 50% even when the job publishes.
+- `coverage.audio` is the share of the audio inside a span.
 - `sections` come in spine order, with `href` relative to the OPF's folder.
   - `spans` come in text order, one per sentence, with `start` the seek target.
   - `gaps`, optional, are the text the aligner couldn't place, with its length in

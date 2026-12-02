@@ -89,13 +89,13 @@ The row shows how far the download has got, such as *Downloading 3 of 10 files Â
 
 ![On the way on the watch: Preparing on the server](/img/screenshots/watch/watch-on-the-way.png)
 
-If your server goes offline while a book downloads, the row may say **Waiting for a connection** and keep the percentage it reached. Open AudioSilo on the watch once your server is back.
+If your server goes offline while a book downloads, the row may say **Waiting for a connection**. Open AudioSilo on the watch once your server is back.
 
-If another server or a sign-in page now answers at the address a book is downloading from, or the address sends the watch somewhere it won't follow, the watch stops downloading from there. It does the same when you remove the address or replace it with **Send again** on the account's watch card. The book keeps its progress and its finished files, and with AudioSilo open on the watch, it downloads the rest once it finds your server.
+If another server or a sign-in page answers at the download address, the watch stops downloading from there. It also stops if the address redirects somewhere the watch won't follow, or if you remove or replace the address with **Send again**. The watch keeps finished files and downloads the rest when AudioSilo is open and it finds your server.
 
 A short outage doesn't stop a download that is already under way.
 
-If a file's download breaks off at the same address, the watch can usually carry on from where it stopped, even after AudioSilo on the watch has closed. It starts that file again if the file has changed on your server, or if the watch has signed in again since.
+If a file's download breaks off, the watch can usually carry on at the same address, even after you close and reopen AudioSilo. If it has to start that file again, the book's percentage can drop. This can happen if the file changed on your server or the watch signed in again.
 
 If an address refuses a file, the watch checks that your server is the one refusing before it marks the book **Couldn't download**. If a different server answers, the book waits for yours.
 
@@ -200,6 +200,8 @@ If the server is older than 2.6 or has no ffmpeg, the watch says so instead of s
 The watch uses home and away addresses, like the iOS and Android apps (see [At home and away](connecting.md#at-home-and-away)). **Address** on [Sync](#sync-status) shows which one is in use.
 
 Once signed in, the watch checks that the server at an address really is yours before it uses the address. It doesn't send its sign-in to check. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
+
+When your server answers again, the message clears automatically if **Continue listening** already has books to show. If the list hasn't loaded, the watch fetches it again while AudioSilo is open.
 
 A download that started at home can keep using that address, with your sign-in, after you leave home, until you next open AudioSilo. Opening the app moves the download to your away address.
 

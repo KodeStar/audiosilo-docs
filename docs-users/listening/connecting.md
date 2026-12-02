@@ -112,6 +112,8 @@ If the server has no books yet, an admin sees **Open the admin console** to [add
 
 The app remembers every server you've used. The connect screen lists them under **Reconnect**, so you only re-enter your code or password, never the address.
 
+If the phone remembers an old HTTP address after you sign out, signing in over HTTPS from that list saves the HTTPS address. The same applies when a new person signs in or you reconnect to a rebuilt server.
+
 If the server signs this device out, a **Reconnect** button appears at the top of the screen or on the page you were using. Tap it to sign in to that server again. It shows even while you're offline, but signing in needs a connection. If the server was rebuilt from scratch, its row in [Accounts and devices](settings.md) says **Server reset**, and **Reconnect** signs you in to the new one.
 
 A dialog that can't load because the server signed you out, such as **Add to collection**, **Share**, or an admin's **Generate** or **Make read-along** confirmation, shows **Reconnect** in its place. Tapping it closes the dialog and opens sign-in.
@@ -138,11 +140,11 @@ To listen from **more than one server**, tap **Add a server** in your profile me
 
 A server can have two addresses. A **home address** works only on the same network as the server, like `http://192.168.1.20:8080`. An **away address** works from anywhere, like `https://books.example.com`.
 
-When the server has both, the iOS and Android apps use the home address at home and the away address when you're out. They switch by themselves, and a playing book carries on from the same place. Before using the home address, the app checks the server there really is yours.
+When the server has both, the iOS and Android apps switch addresses by themselves. A playing book carries on from the same place. The app checks that the home address reaches your server. It also checks before switching from a saved HTTPS address to an HTTP away address.
 
 If your server moves from an `http://` address to `https://`, sign in at the new address with **Add a server**. The phone updates the same connection and keeps your downloads, your place in each book and your settings (see [If the proxy sends http:// on to https://](../getting-started/remote-access.md#http-to-https)). If the server has no home address, the phone can keep the old local address as one.
 
-Your [account page](account.md#at-home-and-away) lists both addresses. The web player doesn't switch. It keeps the address you opened it at. A watch uses the two addresses as the phone does, but checks that the server is yours at the away address too. See [Apple Watch](apple-watch.md#at-home-and-away) and [Wear OS](wear-os.md#at-home-and-away).
+Your [account page](account.md#at-home-and-away) lists both addresses. The web player keeps the address you opened it at. A watch checks every address before using it. See [Apple Watch](apple-watch.md#at-home-and-away) and [Wear OS](wear-os.md#at-home-and-away).
 
 To listen away from home at all, the server must be reachable from the internet. See [Reach your server from outside your home](../getting-started/remote-access.md).
 

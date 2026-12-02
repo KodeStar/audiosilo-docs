@@ -231,9 +231,9 @@ The job doesn't touch `bridge.json`, since the map carries its own `generator`.
    - `chapters.json` is saved **first**, as soon as the engine has found the
      chapters of a book with no markers, before the characters and recaps exist.
      It is saved again with them at the finish.
-   - `readalong.json` is written only by a `readalong.align` job, at its end, and
-     only when at least half of the ebook's text lined up. Its own bound is
-     16 MiB.
+   - A `readalong.align` job writes `readalong.json` after at least half the text
+     between the first and last aligned sentences lines up. The map is limited
+     to 16 MiB. See [the read-along write checks](readalong.md#at-done-the-50-refusal-and-the-write).
 5. Then `POST /bridge/rescan {library_id, path, mode: "attachments"}`.
 
 The same content is never written twice in a run (a content hash). A book the

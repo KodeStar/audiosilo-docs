@@ -920,7 +920,7 @@ It shows:
 - "Up to N h, less if the Bridge still has this book's transcript";
 - Agent cost "None: no agent is used";
 - when a ready map it replaces was made;
-- that a match under half of the text stops the job and saves nothing.
+- the [50% match check](../bridge/readalong.md#at-done-the-50-refusal-and-the-write) that the book must pass before the Bridge saves the map.
 
 It can't be confirmed for a library the Bridge can't write, for a book with no
 ebook, or for a `too_old` Bridge, which shows a "The Bridge is too old for

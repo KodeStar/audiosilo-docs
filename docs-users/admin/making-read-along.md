@@ -56,9 +56,6 @@ Once transcription starts, the row shows progress and an estimate of the time
 left when available. When the read-along is ready, the book's card says how much
 of the text lined up.
 
-A finished job can warn that some chapters' text was missing
-([what to do](bridge.md#when-a-job-warns-about-missing-chapter-text)).
-
 ### From the player {/* #from-the-player */}
 
 As an admin, play the book and open the companion's
@@ -88,18 +85,19 @@ same book, let that job finish first.
 
 ## How much lines up
 
-The percentage is the share of the ebook's text, from the first sentence read to
-the last, that was found in the narration. With the right edition it is usually
-well over 90%.
+The Bridge finds the first and last sentences it can match to the narration.
+If at least half the text between them lines up, the book passes the match check.
 
-**At least half must line up.** Below 50%, the job fails and saves nothing.
-Check that the EPUB beside the audio is the same book and edition. If it isn't,
-put the right one there and make it again. The Bridge reuses the transcript.
+The percentage on a ready book also counts unmatched text at the beginning or
+end when the transcript is missing chapter text there. That can put the displayed
+percentage below 50% even though the book passed.
 
-If the EPUB is right, chapters missing from the kept transcript can also pull
-the share under half. A failed job doesn't list them, and making it again reuses
-the same transcript until the Bridge deletes it
-([when](bridge.md#when-a-job-warns-about-missing-chapter-text)).
+If the job says the ebook and narration don't match, it keeps any existing
+read-along. Check that the EPUB is the same book and edition as the audio.
+If you replace the EPUB, make the read-along again. The Bridge can reuse the transcript.
+
+If chapters had missing text, the failed job's card lists them beneath the
+error on the Bridge's **Jobs** tab. See [what to do about missing chapter text](bridge.md#when-a-job-warns-about-missing-chapter-text).
 
 A job also fails when the ebook is DRM-protected, isn't a readable EPUB, or is
 over 256 MiB, or when the folder has two EPUBs.
