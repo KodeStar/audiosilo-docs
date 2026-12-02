@@ -201,11 +201,13 @@ do this.
   every chapter has a complete raw output. Otherwise it fails, naming every chapter
   whose raw output is missing or incomplete.
 
-When a chapter's raw output is incomplete, sanitizing keeps the transcript the
-chapter already has. If it has none, sanitizing rebuilds what the raw output holds
-and marks it `from_incomplete_raw`. A raw output cut short past parsing leaves the
-chapter without a transcript. A transcript an older Bridge rebuilt this way has no
-mark.
+Sanitizing visits each chapter that has a raw output file (`sanitizedChapter`).
+A complete raw output makes the chapter's transcript again. When it is
+incomplete, sanitizing keeps the transcript the chapter has. If there is none, or
+it can't be read, sanitizing rebuilds what the raw output holds and marks it
+`from_incomplete_raw`. When that raw output is cut short past parsing, a chapter
+with no transcript goes on without one, and one with an unreadable transcript
+fails the stage. A transcript an older Bridge rebuilt this way has no mark.
 
 On either goal, a chapter with no length in the manifest is measured by its FLAC
 (`flacLength`), else by the last end time in its transcripts. The QA sweep's words per
@@ -387,8 +389,10 @@ The job reads the map from the work folder and:
 
 1. **Refuses a poor match.** Text coverage under **50%** fails the job with "the
    ebook and the narration don't match: N% lined up", and the job **writes
-   nothing**. N is rounded down, so 49.7% says "49%", never "50%". Missing
-   transcript text can also put coverage below this threshold.
+   nothing**. N is rounded down, so 49.7% says "49%", never "50%". Such a match
+   is usually another edition, or another book. Missing transcript text can also
+   put coverage below this threshold: `align_report.json` names those chapters in
+   its `warning`, but a failed job has no result to carry it.
 2. Refuses a map over 16 MiB, which the server wouldn't read.
 3. **Hashes the current EPUB again.** If the digest differs from the one recorded
    during alignment, the job fails "the ebook changed while aligning; run it
