@@ -42,7 +42,9 @@ with the download depends on its files:
   ended, it tries the download on the phone at the returned place.
 
 Removing the download during a cast hands the route the book's streams instead
-(`rememberLoad`), and the hand-back loads them.
+(`rememberLoad`), and the hand-back loads them. A book already on its way back to
+the phone has the removal parked with the route (`deferLocalSwap`), and the store
+moves it onto its streams once the hand-back's load lands.
 
 `adoptLoaded` also hands the route the adopted book's queue (`rememberLoad`).
 `isCasting`, `rememberLoad` and `deferLocalSwap` are optional `PlaybackService`

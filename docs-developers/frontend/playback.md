@@ -827,8 +827,8 @@ order of importance:
    `retry()`, which *reloads* the queue at the known-good position, since `play()`
    alone cannot revive a dead `AVPlayerItem`. Before it reloads a local file it
    checks the file is still there (`fileExists`, an unreadable store counting as
-   present), and reloads the book's streams when it is gone. With no signed-in
-   connection to the book's server it stops instead.
+   present), and reloads the book's streams when the file or its download entry is
+   gone. With no signed-in connection to the book's server it stops instead.
 5. **One more normalization.** An engine `loading` that arrives when we do **not**
    intend to play is read as `paused`. No attempt is in flight then, so no watchdog
    is armed. iOS reports a failed item as `loading` even while the user has the

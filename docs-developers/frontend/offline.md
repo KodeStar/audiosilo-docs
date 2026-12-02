@@ -373,10 +373,10 @@ rather than breaking the page.
   connection as "Software caused connection abort", and that failure keeps its files
   like any other.
 - `remove()` stops the download and drops its registry entry before it calls
-  `engine.removeBook`, so a player holding the book moves off the files while they
-  still exist ([Removing the loaded download](#removing-the-loaded-download)). It
-  waits for the registry save first, which is how another browser tab learns of the
-  removal. Files on the server are never touched.
+  `engine.removeBook`, so a player holding the book starts moving off the files while
+  they still exist ([Removing the loaded download](#removing-the-loaded-download)). It
+  waits for the registry save, not for that move, which is how another browser tab
+  learns of the removal. Files on the server are never touched.
 
 Both add the book to a **session-only decline mark** (`isDeclined(cid, lib, path)`,
 a module-level `Set` that is never stored). No automatic download then fetches a book
@@ -1478,11 +1478,12 @@ Home's progress list seeds every downloaded book the same way
 ### Downloaded while streaming
 
 A `useDownloads.subscribe` listener watches for the playing book turning
-`downloaded`, then calls `switchCurrentBookSource` (it calls it too when the book
-stops being `downloaded`: [Removing the loaded download](#removing-the-loaded-download)). That rebuilds the queue against
+`downloaded`, then calls `switchCurrentBookSource`. That rebuilds the queue against
 the manifest and prefers the engine's **gapless `swapTo`**: it buffers the local
 source in parallel, then switches at the same position. A podcast episode streaming
-from its server moves onto its download the same way.
+from its server moves onto its download the same way. The same listener calls it
+when the book stops being `downloaded`
+([Removing the loaded download](#removing-the-loaded-download)).
 
 - A refused swap leaves the streaming queue untouched, for example when the web
   service worker isn't controlling the page. Playback never dies from trying to go
@@ -1574,9 +1575,10 @@ The swap keeps what the listener did while it was on its way.
 `switchCurrentBookSource` moves the book onto its streams in the same file order
 (`streamSwapOf`), with the speed and the play intent it had. It reloads on every
 platform, web included: a refused gapless swap would leave the audio element on a
-deleted URL. The reload is at a seek still on its way (`pendingSeek`), else at the
-same file and place, even at the file's exact end (`reloadPlace`). The switch adds
-no listening event.
+deleted URL. The reload is at a move the engine has not taken yet (an ask, or a
+seek still on its way: `pendingSeek`), else at the same file and place, even at the
+file's exact end, never below the resume floor (`reloadPlace`). The switch adds no
+listening event.
 
 - **Paused.** The book stays paused, and the reload saves no place until it plays or
   the listener moves it (`quietAdopted`).
@@ -1586,7 +1588,9 @@ no listening event.
   that place (`failedStreamLoad`), and Retry reloads the stream.
 - **No signed-in connection to the book's server.** The player saves the place on
   the device and closes (`stop`).
-- **Casting.** The route keeps the streams for the hand-back (`rememberLoad`). See
+- **Casting.** The route keeps the streams for the hand-back (`rememberLoad`). A book
+  already on its way back to the phone has the switch parked instead
+  (`deferLocalSwap`), and it runs once the hand-back's load lands. See
   [Chromecast](chromecast.md#casting-is-a-playback-route-not-a-second-player).
 
 ### Started by the car
