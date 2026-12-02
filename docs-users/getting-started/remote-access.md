@@ -82,11 +82,13 @@ Only turn HTTPS off behind a proxy that handles HTTPS. Plain HTTP open to the in
 
 ### If the proxy sends http:// on to https:// {/* #http-to-https */}
 
+An Apple Watch or Wear OS watch follows this on its own, as long as the `https://` address is on the same server name and your server answers there.
+
 To move a phone off the old `http://` address, don't sign out or remove the server. Instead:
 
 1. Check that new invite links use your public `https://` address. If they use another address, set [**Public address**](#tell-the-server-its-public-address) to the HTTPS one.
 2. On the phone, tap **Add a server** in the profile menu. Enter the public `https://` address and sign in to the same account on the same server.
-3. If you use a watch, tap **Send again** on that account's watch card (or **Set up Apple Watch** or **Set up your watch** if it shows that).
+3. To save the `https://` address on your watch too, tap **Send again** on that account's watch card (or **Set up Apple Watch** or **Set up your watch** if it shows that).
 
 The phone updates its existing connection and keeps your downloads, your place in each book and your settings.
 

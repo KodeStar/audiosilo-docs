@@ -144,10 +144,13 @@ to the phone as `waiting: "wifi"`, a queued book's too, until Wi-Fi comes or the
 the slow connection ([the shared field](apple-watch.md#watch-state-watch-to-phone)).
 
 Each run picks its own address over its own network by the
-[Apple Watch's rule](apple-watch.md#playing-and-syncing) (`AddressPicker.pick`). The session's token
-goes to no address that hasn't answered as the server in the last 90 s. When none answers, the row
-waits on the connection and the backoff takes over. When a sign-in proxy turns the tokenless ask away
-with its own 401 (`ApiClient.whyNoAnswer`), the book fails with the proxy's words instead.
+[Apple Watch's rule](apple-watch.md#playing-and-syncing) (`AddressPicker.pick`), proofs included:
+the session's token goes only to the base that answered as the server in the last 90 s. Any other
+answer to the tokenless check (another server, a page, a forbidden redirect, a 429, a 502, 503 or
+504) only ends that proof: Wear OS keeps no remembered address and hands no download to the system.
+When no address answers, the book waits for a connection and the worker retries with backoff. When a
+sign-in proxy turns the tokenless check away with its own 401 (`ApiClient.whyNoAnswer`), the book
+fails with the proxy's message.
 
 A run can outlast the network it picked on. `ProvenBookServer` makes the pick again, with no token,
 before the next request once it is 90 s old or disproved (`disproved`, after a 401 that isn't the
@@ -312,10 +315,12 @@ worker's clients) and `BookWorker`. The kept `/server` is this server's, as the
 [Apple Watch's](apple-watch.md#playing-and-syncing) is (`AddressPicker.isThisServer`, and
 `keptServerOf` at launch).
 
-What follows a redirect is the [Apple Watch's](apple-watch.md#playing-and-syncing) rule too.
-`ApiClient.shared`'s network interceptor (`OwnAddressOnly`) applies it, so it covers the workers and a
-client bound to a network. It decides as the redirect arrives, before anything is looked up or opened
-at the target. OkHttp keeps the token on a redirect within the address and drops it on any other.
+Before pairing, `ApiClient.pairingBase` makes the tokenless check, and pairing, signed-in requests,
+workers and logout use the base that answered, by the Apple Watch's **What counts as an answer** and
+**What follows a redirect** ([Playing and syncing](apple-watch.md#playing-and-syncing)).
+`ApiClient.shared`'s network interceptor (`OwnAddressOnly`) applies both, so it covers the workers
+and a client bound to a network. It decides as the redirect arrives, before anything is looked up or
+opened at the target.
 
 **Sign-out ends the session on its server, later if need be.** Before a sign-out or an account
 switch (`leaveAccount`) removes the local session, the watch seals a `RevokeRequest` (the
@@ -326,7 +331,7 @@ once, whatever its trailing slash (`AddressPicker.trimSlashes`). `PendingRevokes
 launch, each return to the foreground, each network return, each wall-clock set, after the storage
 wait, after each sign-out, when the one try of an unkept or replaced session (below) doesn't end it,
 and when a sign-in that would have replaced a session isn't kept. For each request it probes the
-saved addresses without a token (`ApiClient.probeServerId`) and sends `POST /auth/logout` only to an
+saved addresses without a token (`ApiClient.probeServer`) and sends `POST /auth/logout` only to an
 address whose server id matches, since a saved address can belong to another server on another
 network.
 
@@ -585,8 +590,8 @@ After `npx expo prebuild -p android`, from `android/`:
 ./gradlew :audiosilo-watch:testDebugUnitTest    # the phone's WearRules
 ```
 
-`:wear`'s JVM tests cover `ApiClient` on MockWebServer, the router, `TokenStore`,
-`PendingRevokes`, Continue listening, the Media3 constants and the screens' words. `.github/workflows/wear.yml` runs the
+`:wear`'s JVM tests cover `ApiClient` on MockWebServer (which address a request reaches, and the
+recovery after a gateway error), the router, `TokenStore`, `PendingRevokes`, Continue listening, the Media3 constants and the screens' words. `.github/workflows/wear.yml` runs the
 core tests, then a prebuild and
 `:wear:assembleDebug :wear:testDebugUnitTest :wear:assembleRelease :app:assembleDebug`. It then
 checks that the release dex holds no debug sign-in and the release APK keeps its capability, and runs the phone

@@ -125,8 +125,9 @@ The watch reserves 200 MB beyond the space it needs for the remaining files. It 
 with numbered names that keep the lowercase container suffix, such as `000.m4b`. Watch copies
 use numbered `.m4a` files. Playback reads the saved filename, including for older downloads.
 
-If the server returns 404 or 403 for an original file, `DownloadManager.forgetFiles` stops the
-book's run, cancels its transfers, removes its downloaded files and their resume data, and clears
+If the [address check](#how-downloads-check-the-connection) confirms that the server returned 404
+or 403 for an original file, `DownloadManager.forgetFiles` stops the book's run, cancels its
+transfers, removes its downloaded files and their resume data, and clears
 its file list (`DownloadRecord.forgetFiles`). That gives its tasks a new folder in their tag, so the
 watch discards a late completion. A watch copy whose rendition list no longer holds the book's
 files fails the same way.
@@ -363,25 +364,23 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   left to try 10 s (`patientProbe`). With a home address, and nothing proven or under 15 s of the
   proof left, the address to fall back to is asked beside home and used as soon as it answers, unless
   the pick is home.
-- **What counts as an answer.** The address must answer itself. One that redirects to another scheme,
-  host or port is no proof, except from http on port 80 to https on port 443 of the same host
-  (`AddressPicker.answersItself`, shared cases in `redirected-answer.json`). A sign-in's exchange is
-  an answer too, so `AddressRouter.start(at:)` makes the address that answered it the pick and drops
-  a probe still in flight. The Apple Watch's sign-in stands with no pick when the system itself moved
-  the exchange to https on another port.
+- **What counts as an answer.** Both watches check `GET /server` without a token. The check can
+  follow an HTTP to HTTPS redirect on the same host, including one to a custom HTTPS port.
+  It stops before contacting another host, changing ports within the same scheme or returning to HTTP
+  (`AddressPicker.probeRedirect`, shared cases in `probe-redirect.json`). If the exact, nonempty `server_id` matches, the watch sends
+  the pairing token and subsequent signed-in requests directly to the base that answered, including
+  its HTTPS port and path. A successful exchange can also establish the initial pick.
 - **What follows a redirect** (both watches, `AddressPicker.followsRedirect`, shared cases in
-  `redirect-followed.json`). A POST (the exchange, a sync, a rendition request, a logout) follows one
-  only as a POST, and only to the address it asked (http on 80 to https on 443 of the same host counts,
-  as above). A 301, 302 or 303 would make it a GET without its body, so it is not followed. Nothing is
-  sent to the refused target. Any 3xx not followed, whatever the request, is no answer: listening and
+  `redirect-followed.json`). A POST (the exchange, a sync, a rendition request, a logout) follows
+  a 307 or 308 within its original scheme, host and port, or from HTTP on port 80 to HTTPS on
+  port 443 of the same host. A 301, 302 or 303 would make it a GET without its body, so it is not
+  followed. Nothing is sent to the refused target. Any 3xx not followed, whatever the request, is no answer: listening and
   the pairing token are kept, a Wear logout waits, and nobody is signed out. Only the Apple Watch's
   tokenless ask takes one as something else answering, so it drops what is remembered there (below).
-- **The token on a redirect.** A GET is followed anywhere, but its token stays at the scheme, host and
-  port asked. OkHttp does that itself. watchOS drops the token on every redirect, so
+- **The token on a redirect.** A GET can follow a redirect anywhere, but its token stays at the
+  original scheme, host and port. OkHttp does that itself. watchOS drops the token on every redirect, so
   `Core/Redirects.swift` puts it back on one that stays there. In the app's own requests a server's 401
-  to a request whose token a redirect dropped is no answer either. A watch paired at an `http` address
-  that redirects to `https` (port 80 to 443) proves that address but can't carry the token over, so it
-  stays offline there. With no home address, it picks that address over a working `https` away one.
+  to a request whose token a redirect dropped counts as no answer.
   Every request the app makes itself goes through `Redirects.data` (Wear:
   [its interceptor](wear-os.md#sign-in)), and a new one must too.
 - **A background session's redirects can't be refused.** The system follows them without asking its
@@ -391,7 +390,7 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   download follows as a GET, and one whose redirect ends in a 401 that counts (**Whose a 401 is**,
   below) still fails its book as signed out.
 - **How long a proof lasts** (`AddressPick.PROOF`): 90 s from the ask, not the answer, on a clock
-  that runs while the watch sleeps. It ends sooner when a pick asks the address in vain, when
+  that runs while the watch sleeps. It ends sooner when a pick asks the address in vain (a tokenless 502, 503 or 504 included), when
   another server answers there or a 401 can't be confirmed (`disproved`), at a sign-in or a sign-out,
   and for home on backgrounding (`AddressRouter.leaveHome`). An answer asked for before a disproof
   proves nothing. Proofs are kept in memory only.
@@ -431,8 +430,10 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   and must have answered as the account's server earlier in this sign-in. `ProvenAddresses` keeps that
   in `proven-addresses.json`, written when a pick, an upload's ask or a sign-in's exchange proves an
   address. All of it is dropped at a sign-in, a sign-out, a Send again or a changed away address. One
-  address is dropped at `disproved`, or when a pick or an upload's ask hears something other than the
-  account's server there (another server, a page, a refusal, a gateway's 502 or a redirect). No answer drops nothing.
+  address is dropped when the check identifies another server, gets a page or a refusal (a 429
+  included, `APIClient.answerAt`), or encounters a forbidden redirect. A timeout, a 408 or any 5xx
+  (a gateway's 502, 503 or 504) ends the live proof but drops nothing, so the background upload can
+  still use the remembered address.
   An upload already handed over to an address disproved this way, to an away address the account no
   longer has, or to the old paired URL after a Send again with another one, is taken back
   (`SyncUploader.cancel`). One whose task isn't made yet gets none (`UploadTurn`). A sign-out, or a Send
@@ -472,14 +473,16 @@ server. A proxy's 401 never signs out:
 A 401 to the session's token counts only while its address still answers as the account's server.
 The watch asks the address again with no token (`UnauthorizedOrigin.stands`, shared cases in
 `unauthorized-server.json`). When another server answers there, or none does, the 401 is thrown as
-no answer and the address's proof ends. A proxy's 401 stands with no answer too. A background
-download's 401 is settled the same way (`DownloadEvent.settled`). One that doesn't count is a broken
-transfer, tried again, so it never fails the book as signed out.
+no answer and the address's proof ends. A proxy's 401 stands with no answer too. A
+[background download's 401](#how-downloads-check-the-connection) follows the same rule.
 
 The background download (`BackgroundDownloads`) reads the flag from `ServerCache`. A refusal whose
 body file can't be read (before the first unlock) counts as the server's unless the server marks
 its 401s (`APIError.downloadRefused`), so a new token still takes that book up again. The watches
-port only the 401 half of the phone's rule: a proxy's 403 page fails a book as gone.
+port only the 401 half of the phone's rule: a proxy's 403 fails a book as gone. The Apple Watch's
+background download asks first, so its 403 does that only when the
+[download's address check](#how-downloads-check-the-connection) finds the server there. Wear OS
+asks nothing more than the 90-second proof before a 403.
 
 **Background sync.** Going to the background cuts the span. Once the address is proven (the app
 is kept running for that, `BackgroundSession.keepingAlive`), the watch queues the outbox's first
@@ -532,6 +535,10 @@ orphan folders (`DownloadIndexJoinTests`) and overlapping interruptions (`Interr
 `WatchScreenTests` covers the Continue status, chapter headings and chapter
 controls, a blank title falling back to the folder name, `TitleRefresh`, old flat Continue rows,
 and a failed item read that keeps the book's details while taking the new progress.
+`AddressProofTests` covers which HTTPS base gets the token, when a gateway error ends a proof, and
+when a download is kept or cancelled and then waits for a newly proven address.
+`AddressAndMessageTests` and Wear's `AddressAndMessageTest` read `probe-redirect.json` (same-host
+upgrades, custom ports, downgrades, another host).
 `RedirectsTests` and `LogoutTests` send real requests to a local server. `LogoutTests` also checks the
 order a logout asks the addresses in.
 
@@ -624,8 +631,10 @@ token the same way, and [records the session it replaces](wear-os.md#sign-in), s
 3. the home http address, under
    [`pairingFallback`'s rule](connect-and-addresses.md#pairing-at-a-self-signed-servers-home-http).
 
-The server's own answer at any address ends it, since the token is single use. At the base,
-anything else moves on: no answer (a [redirect not followed](#playing-and-syncing) included), a page
+Before each exchange, `pairingBase` checks the address without a token, and the watch exchanges the
+token at the base that answered as the expected server (**What counts as an answer** under
+[Playing and syncing](#playing-and-syncing)). The server's own answer to the exchange at any address
+ends it, since the token is single use. At the base, anything else moves on: no answer (a [redirect not followed](#playing-and-syncing) included), a page
 that isn't the server's (a captive portal's), a proxy's 502, 503 or 504 (`AddressPicker.noAnswer`), or
 a sign-in proxy's 401 ([whose a 401 is](#playing-and-syncing)). Unlike the phone's rule, an HTTP 502 or
 503 at the base still allows home, while a timeout or a 504 rules it out. At `away` or home only an
@@ -637,9 +646,8 @@ only an address the proxy lets through can help.
 
 **Retry and expiry.** When the error that stands is no answer or a gateway status, the token may
 be unused, so the attempt stays pending and says "Waiting for your server to sign in". A captive
-portal's page served at the base itself is a definitive failure, even when `away` and home gave no
-answer, since the page's error is the one that stands. A page it redirects to is no answer. While the
-app runs, either watch tries again after about 30 seconds with the same token, up to `expires_at`. A
+portal page during the tokenless check leaves the token unused. A page returned by the exchange
+itself at the base ends the attempt if neither fallback answers. While the app runs, either watch tries again after about 30 seconds with the same token, up to `expires_at`. A
 switch waiting on the listener's choice also stays pending. A retry keeps an earlier **Discard and switch** only
 while every event waiting now was waiting when they chose (`AccountRules.keepsDiscard`); listening
 recorded since asks again.
@@ -738,7 +746,8 @@ other three.
 In the foreground, the books with no rendition request running that either wait for a connection
 or are downloading with every remaining file handed to the background session share one tokenless
 `GET /server` at the current address. A book waiting for the server or still preparing is not in
-it. `DownloadManager.scheduleProbe` uses the timing rules in `DownloadProbe`.
+it. A reply applies only to the same account and copies, while the watch has not picked a different
+address. `DownloadManager.scheduleProbe` uses the timing rules in `DownloadProbe`.
 
 - When every remaining file of a downloading book is already with the background session,
   the check runs every 30 seconds. Raising the wrist again, with the app never in the background,
@@ -748,11 +757,24 @@ it. `DownloadManager.scheduleProbe` uses the timing rules in `DownloadProbe`.
   10-second wait. Consecutive misses while books are waiting increase the interval to 20, 40,
   then 60 seconds. Returning to the foreground with a waiting book schedules an immediate check.
 
-A missing or different `server_id` puts every book in that check into **Waiting for a
-connection**, each keeping its progress. A different one also ends the address's proof. With no
-address proven, the check makes the pick instead (`serverClient`). A reply counts only for the
-account it was asked for, and not once another address is in use. It counts only for the copies that
-were in the check and still have the same folder.
+If the check gets a missing or different `server_id`, a page, a definitive refusal or a forbidden
+redirect, `DownloadManager.checkTransfers` cancels the tasks at that address, including tasks
+watchOS restores after launch. It does the same when **Send again** replaces the paired address or
+a home or away address moves or is removed. This includes the HTTPS base the old address proved.
+A base that still belongs to the account keeps its transfers.
+
+The book keeps its completed files and progress and shows **Waiting for a connection**. Once the
+app is active and an address answers as the account's server, it starts the missing files again.
+A timeout, HTTP 408 or any 5xx on the address check leaves existing transfers running. So does a
+background check that skips home. With no live proof, new requests wait for `serverClient()` to
+find the server.
+
+When a download itself returns a 4xx other than 408 or 429 (`DownloadEvent.asks`), the watch makes a
+fresh tokenless check before it can fail the book or discard its files (`DownloadEvent.settled`).
+The server's own refusal stands. Another server's answer or no answer makes the transfer wait for a connection,
+with the [sign-in proxy's 401](#playing-and-syncing) handled separately. A download's 408, 429
+or 5xx takes the ordinary retry path. A 429 from the tokenless address check itself counts as a
+refusal (`APIClient.answerAt`).
 
 A matching ID resets the backoff. Healthy transfers continue. A waiting watch copy asks for
 its renditions again. An original retries the direct transfer. Both check an existing
