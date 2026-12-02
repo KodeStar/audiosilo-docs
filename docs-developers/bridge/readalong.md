@@ -212,7 +212,14 @@ incomplete, sanitizing keeps the transcript the chapter has. If there is none, o
 it can't be read, sanitizing rebuilds what the raw output holds and marks it
 `from_incomplete_raw`. When that raw output is cut short past parsing, a chapter
 with no transcript goes on without one, and one with an unreadable transcript
-fails the stage. A transcript an older Bridge rebuilt this way has no mark.
+fails the stage.
+
+An older Bridge could adopt an incomplete re-transcription without marking the chapter.
+The QA sweep and alignment recognise it when normalising the incomplete chapter raw output
+reproduces the saved transcript exactly, including word timings (`markLegacyPartial`).
+The saved repair raw output must also match the chapter raw output byte for byte. If cleanup
+removed the repair copy, the Bridge requires a recorded adoption and a chapter raw file no
+newer than the transcript. It marks the transcript and names the chapter in the warning.
 
 On either goal, a chapter with no length in the manifest is measured by its FLAC
 (`flacLength`), else by the last end time in its transcripts. The QA sweep's words per
@@ -260,7 +267,7 @@ audio run.
 | The earlier engine book | Goes on |
 |---|---|
 | a whole run (goal `""`), kept, at or past `readalong_aligning`'s place in the order (its transcripts repaired already) | at `readalong_aligning`, its goal kept |
-| a read-along, kept, done or stopped at `readalong_aligning` | at `readalong_aligning` (a re-align: no transcription) |
+| a read-along, kept, done or stopped at `readalong_aligning` | [re-aligns the kept transcripts](#the-readalong_aligning-stage), restoring eligible partial chapters from their raw output |
 | kept, transcribed but not repaired (a `chapters.detect` run done, or any run stopped between `sanitizing` and `retranscribing`) | at `sanitizing`, goal `readalong` |
 | stopped at `asr`, with what it transcribed kept (`pipeline.TranscriptionContinuable`, now for files and markers manifests too) | from `splitting`, goal `readalong` |
 | a finished whole run whose transcripts went or whose audio changed | from `inspecting`, goal `readalong`: its notes, `knowledge-final.md` and ledger kept (a whole run is never cleared) |
@@ -313,8 +320,11 @@ Bridge path, the server's files in the server's order (book-relative, with their
 durations) and the Bridge's version. The job writes it again when a resumed run
 first looks, or when the server moved the job with its book.
 
-1. **Read the words** from `transcripts-json/` only, never `transcripts-repaired/`,
-   which has no word timings.
+1. **Read the timed words** from `transcripts-json/`. When a chapter is marked
+   `from_incomplete_raw` and its complete raw output is available again, alignment
+   rebuilds the transcript only if the chapter has no repaired or corrected text.
+   If either exists, the Bridge preserves it and aligns the words already in the
+   chapter transcript. The warning names each chapter that remains partial.
 2. **Cut again** every chapter FLAC a purge took. The heal and the onset snap need
    the 16 kHz audio, and the done-time purge removes `chapters/`.
 3. **Read and hash the whole EPUB.** The aligner walks every content document
@@ -436,8 +446,9 @@ successful job returns a result like this.
 earlier run's transcript was reused (the console says "the transcript was reused").
 
 `warning`, when present, comes from `align_report.json`. It names chapters
-with missing or partial transcripts and any whose original the Bridge kept
-after a cut-short [re-transcription](#the-mechanical-loop-repair).
+with missing or partial transcripts and those whose [re-transcription](#the-mechanical-loop-repair)
+ended early. When alignment reuses a Generate run, its warning can also name a chapter
+whose [clip repair](generating.md#the-result) ended early.
 
 ## The map: `audiosilo-readalong/v1`
 

@@ -175,26 +175,27 @@ after the third try.
 
 ### When a job warns about missing chapter text
 
-A characters-and-recaps or read-along job can warn that the Bridge had only part
-of a chapter's transcript, or none of it. The job still finishes with the text it
-has. This can happen when the Bridge reuses an earlier transcript that was partly
-deleted, or that an earlier job left unfinished. The warning also names a chapter
-the Bridge transcribed again when the new transcript ended early: it keeps the
-first one, so check that chapter.
+A characters-and-recaps or read-along job can warn that it had only part of a
+chapter's transcript, or none of it. This includes chapters from older jobs when the
+saved files show that some text was missing. If a second transcription ends early,
+the Bridge keeps the first one and names the chapter so you can check it.
 
 To see the warning, choose **Open its page** on the Bridge card above, then
 **Jobs**. The job's card lists the chapters. A read-along that fails because too
 little text matched shows them below the error.
 
-- **Characters and recaps**: the first **Generate** after a read-along fills in a
-  chapter's missing text when the Bridge still has it, and names the chapter
-  otherwise. **Regenerate** doesn't reuse a transcript with missing text, so it
-  transcribes the whole book again.
-- **Read-along**: making it again reuses the kept transcript and warns again
-  while the same text is missing. Once the Bridge deletes the kept transcripts, it
-  transcribes the whole book. The Bridge deletes them about 30 days after the
-  book's last job, or after the number of days set in
-  [Running a Bridge](../getting-started/running-a-bridge.md#costs-and-limits).
+- When a characters-and-recaps job repairs a short passage, the Bridge keeps the
+  existing text if the new passage ends early. The warning names the chapter for
+  that run. If **Retry** restarts the checks on a paused job, the Bridge tries the
+  passage again.
+- The first **Generate** after a read-along fills in a chapter's missing text
+  when the Bridge still has it. Otherwise the warning names the chapter.
+  **Regenerate** transcribes the whole book again if the saved transcript is incomplete.
+- For a **read-along**, **Make again** can fill in missing words if the Bridge
+  still has the full transcription and the chapter has no repairs or corrections.
+  Otherwise it lines up the words it has and names the chapter in the warning.
+  Once the [saved transcripts expire](../getting-started/running-a-bridge.md#costs-and-limits),
+  the Bridge transcribes the book again.
 
 ## Share with the community {/* #share-with-the-community */}
 

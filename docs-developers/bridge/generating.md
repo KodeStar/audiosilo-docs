@@ -429,9 +429,17 @@ On `done` (at most 64 KiB):
 
 The optional `warning` names chapters in the latest successful `qa_sweep`'s
 `lost_text` metric. These have no transcript and no complete raw output, or have
-a transcript marked `from_incomplete_raw`. The warning also names chapters whose
-latest whole-chapter re-transcription ended early, whose original transcript the
-Bridge kept ([how it checks a re-transcription](readalong.md#the-mechanical-loop-repair)).
+a transcript marked `from_incomplete_raw`. The sweep can also
+[recognise partial transcripts from older runs](readalong.md#the-mechanical-loop-repair).
+If a [whole-chapter re-transcription](readalong.md#the-mechanical-loop-repair) ends early,
+the Bridge keeps the original transcript and names the chapter.
+
+For a repair in the middle or at the end of a chapter, `clipChapter` checks the clip's
+raw output with `transcript.Complete` before splicing any text. If it is incomplete,
+the Bridge keeps the existing chapter text, including repairs and corrections. It records
+`incomplete` in `repair_outcomes.json` and names the chapter in that run's warning.
+When **Retry** restarts the QA rounds, the first round clears incomplete clip outcomes so
+the same clip can be tried again. An incomplete whole-chapter re-transcription stays accepted.
 
 `files` are the names written into `.audiosilo/` (with the `<stem>.` prefix for a
 single-file book; `chapters.json` too for a book whose chapters were found in the
