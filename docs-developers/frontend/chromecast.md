@@ -30,7 +30,7 @@ A download that finishes during a cast does not change what the receiver plays.
 The receiver streams from the server whatever the phone holds. What the phone does
 with the download depends on its files:
 
-- **The receiver's files in the receiver's order.** `switchCurrentBookToLocal`
+- **The receiver's files in the receiver's order.** `switchCurrentBookSource`
   hands the route the local copy (`rememberLoad`), and the hand-back loads it.
 - **Other files, or a book on its way back to the phone.** `deferLocalSwap` parks
   the swap with the route. Once the hand-back's paused load lands, the store maps

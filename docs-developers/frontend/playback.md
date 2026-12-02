@@ -1015,7 +1015,7 @@ it.
   engine starts by itself (the lock screen) is paused again. A press on play
   reloads it as Retry does. A seek or a track jump puts the engine in the target's
   file by index (`skipToTrack`). The fault outlives the download hot-swap's new
-  `NowPlaying` (`commitLocalSwap`).
+  `NowPlaying` (`commitSourceSwap`).
 
 Once the engine has played on from the ask, its moves and its end are the book's: a server length
 can overestimate the audio (ffprobe's bitrate estimate for a header-less VBR file, which a
@@ -1713,10 +1713,9 @@ These are the saves on a server without `listening_sync`. A server with it gets
   Home and Browse "continue listening" and "finished" lists re-read from the server.
   It does not invalidate on every periodic save.
 
-One more store responsibility: when a download completes for the book that is
-currently streaming, the store hot-swaps playback onto the local files
-(`switchCurrentBookToLocal`, preferring the engine's gapless `swapTo`).
-[Offline](offline.md) covers it.
+`switchCurrentBookSource` changes the loaded book's audio source when
+[its download finishes](offline.md#downloaded-while-streaming) or when
+[the listener removes it](offline.md#removing-the-loaded-download).
 
 ### The periodic save's pace
 

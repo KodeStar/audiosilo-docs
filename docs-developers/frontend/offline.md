@@ -31,7 +31,8 @@ methods:
   media cache, not through the service worker. The web reader opens a downloaded
   book's ebook with it. The app's reader reads its file in chunks itself
   ([The ebook reader](reader.md#the-app-host)).
-- `fileExists(localUri)`.
+- `fileExists(localUri, unreadable?)` checks whether the local file exists. If the
+  engine can't read storage, it returns `unreadable`, which defaults to `false`.
 - `verify?(localUri)` answers *can this file be played back offline right now?* It
   is stronger than existence. Web-only.
 - `probe?()` answers *does offline playback work at all in this environment?* It is
@@ -371,8 +372,9 @@ rather than breaking the page.
   (`ctrl.signal.aborted`), never by the error's text. Android reports a dropped
   connection as "Software caused connection abort", and that failure keeps its files
   like any other.
-- `remove()` is the delete the listener asks for. It aborts, calls
-  `engine.removeBook` and drops the entry. Files on the server are never touched.
+- `remove()` stops the download, drops its registry entry and waits for the registry
+  save before calling `engine.removeBook`. This lets another browser tab learn of
+  the removal before the files disappear. The files on the server stay there.
 
 Both add the book to a **session-only decline mark** (`isDeclined(cid, lib, path)`,
 a module-level `Set` that is never stored). No automatic download then fetches a book
@@ -1474,7 +1476,7 @@ Home's progress list seeds every downloaded book the same way
 ### Downloaded while streaming
 
 A `useDownloads.subscribe` listener watches for the playing book turning
-`downloaded`, then calls `switchCurrentBookToLocal`. That rebuilds the queue against
+`downloaded`, then calls `switchCurrentBookSource`. That rebuilds the queue against
 the manifest and prefers the engine's **gapless `swapTo`**: it buffers the local
 source in parallel, then switches at the same position. A podcast episode streaming
 from its server moves onto its download the same way.
@@ -1552,17 +1554,25 @@ The swap keeps what the listener did while it was on its way.
 - **Swapping again after `'moved'`.** The store swaps again from the current place,
   on whichever route then plays the book, while it still holds the same book and
   the download is complete. After `'refused'` it does not retry.
-- **A stream in `error`.** A dead stream refuses a gapless swap, so a download that
-  lands while the book is failed is taken by the next Retry (`retry`). Its reload
-  first moves the store onto the download's queue (`localSwapOf`, `commitLocalSwap`),
-  at the same file and place, in the download's order (nothing is playing, so a new
-  order cuts into nothing). It stays a reload, never a
-  fresh `playBook`: no place is saved or looked up first, and the resume floor, the
-  place another tab left and the pick-up check of a long stop all stand.
+- **A stream in `error`.** A dead stream refuses a gapless swap. If the download
+  finishes meanwhile, Retry can load it at the same file and place in the download's
+  order (`localSwapOf`, `commitSourceSwap`). Before using a local file, Retry checks
+  on disk or in the browser cache. If the file is missing, Retry uses the stream.
+  The reload keeps the resume floor, the place another tab left and the pick-up
+  check after a long stop, without saving or looking up a place first.
 - **Casting.** The store hands the route the phone's copy (`rememberLoad`) when it
   holds the receiver's files in the receiver's order. Another download waits for the
   hand-back. See
   [Chromecast](chromecast.md#casting-is-a-playback-route-not-a-second-player).
+
+### Removing the loaded download
+
+On removal, `switchCurrentBookSource` commits the stream queue at the same place in
+the chapter. Playback continues at the same speed, and the switch adds no listening
+event. A paused book stays paused without a new place save, and an ended book stays
+ended. If the server is unreachable, the player pauses there with the playback
+error and Retry requests the stream again. If the listener has no signed-in
+connection to that server, the player saves the place on the device and closes.
 
 ### Started by the car
 

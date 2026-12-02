@@ -342,8 +342,8 @@ order nor its series numbering places gets the same folder answer with or withou
 fires it at the end of its start path, after `svc.play()`, and never awaits it.
 So it can neither delay nor break starting the book.
 
-The store hot-swaps playback onto the local files the moment a download completes
-(`switchCurrentBookToLocal`, see [Offline](offline.md)). So downloading on start
+The store [switches playback to the local files](offline.md#downloaded-while-streaming)
+when a download completes (`switchCurrentBookSource`). So downloading on start
 also covers a series: the next book downloads as soon as it starts.
 
 ### The guards
