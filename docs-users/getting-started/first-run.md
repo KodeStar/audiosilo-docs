@@ -148,10 +148,10 @@ Invite links and QR codes use the server's addresses. A wrong address is the usu
 - **Home address** is the server's address on your home network, like `http://192.168.1.20:8080`.
 - **Public address** works from anywhere, like `https://books.example.com`.
 - The buttons under **This browser reaches the server at** fill either one with the address you're using now.
-- If your requests come through a reverse proxy, **Trust** adds it to the trusted proxies.
+- If you use a reverse proxy, **Trust** adds its address to **Trusted proxies** when you continue.
 - **Plain HTTP at home** lets the iOS and Android apps connect at home (see [Plain HTTP at home](./remote-access.md#plain-http-at-home-how-the-phone-apps-connect)).
 
-See [Reach your server from outside your home](./remote-access.md).
+With **HTTPS** set to **Off**, this step tells you if a trusted proxy handled HTTPS for the page. If the address shown for the server differs from your browser's, check the [proxy's host name and HTTPS settings](./remote-access.md#behind-a-reverse-proxy).
 
 ### Step 6: Coming from Audiobookshelf?
 

@@ -33,7 +33,10 @@ sequenceDiagram
    already paired keeps working until a new Bridge exchanges the code. The answer's
    `server_url` is the address to give the Bridge: the server's home address when
    it has one (plain `http` on the local network for a self-signed server, whose
-   certificate the Bridge can't verify), else its public or request address.
+   certificate the Bridge can't verify). Without a home address, the server
+   uses `public_url` if set. Otherwise it uses its direct base at the request's
+   `Host`, ignoring a proxy's report of HTTPS. See the
+   [Bridge pairing response](../server/api/reference.md#post-apiv1adminbridgepair).
 2. **The Bridge exchanges it** at the public `POST /bridge/pair`, which shares the
    per-address failure limit of `POST /auth/redeem`. In **one transaction** the
    server checks the code, its expiry and that the admin who made it is still an

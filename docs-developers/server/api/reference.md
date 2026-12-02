@@ -361,7 +361,13 @@ The other fields:
   or an admin's recovery code), so the connect page offers the console only to
   an admin. It is absent for a listener's code, and on every other pairing
   payload (`/auth/pair`, the demo).
-- `base_url` honors the configured `public_url`, falling back to the request host.
+- `base_url` uses `public_url` when set. Otherwise it uses the request's `Host`.
+  If the direct peer is in `trusted_proxies` and reports HTTPS, the base is
+  `https://<Host>` even when the proxy reaches the server over HTTP. The server
+  accepts `X-Forwarded-Proto: https` or, if absent, one `Forwarded` element with
+  `proto=https`. For other peers it uses the direct connection rules.
+  `web_url`, the `server` parameter in `uri`, `links.web` and `links.admin`
+  all use this base. See [Server and network configuration](../configuration.md#server--network).
 - `server_name` is the server's display name, as `GET /server`'s `name`.
 - `server_id` is its stable id, as `GET /server`'s `server_id`. Both links end with
   that id as `sid=`, after the address params described in
@@ -406,9 +412,9 @@ is then `http://` even when the request came over https:
   `http://192.168.1.20:8080`.
 - An https request without a port gets `http://<host>:443`, the port that answers.
 
-`base_url`, `web_url` and the `uri`'s `server=` stay https, even for a pairing asked
-for over plain HTTP. They use the https base on the same port, or `:80` for a Host
-without one. A link then reads
+With no `public_url`, `base_url`, `web_url` and the `uri`'s `server=` stay HTTPS
+even for a direct pairing request over plain HTTP. They use HTTPS on that same
+port, or `:80` for a direct HTTP request whose `Host` has no port. A link then reads
 `…server=https%3A%2F%2F192.168.1.20%3A8080&token=…&home=http%3A%2F%2F192.168.1.20%3A8080&sid=…`.
 
 A native app that can't trust the certificate at `server` exchanges the token at that
@@ -570,8 +576,9 @@ device from an existing session. The body is optional:
 { "ttl_seconds": 120 }
 ```
 
-Response `200`: a `PairingPayload`, the same shape as `/auth/redeem` without the
-invite budget fields and `admin`. Its token is single-use and lasts 10 minutes (`pairingTTL`),
+Response `200`: a `PairingPayload` with the same fields and link base as
+[`/auth/redeem`](#post-apiv1authredeem), excluding the invite budget fields and
+`admin`. Its token is single-use and lasts 10 minutes (`pairingTTL`),
 so the player counts down from when the payload arrived.
 
 `ttl_seconds` (from 2.4.0) asks for a shorter life, clamped to 30 seconds through
@@ -6367,7 +6374,8 @@ logs; the connect page auto-redeems it client-side.
 
 Creation and rotation include `external_https: true` when the configured
 public URL uses HTTPS or, with no public URL, a trusted proxy reports HTTPS in
-an unambiguous protocol header. Forwarding headers never change `invite_url`.
+an unambiguous protocol header. `invite_url` uses the same base as the
+[pairing payload](#post-apiv1authredeem).
 What the console does with it is in [Admin web UI](../web-ui.md#people--people-invites-shares-and-devices).
 
 `404` if the user doesn't exist. `409 code: "kid_account"` (`not available for a kid's
@@ -10663,8 +10671,8 @@ effect. Lists are never `null`.
 | Field | Meaning |
 |---|---|
 | `general.name` | display name; `""` means `"AudioSilo"` (what `GET /server` then reports) |
-| `general.public_url` | `""` = derived from each request's host |
-| `general.lan_url` | the [home address](../configuration.md#home-address-lan_url); `""` = derived from a request on a home-network host |
+| `general.public_url` | When empty, pairing and invite links use the request's `Host`. A trusted proxy can supply the HTTPS scheme. |
+| `general.lan_url` | The [home address](../configuration.md#home-address-lan_url). When empty, only a direct request to a home-network host can supply it. |
 | `players.web_dir` | read-only: changed only in `config.yaml` or `AUDIOSILO_WEB_DIR` |
 | `players.web_player` | read-only: where `/web` is served from - `"embedded"` (baked into the build), `"dir"` (from `web_dir`) or `""` (not mounted) |
 | `metadata.region` | the preferred Audible marketplace (`""` = none; see [Configuration](../configuration.md#community-metadata-metadata)) |
@@ -11438,14 +11446,12 @@ server and this request:
   not yet seen. A server with no row (a fresh one) answers `finished: false`,
   `dismissed: false`, `steps: {}`; migration `0053` stored an upgraded server
   as finished and dismissed.
-- `request` is this request as the server saw it. The server never trusts
-  `X-Forwarded-Host` or `X-Forwarded-Proto`, so `host` (the `Host` header) and
-  `scheme` (`https` only for a TLS connection to the server itself) are the
-  direct connection's; the console compares them with the address the browser
-  uses. `proxied` is true when the request carried any forwarding header, and
-  only then is `peer` sent: the address that connected (the proxy), for
-  `network.trusted_proxies`. `peer_trusted` says whether that address is
-  already trusted.
+- `request.host` comes from the `Host` header. `request.scheme` is `https` for
+  a TLS connection or when a trusted proxy reports HTTPS, and `http` otherwise.
+  The console compares that scheme and host with the browser's address.
+  When the request carries a forwarding header, `proxied` is true and
+  `peer` gives the address that connected to the server. `peer_trusted` says
+  whether that address is in `network.trusted_proxies`.
 - `config_libraries` are the names of the libraries `config.yaml` or the
   environment declares (re-added at every start). Each admin library row also
   carries `from_config`.
@@ -11784,9 +11790,10 @@ code replaces one still waiting; a Bridge already paired keeps working until a n
 one exchanges the code. `server_url` is the address to give the Bridge: the
 server's [home address](#home-and-away-addresses) when it has one (its address on
 the local network, plain `http` for a server with a self-signed certificate, which
-a Bridge can't verify), else the address the server builds its links with (the
-configured `public_url`, or the address the request came in on). Audited as
-`bridge.code`.
+a Bridge can't verify). Without a home address it uses `public_url` if set.
+Otherwise the server uses the direct base at the request's `Host`, ignoring the
+proxy's HTTPS report. For example, a Bridge can reach a TLS-off server at
+`http://audiosilo:8080`. The audit event is `bridge.code`.
 
 | Status | Meaning |
 |---|---|

@@ -119,8 +119,10 @@ The **Network** card:
 
 - **Listen address** - the address and port the server listens on, like
   `0.0.0.0:8080`. Change it only if something else uses the port.
-- **Trusted proxies** - your reverse proxies, one per line. Set this so the
-  server sees each visitor's real address.
+- **Trusted proxies** lists your reverse proxies, one address or range per line.
+  The server uses them to identify each visitor's address. If **Public address**
+  is empty, it also uses HTTPS for invite links and QR codes when a listed proxy
+  says the visitor used HTTPS. See [Behind a reverse proxy](../getting-started/remote-access.md#behind-a-reverse-proxy).
 - **Allowed web origins** - other websites allowed to use this server from a
   browser. Usually empty; see
   [Settings you can leave alone](../getting-started/remote-access.md#settings-you-can-leave-alone).

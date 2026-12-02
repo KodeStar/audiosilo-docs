@@ -138,7 +138,11 @@ To listen from **more than one server**, tap **Add a server** in your profile me
 
 A server can have two addresses. A **home address** works only on the same network as the server, like `http://192.168.1.20:8080`. An **away address** works from anywhere, like `https://books.example.com`.
 
-When the server has both, the iOS and Android apps use the home address at home and the away address when you're out. They switch by themselves, and a playing book carries on from the same place. Before using the home address, the app checks the server there really is yours.
+When the server has both, the iOS and Android apps use the home address at home and the away address when you're out. They switch by themselves, and a playing book carries on from the same place.
+
+To move a saved HTTP connection to HTTPS, tap **Add a server** in the profile menu. Sign in to the same account on the same server at its public HTTPS address. Your downloads, your place in each book and your settings stay on the phone. If you sign in over HTTP later, the app keeps the saved HTTPS address.
+
+If the app has no home address yet, it can keep the old HTTP address for use at home. It does this when only the old address looks local, like `http://nas.local:8080`. Before using any home address, the app checks that the server answering there is yours.
 
 Your [account page](account.md#at-home-and-away) lists both addresses. The web player doesn't switch. It keeps the address you opened it at. A watch uses the two addresses as the phone does, but checks that the server is yours at the away address too. See [Apple Watch](apple-watch.md#at-home-and-away) and [Wear OS](wear-os.md#at-home-and-away).
 

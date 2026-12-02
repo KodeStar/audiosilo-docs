@@ -15,7 +15,7 @@ Both need a domain name, such as `books.example.com`, pointing at your home.
 1. **Get a domain name** and point it at your home's internet address.
 2. **Forward a port** on your router to the server, and allow it through the server's firewall (see [Ports and firewalls](#ports-and-firewalls)).
 3. **Turn on HTTPS** with [Let's Encrypt](#a-real-certificate-with-autocert-lets-encrypt) or a [reverse proxy](#behind-a-reverse-proxy).
-4. **Set the public address** so invite links and QR codes use it (see [Tell the server its public address](#tell-the-server-its-public-address)).
+4. To use the same address for every invite link and QR code, [set the public address](#tell-the-server-its-public-address).
 
 You can change these settings in the admin console under [Server > Settings](../admin/server.md#settings), or in `config.yaml` in the data folder. That file holds only the settings that differ from the defaults, so add a key that isn't there yet (the [configuration reference](/developers/server/configuration) lists them all). HTTPS settings apply at the next restart. An `AUDIOSILO_*` environment variable wins over both, and the console then shows that setting as locked.
 
@@ -58,10 +58,14 @@ tls:
 trusted_proxies: ["127.0.0.1/32"]
 ```
 
-1. Point the proxy at `http://<server>:8080`. No special proxy rules are needed.
-2. Set **Trusted proxies** (`trusted_proxies`) to the address your proxy connects from. The console also takes a plain address.
+1. Point the proxy at `http://<server>:8080`.
+2. In **Server > Settings > Network & HTTPS**, add the address your proxy connects from to **Trusted proxies**.
+3. Have the proxy pass the public host name through to AudioSilo. If nginx replaces it with the server's internal name, use `proxy_set_header Host $host;`.
+4. Have the proxy tell AudioSilo when a visitor used HTTPS. It can send `X-Forwarded-Proto: https` or `Forwarded: proto=https`.
 
-Trusted proxies matter. Without them, the server sees every visitor as the proxy, so one device retrying an old sign-in can lock everyone out for a while (see [Everyone gets "Too many tries" at once](../troubleshooting.md#everyone-gets-too-many-tries-at-once)).
+With **Public address** empty, invite links and pairing QR codes then use the public host name and HTTPS. If you set **Public address**, the links always use that address.
+
+Trusting the proxy also lets AudioSilo tell visitors apart when it counts sign-in attempts. See [Everyone gets "Too many tries" at once](../troubleshooting.md#everyone-gets-too-many-tries-at-once).
 
 If the web player opens but says to check the server address and proxy settings, open
 `https://books.example.com/api/v1/server` using your own domain. You should see server details,
@@ -78,15 +82,13 @@ Only turn HTTPS off behind a proxy that handles HTTPS. Plain HTTP open to the in
 
 ### If the proxy sends http:// on to https:// {/* #http-to-https */}
 
-Set [**Public address**](#tell-the-server-its-public-address) to the `https://` address, even if every phone already uses it. Connect phones with that address too. Otherwise a watch may not finish setting up, or may say *Can't reach your server.*
+If your phone still uses the old `http://` address, leave that connection in place.
 
-To move a phone and its watch off the `http://` address:
+1. Check that new invite links use your public `https://` address. If they use another address, set [**Public address**](#tell-the-server-its-public-address) to the HTTPS one.
+2. On the phone, tap **Add a server** in the profile menu. Enter the public `https://` address and sign in to the same account on the same server.
+3. If you use a watch, open that account's watch card and tap **Send again**. The button may also say **Set up Apple Watch** or **Set up your watch**.
 
-1. If the phone was connected with the `http://` address, connect it with the `https://` one:
-   - **Public address isn't the `https://` address yet:** tap **Add a server** in the app, enter the `https://` address and sign in to the same account. The phone keeps its downloads and doesn't list the server twice.
-   - **Public address already is:** [sign out](../listening/account.md#signing-out) on the phone, which deletes the server's downloads there. On the connect screen, under **Reconnect**, tap the cross beside the server. Then sign in with the `https://` address.
-2. Set **Public address** to the `https://` address.
-3. On the account's card for the watch, tap **Send again**, or the set-up button if it shows that instead.
+The phone updates the existing connection. You keep your downloads, your place in each book and your settings.
 
 ### Behind a sign-in proxy {/* #behind-a-sign-in-proxy */}
 

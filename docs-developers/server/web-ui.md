@@ -1034,9 +1034,9 @@ Any other failure keeps the dialog open with its message.
   links. Self-signed TLS mode gives the `selfsigned` reason unless the invite has
   `external_https: true`. An IP address still gives the `address` reason
   when the self-signed warning does not apply. Any other host name gets no
-  certificate warning. The link's base is
-  `baseURL`: the public address, else the address the console was opened at, so
-  a home address set in Settings does not change it.
+  certificate warning. The invite link uses the public address when set.
+  Otherwise `baseURL` uses the request's `Host` and accepts HTTPS from a
+  [trusted proxy](configuration.md#server--network).
 - **A person's page** is `/admin/people/user/<id>`, with its tab in `?tab=`:
   listening (the default, no param), access, devices, invites, sign-in,
   account. On deletion, the console requests `detail=1` and shows the nonzero
@@ -2266,10 +2266,13 @@ bridge phone` (`SETUP_STEPS`). Each step has Skip and, after the first, Back
    - The two address fields.
    - A reverse proxy offered for `trusted_proxies` when `request.proxied` and
      the peer isn't trusted (`proxyToTrust`).
-   - A note when the server saw another address than the browser's
-     (`addressMismatch`).
-   - The TLS mode, with what it means for phones, plus `tls_home_http` in
-     self-signed mode. These are restart settings, badged.
+   - `addressMismatch` shows a note when the request's host and scheme give a
+     different address from the browser's. A trusted proxy can report HTTPS
+     for this comparison. The host comes from the request's `Host` header.
+   - The TLS mode and what it means for phones. With TLS off, `phonesNote`
+     says the proxy handles HTTPS when the page came through a trusted HTTPS
+     proxy. Self-signed mode also shows `tls_home_http`. Both settings carry
+     the restart badge.
 6. **abs.** The listening import itself, inline: Settings > Import's
    `ImportFlow` (`features/imports/import-topic.tsx`) with `embedded` (no step
    counter). It also says that ABS `metadata.json` files are read.

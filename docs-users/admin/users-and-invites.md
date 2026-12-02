@@ -59,8 +59,10 @@ you add later from their page.
 
 ### When the link only works nearby
 
-The invite link uses the server's public address, else the address you opened
-the console at. A notice under **Share** says when that limits who can open it:
+The invite link uses **Public address** when you set it. Otherwise it uses the
+host name the server sees. If you use a reverse proxy, see how to
+[make invite links use your public HTTPS address](../getting-started/remote-access.md#behind-a-reverse-proxy).
+A notice under **Share** says when the address limits who can open it:
 
 - **Only this computer can open this link**: the link points at `localhost`.
   Set a public address in [Server > Settings > General](server.md#general), or
