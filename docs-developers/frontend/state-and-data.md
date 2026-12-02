@@ -1737,8 +1737,10 @@ and removing a connection also use the current list after writing.
 
 **Stale identities.** A connection at the same URL **whose `server_id` differs**
 (`staleIdentities`) is a dead identity, because a rebuilt server mints a new
-`server_id` at the same address. When a sign-in upgrades the paired URL, the former
-paired URL (`staleAt`) is checked too.
+`server_id` at the same address. When a new connection upgrades the paired URL it
+reuses from another person's connection, the remembered server or a reset, that
+former paired URL (`staleAt`) is checked too. The signer's own connection has no
+`staleAt`.
 Only the stale identities named in `retire` go, with their token and scoped state.
 
 - `finishConnect` names the **re-pairing person's own** (`staleToRetire`). Those

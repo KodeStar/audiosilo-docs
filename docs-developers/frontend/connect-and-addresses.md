@@ -433,7 +433,7 @@ Two sign-ins skip `finishConnect`:
     if a pairing link succeeds only at its HTTP fallback.
   - Signing in over HTTP keeps a saved HTTPS URL. Within the same scheme,
     a sign-in at a known address keeps the saved URL and a new address can replace it.
-- **A new person, a remembered server under Reconnect, or a confirmed server reset.**
+- **A new person, a remembered server after sign-out, or a confirmed server reset.**
   A sign-in through a known address can reuse the previous paired URL. When that
   URL was HTTP and the account signs in over HTTPS, the connection saves the
   HTTPS address that answered, even if it is the home address. A pairing link
@@ -545,7 +545,7 @@ The listening outbox's rollback checks its `/server` answer the same way
 has no address, so it is checked by its `server_id` alone and never marks a reset
 ([The kept `/server` answer](state-and-data.md#the-kept-server-answer-srcapiserver-snapshotsts)).
 
-:::danger[Never send a token to an unverified home address]
+:::danger[Never send a token to an unverified address]
 A home address is a private IP or a local name, and another network can have a
 different machine at the same address. A connection's token goes to its home address,
 or to an HTTP away address in place of an HTTPS `serverUrl`, only after a tokenless
