@@ -36,7 +36,7 @@ Here the server is getting one episode, and **Retry** starts the stopped one aga
 - **Ready offline**: the books on this device. Tap one to open it, or **Remove** to delete it from the device. The book, your progress and your bookmarks stay safe on the server.
 - **Podcast episodes**: the episodes on this device, each with its show.
 
-If you remove the download of the book in your player, it keeps playing from your server at the same place or stays paused there. If you're offline, the player pauses there with an error and you can tap **Retry** when you're back online.
+If you remove the book that's in your player, it streams from your server instead, at the same place. Offline, it [stops with an error](../troubleshooting.md#playback-stops-with-an-error-mid-book): tap **Retry** once you're back online.
 
 Downloads belong to each device. What you downloaded on your phone isn't on your tablet.
 
