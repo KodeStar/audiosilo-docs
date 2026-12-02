@@ -181,9 +181,10 @@ Each retry uses the current account's addresses: a live proof, the paired URL's 
 when the regular address check would skip it, or that check. Leaving Home or going to the
 background stops the retries, and so does lowering the wrist on Apple Watch.
 
-In the foreground a fresh proof starts a read at once unless one is running or waiting to
-retry (`ContinueListening.reachedServer`), and clears the warning over cached rows. With no
-rows, Home waits for a successful read before showing an empty list.
+In the foreground a fresh proof clears the warning over cached rows and starts a read at once
+(`ContinueListening.reachedServer`). It does neither while a read is running or after a retry's
+read failed: then the warning waits for the next retry. With no rows, Home waits for a
+successful read before showing an empty list.
 
 `continue.json` stores each `ContinueRow`: the whole `ProgressRow`, `last_span` included,
 with the title, author and `metadataReadAt`. The decoder also accepts older rows with flat
@@ -404,9 +405,10 @@ and [how the watches choose a pairing address](#choosing-a-pairing-address).
   more after the request began, even one naming another server: it neither confirms nor ends a
   proof for the configured address or its HTTPS redirect target.
   A proof ends sooner if a fresh check times out, returns HTTP 408, 429 or any 5xx, or finds
-  another server. An unconfirmed 401 also ends it (`disproved`). Signing in or out clears
-  the proofs, and backgrounding clears home's (`AddressRouter.leaveHome`). An answer requested
-  before a disproof cannot restore the proof. Proofs are kept in memory only.
+  another server or none (a refusal, a page or a redirect not followed). An unconfirmed 401
+  also ends it (`disproved`). Signing in or out clears the proofs, and backgrounding clears
+  home's (`AddressRouter.leaveHome`). An answer requested before a disproof cannot restore
+  the proof. Proofs are kept in memory only.
 - **Each request asks first.** `client()` is nil while no address is proven. A client outlives
   neither its address's proof nor its session. Before it sends, each of its JSON requests asks `holds`
   (`AddressPick.holds`, Wear `AddressRouter.holds`), which probes nothing, and fails as offline when
@@ -647,11 +649,13 @@ Only a [fresh reply with the expected server ID](#how-the-watches-check-an-addre
 the exchange. If home redirects to HTTPS on the same host, the watch exchanges at the
 verified HTTPS address and drops that address when it leaves home.
 
-- **Checking the base.** A timeout, HTTP 408, 429 or any 5xx leaves the server's identity
-  unknown. So does an unreadable page or a late reply. The watch can still try away and then
-  home. If the base refuses the check or identifies another server, the watch skips the HTTP
-  home fallback and tries a distinct away address. If that address gives no answer, the pair
-  waits for it. With no distinct away address, the watch reports the base's error.
+- **Checking the base.** No answer (a timeout, no connection, a refused TLS certificate or a
+  redirect not followed), HTTP 408, 429 or any 5xx leaves the server's identity unknown. So
+  does an unreadable page or a late reply. The watch can still try away and then home. If
+  the server or a proxy refuses the check with another HTTP status, or the check identifies
+  another server, the watch skips the HTTP home fallback and tries a distinct away address.
+  If that address gives no answer, the pair waits for it. With no distinct away address, the
+  watch reports the base's error.
 - **Checking away.** A sign-in proxy's 401 or a different server ID still allows an eligible
   home fallback. The server's own refusal at away ends the attempt.
 - **Exchanging the token.** The server's own answer to `POST /auth/exchange` settles the
@@ -661,7 +665,8 @@ verified HTTPS address and drops that address when it leaves home.
   later retries included (remembered in memory). A verified HTTPS away address
   can still be tried after a lost reply at the base.
 
-**Retry and expiry.** If the attempt ends with no answer or a gateway's 502, 503 or 504,
+**Retry and expiry.** If the attempt ends with no answer, no word from the tokenless check
+(`AddressPicker.ProbeNoWord`) or a gateway's 502, 503 or 504 (`AddressPicker.noAnswer`),
 it stays pending and shows "Waiting for your server to sign in". While the app runs, the
 watch retries a pending pair after about 30 seconds with the same token, up to `expires_at`.
 If the base returns an unreadable page to the exchange itself and no other address answers,

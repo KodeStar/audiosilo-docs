@@ -199,7 +199,7 @@ If a proxy sends your server's `http://` address on to `https://` on the same se
 
 During setup, the watch first checks the address from your phone. If it can't reach your server there, for example because a [sign-in proxy turns it away](#if-a-sign-in-proxy-turns-the-watch-away), it tries your away address if you have one.
 
-If the first address turns the watch away or belongs to another server, and the away address doesn't answer, the watch shows **Waiting for your server to sign in**. Keep AudioSilo open so it can try again.
+If your server doesn't answer at any address, or the first address turns the watch away or belongs to another server and the away address doesn't answer, the watch shows **Waiting for your server to sign in**. Keep AudioSilo open so it can try again.
 
 If you have an away address but no home address, the watch keeps using the away address until your server answers at the first address. It checks the first address each time you open AudioSilo and every 90 seconds while it's open and using the away address.
 
