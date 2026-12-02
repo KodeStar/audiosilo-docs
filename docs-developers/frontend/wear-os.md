@@ -99,11 +99,10 @@ sign-out forgets it. An outbox with nothing waiting removes its file.
 ## Downloads
 
 On Home, `WearApp.kt` leaves the books under **On the way** out of **Continue listening** and
-passes both counts to `ContinueOrder.status`, whose notes are the Apple Watch's
-([The watch screens](apple-watch.md#the-watch-screens)). When the server answers
-again, `ContinueListening.reachedServer` clears the connection message over cached
-rows. In the foreground the watch retries the failed read. `ContinueRows.build` reads each
-book's `/item` again on **Refresh** (`refreshTitles`), and otherwise when the row's
+passes both counts to `ContinueOrder.status`. While Home is resumed and shows "Can't reach
+your server.", `AppModel.retryContinue` follows the [shared retry schedule](apple-watch.md#the-watch-screens).
+
+`ContinueRows.build` reads each book's `/item` again on **Refresh** (`refreshTitles`), and otherwise when the row's
 `metadataReadAt` is a day old (`ContinueRow.needsMetadata`, `METADATA_MAX_AGE`, a clock moved
 back reads again). The automatic refresh runs at each return to the foreground. A failed read
 keeps the row's last title; a row with none falls back to the cached item, then the file name.
@@ -145,11 +144,10 @@ during that wait, the next run picks up where it was. `DownloadRecord.stateBook`
 to the phone as `waiting: "wifi"`, a queued book's too, until Wi-Fi comes or the listener takes
 the slow connection ([the shared field](apple-watch.md#watch-state-watch-to-phone)).
 
-Each run picks its own address over its own network by the
-[Apple Watch's rule](apple-watch.md#playing-and-syncing) (`AddressPicker.pick`), proofs included:
-the session's token goes only to the base that answered as the server in the last 90 s.
-Any other result of the tokenless check, no answer included, only ends that proof: Wear OS keeps
-no remembered upload address and handles downloads in its own worker.
+Each run picks its own address over its own network (`AddressPicker.pick`). Wear measures
+the [shared 90-second proof lifetime](apple-watch.md#how-the-watches-check-an-address) with
+`elapsedRealtime`, which runs through Doze. Wear keeps no remembered upload address and handles
+downloads in its own worker.
 When no address answers, the book waits for a connection and the worker retries with backoff. When a
 sign-in proxy turns the tokenless check away with its own 401 (`ApiClient.whyNoAnswer`), the book
 fails with the proxy's message.
@@ -160,7 +158,7 @@ account's server's). One that proves nothing ends the run, and so does a session
 replaced (`ApiClient`'s `signedIn`, [below](#sign-in)). In the app, Refresh, the pull before play, a
 flush and a same-account sign-in's `GET /me` wait for `AddressRouter.proven`. Every request of their
 clients asks `AddressRouter.holds`, then `signedIn`, and fails as offline when the proof has
-ended or the session has been replaced. The clock is `elapsedRealtime` (`SINCE_BOOT`), which runs through Doze.
+ended or the session has been replaced.
 
 The worker runs in the foreground (`dataSync`) with a "Getting (title) ready" notification. The
 watch asks for `POST_NOTIFICATIONS` once, after the first sign-in (Wear OS 4 and later; Wear OS 3
@@ -300,27 +298,27 @@ It trusts system CAs only. An away address needs trusted HTTPS.
 
 ## Sign-in
 
-`AppModel.receive` handles one message at a time. The exchange, its retry and the account
-switch are the [Apple Watch's](apple-watch.md#pair-phone-to-watch). What is Wear's own: a pending
-pair is the phone's DataItem, left without a receipt (`PhoneInbox.take`), and the 30-second retry
+`AppModel.receive` handles one message at a time. Both watches share the
+[pair message and account switch](apple-watch.md#pair-phone-to-watch) and the
+[pairing address rules](apple-watch.md#choosing-a-pairing-address). On Wear, a pending
+pair stays in the phone's DataItem without a receipt (`PhoneInbox.take`). The 30-second retry
 reads the current item again, so a newer pair takes the older one's place. The sweep at each start
 and foreground finds it too. A book failed as signed out stays failed until Try again. With no node
 advertising `audiosilo_phone_app`, Setup offers "Get AudioSilo on your phone", which opens Play on
 the phone (`RemoteActivityHelper`).
 
 Whose a 401 is, and what a proxy's 401 does at sign-in and to a book, are the
-[Apple Watch's](apple-watch.md#playing-and-syncing) (`UnauthorizedOrigin.kt`, the same
+[Apple Watch's](apple-watch.md#how-the-watches-check-an-address) (`UnauthorizedOrigin.kt`, the same
 `unauthorized-origin.json` and `unauthorized-server.json` cases; `RenditionPlan.Refusal.Proxy`), except
 that a new token takes up no failed book here (above) and there is no background download session.
 `ApiClient` takes `marksUnauthorized` from the kept `/server`, in `AppModel.tokenClient` (the app's and the sync
 worker's clients) and `BookWorker`. The kept `/server` is this server's, as the
-[Apple Watch's](apple-watch.md#playing-and-syncing) is (`AddressPicker.isThisServer`, and
+[Apple Watch's](apple-watch.md#how-the-watches-check-an-address) is (`AddressPicker.isThisServer`, and
 `keptServerOf` at launch).
 
-Before pairing, `ApiClient.pairingBase` makes the tokenless check, and pairing, signed-in requests,
-workers and logout use the base that answered, by the Apple Watch's **What counts as an answer** and
-**What follows a redirect** ([Playing and syncing](apple-watch.md#playing-and-syncing)).
-`ApiClient.shared`'s network interceptor (`OwnAddressOnly`) applies both, so it covers the workers
+Before pairing, `ApiClient.pairingBase` makes the tokenless check. Pairing, signed-in requests,
+workers and logout use the base that answered under the [shared address and redirect rules](apple-watch.md#how-the-watches-check-an-address).
+`ApiClient.shared`'s network interceptor (`OwnAddressOnly`) enforces the redirect rules for the workers
 and a client bound to a network. It decides as the redirect arrives, before anything is looked up or
 opened at the target.
 

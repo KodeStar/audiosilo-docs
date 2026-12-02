@@ -174,10 +174,17 @@ See [How far a book has come](#how-far-a-book-has-come).
 `ContinueOrder.status` points to **On the way**.
 An empty list shows **Loading** during a refresh or **Nothing in progress** after a successful
 read. A failed refresh shows the problem alongside any visible cached rows.
-On both watches, when a fresh address check finds the right server,
-`ContinueListening.reachedServer` clears "Can't reach your server." if it has cached rows.
-In the foreground it also retries the failed read unless a read is already running.
-With no cached rows, Home waits for the read to succeed before showing an empty list.
+
+On both watches, while Home is active and shows "Can't reach your server.", **Continue listening**
+retries after about 10, 20 and 40 seconds, then every 60 seconds while the warning lasts.
+Each retry uses the current account's addresses: a live proof, the paired URL's proof renewed
+when the regular address check would skip it, or that check. Leaving Home or going to the
+background stops the retries, and so does lowering the wrist on Apple Watch.
+
+In the foreground a fresh proof clears the warning over cached rows and starts a read at once
+(`ContinueListening.reachedServer`). It does neither while a read is running or after a retry's
+read failed: then the warning waits for the next retry. With no rows, Home waits for a
+successful read before showing an empty list.
 
 `continue.json` stores each `ContinueRow`: the whole `ProgressRow`, `last_span` included,
 with the title, author and `metadataReadAt`. The decoder also accepts older rows with flat
@@ -351,14 +358,14 @@ with no timeout. One swiped away unanswered (`AppModel.ignore`) has its key note
 same `answered` list as Jump and Stay (`ignoreOffer`, nothing acknowledged), so it is
 not offered again.
 
-**Addresses.** The watches are stricter than the
-[phone](connect-and-addresses.md#the-pick-rule-srclibserver-addressts). Before the watch sends the
-session's token to any address, the only one included, it asks that address, without signing in,
-whether it is your server, and asks again when the answer is more than 90 seconds old. If another
-server answers there, and no other address answers as yours, the watch says it can't reach your
-server; you stay signed in. A watch sends no proxy headers, so a sign-in proxy in front of your
-server must let the `/api/v1/` paths through, `GET /api/v1/server` included. The exchange sends the pairing token, not a
-session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
+### How the watches check an address
+
+Before sending a session token, both watches check the server's identity at the address,
+even when it is the only address. If no address answers as the account's server, the watch
+says it can't reach the server and keeps the account signed in. A sign-in proxy must let
+the `/api/v1/` paths through, including `GET /api/v1/server`, because the watch sends no
+proxy headers. See also the [phone's address rule](connect-and-addresses.md#the-pick-rule-srclibserver-addressts)
+and [how the watches choose a pairing address](#choosing-a-pairing-address).
 
 - **The pick** (`AddressPicker.candidates` and `pick`, both watches, shared cases in
   `address-pick.json`) asks home, then away (else the paired URL). With no home address it asks the
@@ -393,11 +400,15 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   so the events stay in the outbox and the address is asked again (`AppModel.recheck`). A background
   download follows as a GET, and one whose redirect ends in a 401 that counts (**Whose a 401 is**,
   below) still fails its book as signed out.
-- **How long a proof lasts** (`AddressPick.PROOF`): 90 s from the ask, not the answer, on a clock
-  that runs while the watch sleeps. It ends sooner when a pick asks the address in vain (a timeout or a tokenless 408, 429 or 5xx included), when
-  another server answers there or a 401 can't be confirmed (`disproved`), at a sign-in or a sign-out,
-  and for home on backgrounding (`AddressRouter.leaveHome`). An answer asked for before a disproof
-  proves nothing. Proofs are kept in memory only.
+- **How long a proof lasts.** Both watches measure 90 seconds from the start of the check on a
+  clock that runs through sleep (`AddressPick.PROOF`). They ignore a reply read 90 seconds or
+  more after the request began, even one naming another server: it neither confirms nor ends a
+  proof for the configured address or its HTTPS redirect target.
+  A proof ends sooner if a fresh check times out, returns HTTP 408, 429 or any 5xx, or finds
+  another server or none (a refusal, a page or a redirect not followed). An unconfirmed 401
+  also ends it (`disproved`). Signing in or out clears the proofs, and backgrounding clears
+  home's (`AddressRouter.leaveHome`). An answer requested before a disproof cannot restore
+  the proof. Proofs are kept in memory only.
 - **Each request asks first.** `client()` is nil while no address is proven. A client outlives
   neither its address's proof nor its session. Before it sends, each of its JSON requests asks `holds`
   (`AddressPick.holds`, Wear `AddressRouter.holds`), which probes nothing, and fails as offline when
@@ -449,7 +460,6 @@ shared cases in `server-check.json`), so an address that now reaches another ser
 change whose a 401 is or put up the "too old" screen. An answer from another server that an
 earlier build kept is dropped at launch (`readKept`; Wear `keptServerOf`). The phone makes the
 same `server_id` check ([`acceptsServerAnswer`](connect-and-addresses.md#the-pick-rule-srclibserver-addressts)).
-Another server's answer also ends that address's proof (`AddressRouter.disproved`).
 
 **Whose a 401 is.** A watch can't send proxy headers, so it ports the phone's
 `unauthorizedOrigin` for a request without them (`Core/UnauthorizedOrigin.swift`; shared cases in
@@ -470,8 +480,8 @@ server. A proxy's 401 never signs out:
   asks afresh. Unlike a book failed as signed out, a new token does not take it up again
   (`RenditionPlan.resumesWithNewToken`).
 - Continue listening shows the same words.
-- At sign-in it leaves the pairing token unused, so the exchange tries the other addresses
-  ([Choosing an address](#pair-phone-to-watch)).
+- At sign-in it leaves the pairing token unused. The [pairing address rules](#choosing-a-pairing-address)
+  determine which address the watch can try next.
 
 A 401 to the session's token counts only while its address still answers as the account's server.
 The watch asks the address again with no token (`UnauthorizedOrigin.stands`, shared cases in
@@ -486,6 +496,8 @@ port only the 401 half of the phone's rule: a proxy's 403 fails a book as gone. 
 background download asks first, so its 403 does that only when the
 [download's address check](#how-downloads-check-the-connection) finds the server there. Wear OS
 asks nothing more than the 90-second proof before a 403.
+
+### Background sync and signing out
 
 **Background sync.** Going to the background cuts the span. Once the address is proven (the app
 is kept running for that, `BackgroundSession.keepingAlive`), the watch queues the outbox's first
@@ -622,42 +634,47 @@ effort (`AccountRules.endsKeptToken`), but only once `DownloadManager.tokenRepla
 the transfers and runs still carrying it and, in the foreground, asked for them again with the new
 one. Ended first, they would be refused `401` and fail their books as signed out.
 
-That logout follows the rule under [Ending a session](#playing-and-syncing), at one address alone: the
+That logout follows the rule under [Ending a session](#how-the-watches-check-an-address), at one address alone: the
 one that answered the exchange, if it answered itself. A new session the watch doesn't keep, because
 the pair is no longer current or the Keychain refuses its token, ends the same way. Wear OS keeps the
 token the same way, and [records the session it replaces](wear-os.md#sign-in), so it can retry the logout.
 
-**Choosing an address.** On both watches, `AddressPicker.exchange` tries:
+#### Choosing a pairing address
 
-1. `base_url`;
-2. a distinct `away`;
-3. the home http address, under
-   [`pairingFallback`'s rule](connect-and-addresses.md#pairing-at-a-self-signed-servers-home-http).
+Both watches try `base_url`, then a distinct `away`, then the HTTP `home` under
+[`pairingFallback`'s rule](connect-and-addresses.md#pairing-at-a-self-signed-servers-home-http)
+(`AddressPicker.exchange`).
+Before sending the single-use token, `pairingBase` checks the address without a token.
+Only a [fresh reply with the expected server ID](#how-the-watches-check-an-address) allows
+the exchange. If home redirects to HTTPS on the same host, the watch exchanges at the
+verified HTTPS address and drops that address when it leaves home.
 
-Before each exchange, `pairingBase` checks the address without a token, and the watch exchanges the
-token at the base that answered as the expected server (**What counts as an answer** under
-[Playing and syncing](#playing-and-syncing)). If the HTTP home fallback led to HTTPS on the same
-host, both watches start that check and the exchange at the proven HTTPS base. They keep the
-configured home as the source of that pick, so leaving home drops it.
+- **Checking the base.** No answer (a timeout, no connection, a refused TLS certificate or a
+  redirect not followed), HTTP 408, 429 or any 5xx leaves the server's identity unknown. So
+  does an unreadable page or a late reply. The watch can still try away and then home. If
+  the server or a proxy refuses the check with another HTTP status, or the check identifies
+  another server, the watch skips the HTTP home fallback and tries a distinct away address.
+  If that address gives no answer, the pair waits for it. With no distinct away address, the
+  watch reports the base's error.
+- **Checking away.** A sign-in proxy's 401 or a different server ID still allows an eligible
+  home fallback. The server's own refusal at away ends the attempt.
+- **Exchanging the token.** The server's own answer to `POST /auth/exchange` settles the
+  attempt. A gateway's 502 or 503 at the base still allows fallback. If the POST times out,
+  returns 504, or loses its reply through a dropped connection or an unreadable response,
+  the server may have used the token, so that token never goes to the HTTP home fallback,
+  later retries included (remembered in memory). A verified HTTPS away address
+  can still be tried after a lost reply at the base.
 
-The server's own answer to the exchange at any address
-ends it, since the token is single use. At the base, anything else moves on: no answer (a [redirect not followed](#playing-and-syncing) included), a page
-that isn't the server's (a captive portal's), a proxy's 502, 503 or 504 (`AddressPicker.noAnswer`), or
-a sign-in proxy's 401 ([whose a 401 is](#playing-and-syncing)). Unlike the phone's rule, an HTTP 502 or
-503 at the base still allows home, while a timeout or a 504 rules it out. At `away` or home only an
-answer that left the token unused moves on: no answer, one of those gateway statuses or a
-proxy's 401 (`AddressPicker.tokenUnused`). If no other address answers, the base's error
-stands. When that is a proxy's 401, the attempt fails for good with
-`UnauthorizedOrigin.SIGN_IN_REFUSED` on the setup screen (Home's notice on a replace), since
-only an address the proxy lets through can help.
+**Retry and expiry.** If the attempt ends with no answer, no word from the tokenless check
+(`AddressPicker.ProbeNoWord`) or a gateway's 502, 503 or 504 (`AddressPicker.noAnswer`),
+it stays pending and shows "Waiting for your server to sign in". While the app runs, the
+watch retries a pending pair after about 30 seconds with the same token, up to `expires_at`.
+If the base returns an unreadable page to the exchange itself and no other address answers,
+the watch asks the listener to send again.
 
-**Retry and expiry.** When the error that stands is no answer or a gateway status, the token may
-be unused, so the attempt stays pending and says "Waiting for your server to sign in". A captive
-portal page during the tokenless check leaves the token unused. A page returned by the exchange
-itself at the base ends the attempt if neither fallback answers. While the app runs, either watch tries again after about 30 seconds with the same token, up to `expires_at`. A
-switch waiting on the listener's choice also stays pending. A retry keeps an earlier **Discard and switch** only
-while every event waiting now was waiting when they chose (`AccountRules.keepsDiscard`); listening
-recorded since asks again.
+A switch waiting on the listener's choice also stays pending. A retry keeps an earlier
+**Discard and switch** only while every unsent event was waiting when the listener chose it
+(`AccountRules.keepsDiscard`). New listening prompts the watch to ask again.
 
 ### `book`, phone to watch
 
@@ -780,7 +797,7 @@ find the server.
 When a download itself returns a 4xx other than 408 or 429 (`DownloadEvent.asks`), the watch makes a
 fresh tokenless check before it can fail the book or discard its files (`DownloadEvent.settled`).
 The server's own refusal stands. Another server's answer or no answer makes the transfer wait for a connection,
-with the [sign-in proxy's 401](#playing-and-syncing) handled separately. A download's 408, 429
+with the [sign-in proxy's 401](#how-the-watches-check-an-address) handled separately. A download's 408, 429
 or 5xx takes the ordinary retry path.
 
 A matching ID resets the backoff. Healthy transfers continue. A waiting watch copy asks for

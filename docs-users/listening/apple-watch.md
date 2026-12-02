@@ -201,7 +201,7 @@ The watch uses home and away addresses, like the iOS and Android apps (see [At h
 
 Once signed in, the watch checks that the server at an address really is yours before it uses the address. It doesn't send its sign-in to check. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
 
-When your server answers again, the message clears at once if **Continue listening** already has books to show. While AudioSilo is open, the watch also reads the list again.
+**Continue listening** tries again by itself while the watch's home screen is open. If it already has books to show, the warning can clear as soon as your server answers. With an empty list, it clears when the watch reads the list successfully.
 
 A download that started at home can keep using that address, with your sign-in, after you leave home, until you next open AudioSilo. Opening the app moves the download to your away address.
 
@@ -211,9 +211,11 @@ If a proxy sends your server's `http://` address on to `https://` on the same se
 
 ### When the first address doesn't answer {/* #when-the-first-address-doesnt-answer */}
 
-If your server has an away address but no home address, the watch first tries the address your iPhone set it up with. If your server doesn't answer there, the watch signs in through the away address. That covers no answer at all, a Wi-Fi sign-in page, a proxy that can't reach your server, or a [sign-in proxy that turns the watch away](#if-a-sign-in-proxy-turns-the-watch-away).
+During setup, the watch first checks the address from your iPhone. If it can't reach your server there, for example because a [sign-in proxy turns it away](#if-a-sign-in-proxy-turns-the-watch-away), it tries your away address if you have one.
 
-After that, the watch checks the first address, without sending your sign-in, each time you open AudioSilo and every 90 seconds while it's open and using the away address. It uses the away address until your server answers there.
+If your server doesn't answer at any address, or the first address turns the watch away or belongs to another server and the away address doesn't answer, the watch shows **Waiting for your server to sign in**. Keep AudioSilo open so it can try again.
+
+If you have an away address but no home address, the watch keeps using the away address until your server answers at the first address. It checks the first address each time you open AudioSilo and every 90 seconds while it's open and using the away address.
 
 ### A self-signed server {/* #a-self-signed-server */}
 
@@ -234,7 +236,7 @@ At the address the watch uses, the proxy must let the server's `/api/v1/` paths 
 
 When the watch recognises the proxy's refusal, it stays signed in:
 
-- **While you set the watch up**, a refusal at the address your iPhone set it up with makes the watch try your away address. If that doesn't sign it in either, the watch says *The server's sign-in proxy turned this watch away. The watch can't send proxy headers, so it needs an address the proxy lets through.* Once the proxy lets the watch through, tap **Set up Apple Watch** or **Send again** on the account's card on your iPhone.
+- **During setup**, the watch can [try your away address](#when-the-first-address-doesnt-answer). If it says the proxy turned it away, tap **Set up Apple Watch** or **Send again** on the account's card on your iPhone once the proxy lets the watch through.
 - **Once it's signed in**, a book's row, or **Continue listening**, says *The server's sign-in proxy turned this watch away. Try again once it lets the watch through.* Then tap **Try again** on the book's Continue listening row, or send the book again from your iPhone. Setting the watch up again doesn't restart that download.
 
 The watch can't recognise every proxy refusal. Some leave the watch on **Waiting for your server to sign in**, make it say *Can't reach your server.*, or make a book say *This book is no longer on the server.* With a server older than 2.7, a book may say **Signed out** instead.
