@@ -1647,9 +1647,8 @@ The session store holds several connections. A `Connection` is
   [Connection identity](#connection-identity-server_iduser_id)). It keys every
   per-connection store.
 - `serverId` is the server's `server_id`, read through `serverIdOf(conn)`.
-- `serverUrl` is the connection's saved address. Only a sign-in rewrites it: a
-  sign-in to the same server and account can upgrade it from HTTP to HTTPS, never
-  back, and within one scheme a newly entered address replaces it (see
+- `serverUrl` is the connection's saved address. Only a sign-in rewrites it, and
+  it can go from HTTP to HTTPS, never back (see
   [What a sign-in stores](connect-and-addresses.md#what-a-sign-in-stores-repairplan)).
 - `addresses` holds the server's home and away addresses (capability
   `addresses`). Which one requests go to right now is an in-memory pick, never
@@ -1721,9 +1720,9 @@ or updates **by server and user**.
 
 `setSession` also:
 
-- merges the addresses it is given with what the device knew (`mergeAddresses`):
-  the prior connection's, else another user's connection to the same server, else
-  the remembered server's;
+- merges the returned addresses with those from the prior connection
+  (`mergeAddresses`). For a new connection, it looks for addresses on another
+  account on the same server, then on the confirmed reset, then on the remembered server.
 - makes the connection the default, unless the caller passes
   `{ makeDefault: false }`, as `addMemberHere` does for a household member signed
   in beside the owner. The connection still becomes the default when there is
@@ -1731,10 +1730,18 @@ or updates **by server and user**.
 - remembers the server durably, without its token (`src/lib/known-servers.ts`,
   the connect screen's Reconnect rows, keyed by `server_id` with no user).
 
+`needsReconnect` lives in memory. After a sign-in writes to storage,
+`setSession` applies the sign-in to the current connection list. This preserves
+flags raised or cleared for other accounts during the write. Refreshing a user
+and removing a connection also use the current list after writing.
+
 **Stale identities.** A connection at the same URL **whose `server_id` differs**
 (`staleIdentities`) is a dead identity, because a rebuilt server mints a new
-`server_id` at the same address. Only the stale identities named in `retire` go,
-with their token and scoped state.
+`server_id` at the same address. When a new connection upgrades the paired URL it
+reuses from another person's connection, the remembered server or a reset, that
+former paired URL (`staleAt`) is checked too. The signer's own connection has no
+`staleAt`.
+Only the stale identities named in `retire` go, with their token and scoped state.
 
 - `finishConnect` names the **re-pairing person's own** (`staleToRetire`). Those
   are the stale identities of the profile holding the reconnect banner's

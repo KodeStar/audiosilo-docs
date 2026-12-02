@@ -264,7 +264,8 @@ or parked. One run:
      read-along run not transcribed in windows, its transcripts kept and its
      audio unchanged
      ([Other jobs](readalong.md#the-reuse-table), after the table) is
-     **continued**, keeping its transcription. Any other engine book at the
+     **continued**, keeping its transcription, after rebuilding the read-along's
+     partial chapters it can (`RestorePartialTranscripts`, the same link). Any other engine book at the
      same source path is deleted first (`deleteEarlier`). The job fails instead
      if another open job follows that book (cancel that one first), or if a
      stage of it stays busy through up to 40 polls, about two minutes
@@ -426,11 +427,11 @@ On `done` (at most 64 KiB):
 }
 ```
 
-The optional `warning` names the chapters in the latest successful `qa_sweep`'s
-`lost_text` metric: those with no transcript and no complete raw output, and those
-whose transcript is marked `from_incomplete_raw`
-([sanitizing](readalong.md#the-mechanical-loop-repair)). It is absent when the
-sweep lost no text.
+The optional `warning` names chapters in the latest successful `qa_sweep`'s
+`lost_text` metric. These have no transcript and no complete raw output, or have
+a transcript marked `from_incomplete_raw`. The warning also names chapters whose
+latest whole-chapter re-transcription ended early, whose original transcript the
+Bridge kept ([how it checks a re-transcription](readalong.md#the-mechanical-loop-repair)).
 
 `files` are the names written into `.audiosilo/` (with the `<stem>.` prefix for a
 single-file book; `chapters.json` too for a book whose chapters were found in the

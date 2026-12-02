@@ -92,14 +92,15 @@ The percentage is the share of the ebook's text, from the first sentence read to
 the last, that was found in the narration. With the right edition it is usually
 well over 90%.
 
-**At least half must line up.** Below 50%, the job fails and saves nothing.
-Check that the EPUB beside the audio is the same book and edition. If it isn't,
-put the right one there and make it again. The Bridge reuses the transcript.
+**At least half must line up.** Below 50%, the job fails and the book keeps any
+read-along it already had. Check that the EPUB beside the audio is the same book
+and edition. If it isn't, put the right one there and make it again. The Bridge
+reuses the transcript.
 
-If the EPUB is right, chapters missing from the kept transcript can also pull
-the share under half. A failed job doesn't list them, and making it again reuses
-the same transcript until the Bridge deletes it
-([when](bridge.md#when-a-job-warns-about-missing-chapter-text)).
+When chapters near the start or end are missing from the transcript, the
+percentage also counts the ebook's text there, so a ready book can show under 50%.
+Missing chapters can also make a job fail when the EPUB is right. The failed job
+lists them ([what to do](bridge.md#when-a-job-warns-about-missing-chapter-text)).
 
 A job also fails when the ebook is DRM-protected, isn't a readable EPUB, or is
 over 256 MiB, or when the folder has two EPUBs.

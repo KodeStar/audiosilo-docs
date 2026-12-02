@@ -100,7 +100,9 @@ sign-out forgets it. An outbox with nothing waiting removes its file.
 
 On Home, `WearApp.kt` leaves the books under **On the way** out of **Continue listening** and
 passes both counts to `ContinueOrder.status`, whose notes are the Apple Watch's
-([The watch screens](apple-watch.md#the-watch-screens)). `ContinueRows.build` reads each
+([The watch screens](apple-watch.md#the-watch-screens)). When the server answers
+again, `ContinueListening.reachedServer` clears the connection message over cached
+rows. In the foreground the watch retries the failed read. `ContinueRows.build` reads each
 book's `/item` again on **Refresh** (`refreshTitles`), and otherwise when the row's
 `metadataReadAt` is a day old (`ContinueRow.needsMetadata`, `METADATA_MAX_AGE`, a clock moved
 back reads again). The automatic refresh runs at each return to the foreground. A failed read
@@ -145,9 +147,9 @@ the slow connection ([the shared field](apple-watch.md#watch-state-watch-to-phon
 
 Each run picks its own address over its own network by the
 [Apple Watch's rule](apple-watch.md#playing-and-syncing) (`AddressPicker.pick`), proofs included:
-the session's token goes only to the base that answered as the server in the last 90 s. Any other
-answer to the tokenless check (another server, a page, a forbidden redirect, a 429, a 502, 503 or
-504) only ends that proof: Wear OS keeps no remembered address and hands no download to the system.
+the session's token goes only to the base that answered as the server in the last 90 s.
+Any other result of the tokenless check, no answer included, only ends that proof: Wear OS keeps
+no remembered upload address and handles downloads in its own worker.
 When no address answers, the book waits for a connection and the worker retries with backoff. When a
 sign-in proxy turns the tokenless check away with its own 401 (`ApiClient.whyNoAnswer`), the book
 fails with the proxy's message.

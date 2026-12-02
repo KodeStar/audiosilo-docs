@@ -138,11 +138,11 @@ To listen from **more than one server**, tap **Add a server** in your profile me
 
 A server can have two addresses. A **home address** works only on the same network as the server, like `http://192.168.1.20:8080`. An **away address** works from anywhere, like `https://books.example.com`.
 
-When the server has both, the iOS and Android apps use the home address at home and the away address when you're out. They switch by themselves, and a playing book carries on from the same place. Before using the home address, the app checks the server there really is yours.
+When the server has both, the iOS and Android apps use the home address at home and the away address when you're out. They switch by themselves, and a playing book carries on from the same place. Before using the home address, or an `http://` away address in place of an `https://` one, the app checks the server there really is yours.
 
 If your server moves from an `http://` address to `https://`, sign in at the new address with **Add a server**. The phone updates the same connection and keeps your downloads, your place in each book and your settings (see [If the proxy sends http:// on to https://](../getting-started/remote-access.md#http-to-https)). If the server has no home address, the phone can keep the old local address as one.
 
-Your [account page](account.md#at-home-and-away) lists both addresses. The web player doesn't switch. It keeps the address you opened it at. A watch uses the two addresses as the phone does, but checks that the server is yours at the away address too. See [Apple Watch](apple-watch.md#at-home-and-away) and [Wear OS](wear-os.md#at-home-and-away).
+Your [account page](account.md#at-home-and-away) lists both addresses. The web player doesn't switch. It keeps the address you opened it at. A watch uses the two addresses as the phone does, but checks every address before using it. See [Apple Watch](apple-watch.md#at-home-and-away) and [Wear OS](wear-os.md#at-home-and-away).
 
 To listen away from home at all, the server must be reachable from the internet. See [Reach your server from outside your home](../getting-started/remote-access.md).
 

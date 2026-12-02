@@ -563,10 +563,11 @@ On the frontend:
   HTTP address as an empty `home`. Within one scheme, a newly entered address
   replaces it. The rules are in
   [What a sign-in stores](../frontend/connect-and-addresses.md#what-a-sign-in-stores-repairplan).
-- The native app picks the address per request. It uses home only after a tokenless
-  `GET <home>/api/v1/server` answered with this connection's `server_id`, else away,
-  else `serverUrl`.
-- **Never send a token to a home address before its `server_id` matched.**
+- The native app uses home only after a tokenless `GET <home>/api/v1/server`
+  answered with this connection's `server_id`, else away, else `serverUrl`
+  ([the pick rule](../frontend/connect-and-addresses.md#the-pick-rule-srclibserver-addressts)).
+- **Never send a token to a home address, or to an HTTP away address in place of
+  an HTTPS `serverUrl`, before its `server_id` matched.**
 - The web player never switches, because it is served same-origin.
 
 See [Connect and home/away addresses](../frontend/connect-and-addresses.md#home-and-away-addresses).

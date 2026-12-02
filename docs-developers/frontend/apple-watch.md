@@ -174,6 +174,10 @@ See [How far a book has come](#how-far-a-book-has-come).
 `ContinueOrder.status` points to **On the way**.
 An empty list shows **Loading** during a refresh or **Nothing in progress** after a successful
 read. A failed refresh shows the problem alongside any visible cached rows.
+On both watches, when a fresh address check finds the right server,
+`ContinueListening.reachedServer` clears "Can't reach your server." if it has cached rows.
+In the foreground it also retries the failed read unless a read is already running.
+With no cached rows, Home waits for the read to succeed before showing an empty list.
 
 `continue.json` stores each `ContinueRow`: the whole `ProgressRow`, `last_span` included,
 with the title, author and `metadataReadAt`. The decoder also accepts older rows with flat
@@ -390,7 +394,7 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   download follows as a GET, and one whose redirect ends in a 401 that counts (**Whose a 401 is**,
   below) still fails its book as signed out.
 - **How long a proof lasts** (`AddressPick.PROOF`): 90 s from the ask, not the answer, on a clock
-  that runs while the watch sleeps. It ends sooner when a pick asks the address in vain (a tokenless 502, 503 or 504 included), when
+  that runs while the watch sleeps. It ends sooner when a pick asks the address in vain (a timeout or a tokenless 408, 429 or 5xx included), when
   another server answers there or a 401 can't be confirmed (`disproved`), at a sign-in or a sign-out,
   and for home on backgrounding (`AddressRouter.leaveHome`). An answer asked for before a disproof
   proves nothing. Proofs are kept in memory only.
@@ -430,10 +434,9 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   and must have answered as the account's server earlier in this sign-in. `ProvenAddresses` keeps that
   in `proven-addresses.json`, written when a pick, an upload's ask or a sign-in's exchange proves an
   address. All of it is dropped at a sign-in, a sign-out, a Send again or a changed away address. One
-  address is dropped when the check identifies another server, gets a page or a refusal (a 429
-  included, `APIClient.answerAt`), or encounters a forbidden redirect. A timeout, a 408 or any 5xx
-  (a gateway's 502, 503 or 504) ends the live proof but drops nothing, so the background upload can
-  still use the remembered address.
+  address is dropped when the check finds another server, a page, another refusal (a 403, say) or a
+  forbidden redirect. A timeout, HTTP 408, 429 or any 5xx is no answer (`APIClient.answerAt`): it ends
+  the live proof but drops nothing, so the background upload can still use the remembered address.
   An upload already handed over to an address disproved this way, to an away address the account no
   longer has, or to the old paired URL after a Send again with another one, is taken back
   (`SyncUploader.cancel`). One whose task isn't made yet gets none (`UploadTurn`). A sign-out, or a Send
@@ -633,7 +636,11 @@ token the same way, and [records the session it replaces](wear-os.md#sign-in), s
 
 Before each exchange, `pairingBase` checks the address without a token, and the watch exchanges the
 token at the base that answered as the expected server (**What counts as an answer** under
-[Playing and syncing](#playing-and-syncing)). The server's own answer to the exchange at any address
+[Playing and syncing](#playing-and-syncing)). If the HTTP home fallback led to HTTPS on the same
+host, both watches start that check and the exchange at the proven HTTPS base. They keep the
+configured home as the source of that pick, so leaving home drops it.
+
+The server's own answer to the exchange at any address
 ends it, since the token is single use. At the base, anything else moves on: no answer (a [redirect not followed](#playing-and-syncing) included), a page
 that isn't the server's (a captive portal's), a proxy's 502, 503 or 504 (`AddressPicker.noAnswer`), or
 a sign-in proxy's 401 ([whose a 401 is](#playing-and-syncing)). Unlike the phone's rule, an HTTP 502 or
@@ -734,9 +741,10 @@ state changed.
   phone hears of a download about 20 times.
 
 The bytes in flight come only while the app runs. A suspended app hears of a file when it lands.
-The percent never goes back: the record keeps the furthest it got (`reached`, saved with the index
-at each step, `DownloadProgress.shown`), so a launch, which has lost the bytes in flight, or a
-transfer begun again starts from there.
+`DownloadRecord.reached` keeps the furthest percentage the book got across launches. When a file restarts
+at byte zero, `DownloadManager.restart` clears that file's partial progress and the book's saved
+percentage. This also happens when the session cannot use the file's resume data. The book's
+percentage can fall to the share covered by completed files and known progress on other transfers.
 
 A Wear OS watch sends `waiting` only for its [Wi-Fi wait](wear-os.md#downloads), and none of the
 other three.
@@ -763,9 +771,9 @@ watchOS restores after launch. It does the same when **Send again** replaces the
 a home or away address moves or is removed. This includes the HTTPS base the old address proved.
 A base that still belongs to the account keeps its transfers.
 
-The book keeps its completed files and progress and shows **Waiting for a connection**. Once the
-app is active and an address answers as the account's server, it starts the missing files again.
-A timeout, HTTP 408 or any 5xx on the address check leaves existing transfers running. So does a
+The book keeps its completed files and shows **Waiting for a connection**. Once the
+app is active and an address answers as the account's server, it restarts the withdrawn files from zero.
+A timeout, HTTP 408, 429 or any 5xx on the address check leaves existing transfers running. So does a
 background check that skips home. With no live proof, new requests wait for `serverClient()` to
 find the server.
 
@@ -773,8 +781,7 @@ When a download itself returns a 4xx other than 408 or 429 (`DownloadEvent.asks`
 fresh tokenless check before it can fail the book or discard its files (`DownloadEvent.settled`).
 The server's own refusal stands. Another server's answer or no answer makes the transfer wait for a connection,
 with the [sign-in proxy's 401](#playing-and-syncing) handled separately. A download's 408, 429
-or 5xx takes the ordinary retry path. A 429 from the tokenless address check itself counts as a
-refusal (`APIClient.answerAt`).
+or 5xx takes the ordinary retry path.
 
 A matching ID resets the backoff. Healthy transfers continue. A waiting watch copy asks for
 its renditions again. An original retries the direct transfer. Both check an existing

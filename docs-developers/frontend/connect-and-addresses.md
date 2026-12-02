@@ -428,33 +428,36 @@ Two sign-ins skip `finishConnect`:
   the player keeps the connection id, its downloads, listening places and settings.
   - A sign-in at an HTTPS address upgrades a saved HTTP `serverUrl`, even when
     the connection already knows the HTTPS address as `away`.
-  - Signing in at the connection's known `home` keeps the saved URL. If a
-    pairing link only succeeds at its HTTP home, it leaves a saved HTTP URL in place.
+  - The connection keeps its saved HTTP URL if the HTTPS address is its `home`
+    in either the stored addresses or the sign-in answer. It also keeps that URL
+    if a pairing link succeeds only at its HTTP fallback.
   - Signing in over HTTP keeps a saved HTTPS URL. Within the same scheme,
     a sign-in at a known address keeps the saved URL and a new address can replace it.
-- **A reset server**, when the banner's connection, reached through one of its own
-  addresses, answers with a new `server_id`. Store the old connection's `serverUrl` and
-  carry its addresses over; the home address is probed against the new id before it is
-  used. `finishConnect` then retires only the **re-pairing person's own** dead identity
-  at that URL (`staleToRetire`, passed to `setSession` as `retire`). That person is the
-  banner's person, else the person listening, and nobody for Add someone. The new
-  connection takes its place in their profile. Other people's connections stay, flagged
-  `server-reset`, for them to sign in again. At a home-network address they stay
-  unflagged, since another box can answer there on another network
-  ([Session](state-and-data.md#session-srcstoressessionts)).
-- **Another account on the same server.** It gets its own connection. When it
-  signs in through a known address, it can reuse the server address from another
-  account on the device.
-- **A remembered server.** After sign-out, signing in at a known address for
-  the same server can reuse its remembered URL. Otherwise a new connection
-  stores the address from the sign-in.
+- **A new person, a remembered server after sign-out, or a confirmed server reset.**
+  A sign-in through a known address can reuse the previous paired URL. When that
+  URL was HTTP and the account signs in over HTTPS, the connection saves the
+  HTTPS address that answered, even if it is the home address. A pairing link
+  with an HTTPS base can reuse the previous HTTP URL only when its fallback
+  signed in at that URL itself (`lentUrlAfterSignIn`). Another person gets a separate connection.
+- **After a reset**, when the banner's connection, reached through its paired or
+  away address, answers with a new `server_id` for the same person, the player
+  carries the known addresses over and checks home against the new `server_id`
+  before using it. When the sign-in upgrades the
+  paired URL, `finishConnect` looks for dead identities at both the URL it saves
+  and the former paired URL (`staleAt`). It retires only the re-pairing person's
+  old connection. The new one takes its place in their profile. See
+  [how the session store handles stale identities](state-and-data.md#signing-in-setsession).
 
-`setSession` applies `savedUrlAfterSignIn` to the connection it finds when it
-writes, so overlapping sign-ins keep the HTTPS upgrade. After merging the known
+`setSession` checks the saved URL again while writing the connection list. For
+the signer's existing account, `savedUrlAfterSignIn` preserves an HTTPS upgrade
+that another sign-in already saved. After merging the known
 and returned addresses, `addressesAfterUpgrade` can fill an empty `home` with
 the old HTTP URL. It does this only if `looksLikeHomeAddress` recognizes the old
 address as local and the new HTTPS address as nonlocal. The usual
 [home address check](#the-pick-rule-srclibserver-addressts) runs before the app uses it.
+If the saved URL or previous pick is HTTP and the account signed in over HTTPS,
+`finishConnect` sets the HTTPS pick before storing the session. If storage fails,
+it restores the previous pick only if the router has not already chosen another.
 
 ### The bounce, the reconnect banner and the screens
 
@@ -517,11 +520,12 @@ scheme, normalised, and `home` is dropped when it equals `away`.
 The rule is pure and tested:
 
 - No `home`: use `serverUrl`.
-- With a `home`: ask `GET <home>/api/v1/server` **without a token** and use `home`
-  **only when it answers with this connection's `server_id`**. Otherwise use `away`, else
-  `serverUrl` (`chooseAddress`, `pickAddress`). The probe is `probeServerId`
-  (`src/api/server-id-probe.ts`), a bare client with a 2.5 s timeout
-  (`PROBE_TIMEOUT_MS`).
+- With a `home`, ask `GET <home>/api/v1/server` **without a token**. Use `home`
+  only when it answers with this connection's `server_id`.
+- If home fails the check, use `away`, else `serverUrl`. An HTTP `away` replaces an
+  HTTPS `serverUrl` only after the same tokenless check there (`fallbackAddress`).
+  Each check is `probeServerId` (`src/api/server-id-probe.ts`) with a 2.5 s
+  timeout (`PROBE_TIMEOUT_MS`).
 
 The connection client also checks each successful `/server` read before using
 its flags (`acceptsServerAnswer`, `src/api/connection-clients.ts`). It takes the
@@ -541,12 +545,12 @@ The listening outbox's rollback checks its `/server` answer the same way
 has no address, so it is checked by its `server_id` alone and never marks a reset
 ([The kept `/server` answer](state-and-data.md#the-kept-server-answer-srcapiserver-snapshotsts)).
 
-:::danger[Never send a token to an unverified home address]
+:::danger[Never send a token to an unverified address]
 A home address is a private IP or a local name, and another network can have a
-different machine at the same address. A connection's token goes to its home address
-only after a tokenless probe there answered with that connection's `server_id`, and a
-home pick is dropped the moment the device changes network, before anything else is
-sent. Any new code path that talks to a home address must keep this order.
+different machine at the same address. A connection's token goes to its home address,
+or to an HTTP away address in place of an HTTPS `serverUrl`, only after a tokenless
+probe there answered with that connection's `server_id`. Such a pick is dropped the
+moment the device changes network, before anything else is sent. Any new code path that talks to a home address must keep this order.
 :::
 
 ### Pairing at a self-signed server's home HTTP
@@ -627,8 +631,9 @@ each connection's address at these times:
 
 `leaveHome()` runs when the device leaves its network. That is `movedNetwork` (another
 network type or no connection) or `ipChanged` (another IP address of its own, such as one
-Wi-Fi network to another). Every connection using its home address first drops to its
-away address, else `serverUrl`, and the re-pick that follows checks home again.
+Wi-Fi network to another). It drops a home pick or an HTTP away pick that needed
+an identity check. The connection uses its away address if that needs no check,
+otherwise `serverUrl`, while the runner checks addresses on the new network.
 
 A per-connection generation counter discards a probe that a newer re-pick, or a change
 to the connection, overtook.

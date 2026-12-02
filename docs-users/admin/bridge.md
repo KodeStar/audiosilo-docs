@@ -175,18 +175,23 @@ after the third try.
 
 ### When a job warns about missing chapter text
 
-A finished characters-and-recaps or read-along job can warn that the Bridge had
-only part of a chapter's transcript, or none of it. The job still finishes with
-the text it has. To see the warning, choose **Open its page** on the Bridge card
-above, then **Jobs**. The job's card lists the chapters.
+A characters-and-recaps or read-along job can warn that the Bridge had only part
+of a chapter's transcript, or none of it. The job still finishes with the text it
+has. This can happen when the Bridge reuses an earlier transcript that was partly
+deleted, or that an earlier job left unfinished. The warning also names a chapter
+the Bridge transcribed again when the new transcript ended early: it keeps the
+first one, so check that chapter.
 
-This can happen when the Bridge reuses an earlier transcript that was partly
-deleted, or that an earlier job left unfinished.
+To see the warning, choose **Open its page** on the Bridge card above, then
+**Jobs**. The job's card lists the chapters. A read-along that fails because too
+little text matched shows them below the error.
 
-- **Characters and recaps**: **Regenerate** doesn't reuse a transcript with
-  missing text, so it transcribes the whole book again.
-- **Read-along**: making it again reuses the kept transcript and warns again,
-  until the Bridge deletes the book's kept transcripts. After that, it
+- **Characters and recaps**: the first **Generate** after a read-along fills in a
+  chapter's missing text when the Bridge still has it, and names the chapter
+  otherwise. **Regenerate** doesn't reuse a transcript with missing text, so it
+  transcribes the whole book again.
+- **Read-along**: making it again reuses the kept transcript and warns again
+  while the same text is missing. Once the Bridge deletes the kept transcripts, it
   transcribes the whole book. The Bridge deletes them about 30 days after the
   book's last job, or after the number of days set in
   [Running a Bridge](../getting-started/running-a-bridge.md#costs-and-limits).
