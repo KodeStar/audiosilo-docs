@@ -502,6 +502,9 @@ and two URL carriers.
     store apps claim no domain (only a build named in `app_links` does).
   - `uri` (`audiosilo://connect?server=<base>&token=<pairing_token>`) uses the custom
     scheme.
+- Both links and the invite URL use `public_url` when set. With it empty,
+  a request from a trusted proxy reporting HTTPS gives them an HTTPS base
+  at the request's `Host`. See the [pairing response](../server/api/reference.md#post-apiv1authredeem).
 - The flow is `POST /auth/redeem` (a code for a pairing payload), then
   `POST /auth/exchange` (a pairing token for a device-scoped session). The
   player sends its per-address sign-in key as `device_id`. If an invite
@@ -537,7 +540,7 @@ Every pairing payload (`/auth/redeem`, `/auth/pair`, the demo session's `pairing
 may carry `addresses: { home?, away? }` (the `addresses` capability).
 
 - `away` is `public_url`.
-- `home` is `lan_url`, or else the request's own `Host` when that is a home-network
+- `home` is `lan_url`, or else the address of a direct request to a home-network
   host (`config.Addresses`). The host rule is in
   [Configuration](../server/configuration.md#home-address-lan_url).
 - The server drops a home equal to the away.
@@ -555,7 +558,11 @@ On the frontend:
 - `parsePairingScan` returns `addresses`.
 - The connect flow stores them on the connection (`Connection.addresses`).
   `mergeAddresses` keeps a known `home` that an answer lacks.
-- `serverUrl` is never rewritten.
+- Only a sign-in rewrites `serverUrl`. For the same server and account it can
+  upgrade a saved HTTP `serverUrl` to HTTPS, never back, and can keep the old
+  HTTP address as an empty `home`. Within one scheme, a newly entered address
+  replaces it. The rules are in
+  [What a sign-in stores](../frontend/connect-and-addresses.md#what-a-sign-in-stores-repairplan).
 - The native app picks the address per request. It uses home only after a tokenless
   `GET <home>/api/v1/server` answered with this connection's `server_id`, else away,
   else `serverUrl`.

@@ -422,11 +422,16 @@ Two sign-ins skip `finishConnect`:
 
 ### What a sign-in stores (`repairPlan`)
 
-`repairPlan` decides what a sign-in stores:
+`repairPlan` chooses the saved address from the server and account that answered.
 
-- **The same connection again**, when its `server_id` answered through one of its own
-  addresses. Keep its paired `serverUrl`. The reconnect banner signs in through the
-  address in use now, which away from home is the away address.
+- **The same server and account.** When `server_id` and the signed-in user match,
+  the player keeps the connection id, its downloads, listening places and settings.
+  - A sign-in at an HTTPS address upgrades a saved HTTP `serverUrl`, even when
+    the connection already knows the HTTPS address as `away`.
+  - Signing in at the connection's known `home` keeps the saved URL. If a
+    pairing link only succeeds at its HTTP home, it leaves a saved HTTP URL in place.
+  - Signing in over HTTP keeps a saved HTTPS URL. Within the same scheme,
+    a sign-in at a known address keeps the saved URL and a new address can replace it.
 - **A reset server**, when the banner's connection, reached through one of its own
   addresses, answers with a new `server_id`. Store the old connection's `serverUrl` and
   carry its addresses over; the home address is probed against the new id before it is
@@ -437,7 +442,19 @@ Two sign-ins skip `finishConnect`:
   `server-reset`, for them to sign in again. At a home-network address they stay
   unflagged, since another box can answer there on another network
   ([Session](state-and-data.md#session-srcstoressessionts)).
-- **Anything else**: store the address signed in through.
+- **Another account on the same server.** It gets its own connection. When it
+  signs in through a known address, it can reuse the server address from another
+  account on the device.
+- **A remembered server.** After sign-out, signing in at a known address for
+  the same server can reuse its remembered URL. Otherwise a new connection
+  stores the address from the sign-in.
+
+`setSession` applies `savedUrlAfterSignIn` to the connection it finds when it
+writes, so overlapping sign-ins keep the HTTPS upgrade. After merging the known
+and returned addresses, `addressesAfterUpgrade` can fill an empty `home` with
+the old HTTP URL. It does this only if `looksLikeHomeAddress` recognizes the old
+address as local and the new HTTPS address as nonlocal. The usual
+[home address check](#the-pick-rule-srclibserver-addressts) runs before the app uses it.
 
 ### The bounce, the reconnect banner and the screens
 
@@ -492,7 +509,8 @@ scheme, normalised, and `home` is dropped when it equals `away`.
   what the connection had, so a `home` survives an answer read away from home. The
   remembered server (`known-servers.ts`, `rememberAddresses`) learns the merge too, so a
   reconnect after signing out can still start at home.
-- **`serverUrl` is never rewritten.** It stays what the listener paired with or typed.
+- Automatic switching picks an address in memory. A [sign-in](#what-a-sign-in-stores-repairplan)
+  can update the saved `serverUrl`.
 
 ### The pick rule (`src/lib/server-address.ts`)
 
@@ -552,9 +570,10 @@ when all of these hold:
 - A tokenless `GET <home>/api/v1/server` answers with exactly that id.
 
 The app then uses the verified home's sign-in key for the exchange and any
-retry. The exchange's own `server_id` must match too. The connection is stored with the https
-base as `serverUrl`, which fails safely by TLS on another network, and the home as its
-address. `finishConnect` sets the home pick (`answeredAt`) before the connection is
+retry. The exchange's own `server_id` must match too. For a first pairing, the app
+saves the HTTPS base as `serverUrl` and the verified HTTP address as `home`; a
+later sign-in follows [What a sign-in stores](#what-a-sign-in-stores-repairplan).
+`finishConnect` sets the home pick (`answeredAt`) before the connection is
 stored, so its first requests go home. The address runner then keeps that pick by the
 usual probe.
 

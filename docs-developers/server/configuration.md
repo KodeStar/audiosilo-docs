@@ -227,11 +227,22 @@ and a check with no record uses `/data`. Docker only marks the container
 | Key | Type / default | Meaning |
 |---|---|---|
 | `bind` | string, `"0.0.0.0:8080"` | `host:port` to listen on. Must parse with `net.SplitHostPort` |
-| `public_url` | string, `""` | Externally reachable base URL, used in QR pairing payloads, invite links and the first-run banner's setup URL. When empty, the server derives it per request from the scheme and the `Host` header. It is also the **away** address the apps use outside the home network (see [Home address](#home-address-lan_url)) |
-| `lan_url` | string, `""` | The server's **home** address on the household network, e.g. `http://192.168.1.20:8080` (see [Home address](#home-address-lan_url)). When empty, the server derives it per request when the request's `Host` is a home-network host |
-| `trusted_proxies` | []string (CIDRs), `[]` | Networks whose `X-Forwarded-For` is trusted when deriving the client IP (which keys the per-address [rate limit](#rate-limits-rate_limit) and the lockouts). Set when running behind a reverse proxy. Each entry must be a valid CIDR |
+| `public_url` | string, `""` | The public base URL for pairing, invite links and the first-run banner's setup URL. It also supplies the apps' **away** address. When empty, pairing and invite links use the request's `Host` and the scheme described below. |
+| `lan_url` | string, `""` | The server's [home address](#home-address-lan_url), e.g. `http://192.168.1.20:8080`. When empty, the server can derive it from a direct request to a home-network host. |
+| `trusted_proxies` | []string (CIDRs), `[]` | Address ranges of the proxies that connect directly to the server. Their `X-Forwarded-For` supplies the client IP for [rate limits](#rate-limits-rate_limit) and lockouts. They can also report HTTPS for pairing and invite links. Each entry must be a valid CIDR |
 | `cors_origins` | []string, `[]` | Browser origins granted CORS (methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`). Empty means no cross-origin headers at all; native apps and same-origin web still work. `"*"` disables the check entirely. Needed for a hot-reload frontend dev server, e.g. `http://localhost:8081`. Once set, every authenticated media answer (covers, streams) is `Cross-Origin-Resource-Policy: cross-origin`, so a player on another site shows covers and plays audio (see [Transport hardening](auth-and-security.md#transport-hardening)) |
 | `max_upload_bytes` | int64, `2147483648` (2 GiB) | Reserved for the planned `POST /uploads` and **not yet enforced**. JSON request bodies use a fixed 1 MiB cap regardless |
+
+With `public_url` empty, a peer in `trusted_proxies` can report HTTPS with a single
+`X-Forwarded-Proto: https` value. If that header is absent, the server accepts one
+`Forwarded` element with `proto=https`. The links then use `https://` and the request's
+`Host`. The server ignores `X-Forwarded-Host` when building links. If nginx replaces
+the public host name, use `proxy_set_header Host $host;`. Set `public_url` to include
+any public port or path the proxy omits.
+
+Without a clear HTTPS report from a trusted peer, the server uses its direct
+connection rules. TLS gives HTTPS and plain HTTP gives HTTP, except that a server
+serving [home HTTP](#home-http-tlshome_http) still puts HTTPS in pairing and invite links.
 
 #### Home address (`lan_url`)
 
@@ -262,24 +273,19 @@ wire shape and where it appears, see
   - carrier-grade NAT space (`100.64.0.0/10`, which Go's `IsPrivate` leaves out),
     because it is the ISP's network, not the household's.
 
-  The scheme follows the same rule as the pairing `base_url`: `https` on a TLS
+  The scheme comes from the direct connection. It is `https` on a TLS
   connection, else `http`. The exception is a server that serves
   [home HTTP](#home-http-tlshome_http) (`config.ServesHomeHTTP`). There a derived home
   is always `http://`, even for a request that came over https, and it keeps the
-  request's port. When the `Host` has no port, `:443` is added, since that port is
-  the one answering http, never 80.
-
-  A configured `lan_url` is used as it is. `X-Forwarded-*` is not trusted. A request
-  that came through a reverse proxy (it carries `Forwarded` or any `X-Forwarded-*`
-  header) never derives a home address, because its `Host` is the proxy's upstream,
-  not an address a device can use.
+  request's port. For an HTTPS request whose `Host` has no port, the server adds
+  `:443` to the HTTP home address.
 - A `home` equal to the `away` is dropped.
 
 :::caution[Reverse proxies and the derived home address]
-Behind a reverse proxy the server derives no home address at all, because the request's
-`Host` is the proxy's upstream (a container name such as `audiosilo:8080`, a bridge IP,
-plain `http` behind TLS). Set `lan_url` to give the apps a home address; a configured
-`lan_url` applies to proxied requests as usual.
+If a request carries `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host` or
+`X-Forwarded-Proto`, only a configured `lan_url` can supply its home address.
+Even a trusted proxy may pass an internal host such as `audiosilo:8080` that
+a phone cannot reach.
 :::
 
 ### TLS (`tls.*`)
@@ -1078,9 +1084,9 @@ jobs live in the database (`bridge_status`, `bridge_jobs` and a `tokens` row; se
   [`POST /admin/bridge/pair`](api/reference.md#post-apiv1adminbridgepair)) is the
   server's [home address](#home-address-lan_url) when it has one. For a
   self-signed server that is plain `http` on the local network, because the Bridge
-  can't verify the certificate. Without a home address it is `public_url`, else
-  the address the console was opened on. When the Bridge runs in a container
-  beside the server, it usually reaches the server by another address (a compose
+  can't verify the certificate. Without a home address it is `public_url`, else the
+  direct base at the request's `Host` (`directBaseURL`, which ignores a proxy's HTTPS
+  report). When the Bridge runs in a container beside the server, it usually reaches the server by another address (a compose
   service name), which it is given on its own side.
 - **`libraries[].root`** is where the Bridge looks for each library unless it is
   told otherwise. Mounting the libraries at the same path in both containers

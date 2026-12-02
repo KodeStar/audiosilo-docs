@@ -1647,8 +1647,10 @@ The session store holds several connections. A `Connection` is
   [Connection identity](#connection-identity-server_iduser_id)). It keys every
   per-connection store.
 - `serverId` is the server's `server_id`, read through `serverIdOf(conn)`.
-- `serverUrl` is the address the listener paired with or typed. It is never
-  rewritten.
+- `serverUrl` is the connection's saved address. Only a sign-in rewrites it: a
+  sign-in to the same server and account can upgrade it from HTTP to HTTPS, never
+  back, and within one scheme a newly entered address replaces it (see
+  [What a sign-in stores](connect-and-addresses.md#what-a-sign-in-stores-repairplan)).
 - `addresses` holds the server's home and away addresses (capability
   `addresses`). Which one requests go to right now is an in-memory pick, never
   stored (see

@@ -118,6 +118,11 @@ Additions:
 
 Changes to existing routes:
 
+- With `public_url` empty, `POST /auth/redeem`, `POST /auth/pair` and the
+  pairing in `POST /demo/session` use an HTTPS `base_url` when a trusted proxy
+  reports HTTPS. The QR code's `web_url`, the app link's `server` parameter,
+  `links.web` and `links.admin` use that base. See the
+  [pairing response](reference.md#post-apiv1authredeem).
 - With `include=previous`, `GET /libraries/{id}/meta` waits at most five
   seconds for the earlier works and returns those ready by then, where it used
   to wait for all of them. `previous` can hold fewer works, or be absent. See
