@@ -181,10 +181,15 @@ the text it has. To see the warning, choose **Open its page** on the Bridge card
 above, then **Jobs**. The job's card lists the chapters.
 
 This can happen when the Bridge reuses an earlier transcript that was partly
-deleted, or that an earlier job left unfinished. Once the Bridge has deleted the
-book's kept transcripts, running the job again transcribes the whole book. It
-deletes them 30 days after the book's last job, or at the time set in
-[Running a Bridge](../getting-started/running-a-bridge.md#costs-and-limits).
+deleted, or that an earlier job left unfinished.
+
+- **Characters and recaps**: **Regenerate** doesn't reuse a transcript with
+  missing text, so it transcribes the whole book again.
+- **Read-along**: making it again reuses the kept transcript and warns again,
+  until the Bridge deletes the book's kept transcripts. After that, it
+  transcribes the whole book. The Bridge deletes them about 30 days after the
+  book's last job, or after the number of days set in
+  [Running a Bridge](../getting-started/running-a-bridge.md#costs-and-limits).
 
 ## Share with the community {/* #share-with-the-community */}
 
