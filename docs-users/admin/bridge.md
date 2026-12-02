@@ -188,9 +188,9 @@ little text matched shows them below the error.
   chapter's missing text when the Bridge still has it. Otherwise the warning names
   the chapter. **Regenerate** transcribes the whole book again if the saved transcript
   is incomplete. When **Retry** restarts the checks on a paused job, a short passage
-  that ended early is tried again.
+  that ended early can be tried again.
 - **Read-along**: **Make again** can fill in missing words if the Bridge
-  still has the full transcription and the chapter has no repairs or corrections.
+  has the full transcription again and the chapter has no repairs or corrections.
   Otherwise it lines up the words it has and names the chapter in the warning.
   Once the [saved transcripts expire](../getting-started/running-a-bridge.md#costs-and-limits),
   the Bridge transcribes the book again.
