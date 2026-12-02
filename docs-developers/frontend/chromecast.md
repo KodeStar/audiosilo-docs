@@ -30,7 +30,7 @@ A download that finishes during a cast does not change what the receiver plays.
 The receiver streams from the server whatever the phone holds. What the phone does
 with the download depends on its files:
 
-- **The receiver's files in the receiver's order.** `switchCurrentBookToLocal`
+- **The receiver's files in the receiver's order.** `switchCurrentBookSource`
   hands the route the local copy (`rememberLoad`), and the hand-back loads it.
 - **Other files, or a book on its way back to the phone.** `deferLocalSwap` parks
   the swap with the route. Once the hand-back's paused load lands, the store maps
@@ -40,6 +40,11 @@ with the download depends on its files:
   `'moved'` for the same book, so the store runs the swap again. While the session
   lasts, that run takes one of the two cases above. When the session has already
   ended, it tries the download on the phone at the returned place.
+
+Removing the download during a cast hands the route the book's streams instead
+(`rememberLoad`), and the hand-back loads them. A book already on its way back to
+the phone has the removal parked with the route (`deferLocalSwap`), and the store
+moves it onto its streams once the hand-back's load lands.
 
 `adoptLoaded` also hands the route the adopted book's queue (`rememberLoad`).
 `isCasting`, `rememberLoad` and `deferLocalSwap` are optional `PlaybackService`

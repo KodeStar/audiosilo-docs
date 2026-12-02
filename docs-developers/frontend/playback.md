@@ -825,7 +825,10 @@ order of importance:
    stall. The web and Android engines may emit a real `error` directly, with the
    watchdog as the backstop for a buffer that never resolves. Recovery is
    `retry()`, which *reloads* the queue at the known-good position, since `play()`
-   alone cannot revive a dead `AVPlayerItem`.
+   alone cannot revive a dead `AVPlayerItem`. Before it reloads a local file it
+   checks the file is still there (`fileExists`, an unreadable store counting as
+   present), and reloads the book's streams when the file or its download entry is
+   gone. With no signed-in connection to the book's server it stops instead.
 5. **One more normalization.** An engine `loading` that arrives when we do **not**
    intend to play is read as `paused`. No attempt is in flight then, so no watchdog
    is armed. iOS reports a failed item as `loading` even while the user has the
@@ -1014,8 +1017,8 @@ it.
 - **A faulted book** (`faultedBook`) drops its engine's reports, and a play the
   engine starts by itself (the lock screen) is paused again. A press on play
   reloads it as Retry does. A seek or a track jump puts the engine in the target's
-  file by index (`skipToTrack`). The fault outlives the download hot-swap's new
-  `NowPlaying` (`commitLocalSwap`).
+  file by index (`skipToTrack`). The fault outlives a source swap's new
+  `NowPlaying` (`commitSourceSwap`), onto a download or off a removed one.
 
 Once the engine has played on from the ask, its moves and its end are the book's: a server length
 can overestimate the audio (ffprobe's bitrate estimate for a header-less VBR file, which a
@@ -1713,10 +1716,9 @@ These are the saves on a server without `listening_sync`. A server with it gets
   Home and Browse "continue listening" and "finished" lists re-read from the server.
   It does not invalidate on every periodic save.
 
-One more store responsibility: when a download completes for the book that is
-currently streaming, the store hot-swaps playback onto the local files
-(`switchCurrentBookToLocal`, preferring the engine's gapless `swapTo`).
-[Offline](offline.md) covers it.
+`switchCurrentBookSource` changes the loaded book's audio source when
+[its download finishes](offline.md#downloaded-while-streaming) or when
+[the listener removes it](offline.md#removing-the-loaded-download).
 
 ### The periodic save's pace
 

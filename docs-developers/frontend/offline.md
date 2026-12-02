@@ -31,7 +31,8 @@ methods:
   media cache, not through the service worker. The web reader opens a downloaded
   book's ebook with it. The app's reader reads its file in chunks itself
   ([The ebook reader](reader.md#the-app-host)).
-- `fileExists(localUri)`.
+- `fileExists(localUri, unreadable?)` answers whether the local file exists, and
+  returns `unreadable` (default `false`) when it can't read the storage.
 - `verify?(localUri)` answers *can this file be played back offline right now?* It
   is stronger than existence. Web-only.
 - `probe?()` answers *does offline playback work at all in this environment?* It is
@@ -371,8 +372,11 @@ rather than breaking the page.
   (`ctrl.signal.aborted`), never by the error's text. Android reports a dropped
   connection as "Software caused connection abort", and that failure keeps its files
   like any other.
-- `remove()` is the delete the listener asks for. It aborts, calls
-  `engine.removeBook` and drops the entry. Files on the server are never touched.
+- `remove()` stops the download and drops its registry entry before it calls
+  `engine.removeBook`, so a player holding the book starts moving off the files while
+  they still exist ([Removing the loaded download](#removing-the-loaded-download)). It
+  waits for the registry save, not for that move, which is how another browser tab
+  learns of the removal. Files on the server are never touched.
 
 Both add the book to a **session-only decline mark** (`isDeclined(cid, lib, path)`,
 a module-level `Set` that is never stored). No automatic download then fetches a book
@@ -1474,10 +1478,12 @@ Home's progress list seeds every downloaded book the same way
 ### Downloaded while streaming
 
 A `useDownloads.subscribe` listener watches for the playing book turning
-`downloaded`, then calls `switchCurrentBookToLocal`. That rebuilds the queue against
+`downloaded`, then calls `switchCurrentBookSource`. That rebuilds the queue against
 the manifest and prefers the engine's **gapless `swapTo`**: it buffers the local
 source in parallel, then switches at the same position. A podcast episode streaming
-from its server moves onto its download the same way.
+from its server moves onto its download the same way. The same listener calls it
+when the book stops being `downloaded`
+([Removing the loaded download](#removing-the-loaded-download)).
 
 - A refused swap leaves the streaming queue untouched, for example when the web
   service worker isn't controlling the page. Playback never dies from trying to go
@@ -1534,12 +1540,12 @@ file's place, and a place saved during the hold is the playing file's.
 
 The swap keeps what the listener did while it was on its way.
 
-- **A start in the way.** A download can land while a load holds the store
+- **A start in the way.** A download can land or be removed while a load holds the store
   (`loadingBook`: a start, or an adoption's reload) or while a start is on its way
   (`startsInFlight`). The store then marks the swap due (`swapDue`) and runs it once
   they are over (`runDueSwap`), from the place that start put the book at. A start
   that placed nothing, after a failed load or resume lookup, gets no swap. The next
-  start uses the download.
+  start uses the download, or the stream once it is removed.
 - **A pause, a speed change, a stop or a new start during a native load.** The
   load runs as a play attempt only when the listener's intent is to play
   (`wantsPlayback`), never because the engine last reported `playing`
@@ -1553,15 +1559,38 @@ The swap keeps what the listener did while it was on its way.
   on whichever route then plays the book, while it still holds the same book and
   the download is complete. After `'refused'` it does not retry.
 - **A stream in `error`.** A dead stream refuses a gapless swap, so a download that
-  lands while the book is failed is taken by the next Retry (`retry`). Its reload
-  first moves the store onto the download's queue (`localSwapOf`, `commitLocalSwap`),
-  at the same file and place, in the download's order (nothing is playing, so a new
-  order cuts into nothing). It stays a reload, never a
-  fresh `playBook`: no place is saved or looked up first, and the resume floor, the
-  place another tab left and the pick-up check of a long stop all stand.
+  finishes meanwhile is taken by the next Retry, at the same file and place in the
+  download's order (`localSwapOf`, `commitSourceSwap`). It stays a reload: no place
+  is saved or looked up first, and the resume floor, the place another tab left and
+  the pick-up check after a long stop all stand. Retry first checks that the local
+  file is still there
+  ([The stall-to-error watchdog](playback.md#the-stall--error-watchdog)).
 - **Casting.** The store hands the route the phone's copy (`rememberLoad`) when it
   holds the receiver's files in the receiver's order. Another download waits for the
   hand-back. See
+  [Chromecast](chromecast.md#casting-is-a-playback-route-not-a-second-player).
+
+### Removing the loaded download
+
+`switchCurrentBookSource` moves the book onto its streams in the same file order
+(`streamSwapOf`), with the speed and the play intent it had. It reloads on every
+platform, web included: a refused gapless swap would leave the audio element on a
+deleted URL. The reload is at a move the engine has not taken yet (an ask, or a
+seek still on its way: `pendingSeek`), else at the same file and place, even at the
+file's exact end, never below the resume floor (`reloadPlace`). The switch adds no
+listening event.
+
+- **Paused.** The book stays paused, and the reload saves no place until it plays or
+  the listener moves it (`quietAdopted`).
+- **Ended.** The stream is committed with no load and the book is faulted
+  (`markFaulted`), so the next press reloads it.
+- **Offline, the server unreachable, or the load failed.** The book shows `error` at
+  that place (`failedStreamLoad`), and Retry reloads the stream.
+- **No signed-in connection to the book's server.** The player saves the place on
+  the device and closes (`stop`).
+- **Casting.** The route keeps the streams for the hand-back (`rememberLoad`). A book
+  already on its way back to the phone has the switch parked instead
+  (`deferLocalSwap`), and it runs once the hand-back's load lands. See
   [Chromecast](chromecast.md#casting-is-a-playback-route-not-a-second-player).
 
 ### Started by the car
