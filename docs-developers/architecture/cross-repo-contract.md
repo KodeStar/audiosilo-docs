@@ -558,10 +558,10 @@ On the frontend:
 - `parsePairingScan` returns `addresses`.
 - The connect flow stores them on the connection (`Connection.addresses`).
   `mergeAddresses` keeps a known `home` that an answer lacks.
-- A sign-in to the same server and account at its public HTTPS address
-  upgrades a saved HTTP `serverUrl` on the existing connection. An HTTP
-  sign-in keeps a saved HTTPS URL. If the connection has no home and only
-  the old HTTP address looks local, the app keeps it as `home`.
+- A sign-in to the same server and account can upgrade a saved HTTP
+  `serverUrl` to HTTPS, never back, and can keep the old HTTP address as an
+  empty `home`. The rules are in
+  [What a sign-in stores](../frontend/connect-and-addresses.md#what-a-sign-in-stores-repairplan).
 - The native app picks the address per request. It uses home only after a tokenless
   `GET <home>/api/v1/server` answered with this connection's `server_id`, else away,
   else `serverUrl`.

@@ -363,11 +363,10 @@ The other fields:
   payload (`/auth/pair`, the demo).
 - `base_url` uses `public_url` when set. Otherwise it uses the request's `Host`.
   If the direct peer is in `trusted_proxies` and reports HTTPS, the base is
-  `https://<Host>` even when the proxy reaches the server over HTTP. The server
-  accepts `X-Forwarded-Proto: https` or, if absent, one `Forwarded` element with
-  `proto=https`. For other peers it uses the direct connection rules.
-  `web_url`, the `server` parameter in `uri`, `links.web` and `links.admin`
-  all use this base. See [Server and network configuration](../configuration.md#server--network).
+  `https://<Host>` even when the proxy reaches the server over HTTP (which
+  headers count is in [Server and network configuration](../configuration.md#server--network)).
+  For other peers it uses the direct connection rules. `web_url`, the `server` parameter in `uri`, `links.web` and `links.admin`
+  all use this base.
 - `server_name` is the server's display name, as `GET /server`'s `name`.
 - `server_id` is its stable id, as `GET /server`'s `server_id`. Both links end with
   that id as `sid=`, after the address params described in
@@ -412,8 +411,8 @@ is then `http://` even when the request came over https:
   `http://192.168.1.20:8080`.
 - An https request without a port gets `http://<host>:443`, the port that answers.
 
-With no `public_url`, `base_url`, `web_url` and the `uri`'s `server=` stay HTTPS
-even for a direct pairing request over plain HTTP. They use HTTPS on that same
+When `public_url` is empty, `base_url`, `web_url` and the `uri`'s `server=` stay
+HTTPS even for a direct pairing request over plain HTTP. They use HTTPS on that same
 port, or `:80` for a direct HTTP request whose `Host` has no port. A link then reads
 `…server=https%3A%2F%2F192.168.1.20%3A8080&token=…&home=http%3A%2F%2F192.168.1.20%3A8080&sid=…`.
 
@@ -10671,8 +10670,8 @@ effect. Lists are never `null`.
 | Field | Meaning |
 |---|---|
 | `general.name` | display name; `""` means `"AudioSilo"` (what `GET /server` then reports) |
-| `general.public_url` | When empty, pairing and invite links use the request's `Host`. A trusted proxy can supply the HTTPS scheme. |
-| `general.lan_url` | The [home address](../configuration.md#home-address-lan_url). When empty, only a direct request to a home-network host can supply it. |
+| `general.public_url` | `""` = pairing and invite links use the request's `Host`, with HTTPS from a [trusted proxy](../configuration.md#server--network) |
+| `general.lan_url` | the [home address](../configuration.md#home-address-lan_url); `""` = derived only from a direct request on a home-network host |
 | `players.web_dir` | read-only: changed only in `config.yaml` or `AUDIOSILO_WEB_DIR` |
 | `players.web_player` | read-only: where `/web` is served from - `"embedded"` (baked into the build), `"dir"` (from `web_dir`) or `""` (not mounted) |
 | `metadata.region` | the preferred Audible marketplace (`""` = none; see [Configuration](../configuration.md#community-metadata-metadata)) |

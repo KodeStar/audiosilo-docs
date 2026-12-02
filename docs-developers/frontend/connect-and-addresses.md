@@ -571,9 +571,9 @@ when all of these hold:
 
 The app then uses the verified home's sign-in key for the exchange and any
 retry. The exchange's own `server_id` must match too. For a first pairing, the app
-saves the HTTPS base as `serverUrl` and the verified HTTP address as `home`.
-If this account already has a saved HTTP URL, a sign-in that only succeeded at
-home keeps it. `finishConnect` sets the home pick (`answeredAt`) before the connection is
+saves the HTTPS base as `serverUrl` and the verified HTTP address as `home`; a
+later sign-in follows [What a sign-in stores](#what-a-sign-in-stores-repairplan).
+`finishConnect` sets the home pick (`answeredAt`) before the connection is
 stored, so its first requests go home. The address runner then keeps that pick by the
 usual probe.
 

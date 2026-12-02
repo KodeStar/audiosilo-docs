@@ -2266,9 +2266,9 @@ bridge phone` (`SETUP_STEPS`). Each step has Skip and, after the first, Back
    - The two address fields.
    - A reverse proxy offered for `trusted_proxies` when `request.proxied` and
      the peer isn't trusted (`proxyToTrust`).
-   - `addressMismatch` shows a note when the request's host and scheme give a
-     different address from the browser's. A trusted proxy can report HTTPS
-     for this comparison. The host comes from the request's `Host` header.
+   - `addressMismatch` shows a note when the address the server saw (the
+     `Host` header, with HTTPS from TLS or a trusted proxy) differs from the
+     browser's.
    - The TLS mode and what it means for phones. With TLS off, `phonesNote`
      says the proxy handles HTTPS when the page came through a trusted HTTPS
      proxy. Self-signed mode also shows `tls_home_http`. Both settings carry

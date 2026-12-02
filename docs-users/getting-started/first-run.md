@@ -151,7 +151,7 @@ Invite links and QR codes use the server's addresses. A wrong address is the usu
 - If you use a reverse proxy, **Trust** adds its address to **Trusted proxies** when you continue.
 - **Plain HTTP at home** lets the iOS and Android apps connect at home (see [Plain HTTP at home](./remote-access.md#plain-http-at-home-how-the-phone-apps-connect)).
 
-With **HTTPS** set to **Off**, this step tells you if a trusted proxy handled HTTPS for the page. If the address shown for the server differs from your browser's, check the [proxy's host name and HTTPS settings](./remote-access.md#behind-a-reverse-proxy).
+With **HTTPS** set to **Off**, this step says whether your proxy handles HTTPS. If the server's address here differs from your browser's, check the [proxy's host name and HTTPS settings](./remote-access.md#behind-a-reverse-proxy).
 
 ### Step 6: Coming from Audiobookshelf?
 

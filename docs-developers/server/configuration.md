@@ -1084,11 +1084,9 @@ jobs live in the database (`bridge_status`, `bridge_jobs` and a `tokens` row; se
   [`POST /admin/bridge/pair`](api/reference.md#post-apiv1adminbridgepair)) is the
   server's [home address](#home-address-lan_url) when it has one. For a
   self-signed server that is plain `http` on the local network, because the Bridge
-  can't verify the certificate. Without a home address, the server uses `public_url`
-  if set. Otherwise it uses `directBaseURL`, which ignores the proxy's HTTPS report.
-  With TLS off, a request to `audiosilo:8080` gives the Bridge `http://audiosilo:8080`.
-  When the Bridge runs in a container
-  beside the server, it usually reaches the server by another address (a compose
+  can't verify the certificate. Without a home address it is `public_url`, else the
+  request's own scheme and `Host` (`directBaseURL`, which ignores a proxy's HTTPS
+  report). When the Bridge runs in a container beside the server, it usually reaches the server by another address (a compose
   service name), which it is given on its own side.
 - **`libraries[].root`** is where the Bridge looks for each library unless it is
   told otherwise. Mounting the libraries at the same path in both containers
