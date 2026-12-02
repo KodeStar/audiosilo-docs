@@ -174,11 +174,10 @@ arguments, the first call's are used.
 | Bookmarks, notes and the Journal | [Bookmarks and notes](annotations.md), [The Journal](journal.md) |
 | The You hub, Settings and Account | [You, Settings and Account](you-and-settings.md) |
 | People on the device and in the household | [Profiles](profiles.md), [Household page and members](household.md), [Kids mode](kids-mode.md), [Listening in the house](listening-in-the-house.md) |
-| Connecting to a server, home and away addresses | [Phone sign-in and address selection](connect-and-addresses.md), [how both watches verify an HTTPS redirect](apple-watch.md#playing-and-syncing) |
+| Connecting to a server, home and away addresses | [Connect and home/away addresses](connect-and-addresses.md) |
 | The API client, React Query, the stores, progress sync | [State & data](state-and-data.md) |
 | Downloads and the PWA | [Offline & PWA](offline.md) |
-| CarPlay, Android Auto, widgets and Cast | [Native integrations](native-integrations.md), [Chromecast](chromecast.md) |
-| Watch apps and downloads | [Apple Watch background download checks](apple-watch.md#how-downloads-check-the-connection), [Wear OS download workers](wear-os.md#downloads) |
+| CarPlay, Android Auto, widgets, the watches, Cast | [Native integrations](native-integrations.md), [Apple Watch](apple-watch.md), [Wear OS](wear-os.md), [Chromecast](chromecast.md) |
 | Languages | [Internationalisation](i18n.md) |
 | Tests and native checks | [Testing the player](testing.md) |
 

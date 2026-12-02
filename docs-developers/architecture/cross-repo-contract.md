@@ -591,18 +591,17 @@ to an Apple Watch, as a Data Layer item to a Wear OS watch. The watch exchanges 
 `POST /auth/exchange` under the same address rules, and identifies as
 `audiosilo-watch/<ver> (watchos)` or `(wearos)`. Both watches check `GET /server` without a token.
 The check can follow HTTP to HTTPS on the same host, even on a custom port. It stops before
-visiting another host or following a downgrade. The watch pairs at the base that returned the
+another host, another port in the same scheme, or a downgrade. The watch pairs at the base that returned the
 expected, nonempty `server_id`. Signed-in requests need a matching answer from the past 90 seconds,
 even for an account with just one address. The exchange itself counts. On Apple Watch, transfers
 already with watchOS can continue, and background listening sync can use a remembered HTTPS
-address. See [how the watches choose an address](../frontend/apple-watch.md#playing-and-syncing).
+address. See **Addresses** under [Playing and syncing](../frontend/apple-watch.md#playing-and-syncing).
 
 A watch's POST follows a redirect only as a POST (307 or 308) to the scheme, host and port it asked,
-or from http to https of the same host on the default ports. An unfollowed redirect counts as
-no answer to the POST. A GET for data can follow a redirect anywhere, with its token only at
-the original scheme, host and port. watchOS follows a
-background upload's redirects itself, without the token but with the body on a 307 or 308, and the
-watch applies no answer that came by a redirect its own rule refuses.
+or from http to https of the same host on the default ports. An unfollowed redirect is no answer
+to the POST. A GET can follow a redirect anywhere, its token only at the original scheme, host and
+port. watchOS follows a background upload's redirects itself, without the token but with the body
+on a 307 or 308, and the watch applies no answer that came by a redirect its own rule refuses.
 
 The messages between phone and watch are a contract inside the frontend repo, not the server's (see
 [The message contract](../frontend/apple-watch.md#the-message-contract) and

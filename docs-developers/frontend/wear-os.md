@@ -144,12 +144,11 @@ to the phone as `waiting: "wifi"`, a queued book's too, until Wi-Fi comes or the
 the slow connection ([the shared field](apple-watch.md#watch-state-watch-to-phone)).
 
 Each run picks its own address over its own network by the
-[Apple Watch's rule](apple-watch.md#playing-and-syncing) (`AddressPicker.pick`). The session's token
-goes directly to the base that answered as the server in the last 90 s. A tokenless 502, 503 or
-504 ends the live proof. The watch keeps the configured address and can use it again after a
-matching answer. When no address answers, the book waits for a connection and the worker retries
-with backoff. When a sign-in proxy turns the tokenless check away with its own 401
-(`ApiClient.whyNoAnswer`), the book fails with the proxy's message.
+[Apple Watch's rule](apple-watch.md#playing-and-syncing) (`AddressPicker.pick`), proofs included: the session's token
+goes only to the base that answered as the server in the last 90 s, and a tokenless 502, 503 or 504
+ends that proof but keeps the address. When no address answers, the book waits for a connection and
+the worker retries with backoff. When a sign-in proxy turns the tokenless check away with its own
+401 (`ApiClient.whyNoAnswer`), the book fails with the proxy's message.
 
 A run can outlast the network it picked on. `ProvenBookServer` makes the pick again, with no token,
 before the next request once it is 90 s old or disproved (`disproved`, after a 401 that isn't the
@@ -314,11 +313,12 @@ worker's clients) and `BookWorker`. The kept `/server` is this server's, as the
 [Apple Watch's](apple-watch.md#playing-and-syncing) is (`AddressPicker.isThisServer`, and
 `keptServerOf` at launch).
 
-Before pairing, `ApiClient.pairingBase` checks `GET /server` without the pairing token.
-The check can follow HTTP to HTTPS on the same host, including a custom port. If the expected,
-nonempty `server_id` matches, pairing, signed-in requests, workers and logout use the HTTPS base
-that answered, including its path. `OwnAddressOnly` stops the check before it visits another host
-or follows a downgrade. For other requests it applies the [shared redirect rules](apple-watch.md#playing-and-syncing).
+Before pairing, `ApiClient.pairingBase` makes the tokenless check, and pairing, signed-in requests,
+workers and logout use the base that answered, by the Apple Watch's **What counts as an answer** and
+**What follows a redirect** ([Playing and syncing](apple-watch.md#playing-and-syncing)).
+`ApiClient.shared`'s network interceptor (`OwnAddressOnly`) applies both, so it covers the workers
+and a client bound to a network. It decides as the redirect arrives, before anything is looked up or
+opened at the target.
 
 **Sign-out ends the session on its server, later if need be.** Before a sign-out or an account
 switch (`leaveAccount`) removes the local session, the watch seals a `RevokeRequest` (the
@@ -588,8 +588,8 @@ After `npx expo prebuild -p android`, from `android/`:
 ./gradlew :audiosilo-watch:testDebugUnitTest    # the phone's WearRules
 ```
 
-`:wear`'s JVM tests cover `ApiClient` on MockWebServer, the router, `TokenStore`,
-`PendingRevokes`, Continue listening, the Media3 constants and the screens' words. `.github/workflows/wear.yml` runs the
+`:wear`'s JVM tests cover `ApiClient` on MockWebServer (which address a request reaches, and the
+recovery after a gateway error), the router, `TokenStore`, `PendingRevokes`, Continue listening, the Media3 constants and the screens' words. `.github/workflows/wear.yml` runs the
 core tests, then a prebuild and
 `:wear:assembleDebug :wear:testDebugUnitTest :wear:assembleRelease :app:assembleDebug`. It then
 checks that the release dex holds no debug sign-in and the release APK keeps its capability, and runs the phone

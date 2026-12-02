@@ -91,13 +91,13 @@ The row shows how far the download has got, such as *Downloading 3 of 10 files Â
 
 If your server goes offline while a book downloads, the row may say **Waiting for a connection** and keep the percentage it reached. Open AudioSilo on the watch once your server is back.
 
-If the watch checks the download address and finds another server or a sign-in page, it stops downloading from that address. The same happens if the check leads to another host or back to HTTP. The watch also stops using an old address when you remove it or replace it with **Send again** on the account's watch card.
+If another server or a sign-in page now answers at the address a book is downloading from, or the address sends the watch somewhere it won't follow, the watch stops downloading from there. It does the same when you remove the address or replace it with **Send again** on the account's watch card. The book keeps its progress and its finished files, and with AudioSilo open on the watch, it downloads the rest once it finds your server.
 
-The watch keeps the book's progress and its finished files. With AudioSilo open on the watch, it starts the unfinished files again once it finds your server.
+A short outage doesn't stop a download that is already under way.
 
 If a file's download breaks off at the same address, the watch can usually carry on from where it stopped, even after AudioSilo on the watch has closed. It starts that file again if the file has changed on your server, or if the watch has signed in again since.
 
-If an address refuses a file, the watch checks who's there before marking the book **Couldn't download**. If a different server answers, the book waits for yours.
+If an address refuses a file, the watch checks that your server is the one refusing before it marks the book **Couldn't download**. If a different server answers, the book waits for yours.
 
 If a book says **Couldn't download** and **Signed out**, tap **Set up Apple Watch** or **Send again** on the account's card on your iPhone. **Try again** can't help until the watch has signed in again. Once it has, the download can carry on by itself. If a book says **Couldn't download** for another reason, tap **Try again** or send it again.
 
@@ -201,11 +201,11 @@ The watch uses home and away addresses, like the iOS and Android apps (see [At h
 
 Once signed in, the watch checks that the server at an address really is yours before it uses the address. It doesn't send its sign-in to check. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
 
-A download that started at home can keep using that address and your sign-in after you leave home. A temporary outage or a background check that skips home leaves the download running. See [How a download goes](#how-a-download-goes).
+A download that started at home can keep using that address, with your sign-in, after you leave home (see [How a download goes](#how-a-download-goes)).
 
-Listening recorded offline can be handed over too, when the address starts with `https`, isn't your home address, and your server has answered there since the watch signed in. watchOS sends it there, with the watch's sign-in, once the watch is online. It can't first check whose server is there. The watch checks again the next time you open AudioSilo online, and takes back what is not sent yet if something else answers there.
+Listening recorded offline can be handed to watchOS, when the address starts with `https`, isn't your home address, and your server has answered there since the watch signed in. watchOS sends it there, with the watch's sign-in, once the watch is online. It can't first check whose server is there. The watch checks again the next time you open AudioSilo online, and takes back what is not sent yet if something else answers there.
 
-If your `http://` address redirects to `https://` on the same host, the watch checks who answers there. Once it recognises your server, it uses the HTTPS address to sign in, download and sync. See [how to update the address on your iPhone](../getting-started/remote-access.md#http-to-https).
+If a proxy sends your server's `http://` address on to `https://` on the same server name, the watch uses the `https://` address to sign in, download and sync once it recognises your server there. See [how to update the address on your iPhone](../getting-started/remote-access.md#http-to-https).
 
 ### When the first address doesn't answer {/* #when-the-first-address-doesnt-answer */}
 

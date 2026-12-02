@@ -367,18 +367,18 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
 - **What counts as an answer.** Both watches check `GET /server` without a token. The check can
   follow an HTTP to HTTPS redirect on the same host, including one to a custom HTTPS port.
   It stops before contacting another host, changing ports within the same scheme or returning to HTTP
-  (`AddressPicker.probeRedirect`). If the exact, nonempty `server_id` matches, the watch sends
+  (`AddressPicker.probeRedirect`, shared cases in `probe-redirect.json`). If the exact, nonempty `server_id` matches, the watch sends
   the pairing token and subsequent signed-in requests directly to the base that answered, including
   its HTTPS port and path. A successful exchange can also establish the initial pick.
 - **What follows a redirect** (both watches, `AddressPicker.followsRedirect`, shared cases in
   `redirect-followed.json`). A POST (the exchange, a sync, a rendition request, a logout) follows
   a 307 or 308 within its original scheme, host and port, or from HTTP on port 80 to HTTPS on
-  port 443 of the same host. A 301, 302 or 303 would make it a GET without its body, so it is not followed. Nothing is
-  sent to the refused target. Any 3xx not followed, whatever the request, is no answer: listening and
+  port 443 of the same host. A 301, 302 or 303 would make it a GET without its body, so it is not
+  followed. Nothing is sent to the refused target. Any 3xx not followed, whatever the request, is no answer: listening and
   the pairing token are kept, a Wear logout waits, and nobody is signed out. Only the Apple Watch's
   tokenless ask takes one as something else answering, so it drops what is remembered there (below).
-- **The token on a redirect.** An ordinary GET can follow a redirect to another host. Its token stays
-  at the original scheme, host and port. OkHttp does that itself. watchOS drops the token on every redirect, so
+- **The token on a redirect.** A GET can follow a redirect anywhere, but its token stays at the
+  original scheme, host and port. OkHttp does that itself. watchOS drops the token on every redirect, so
   `Core/Redirects.swift` puts it back on one that stays there. In the app's own requests a server's 401
   to a request whose token a redirect dropped counts as no answer.
   Every request the app makes itself goes through `Redirects.data` (Wear:
@@ -390,7 +390,7 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   download follows as a GET, and one whose redirect ends in a 401 that counts (**Whose a 401 is**,
   below) still fails its book as signed out.
 - **How long a proof lasts** (`AddressPick.PROOF`): 90 s from the ask, not the answer, on a clock
-  that runs while the watch sleeps. It ends sooner when a pick asks the address in vain, when
+  that runs while the watch sleeps. It ends sooner when a pick asks the address in vain (a tokenless 502, 503 or 504 included), when
   another server answers there or a 401 can't be confirmed (`disproved`), at a sign-in or a sign-out,
   and for home on backgrounding (`AddressRouter.leaveHome`). An answer asked for before a disproof
   proves nothing. Proofs are kept in memory only.
@@ -431,9 +431,8 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   in `proven-addresses.json`, written when a pick, an upload's ask or a sign-in's exchange proves an
   address. All of it is dropped at a sign-in, a sign-out, a Send again or a changed away address. One
   address is dropped when the check identifies another server, gets a page or a definitive refusal,
-  or encounters a forbidden redirect. A tokenless 502, 503 or 504 ends the live proof.
-  Signed-in requests from the app wait for a fresh match, but the background upload can still use
-  its remembered HTTPS address.
+  or encounters a forbidden redirect. A gateway's 502, 503 or 504 ends the live proof but drops
+  nothing, so the background upload can still use the remembered address.
   An upload already handed over to an address disproved this way, to an away address the account no
   longer has, or to the old paired URL after a Send again with another one, is taken back
   (`SyncUploader.cancel`). One whose task isn't made yet gets none (`UploadTurn`). A sign-out, or a Send
@@ -479,8 +478,8 @@ no answer and the address's proof ends. A proxy's 401 stands with no answer too.
 The background download (`BackgroundDownloads`) reads the flag from `ServerCache`. A refusal whose
 body file can't be read (before the first unlock) counts as the server's unless the server marks
 its 401s (`APIError.downloadRefused`), so a new token still takes that book up again. The watches
-recognise sign-in proxies by their 401 responses. A proxy's 403 can still look like a missing book
-if the address check confirms the server.
+port only the 401 half of the phone's rule: a proxy's 403 fails a book as gone when the
+[download's address check](#how-downloads-check-the-connection) finds the server there.
 
 **Background sync.** Going to the background cuts the span. Once the address is proven (the app
 is kept running for that, `BackgroundSession.keepingAlive`), the watch queues the outbox's first
@@ -533,6 +532,9 @@ orphan folders (`DownloadIndexJoinTests`) and overlapping interruptions (`Interr
 `WatchScreenTests` covers the Continue status, chapter headings and chapter
 controls, a blank title falling back to the folder name, `TitleRefresh`, old flat Continue rows,
 and a failed item read that keeps the book's details while taking the new progress.
+`AddressProofTests` covers which HTTPS base gets the token, when a gateway error ends a proof, and
+when a download is kept or cancelled and then waits for a newly proven address. It and Wear's tests
+read `probe-redirect.json` (same-host upgrades, custom ports, downgrades, another host).
 `RedirectsTests` and `LogoutTests` send real requests to a local server. `LogoutTests` also checks the
 order a logout asks the addresses in.
 
@@ -625,10 +627,10 @@ token the same way, and [records the session it replaces](wear-os.md#sign-in), s
 3. the home http address, under
    [`pairingFallback`'s rule](connect-and-addresses.md#pairing-at-a-self-signed-servers-home-http).
 
-Before each exchange, `pairingBase` checks the address without a token. The watch exchanges
-the token at the [base that answered as the expected server](#playing-and-syncing).
-The server's own answer to the exchange at any address ends it, since the token is single use. At the base,
-anything else moves on: no answer (a [redirect not followed](#playing-and-syncing) included), a page
+Before each exchange, `pairingBase` checks the address without a token, and the watch exchanges the
+token at the base that answered as the expected server (**What counts as an answer** under
+[Playing and syncing](#playing-and-syncing)). The server's own answer to the exchange at any address
+ends it, since the token is single use. At the base, anything else moves on: no answer (a [redirect not followed](#playing-and-syncing) included), a page
 that isn't the server's (a captive portal's), a proxy's 502, 503 or 504 (`AddressPicker.noAnswer`), or
 a sign-in proxy's 401 ([whose a 401 is](#playing-and-syncing)). Unlike the phone's rule, an HTTP 502 or
 503 at the base still allows home, while a timeout or a 504 rules it out. At `away` or home only an
@@ -641,8 +643,7 @@ only an address the proxy lets through can help.
 **Retry and expiry.** When the error that stands is no answer or a gateway status, the token may
 be unused, so the attempt stays pending and says "Waiting for your server to sign in". A captive
 portal page during the tokenless check leaves the token unused. A page returned by the exchange
-itself at the base ends the attempt if neither fallback answers. While the
-app runs, either watch tries again after about 30 seconds with the same token, up to `expires_at`. A
+itself at the base ends the attempt if neither fallback answers. While the app runs, either watch tries again after about 30 seconds with the same token, up to `expires_at`. A
 switch waiting on the listener's choice also stays pending. A retry keeps an earlier **Discard and switch** only
 while every event waiting now was waiting when they chose (`AccountRules.keepsDiscard`); listening
 recorded since asks again.

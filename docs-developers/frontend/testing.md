@@ -545,10 +545,7 @@ modules/audiosilo-player/ios/SelfCheck/run.sh
 
 This needs no Simulator either. SwiftPM builds `targets/watch/Core/` and
 `targets/watch/Net/APIClient.swift` through `watch-core/` and runs their XCTest on the host. It skips,
-and passes, without `swift`, and CI's `watch.yml` runs it on a macOS runner.
-`AddressProofTests` checks which HTTPS base gets the token, when a gateway error ends a proof,
-and when the core keeps or cancels a download. It also checks that cancelled downloads wait
-for a newly verified address. See [Apple Watch tests](apple-watch.md#tests).
+and passes, without `swift`, and CI's `watch.yml` runs it on a macOS runner. See [Apple Watch](apple-watch.md#tests).
 
 ```sh
 npm run test:watch
@@ -558,10 +555,7 @@ npm run test:watch
 
 This needs no emulator. Gradle builds the Wear OS app's pure Kotlin `wear-core/` and runs its
 JUnit suites on the JVM (JDK 17 or later). It skips, and passes, with no JDK, and CI's `wear.yml` runs it
-before building the app. Both cores read `probe-redirect.json` for same-host upgrades, custom
-ports, downgrades and redirects to another host. The app's `:wear:testDebugUnitTest` suite tests
-which address actually receives a request and recovery after a gateway error.
-See [Wear OS tests](wear-os.md#tests).
+before building the app. See [Wear OS](wear-os.md#tests).
 
 ```sh
 npm run test:wear
