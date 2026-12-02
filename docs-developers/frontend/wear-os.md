@@ -144,11 +144,13 @@ to the phone as `waiting: "wifi"`, a queued book's too, until Wi-Fi comes or the
 the slow connection ([the shared field](apple-watch.md#watch-state-watch-to-phone)).
 
 Each run picks its own address over its own network by the
-[Apple Watch's rule](apple-watch.md#playing-and-syncing) (`AddressPicker.pick`), proofs included: the session's token
-goes only to the base that answered as the server in the last 90 s, and a tokenless 502, 503 or 504
-ends that proof but keeps the address. When no address answers, the book waits for a connection and
-the worker retries with backoff. When a sign-in proxy turns the tokenless check away with its own
-401 (`ApiClient.whyNoAnswer`), the book fails with the proxy's message.
+[Apple Watch's rule](apple-watch.md#playing-and-syncing) (`AddressPicker.pick`), proofs included:
+the session's token goes only to the base that answered as the server in the last 90 s. Any other
+answer to the tokenless check (another server, a page, a forbidden redirect, a 429, a 502, 503 or
+504) only ends that proof: Wear OS keeps no remembered address and hands no download to the system.
+When no address answers, the book waits for a connection and the worker retries with backoff. When a
+sign-in proxy turns the tokenless check away with its own 401 (`ApiClient.whyNoAnswer`), the book
+fails with the proxy's message.
 
 A run can outlast the network it picked on. `ProvenBookServer` makes the pick again, with no token,
 before the next request once it is 90 s old or disproved (`disproved`, after a 401 that isn't the

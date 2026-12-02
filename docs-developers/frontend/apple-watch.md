@@ -430,9 +430,10 @@ session's, and keeps its own rule ([Choosing an address](#pair-phone-to-watch)).
   and must have answered as the account's server earlier in this sign-in. `ProvenAddresses` keeps that
   in `proven-addresses.json`, written when a pick, an upload's ask or a sign-in's exchange proves an
   address. All of it is dropped at a sign-in, a sign-out, a Send again or a changed away address. One
-  address is dropped when the check identifies another server, gets a page or a definitive refusal,
-  or encounters a forbidden redirect. A gateway's 502, 503 or 504 ends the live proof but drops
-  nothing, so the background upload can still use the remembered address.
+  address is dropped when the check identifies another server, gets a page or a refusal (a 429
+  included, `APIClient.answerAt`), or encounters a forbidden redirect. A timeout, a 408 or any 5xx
+  (a gateway's 502, 503 or 504) ends the live proof but drops nothing, so the background upload can
+  still use the remembered address.
   An upload already handed over to an address disproved this way, to an away address the account no
   longer has, or to the old paired URL after a Send again with another one, is taken back
   (`SyncUploader.cancel`). One whose task isn't made yet gets none (`UploadTurn`). A sign-out, or a Send
@@ -478,8 +479,10 @@ no answer and the address's proof ends. A proxy's 401 stands with no answer too.
 The background download (`BackgroundDownloads`) reads the flag from `ServerCache`. A refusal whose
 body file can't be read (before the first unlock) counts as the server's unless the server marks
 its 401s (`APIError.downloadRefused`), so a new token still takes that book up again. The watches
-port only the 401 half of the phone's rule: a proxy's 403 fails a book as gone when the
-[download's address check](#how-downloads-check-the-connection) finds the server there.
+port only the 401 half of the phone's rule: a proxy's 403 fails a book as gone. The Apple Watch's
+background download asks first, so its 403 does that only when the
+[download's address check](#how-downloads-check-the-connection) finds the server there. Wear OS
+asks nothing more than the 90-second proof before a 403.
 
 **Background sync.** Going to the background cuts the span. Once the address is proven (the app
 is kept running for that, `BackgroundSession.keepingAlive`), the watch queues the outbox's first
@@ -533,8 +536,9 @@ orphan folders (`DownloadIndexJoinTests`) and overlapping interruptions (`Interr
 controls, a blank title falling back to the folder name, `TitleRefresh`, old flat Continue rows,
 and a failed item read that keeps the book's details while taking the new progress.
 `AddressProofTests` covers which HTTPS base gets the token, when a gateway error ends a proof, and
-when a download is kept or cancelled and then waits for a newly proven address. It and Wear's tests
-read `probe-redirect.json` (same-host upgrades, custom ports, downgrades, another host).
+when a download is kept or cancelled and then waits for a newly proven address.
+`AddressAndMessageTests` and Wear's `AddressAndMessageTest` read `probe-redirect.json` (same-host
+upgrades, custom ports, downgrades, another host).
 `RedirectsTests` and `LogoutTests` send real requests to a local server. `LogoutTests` also checks the
 order a logout asks the addresses in.
 
@@ -765,9 +769,9 @@ A timeout, HTTP 408 or any 5xx on the address check leaves existing transfers ru
 background check that skips home. With no live proof, new requests wait for `serverClient()` to
 find the server.
 
-When a download itself returns a 4xx other than 408 or 429, the watch makes a fresh tokenless
-check before it can fail the book or discard its files (`DownloadEvent.settled`). The server's
-own refusal stands. Another server's answer or no answer makes the transfer wait for a connection,
+When a download itself returns a 4xx other than 408 or 429 (`DownloadEvent.asks`), the watch makes a
+fresh tokenless check before it can fail the book or discard its files (`DownloadEvent.settled`).
+The server's own refusal stands. Another server's answer or no answer makes the transfer wait for a connection,
 with the [sign-in proxy's 401](#playing-and-syncing) handled separately. A download's 408, 429
 or 5xx takes the ordinary retry path. A 429 from the tokenless address check itself counts as a
 refusal (`APIClient.answerAt`).
