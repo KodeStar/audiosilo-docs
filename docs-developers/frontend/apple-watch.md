@@ -741,7 +741,7 @@ state changed.
   phone hears of a download about 20 times.
 
 The bytes in flight come only while the app runs. A suspended app hears of a file when it lands.
-`DownloadRecord.reached` preserves the last percentage across launches. When a file restarts
+`DownloadRecord.reached` keeps the furthest percentage the book got across launches. When a file restarts
 at byte zero, `DownloadManager.restart` clears that file's partial progress and the book's saved
 percentage. This also happens when the session cannot use the file's resume data. The book's
 percentage can fall to the share covered by completed files and known progress on other transfers.

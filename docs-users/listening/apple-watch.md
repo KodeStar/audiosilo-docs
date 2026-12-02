@@ -201,7 +201,7 @@ The watch uses home and away addresses, like the iOS and Android apps (see [At h
 
 Once signed in, the watch checks that the server at an address really is yours before it uses the address. It doesn't send its sign-in to check. If your server answers at none of its addresses, for example because another server now has one, the watch says *Can't reach your server.* You stay signed in, and downloaded books still play.
 
-When your server answers again, the message clears automatically if **Continue listening** already has books to show. If the list hasn't loaded, the watch fetches it again while AudioSilo is open.
+When your server answers again, the message clears at once if **Continue listening** already has books to show. While AudioSilo is open, the watch also reads the list again.
 
 A download that started at home can keep using that address, with your sign-in, after you leave home, until you next open AudioSilo. Opening the app moves the download to your away address.
 
