@@ -572,8 +572,9 @@ The Overview is built on `GET /admin/stats`, `GET /admin/sessions/live`,
   ignored books left out, with **Match automatically** opening Health's Not
   matched list. While an automatic batch waits or runs, the notice shows
   **Matching new books...**. Otherwise it appears only for a positive count.
-  Library > Books shows the same notice while browsing, Settings > Import's
-  Past imports card once an import
+  Neither shows while community metadata is off (the server omits the
+  category), and the notice never starts a run. Library > Books shows the same
+  notice while browsing, Settings > Import's Past imports card once an import
   is applied, and the setup flow's abs step (there with `newTab`, so Health opens
   in a new tab and the flow stays open).
 - **Listening now** (`GET /admin/sessions/live`) has one card per person and

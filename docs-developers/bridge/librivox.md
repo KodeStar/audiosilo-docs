@@ -165,7 +165,9 @@ The server, not the Bridge, decides which recording a fetched book is:
    its path and recording for [automatic refresh](../server/overview.md#internalautomatch).
    With community metadata on, the server fills in the recording's fields even
    when matching on add is off. The refresh preserves the accepted match and
-   holds a runtime mismatch for review.
+   holds a runtime mismatch for review. The fold wakes the `OnBookChange`
+   listeners, since the rescan woke them before the match was there, and the
+   `OnEnded` hook then wakes the refresh (`QueueRefresh`).
 
 The fold writes only when the result names the job's own library and project and
 a book indexed there, in a books library. Otherwise it records nothing and logs
