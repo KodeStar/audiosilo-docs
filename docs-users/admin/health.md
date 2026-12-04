@@ -201,6 +201,9 @@ the **Match automatically** card shows **Matching new books...** while a batch
 waits or runs. The overview, **Library > Books** and **Past imports** also show
 this notice.
 
+During a service outage, the card shows the retry time, for example “The community
+metadata service didn't answer. New books will be matched again at 14:20.”
+
 **Matched when added** marks an automatic run. When it finishes, its confident
 matches are already applied. If it held suggestions, select **Review and apply**
 and tick the ones you want under **To review**. A single scan can produce two

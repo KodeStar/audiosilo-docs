@@ -8819,8 +8819,12 @@ The kept runs, newest first, the preferred marketplace and the automatic matchin
 `auto_match.on` reports the match-on-add switch. `state` is `idle`, `waiting`
 or `working`. While waiting, `pending` counts eligible new books and queued
 refreshes. While working, it is the size of the active automatic batch. With
-books pending, `state` is still `idle` while automatic matching backs off after
-an outage or holds after an admin's Stop.
+books pending, `state` is still `idle` while matching backs off or an admin's
+Stop is in effect. During the one-hour backoff after an outage or failed batch,
+`auto_match.retry_at` gives the retry time as an RFC 3339 timestamp.
+`auto_match.retry_reason` gives the error code, for example
+`metadata_unavailable` for a service outage or `internal` for a batch error.
+The admin-only list omits both fields outside that backoff.
 A LibriVox refresh can be pending with `on: false`. `auto_match` is absent when
 the server can't read the automatic state; the runs and `region` still answer.
 

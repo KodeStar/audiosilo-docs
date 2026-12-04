@@ -190,8 +190,11 @@ uncertain matches, including recordings whose length differs too much from yours
 When a lookup fails, for example because the community service didn't answer
 in time, a later automatic run tries that book again, up to three times over
 the next hour. A book still not matched after that stays in Health's **Not
-matched** list for you to match. While the community service is down, new
-books wait, and AudioSilo tries again an hour later. To stop an automatic run,
+matched** list for you to match.
+
+If the community metadata service doesn't answer, AudioSilo waits an hour before matching
+new books again, even if the server restarts. The settings row shows when new
+books will be matched again. To stop an automatic run,
 see [Runs started when books are added](health.md#runs-started-when-books-are-added).
 
 #### Other community metadata settings
