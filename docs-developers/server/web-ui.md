@@ -570,9 +570,11 @@ The Overview is built on `GET /admin/stats`, `GET /admin/sessions/live`,
   gives the "*N* books not matched" notice (`UnmatchedPrompt`,
   `features/health/unmatched-prompt.tsx`): the `unmatched` category's count,
   ignored books left out, with **Match automatically** opening Health's Not
-  matched list. It shows only while that count is above zero, so never while
-  community metadata is off. It never starts a run. Library > Books shows the
-  same notice while browsing, Settings > Import's Past imports card once an import
+  matched list. While an automatic batch waits or runs, the notice shows
+  **Matching new books...**. Otherwise it appears only for a positive count.
+  Neither shows while community metadata is off (the server omits the
+  category), and the notice never starts a run. Library > Books shows the same
+  notice while browsing, Settings > Import's Past imports card once an import
   is applied, and the setup flow's abs step (there with `newTab`, so Health opens
   in a new tab and the flow stays open).
 - **Listening now** (`GET /admin/sessions/live`) has one card per person and
@@ -763,12 +765,10 @@ The aside's Community card (`book-aside.tsx`) shows the book's
 `community_match` whenever it has one:
 
 - the work id, linking `web_url`, and the `recording_id` when set;
-- how and when it was matched (`howKey`): "No ASIN or ISBN: matched to its
-  store listing ..." without an identifier, and "Matched by a bulk match ..."
-  or "Matched ..." with one. A match whose `/meta` recording carries
-  `librivox` (and is the match's `recording_id`, when it names one) reads
-  "Matched to its LibriVox recording ...". Until the book's `/meta` answers, the
-  line stays the neutral "Matched ...";
+- how and when it was matched. `howKey` uses **Matched automatically** for
+  `how: "auto"`, including confident bulk matches and matches on add. Once
+  `/meta` identifies the recording, the line names a LibriVox recording or,
+  for a retail match without an identifier, its store listing.
 - **Unlink**, behind a `ConfirmDialog` (no undo). It sends
   `PATCH …/book {match: {work_id: ""}}` and refreshes the issues.
 
@@ -1210,8 +1210,10 @@ notice per series and library from `GET /admin/issues/series-spellings`:
 ##### Match automatically
 
 Above the "Not matched" list, **Match automatically** (`bulk-match.tsx`, with
-the rules in `bulk-match-model.ts`) follows the newest
-[match run](api/reference.md#bulk-community-matching). It reads
+the rules in `bulk-match-model.ts`) follows the active
+[match run](api/reference.md#bulk-community-matching), then the newest run
+with an open review, then the newest run. **Matched when added** identifies
+an automatic run and its summary counts books filled in and held. It reads
 `GET /admin/match-runs`, polled each second while a run works. It shows:
 
 - Find matches, and, with a preferred marketplace set, "Use *country* ASINs",
@@ -1240,7 +1242,7 @@ The review dialog:
   The Apply button shows the returned `apply_count` and stays disabled until
   the count for the current scope and picks arrives. **Try again** retries a
   failed count. Apply sends the same body and the confirmation shows the run's
-  `apply_total`. A count of 0 keeps Apply disabled, except on a refresh run,
+  `apply_total`. A count of 0 keeps Apply disabled, except on a refresh or automatic run,
   where the button reads **Done** and the same apply finishes the run
   (`finishEmpty`).
 
@@ -2240,7 +2242,9 @@ bridge phone` (`SETUP_STEPS`). Each step has Skip and, after the first, Back
    made) keeps its own source preselected, with the suggestion as a hint.
    Choosing the other PATCHes it, which re-resolves its books, with the same
    toast as Libraries.
-4. **metadata.** `metadata.enabled`, `region` and `mode`. While the settings
+4. **metadata.** The step saves the editable `metadata.auto_match` switch with
+   the marketplace when lookups are on, before it creates the draft library.
+   It also sets `metadata.enabled` and `metadata.mode`. While the settings
    envelope's `metadata.region_chosen` is `false` and the region isn't locked
    (`offerRegion`), the marketplace starts at the one nearest the browser
    (`browserNearestRegion` in `lib/nearest-region.ts`: the region of each of

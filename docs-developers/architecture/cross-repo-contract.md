@@ -895,6 +895,12 @@ The server, not the console, decides which ASIN a match attaches:
 - Bulk match runs reuse the same match per book.
 - The server decides what is confident (`matchrun.Classify`, the `ReviewFloor`).
 
+With `metadata.auto_match` on, the server searches newly indexed books without
+an ASIN or ISBN of their own (an ASIN or ISBN in tags only seeds that search, as above) and
+refreshes the others by their own ASIN or ISBN. It applies
+confident matches, preserves admin edits and holds uncertain proposals for
+Health. See [Bulk community matching](../server/api/reference.md#bulk-community-matching).
+
 Where the scoring comes from:
 
 - A mirror-mode server gets `metaserve`'s scoring with the `audiosilo-meta` version
@@ -953,7 +959,9 @@ The envelope is the same, so the wire does not change.
 
 A book [added from LibriVox](#librivox-fetches) gets its row from the server's
 fold of the done `librivox.fetch`, with the work and recording the server resolved
-at queue time (`how` `accepted`). Where a LibriVox recording is on the server is
+at queue time (`how` `accepted`). The server queues that recording for an
+automatic refresh even with matching on add off. A runtime mismatch leaves
+its details for review. Where a LibriVox recording is on the server is
 read from these rows alone, by their exact, non-empty `recording_id`, never from
 `/meta`'s first-recording answer for a work.
 

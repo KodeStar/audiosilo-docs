@@ -1616,7 +1616,7 @@ Backups need no table, because they are files in the backups folder.
 itself, one row per key: `key` (primary key), `value` (the key's own JSON) and
 `updated_at` (fixed-width millisecond UTC). These are not settings. Nobody types
 them in `config.yaml`, and no `AUDIOSILO_*` variable sets them. The table is
-durable but not part of either half. It names no book and can't be rebuilt, so
+durable but not part of either half. Its contents can't be rebuilt, so
 a backup carries it like every other table. `store.GetState` reads a key, where
 a value that can't be read counts as none, and `store.PutState` writes one
 (`catalog/server_state.go` names them `getServerState` and `putServerState`).
@@ -1625,6 +1625,16 @@ single transaction. Keys are written by code, so a new key needs no migration.
 
 Its keys:
 
+- `auto_match` stores the last processed `books.id` in `after_id`. After the
+  search half of a mixed scan, the same transaction saves the new cursor and
+  the book IDs still due an identifier refresh in `identified`. `failed` lists
+  the new books whose lookup or apply failed without an outage, `{id, tries,
+  at}`, due again from `at` (the schedule is under
+  [Bulk community matching](api/reference.md#bulk-community-matching)). Switching off matching on
+  add clears all three. The independent `refresh` queue holds accepted
+  LibriVox fetches by library, path, work, recording and job ID. `retry_after`
+  records when the next batch may run after an outage. The hold after an
+  admin's Stop is not stored, so a restart lifts it.
 - `support_card`: the answer to the admin console's
   [support card](web-ui.md#the-support-card), `{"choice":"donated"}` or
   `{"choice":"snoozed","until":"<time>"}`. `catalog.SetSupportChoice` reads and
@@ -2220,7 +2230,7 @@ or an apply took, with or without an ASIN or ISBN. Columns:
 - `how` (a `CHECK`). `auto` is a match run's confident item applied unasked.
   `accepted` is the match dialog or a review item the admin included.
 - `run_id`: the run that applied it.
-- `set_by` (the admin) and `set_at`.
+- `set_by` (the admin, or NULL for a server-started match) and `set_at`.
 - `offered_asin` and `offered_isbn`: the identifiers the match offered, ticked
   or not, in the fields' stored form (`''` for none). A refresh never fills the
   offered identifier back into a book with neither, so an unticked or reverted
@@ -2500,7 +2510,11 @@ book's file tags say of its identifiers and language: `asin`, `audible_asin`,
 an iTunes freeform or ID3 TXXX ASIN, `isbn`, and `language` / TLAN. They are
 hints for a community match only. They are never `books.asin` or `isbn` and
 never on the wire. Only `GetBook` and a run's subjects read them, and a tagged
-book stays `unmatched`.
+book stays `unmatched`. Matching on add treats them the same way: the
+identifier refresh uses only a new book's own ASIN and ISBN
+(`Book.ArrivalIdentifiers`, an Audiobookshelf `metadata.json`'s included), and
+a book with only tag identifiers goes through the `match` run with them as its
+hint.
 
 `matchrun.QueryFor` sends a hint as `BookASIN` or `BookISBN` when the book has
 neither of its own, after an import's (see
@@ -2729,6 +2743,8 @@ The migration history so far:
 | 0095 | `books_matched` | Adds `books.matched` and backfills it once for existing books. Triggers on `books` and [`book_matches`](#book_matches) keep it current. |
 | 0096 | `mka_cover` | Data-only migration for the [MKA cover recheck](#file-and-source-columns). |
 | 0097 | `invite_exchanges` | The [`invite_exchanges`](#invite_exchanges) table, which lets a device recover a lost invite exchange once. No data moves. |
+| 0098 | `progress_last_span` | Adds nullable `last_span_end`, `last_span_pos` and `last_span_version` to [`progress`](#progress). Reads return the device's span end time and position only while the row is at the version the span wrote. |
+| 0099 | `match_runs_auto` | Adds `match_runs.auto INTEGER NOT NULL DEFAULT 0`. Existing and admin-started runs have 0. Server-started runs have 1 and a NULL `started_by`. The catalog retains the newest ten runs of each kind separately, and an automatic `ready` run past them while its review holds an unapplied item for a book still not linked to a community work. |
 
 `server_state.progress_feed` identifies the Audible progress feed. A restore renews this ID before
 clients can page it. The separate data-folder mark detects a database restored behind the last

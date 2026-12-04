@@ -48,6 +48,7 @@ internal/chapteralign/ fits community chapter lists onto a book's audio
 internal/chaptercheck/ background community chapter checks
 internal/toolfetch/   ffmpeg/ffprobe download
 internal/metamirror/  metadata mirror mode's local copy
+internal/automatch/   schedules community matches and recording refreshes after indexing
 internal/coverage/    optional daily report of unknown ASINs
 internal/upcoming/    daily series release and missing-volume checks
 internal/diskspace/   free disk space per OS
@@ -172,6 +173,29 @@ and missing volumes in the series the server holds, while metadata and
 affected series after library changes. Its first run records a baseline and
 announces nothing; later runs announce newly released books. The API filters its stored rows to the caller's scope.
 See [Upcoming releases](api/reference.md#upcoming-releases).
+
+### `internal/automatch`
+
+The launcher calls `automatch.Prime` before starting the scanner. The runner
+waits for book changes to settle and for scans to finish. It shares the
+`internal/matchrun` worker with Health and waits for the local copy in mirror
+mode, at most ten minutes. With community metadata off, queued work waits.
+
+Both on-add modes read new books after the same saved book ID. A mixed batch
+searches the books without an ASIN or ISBN of their own first (an ASIN or ISBN
+in tags only seeds that search), then refreshes the others by their own ASIN or ISBN
+(`Book.ArrivalIdentifiers`). It saves their pending IDs with the cursor so a
+restart can resume the refresh. An independent queue takes priority for
+recordings an admin added from LibriVox, even with matching on add off.
+
+Failed lookups go on the `failed` list for later batches. The hold after an
+admin's Stop lifts on the next `Kick` or `QueueRefresh` (a book change, a
+LibriVox fold, or a switch of `metadata.auto_match` or `metadata.enabled`) or a
+restart. At startup automatic runs settle as admin runs do
+(`catalog.InterruptMatchRuns`), and `catalog.StartAutoMatchRun` retakes the
+books of older runs cut short. The retry, outage and retake rules are under
+[Bulk community matching](api/reference.md#bulk-community-matching); the
+stored cursor under [Server state](data-model.md#server-state).
 
 ### `internal/config`
 

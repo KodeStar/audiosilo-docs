@@ -135,10 +135,10 @@ If a library's folder can't be read, a notice says "*name* is offline. Nothing w
 ## Matching every book at once {/* #matching-every-book-at-once */}
 
 **Not matched to community metadata** has a **Match automatically** card above
-its list. It looks up every book in the list in one pass. Nothing changes until
-you review and apply what it found. While there are unmatched books, the
-overview, **Library > Books** and an applied import's **Past imports** show how
-many, with a **Match automatically** button that opens this list.
+its list. To match books already in the library, start a run yourself. You
+choose what to apply before it changes any books. Runs that
+[matching on add](server.md#match-new-books-when-they-are-added) starts for new
+books are described [below](#runs-started-when-books-are-added).
 
 1. Pick a library and click **Find matches**. You can leave the page while it
    runs. If the community service asks for a pause, the card says so and the
@@ -189,10 +189,37 @@ its match, the row says **Unlinked since**. The applied count still includes
 that book. To undo every community match at once, use
 [Clear community matches](server.md#community-metadata).
 
-If the server stops after it has checked every book, you can still review and
+If the server stops after a run has checked every book, you can still review and
 apply those results when it restarts. If community metadata lookups stop
 answering, the run stops early but keeps what it found.
 While the community service is only busy, the run waits and carries on.
+
+### Runs started when books are added
+
+When [matching on add](server.md#match-new-books-when-they-are-added) is on,
+the **Match automatically** card shows **Matching new books...** while a batch
+waits or runs. The overview, **Library > Books** and **Past imports** also show
+this notice.
+
+During a service outage, the card shows the retry time, for example “The community
+metadata service didn't answer. New books will be matched again at 14:20.”
+
+**Matched when added** marks an automatic run. When it finishes, its confident
+matches are already applied. If it held suggestions, select **Review and apply**
+and tick the ones you want under **To review**. A single scan can produce two
+runs if some books need a search and others have their own ASIN or ISBN to look
+up.
+
+**Stop** on an automatic run leaves its books in the list for you. No other
+automatic run starts until a book is added or changed, you switch **Match new
+books when they are added** or **Look up community metadata**, or the server
+restarts.
+
+If a restart, switching **Look up community metadata** off or a service outage
+cuts an automatic run short before it applies, the next automatic run looks its
+books up again. The older run's review shows them as skipped. Switching **Match
+new books when they are added** off instead leaves the books it hadn't applied
+in the list for you. Switching it back on covers only books added after that.
 
 ### Books with an ASIN the community doesn't know
 
@@ -229,13 +256,16 @@ filled in.
 
 An ASIN or ISBN in a book's tags is only a hint for a match, because tags are
 often wrong about it. It never becomes the book's own, so the book shows under
-**Not matched** until a match applies. A hint the community database knows makes a
-confident match when the length and title fit.
+**Not matched** until a match applies. A hint the community database knows
+makes a confident match when the length, title and series fit. A hint the
+database doesn't know still leaves the search by title.
 
 :::warning[A wrong ASIN in a tag can apply the wrong book]
 A tag naming a similar book, or another recording, can still look confident.
 If you don't trust where your tags came from, check **Confident** before you
-apply. Correct the tag, or match the book by hand, to stop it coming back.
+apply. Matching on add applies confident matches without asking, so while it
+is on, check new books on their pages. Correct the tag, or match the book by
+hand, to stop it coming back.
 :::
 
 ### Audiobookshelf's ASINs and ISBNs
@@ -250,6 +280,8 @@ differently:
 - **From a `metadata.json` file beside the book.** The ASIN or ISBN counts as the
   book's own straight away, so the book is matched (see
   [Audiobookshelf's metadata.json files](../getting-started/organizing-your-library.md#coming-from-audiobookshelf)).
+  With [matching on add](server.md#match-new-books-when-they-are-added) on,
+  AudioSilo also looks a new book up by it and fills in its details.
 
 ### Store listings with no ASIN or ISBN
 

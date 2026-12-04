@@ -173,7 +173,9 @@ await step('the console flow', async () => {
   await tall('setup/naming.png');
   await leave('Continue', 'Community metadata');
 
-  // 4. Metadata (the marketplace preselected from en-GB), then the library is added and its first scan starts.
+  // 4. Metadata (the marketplace preselected from en-GB, matching on add on as
+  // on a new install), then the library is added and its first scan starts.
+  await page.getByRole('switch', {name: 'Match new books when they are added', checked: true}).waitFor();
   await shoot(page, 'setup/metadata.png');
   await leave('Continue', 'How will people reach the server?');
 
@@ -186,11 +188,15 @@ await step('the console flow', async () => {
   await leave('Continue', 'Coming from Audiobookshelf?');
 
   // 6. Audiobookshelf: the import inline (its empty Connect form, on now the scan
-  // has finished) and, below it, the not-matched offer once the issues load
-  // (community metadata is on and no book is matched). No Audiobookshelf is
-  // needed; Continue records the step done.
+  // has finished) and, below it, the not-matched notice once the issues load.
+  // Matching on add is on (step 4), so while its batch waits out the scan's
+  // quiet minute or runs the notice says Matching new books...; once it has run,
+  // any books still not matched get the Match automatically offer. No
+  // Audiobookshelf is needed; Continue records the step done.
   await page.getByLabel('Audiobookshelf address').waitFor({timeout: 15000});
-  await page.getByRole('link', {name: 'Match automatically'}).waitFor({timeout: 15000}).catch(() => {});
+  await page.getByText('Matching new books...', {exact: true})
+    .or(page.getByRole('link', {name: 'Match automatically'}))
+    .first().waitFor({timeout: 15000}).catch(() => {});
   await sleep(600);
   await tall('setup/abs.png');
   await leave('Continue', 'Backups and updates');
