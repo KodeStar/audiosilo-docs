@@ -943,9 +943,14 @@ console, or use Sign out everywhere.
 
 ### The result page
 
-A sign-in that ends without a session lands on the server's own connect page at
-`/connect#oidc=<reason>`, on `public_url`'s origin, which words each reason in
-the console's six languages:
+A sign-in that ends without a session lands on `/connect#oidc=<reason>` on
+`public_url`'s origin. When the callback can read the return destination from
+a valid flow cookie, it appends `&from=web` or `&from=admin` to the fragment.
+The **Back to sign-in** link opens the player or console that started the flow.
+
+If the callback has no valid flow cookie or stops before reading it, it omits
+`from`. The page then offers both **Web player** and **Admin console**. It
+shows the reason in the selected language.
 
 | Reason | When |
 |---|---|
@@ -2268,8 +2273,10 @@ Follow the fragment convention for any new durable secret.
 **Single sign-on puts no secret in a URL.** Its token rides in the
 `HttpOnly` done cookie and is traded by `POST /auth/oidc/finish`, because a
 link holding it would sign anyone who opens it in (see [The finish](#the-finish)).
-The redirects carry only `#oidc=done`, `?oidc=1`, the flow's key (which names
-a cookie and grants nothing without it) or a result reason.
+A successful redirect carries the `#oidc=done` or `?oidc=1` marker and the
+flow key that names the cookie. The key alone grants no access. After a failed
+sign-in, the fragment carries the reason and, when the callback knows the
+destination, `from=web` or `from=admin`.
 
 ## The allowed + denied test rule
 

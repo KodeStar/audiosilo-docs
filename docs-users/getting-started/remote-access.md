@@ -106,15 +106,17 @@ The app stores the headers as securely as your sign-in. To change them, use the 
 
 If the player blames the proxy when you try an invite link, QR code or typed code, check your proxy sign-in. In the browser, sign in to the proxy again. In the app, check **Proxy headers** for that address, then [retry the invite](../listening/connecting.md#if-the-connection-drops-during-invite-sign-in).
 
-If the proxy turns the player away after you've signed in, you stay signed in to AudioSilo. A banner, or the page that couldn't load, says the proxy turned this device away.
+If the proxy turns the player away after you've signed in, you stay signed in to AudioSilo. For the web player, sign in to the proxy in the same browser, then select the banner to reload. In the iOS or Android app, tap the banner to check your **Proxy headers** in **Account**.
 
-![A phone’s proxy banner offering to check headers or sign in again](/img/screenshots/web-player/proxy-sign-in.png)
+If the player can't tell whether your AudioSilo sign-in has ended, the banner offers full accounts a separate **Sign in again** button. This opens the password step if you have a password, or the pairing code otherwise. When the player knows your AudioSilo sign-in has ended, it offers **Reconnect**.
 
-Tap the proxy banner to check your headers. If the player can't tell whether the proxy or your AudioSilo sign-in refused, the banner also offers **Sign in again**. This opens the password step if you have a password, or the pairing code otherwise. When the player knows your AudioSilo sign-in has ended, it offers **Reconnect** instead, even if the proxy turns the device away too.
+![Proxy refusal banner with a separate Sign in again button](/img/screenshots/web-player/proxy-sign-in.png)
 
-![The prompt in kids mode asking a grown-up to update the proxy headers or pair the device again](/img/screenshots/web-player/proxy-child.png)
+In kids mode, ask a grown-up to sign in to the proxy in the same browser and select the banner to reload. In the app, ask them to check the headers. If the child's AudioSilo sign-in has ended, a grown-up can pair the device again.
 
-In kids mode, a grown-up handles the headers or pairs the device again. While a full account on this device uses the same address, kids and demo accounts can see the reason but can't edit the headers.
+![Kids mode says a grown-up can help with the proxy or pair the device again](/img/screenshots/web-player/proxy-child.png)
+
+While a full account in the app uses the same address on this device, kids and demo accounts can see the reason but can't edit the shared headers.
 
 Good to know:
 
