@@ -75,8 +75,8 @@ export const SHOTS = [
   {file: 'web-player/connect-invite-used.png', capture: 'web', title: 'Web player - Invite already used by this device', hint: 'The invite code form after the same device retries past the one-minute window.'},
   {file: 'web-player/connect-invite-maybe-used.png', capture: 'web', title: 'Web player - Invite may have been used', hint: 'The invite code form offers password sign-in or a new invite after an older server’s exchange reply is lost.'},
   {file: 'web-player/connect-wrong-api.png', capture: 'web', title: 'Web player - Check the proxy settings', hint: 'Connect shows the served player’s own address and the API path to check when the proxy returns a missing-page error.'},
-  {file: 'web-player/proxy-sign-in.png', capture: 'web', title: 'Web player - Proxy sign-in', hint: 'The phone-width banner offers Sign in again when the proxy turns a signed-in listener away.'},
-  {file: 'web-player/proxy-child.png', capture: 'web', title: 'Web player - Ask a grown-up', hint: 'A child using the same proxy sees the prompt to ask a grown-up.'},
+  {file: 'web-player/proxy-sign-in.png', capture: 'web', title: 'Web player - Proxy sign-in', hint: 'The phone-width banner asks a signed-in listener the proxy turned away to sign in to it in this browser, then reload, and offers Sign in again.'},
+  {file: 'web-player/proxy-child.png', capture: 'web', title: 'Web player - Ask a grown-up', hint: 'A child using the same proxy is asked to have a grown-up sign in to it in this browser, then reload, or pair the device again.'},
   {file: 'web-player/connect-ready.png', capture: 'web', title: 'Web player - Your library is ready', hint: 'the first connection on a fresh browser (the admin, by username and password): "Your library is ready." with the shelf, the library sentence, Start listening and Browse the library'},
   {file: 'web-player/demo.png', capture: 'web', title: 'Web player - Demo mode', hint: 'the /web/demo landing screen'},
 
