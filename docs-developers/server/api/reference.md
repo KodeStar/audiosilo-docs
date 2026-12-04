@@ -8545,9 +8545,9 @@ action `book.match_auto` records `run`, `mode`, `books`, `applied` and `held`.
 A new book whose automatic lookup or apply failed, without an outage, is asked
 for again by later automatic runs: 10, 20, then 30 minutes after each failure,
 three times at most, then it is left to Health's Not matched list. That
-includes a book whose identifier refresh fails. A batch of retried books alone
-uses a try of each book that fails, even when all of them fail, and backs off
-for an hour when more than one failed. Over new books, an outage (the run ends
+includes a book whose identifier refresh fails. In a batch of only retried
+books, each failure uses a try, and the server backs off for an hour when more
+than one fails. Over new books, an outage (the run ends
 `metadata_unavailable`, `failed` or `interrupted`) uses no try: the books wait
 and automatic matching tries again after an hour. After an admin's
 [Stop](#post-apiv1adminmatch-runsidcancel) of an automatic run, no automatic run

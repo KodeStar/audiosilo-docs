@@ -896,7 +896,7 @@ The server, not the console, decides which ASIN a match attaches:
 - The server decides what is confident (`matchrun.Classify`, the `ReviewFloor`).
 
 With `metadata.auto_match` on, the server searches newly indexed books without
-an ASIN or ISBN of their own (a tag's is a hint for that search, as above) and
+an ASIN or ISBN of their own (an ASIN or ISBN in tags only seeds that search, as above) and
 refreshes the others by their own ASIN or ISBN. It applies
 confident matches, preserves admin edits and holds uncertain proposals for
 Health. See [Bulk community matching](../server/api/reference.md#bulk-community-matching).

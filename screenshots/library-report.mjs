@@ -169,6 +169,8 @@ async function capturePrivateLibrary(browser, {folders, report, background}) {
       await shoot(page, 'admin/settings-metadata.png', {
         clip: {x: 0, y: 0, width: page.viewportSize().width, height: settingsBox.y + settingsBox.height + 16},
       });
+      // Off again, so the background capture's seeded books start no automatic run.
+      await api(token, 'PATCH', '/admin/settings', {metadata: {auto_match: false}});
       if (wanted('admin/health-unknown-asin.png')) {
         const issues = await api(token, 'GET', '/admin/books?issue=unknown_asin');
         if (!issues.books.some((b) => b.path === bookPath && b.isbn === isbn && b.asin === asin)) {

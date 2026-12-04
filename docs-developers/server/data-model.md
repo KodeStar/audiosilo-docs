@@ -1629,8 +1629,8 @@ Its keys:
   search half of a mixed scan, the same transaction saves the new cursor and
   the book IDs still due an identifier refresh in `identified`. `failed` lists
   the new books whose lookup or apply failed without an outage, `{id, tries,
-  at}`: a later automatic run asks for each again from `at` (10, 20, then 30
-  minutes after each failure), three tries at most. Switching off matching on
+  at}`, due again from `at` (the schedule is under
+  [Bulk community matching](api/reference.md#bulk-community-matching)). Switching off matching on
   add clears all three. The independent `refresh` queue holds accepted
   LibriVox fetches by library, path, work, recording and job ID. `retry_after`
   records when the next batch may run after an outage. The hold after an

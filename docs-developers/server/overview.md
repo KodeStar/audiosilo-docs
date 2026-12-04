@@ -182,21 +182,19 @@ waits for book changes to settle and for scans to finish. It shares the
 mode, at most ten minutes. With community metadata off, queued work waits.
 
 Both on-add modes read new books after the same saved book ID. A mixed batch
-searches the books without an ASIN or ISBN of their own first (a tag's is only
-the search's hint), then refreshes the others by their own ASIN or ISBN
+searches the books without an ASIN or ISBN of their own first (an ASIN or ISBN
+in tags only seeds that search), then refreshes the others by their own ASIN or ISBN
 (`Book.ArrivalIdentifiers`). It saves their pending IDs with the cursor so a
 restart can resume the refresh. An independent queue takes priority for
 recordings an admin added from LibriVox, even with matching on add off.
 
-A book whose lookup or apply failed without an outage goes on the `failed`
-list and is taken again by later batches, three tries at most, after which it
-is left to Health. An outage over new books backs off for an hour. After an
-admin's Stop no automatic run starts until the next `Kick` or `QueueRefresh`
-(a book change) or a restart. At startup automatic runs settle as admin runs
-do (`catalog.InterruptMatchRuns`). `catalog.StartAutoMatchRun` skips its
-books' unapplied items in older `ready` automatic runs, so a book belongs to at
-most one automatic run with something to apply. See
-[Server state](data-model.md#server-state) and [Bulk community matching](api/reference.md#bulk-community-matching).
+Failed lookups go on the `failed` list for later batches. The hold after an
+admin's Stop lifts on the next `Kick` or `QueueRefresh` (a book change) or a
+restart. At startup automatic runs settle as admin runs do
+(`catalog.InterruptMatchRuns`), and `catalog.StartAutoMatchRun` retakes the
+books of older runs cut short. The retry, outage and retake rules are under
+[Bulk community matching](api/reference.md#bulk-community-matching); the
+stored cursor under [Server state](data-model.md#server-state).
 
 ### `internal/config`
 
