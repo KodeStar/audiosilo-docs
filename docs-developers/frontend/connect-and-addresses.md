@@ -527,6 +527,29 @@ The rule is pure and tested:
   Each check is `probeServerId` (`src/api/server-id-probe.ts`) with a 2.5 s
   timeout (`PROBE_TIMEOUT_MS`).
 
+**At the server's start gate.** While its database opens or migrates, the server answers
+`/server` with 503 `server_starting` and no `server_id`. `probeServerId` resolves that as
+`PROBE_STARTING`, and `pickAddress(c, probe, current)` treats it this way:
+
+- A starting answer never picks an address fresh. With no `server_id` to compare, it
+  counts as no answer, so a starting home is passed over as when it fails the check.
+- It keeps the address in use (`current`, home or an HTTP away address over an HTTPS
+  `serverUrl`) only when a probe already proved that address on this network. The runner
+  keeps that proof in `proven` and passes `current` only for it. Leaving would strand the
+  connection on an away address that may not loop back in until the next home check.
+- The proof is never the fallback, even when that is a home URL the connection was paired
+  at, and the runner starts with none, so a paired home URL at launch is unproven. It is
+  forgotten on any network event (a move in `leaveHome`, any other change in
+  `forgetProofs`), on return to the foreground, when the connection is removed and when the
+  runner stops. One Wi-Fi to another can hand the device the same IP address and raise no
+  move, and a box at the same private IP there could answer at a start gate.
+
+Keeping the address does not mark the connection up. Reachability counts the starting 503
+as no answer (`isNoAnswerError`), so the connection still shows offline, and the first 200
+marks it online and refetches its queries through `onReconnect`
+([Reachability](state-and-data.md#reachability-srcapireachabilityts)).
+`pairingFallback` passes no `current`, so pairing still needs a real `server_id` from home.
+
 The connection client also checks each successful `/server` read before using
 its flags (`acceptsServerAnswer`, `src/api/connection-clients.ts`). It takes the
 answer only from the connection's current `effectiveUrl`, only when it names

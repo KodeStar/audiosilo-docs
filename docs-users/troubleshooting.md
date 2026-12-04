@@ -140,8 +140,8 @@ If your email matches an account but the sign-in still waits, the provider may n
 ### Single sign-on isn't available, took too long, or was refused
 
 - **"Isn't available right now"**: the server can't reach the identity provider, or its settings have a problem. An admin sees why in **Server > Settings > Sign-in**. Sign in with a password or invite meanwhile.
-- **"Took too long, or finished in another browser"**: finish signing in at the provider within ten minutes, in the same browser you started in. Start again from the button.
-- **"Didn't finish"**: the provider ended the sign-in, such as when you cancelled, or the server restarted while you were at the provider. Start again from the button.
+- **"Took too long, or finished in another browser"**. Choose **Web player** or **Admin console** to start again. Finish signing in within ten minutes in the same browser you started in.
+- **"Didn't finish"**. This can happen if you cancel at the provider or the server restarts during sign-in. Select **Back to sign-in** to try again. If you see **Web player** and **Admin console**, choose the one where you started.
 - **"Couldn't finish signing you in"** or **"Could not reach the server to finish signing in"**: the server or your connection failed just after the provider sent you back. The web player keeps that sign-in for a minute, so select **Try again**. After the minute it says the sign-in expired. Start again from the button.
 - **"Wasn't the one started on this device"**: in kids mode, the web player keeps only the single sign-on a grown-up started from its sign-in screen. Hold **Grown-ups** and start again from the button on this device.
 - **The button is missing**: single sign-on is off, or you opened the web player from somewhere other than your server's own address. The phone apps don't offer it.
@@ -154,7 +154,9 @@ If the message names a sign-in proxy instead, your AudioSilo sign-in is fine. Se
 
 ### The top bar says a server "isn't answering"
 
-That server stopped answering. Books from your other servers keep working, and its lists fill in again once it's back. If it stays, see [I can't reach the server at all](#i-cant-reach-the-server-at-all).
+The player can't reach that server. This can happen while the server starts after an upgrade. Leave the player open and its lists will refresh by themselves when the server is ready.
+
+Books from your other servers keep working. If the message stays, see [I can't reach the server at all](#i-cant-reach-the-server-at-all).
 
 ### A page says "You're offline"
 

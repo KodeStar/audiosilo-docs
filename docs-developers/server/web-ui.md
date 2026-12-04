@@ -2434,12 +2434,16 @@ The redeem response (`PairingPayload`, built by `buildPairing` in
   an installed app on any self-hosted domain.
 
 A [single sign-on](auth-and-security.md#the-result-page) that ends without a
-session lands here too, on `/connect#oidc=<reason>`. `connect.js` strips the
-fragment with `history.replaceState` and shows the reason's sentence
-(`oidcMessage`, in the page's six languages) as the form's error. It also removes
-the web player's held trip (`sessionStorage` `audiosilo.oidcIntent`, the same
-origin), so that trip's unspent tag can't be completed from the history
-([the trip's tag](auth-and-security.md#the-trips-tag)).
+session lands here too, on `/connect#oidc=<reason>`. When the callback knows
+where sign-in started, it appends `&from=web` or `&from=admin`. The page shows
+the reason and a **Back to sign-in** link to `/web/connect` for the player or
+`/admin/` for the console. If `from` is missing or unrecognized, the page
+offers both **Web player** and **Admin console**.
+
+`connect.js` translates the reason and link labels into the selected language.
+It clears the fragment with `history.replaceState` and removes
+`audiosilo.oidcIntent` from the tab's `sessionStorage`. Reopening the start URL
+from history then cannot reuse [the trip's tag](auth-and-security.md#the-trips-tag).
 
 ## The web player at `/web`
 
