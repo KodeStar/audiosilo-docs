@@ -152,8 +152,14 @@ async function capturePrivateLibrary(browser, {folders, report, background}) {
         }
         if (Date.now() > until) throw new Error(`the upcoming releases check did not run: ${JSON.stringify(status)}`);
       }
+      // Match new books when they are added, on as on a new install (this
+      // config.yaml has no auto_match, so it reads off). Switched on after the
+      // scan, it starts at the last book, so no automatic run follows.
+      await api(token, 'PATCH', '/admin/settings', {metadata: {auto_match: true}});
       await page.setViewportSize({width: 1440, height: 1260});
       await page.goto(origin + '/admin/server?topic=metadata');
+      await page.getByRole('switch', {name: 'Match new books when they are added', checked: true}).waitFor();
+      await page.getByText('No automatic run yet.').waitFor();
       await page.getByTestId('upcoming-run').filter({hasText: /^Last checked/}).waitFor();
       await page.getByRole('button', {name: 'Check now', exact: true}).waitFor();
       await page.getByTestId('report-run').filter({hasText: /tried again about a week after that attempt/}).waitFor();

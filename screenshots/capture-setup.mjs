@@ -173,7 +173,9 @@ await step('the console flow', async () => {
   await tall('setup/naming.png');
   await leave('Continue', 'Community metadata');
 
-  // 4. Metadata (the marketplace preselected from en-GB), then the library is added and its first scan starts.
+  // 4. Metadata (the marketplace preselected from en-GB, matching on add on as
+  // on a new install), then the library is added and its first scan starts.
+  await page.getByRole('switch', {name: 'Match new books when they are added', checked: true}).waitFor();
   await shoot(page, 'setup/metadata.png');
   await leave('Continue', 'How will people reach the server?');
 
