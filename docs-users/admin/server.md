@@ -139,7 +139,7 @@ servers leave it empty.
 
 ### Community metadata {/* #community-metadata */}
 
-![Community metadata settings with Check now and the last upcoming releases check, and the notice that the server will try the report again in about a week](/img/screenshots/admin/settings-metadata.png)
+![Community metadata settings with Check now and the last upcoming releases check, Match new books when they are added switched on, and the notice that the server will try the report again in about a week](/img/screenshots/admin/settings-metadata.png)
 
 When the service answers but does not accept reports, the server waits about a week before trying again.
 

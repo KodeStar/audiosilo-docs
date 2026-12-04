@@ -128,7 +128,7 @@ Either way, the other fills in what the first leaves empty, and both read names 
 
 ### Step 4: Community metadata
 
-![Step 4: community metadata, the marketplace and a local copy](/img/screenshots/setup/metadata.png)
+![Step 4: community metadata and Match new books when they are added both on, the marketplace and a local copy](/img/screenshots/setup/metadata.png)
 
 Community metadata adds descriptions, series and covers from the community database on AudioSilo Meta.
 
