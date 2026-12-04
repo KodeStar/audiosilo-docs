@@ -135,10 +135,17 @@ If a library's folder can't be read, a notice says "*name* is offline. Nothing w
 ## Matching every book at once {/* #matching-every-book-at-once */}
 
 **Not matched to community metadata** has a **Match automatically** card above
-its list. It looks up every book in the list in one pass. Nothing changes until
-you review and apply what it found. While there are unmatched books, the
-overview, **Library > Books** and an applied import's **Past imports** show how
-many, with a **Match automatically** button that opens this list.
+its list. When [matching on add](server.md#match-new-books-when-they-are-added)
+is on, the card shows **Matching new books...** while a batch waits or runs.
+The overview, **Library > Books** and **Past imports** also show this notice.
+
+**Matched when added** marks an automatic run. When it finishes, its confident
+matches are already applied. If it held suggestions, select **Review and apply**
+and tick the ones you want under **To review**. A single scan can produce two runs if some
+books need a search and others already have an ASIN or ISBN to look up.
+
+To match books already in the library, start a run yourself. You choose what
+to apply before it changes any books.
 
 1. Pick a library and click **Find matches**. You can leave the page while it
    runs. If the community service asks for a pause, the card says so and the
@@ -189,7 +196,7 @@ its match, the row says **Unlinked since**. The applied count still includes
 that book. To undo every community match at once, use
 [Clear community matches](server.md#community-metadata).
 
-If the server stops after it has checked every book, you can still review and
+If the server stops after a run you started has checked every book, you can still review and
 apply those results when it restarts. If community metadata lookups stop
 answering, the run stops early but keeps what it found.
 While the community service is only busy, the run waits and carries on.
@@ -227,10 +234,13 @@ filled in.
 
 ### ASIN and ISBN tags are hints
 
-An ASIN or ISBN in a book's tags is only a hint for a match, because tags are
-often wrong about it. It never becomes the book's own, so the book shows under
-**Not matched** until a match applies. A hint the community database knows makes a
-confident match when the length and title fit.
+With matching on add, AudioSilo looks up a new book by its tagged ASIN or ISBN
+if it has no identifier of its own. A successful match keeps the identifier
+that found the recording. A length mismatch waits for review.
+
+When you search for a match by hand or start **Find matches**, file tags are
+hints. A hint the community database knows can give a confident match when the
+length and title fit.
 
 :::warning[A wrong ASIN in a tag can apply the wrong book]
 A tag naming a similar book, or another recording, can still look confident.

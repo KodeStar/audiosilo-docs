@@ -7979,7 +7979,8 @@ book path).
   - `work_id` and `recording_id` (omitted for none): what an accept or a match
     run's apply took, or the recording a book was
     [added from LibriVox](#add-from-librivox) as;
-  - `how`: `"auto"` for a run's confident item applied unasked, `"accepted"` for
+  - `how`: `"auto"` for a confident item applied in a bulk run or on add, including
+    the first match made by an identifier refresh. The value is `"accepted"` for
     the match dialog, a review item the admin included, or a book added from
     LibriVox;
   - `matched_at`: when the match was recorded;
@@ -8518,12 +8519,24 @@ uses the same book facts and preferred marketplace as
 works per book, reads the details of the best and checks six books at a time (see
 [What a run asks of the community service](#what-a-run-asks-of-the-community-service)).
 
-A run only **looks**. It records each book's best candidate and what it offers for
-the admin to review, and nothing changes until the run is **applied**. Applying
+A run records each book's best candidate and the fields it offers. An
+admin-started run waits for the admin to review and apply those proposals. Applying
 writes community overrides (as [`PATCH …/book`](#patch-apiv1adminlibrariesidbook)
 with `source: "community"` does) and, for a book with no cover, the community
-cover (as [`PUT …/cover/community`](#put-apiv1adminlibrariesidcovercommunity)),
-so every change is reversible.
+cover (as [`PUT …/cover/community`](#put-apiv1adminlibrariesidcovercommunity)).
+
+With `metadata.auto_match` on, the server starts a run over newly indexed books
+after scans settle. It skips ignored books, podcasts and books already linked
+to a community work. A new book with an ASIN or ISBN gets a `refresh` by that
+identifier. An unknown identifier yields `none`. A mixed batch starts a
+`match` run for the books that need a search, then a `refresh` for those with
+identifiers. An accepted LibriVox fetch gets a `refresh` by the chosen work
+and recording even when matching on add is off.
+
+The server automatically applies only `auto` items, using `overwrite` and
+preserving admin edits and locks. A completed apply leaves the run `ready`
+while it has held `review` items, or `applied` otherwise. The system audit
+action `book.match_auto` records `run`, `mode`, `books`, `applied` and `held`.
 
 From 2.6.0 a `match` run's apply also records each book's match (its
 [`community_match`](#get-apiv1adminlibrariesidbook), as the dialog's `match`
@@ -8533,10 +8546,11 @@ review item. A `refresh` or `repick` can update a match the book already has,
 preserving its provenance as described under [`community_match`](#get-apiv1adminlibrariesidbook).
 
 Admin only. Every endpoint answers `404 code: "metadata_off"` while community
-metadata is off. One run works at a time (server-wide), and the newest 10 runs are
-kept, with their books.
+metadata is off. One run works at a time across the server. The catalog keeps
+the newest ten admin-started runs and ten automatic runs, with their items.
 
-A run is one of three kinds:
+For admin-started runs, the mode selects the books to check (`unknown_asin` is
+described under [POST match-runs](#post-apiv1adminmatch-runs)).
 
 - **`match`**: the books not matched. That is no ASIN, no ISBN and, from 2.6.0, no
   recorded community match: the Health page's "Not matched", less those ignored
@@ -8565,8 +8579,9 @@ didn't bring (an enrichment write, an `ids` apply). It also cleans up the series
 earlier match wrote (see the `overwrite` scope below). It never changes an
 identifier the book has.
 
-Only books a scope would change are recorded. A book already up to date leaves no
-item, as a repick records only books with a new ASIN. Each refresh proposal found
+Recording the first match of an identified arrival counts as a change even
+when all its fields already agree. In an admin-started refresh, a book already
+up to date leaves no item, as a repick records only books with a new ASIN. Each refresh proposal found
 by an identifier names it (`proposal.found_by`, `"asin:<ASIN>"` or
 `"isbn:<ISBN>"`), as each repick proposal names the ASIN it looked up (from 2.4.0;
 a repick recorded earlier has none). Applying it changes nothing on a book that no
@@ -8647,16 +8662,20 @@ other is `review`. Applying it records the match (`how: "auto"`), which is what
 makes the book matched. On the LibraForge benchmark this moved 186 books from
 review to confident, none of them wrong.
 
-Run **statuses**. A run moves `matching` → `ready` → `applying` → `applied`:
+An admin-started run moves through `matching`, `ready`, `applying` and
+`applied`. An automatic run goes directly from `matching` to `applying`
+when its lookup succeeds.
 
 - `ready`: waiting for review. From 2.7.0 this is also a run the service's outage
   stopped early, with `error: "metadata_unavailable"`.
 - `cancelled`: stopped while matching.
 - `failed`: stopped by itself. `error` is `metadata_off` when community metadata
   was turned off, or `internal`; before 2.7.0 also `metadata_unavailable`.
-- `interrupted`: the server stopped mid-match with books left (`done < total`).
-  At the next start a run stopped mid-match with every book recorded becomes
-  `ready` instead (from 2.7.0), its review whole. A run stopped mid-apply goes
+- `interrupted`: the server stopped mid-match with books left (`done < total`),
+  or stopped an automatic run during matching or applying. On restart the
+  scheduler picks up pending books again.
+  An admin-started run stopped mid-match with every book recorded becomes
+  `ready` instead (from 2.7.0), its review whole. An admin-started run stopped mid-apply goes
   back to `ready`, its applied books marked.
 
 From 2.7.0 a stuck run is settled by the same rules. A stuck run is one left
@@ -8736,7 +8755,7 @@ trips per book.
 
 #### `GET /api/v1/admin/match-runs`
 
-The kept runs, newest first, and the marketplace a new run would prefer.
+The kept runs, newest first, the preferred marketplace and the automatic matching status.
 
 ```json
 {
@@ -8761,9 +8780,21 @@ The kept runs, newest first, and the marketplace a new run would prefer.
                   "applied": 0, "skipped": 0, "failed": 0 }
     }
   ],
-  "region": "uk"
+  "region": "uk",
+  "auto_match": { "on": true, "state": "idle", "pending": 0 }
 }
 ```
+
+`auto_match.on` reports the match-on-add switch. `state` is `idle`, `waiting`
+or `working`. While waiting, `pending` counts eligible new books and queued
+refreshes. While working, it is the size of the active automatic batch.
+A LibriVox refresh can be pending with `on: false`.
+
+A server-started run has `auto: true` and `started_by: null`. An admin-started
+run omits `auto`. The run flag is separate from `counts.auto`, which counts
+confident proposals in either kind of run. An identifier refresh on add uses
+`mode: "refresh"`. When it records a confident match, the admin book response
+includes `how: "auto"` and `matched_at` in `community_match`.
 
 `library_id` `null` = every library (`library_name` names one). `total`/`done`
 count the books matched, `apply_total`/`apply_done` the last apply (from 2.7.0
@@ -8854,6 +8885,9 @@ item's score, so every page follows one order), `?limit=` (1-200, default 50).
 }
 ```
 
+- `proposal.arrival` on an identifier refresh holds the new book's ASIN or ISBN
+  at lookup (`asin` and `isbn` are each optional). The apply checks those values
+  and the absence of a recorded match before writing the first match.
 - `proposal.values` is what the best candidate offers for each overridable
   field, in stored form (a value an override would refuse is left out). Its
   chosen recording is the identifier's, else the closest runtime (a recording
@@ -10601,6 +10635,7 @@ and `AUDIOSILO_*` variable each one is, and whether it needs a restart (see
     "region": "uk",
     "mode": "remote",
     "upcoming": true,
+    "auto_match": true,
     "report_unknown": false,
     "available": true,
     "region_chosen": true,
@@ -10683,6 +10718,7 @@ effect. Lists are never `null`.
 | `metadata.report_unknown` | the opt-in [unknown-ASIN report](../configuration.md#the-unknown-asin-report-metadatareport_unknown)'s switch (2.6.0; config `metadata.report_unknown`, default `false`). From 2.7.0 absent, with `report_status`, without a metadata service and on a demo server, so the console shows no switch there. Applies at once: switched on (with metadata on) it runs now unless a run was made in the last 23 hours, the service is in its quiet week after `not_offered`, or (mirror mode) the local copy isn't ready yet; switched off it stops a run in flight |
 | `metadata.report_status` | read-only (2.6.0): the report’s last run and its next scheduled check in `next_run_at` when set. Switching the report on sets it to now when a run is due then (see `metadata.report_unknown` for when it isn't). The status is absent without a metadata service and on a demo server. `state` is `never` (no run yet), `ok` (the run worked; `last_sent` ASINs were accepted, `0` = nothing new to send), `not_offered` (the `base_url` is plain `http` off this machine, so nothing is sent; or the service took no reports, and it is left alone for 7 days) or `failed` (a lookup failed, or the service failed or refused a report; tried the next day, and ASINs in reports it accepted before that still count in `last_sent`); `last_run_at` (absent before the first run) and `last_sent`. The console's Settings > Metadata words it |
 | `metadata.available` | read-only: a metadata service exists (`base_url` was a valid absolute `http(s)` URL when the server started), so `enabled` can be turned on. The live `metadata` [capability](#get-apiv1server) is `enabled && available` |
+| `metadata.auto_match` | Live boolean for **Match new books when they are added**. Switching it on sets the cursor to the current last book. The [configuration reference](../configuration.md#community-metadata-metadata) gives the install and upgrade defaults. |
 | `demo.max_users` | `null` = the default cap (`max_users_default`); `0` = no limit |
 | `demo.idle_ttl` | `""` = 24h |
 | `household.members_enabled` | people may add [household members](#household-members) from the player (default `true`); off refuses new ones only (`403 feature_off`) |

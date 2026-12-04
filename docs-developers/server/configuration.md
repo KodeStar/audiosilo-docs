@@ -600,6 +600,7 @@ of the service's database and answers the same questions itself (see
 | Key | Type / default | Meaning |
 |---|---|---|
 | `metadata.enabled` | bool, `true` | Turn the metadata lookup on. When `false`, the server makes **no outbound metadata calls**, and `GET /libraries/{id}/meta` and `GET /meta/work` both return 404. The `metadata` capability reports false, so players hide the enriched-book material entirely. The key seeds the initial state only. An admin can switch it at runtime (see below) |
+| `metadata.auto_match` | bool, `true` on first install, `false` in an existing config that omits the key | **Match new books when they are added** applies confident community matches after scans while `metadata.enabled` is on. A v2.6.0 upgrade starts with this off. Switching it on takes effect immediately and starts at the last indexed book. For earlier books, use [Match automatically in Health](/users/admin/health#matching-every-book-at-once). |
 | `metadata.base_url` | string, `"https://meta.audiosilo.app"` | Base URL of the metadata service (the site is served at `/` and the API at `/api/v1`). **Must be an absolute `http`/`https` URL when metadata is enabled.** Mirror mode still needs it, because it is the fallback and the site links (`web_url`, the attribution's `source_url`) name it |
 | `metadata.mode` | string, `"remote"` | Where the lookups are answered. `remote` asks `base_url` for each book. `mirror` keeps a local copy of the service's database in `<data>/meta-mirror/` and answers from it (see [Mirror mode](#mirror-mode-metadatamode-mirror)). Any case, stored lower case. Empty (a `config.yaml` written before the key existed) reads as `remote`. Any other value is a config error naming the allowed ones. **Read at start** (a restart setting) |
 | `metadata.mirror.interval` | duration string, one week | How long after a successful check [mirror mode](#mirror-mode-metadatamode-mirror) checks for a new data release. Absent or zero (`0`, `0s` or `"0"`) means one week. Anything else must be a duration of at least `1h` (`48h`, say), or it is a config error; a bare number other than `0` (`3600`) is refused too. **Read at start**, from the config file only (no environment variable or console setting) |
@@ -1125,6 +1126,7 @@ by the settings table in `internal/config/settings.go` (`fields`: each entry's
 | `AUDIOSILO_HOUSEHOLD_MEMBERS_ENABLED` | `household.members_enabled` | `strconv.ParseBool` (`false`/`0`/… turns it off) |
 | `AUDIOSILO_HOUSEHOLD_MAX_MEMBERS` | `household.max_members` | integer, 1-50 |
 | `AUDIOSILO_METADATA_ENABLED` | `metadata.enabled` | `strconv.ParseBool` (`true`/`1`/…) |
+| `AUDIOSILO_METADATA_AUTO_MATCH` | `metadata.auto_match` | `strconv.ParseBool` (`true`/`1`/…). Overrides the install default and locks the console switch. |
 | `AUDIOSILO_METADATA_BASE_URL` | `metadata.base_url` | URL |
 | `AUDIOSILO_METADATA_REGION` | `metadata.region` | marketplace code (`uk`) |
 | `AUDIOSILO_METADATA_MODE` | `metadata.mode` | `remote` or `mirror` (any case) |
@@ -1215,6 +1217,7 @@ place that says, for each key:
 | `players.android_package` | `app_links.android_package` | - | at once |
 | `players.android_sha256` | `app_links.android_sha256` | - | at once |
 | `metadata.enabled` | `metadata.enabled` | `AUDIOSILO_METADATA_ENABLED` | at once |
+| `metadata.auto_match` | `metadata.auto_match` | `AUDIOSILO_METADATA_AUTO_MATCH` | at once |
 | `metadata.base_url` | `metadata.base_url` | `AUDIOSILO_METADATA_BASE_URL` | restart |
 | `metadata.region` | `metadata.region` | `AUDIOSILO_METADATA_REGION` | at once |
 | `metadata.mode` | `metadata.mode` | `AUDIOSILO_METADATA_MODE` | restart |

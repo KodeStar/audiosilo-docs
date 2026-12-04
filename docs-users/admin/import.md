@@ -109,14 +109,13 @@ database.
   already matched here.
 - The identifiers are **match hints**. They never become the book's ASIN or
   ISBN and never show in the apps.
-- A match looks Audiobookshelf's identifiers up ahead of any in the book's
+- A search you start in Health looks Audiobookshelf's identifiers up ahead of any in the book's
   tags.
 
-So nothing shows until a match run applies. Once an import is applied, with
-community metadata on, **Past imports** says how many books are not matched,
-with a **Match automatically** button. It opens the unmatched books in Library health, where you start the run,
-review what it found and apply it. See
-[Matching every book at once](health.md#matching-every-book-at-once).
+After an import, **Past imports** shows **Matching new books...** while an
+automatic batch waits or runs. If unmatched books remain, **Match automatically**
+opens [the list in Health](health.md#matching-every-book-at-once), where you
+can review suggestions or start a run.
 
 An import with no listening for its person still brings the identifiers, and
 you can apply it for those alone. It can't replace an import already applied

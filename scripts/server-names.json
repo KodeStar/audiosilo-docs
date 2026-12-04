@@ -1,6 +1,6 @@
 {
   "repo": "KodeStar/audiosilo-server",
-  "ref": "25d22cda443eee1d79a051e0142f0845f3b6f454",
+  "ref": "2a81ce41c9ccc1fe6431f1f68534ba20fa448387",
   "capabilities": [
     "addresses",
     "admin_ui",
@@ -334,6 +334,7 @@
     "libraries",
     "max_upload_bytes",
     "metadata",
+    "metadata.auto_match",
     "metadata.base_url",
     "metadata.enabled",
     "metadata.mirror",
@@ -401,6 +402,7 @@
     "household.max_members_max",
     "household.max_members_min",
     "household.members_enabled",
+    "metadata.auto_match",
     "metadata.available",
     "metadata.base_url",
     "metadata.enabled",
@@ -525,6 +527,7 @@
     "AUDIOSILO_LAN_URL",
     "AUDIOSILO_MATCH_CORPUS",
     "AUDIOSILO_MAX_UPLOAD_BYTES",
+    "AUDIOSILO_METADATA_AUTO_MATCH",
     "AUDIOSILO_METADATA_BASE_URL",
     "AUDIOSILO_METADATA_ENABLED",
     "AUDIOSILO_METADATA_MODE",

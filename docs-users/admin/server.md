@@ -154,8 +154,8 @@ What is sent:
 
 - **Looking up a book** sends only its ASIN or ISBN, or the community entry
   you matched it to, never file paths or who is listening.
-- **Matching a book** in the console sends search terms from its tags, folder
-  names and length, only when you match. See
+- **Searching for a match** sends search terms from the book's tags, folder
+  names and length. You can start a search yourself or let the server match new books. See
   [What matching sends](books.md#what-matching-sends).
 - **Community chapters**: the server checks matched books in the background
   (see [Community chapters](books.md#community-chapters)).
@@ -165,7 +165,25 @@ What is sent:
 Turning the switch **off** stops all of this at once, for everyone. The server
 then never contacts the **Service address** or the cover hosts.
 
-The other settings on this topic:
+#### Match new books when they are added
+
+Leave **Match new books when they are added** on to match books after a scan.
+It starts on for a new server and off for a server upgraded from v2.6.0.
+Turning it on covers books added from then on. For unmatched books already in
+your library, use [Match automatically in Health](health.md#matching-every-book-at-once).
+
+AudioSilo looks up a new book by the ASIN or ISBN in its Audiobookshelf
+`metadata.json` or its file tags. If neither supplies an identifier, it searches
+by the book's details. If the community has no record for the identifier,
+the book keeps the details it arrived with.
+
+A confident match uses the community title, author, narrator, series and other
+details the match dialog would tick. These can replace file or folder values.
+Fields you edited or locked keep their values. The settings row shows how many
+books the last automatic run filled in and links to Health. There you can review
+uncertain matches, including recordings whose length differs too much from yours.
+
+#### Other community metadata settings
 
 - **Status** - whether the **Service address** (or your local copy) is answering.
 - **Check for upcoming releases** is on by default. The server checks your series
@@ -194,9 +212,10 @@ The other settings on this topic:
   [Which ASIN a match takes](health.md#which-asin-a-match-takes).
 - **Service address** - `https://meta.audiosilo.app` by default. Change it only
   if you run your own.
-- **Clear community matches** (in **Danger zone**) - undoes every community
-  match in one library or all of them, so you can match again from fresh. Your
-  own edits and uploaded covers stay. It can't be undone.
+- Under **Danger zone > Clear community matches**, choose one library or all
+  libraries, then **Clear matches**. This removes their community matches,
+  including automatic ones. Your edits and uploaded covers stay. Clearing
+  matches can't be undone.
 
 **Check now** appears when both **Look up community metadata** and **Check for
 upcoming releases** are on. The missing-books report also needs community metadata.

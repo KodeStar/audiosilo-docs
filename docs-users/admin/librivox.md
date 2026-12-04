@@ -99,6 +99,12 @@ While it downloads, the Bridge keeps the files in a hidden folder beside the
 book, which the server ignores. The book appears all at once when every section
 is in.
 
+After the download, AudioSilo fills in the title, author and narrator from the
+LibriVox recording you chose. This also works with **Match new books when they
+are added** switched off. Your edits and locked fields stay in place. If the
+recording's length differs too much from your files, the book keeps its details
+and the suggestion waits for [review in Health](health.md#matching-every-book-at-once).
+
 The Bridge adds one book at a time. Audible backups and the podcast episodes
 the server fetches on its own take turns with it; an episode a listener is
 waiting for does not wait.

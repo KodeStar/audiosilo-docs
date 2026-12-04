@@ -161,8 +161,11 @@ The server, not the Bridge, decides which recording a fetched book is:
 3. When the job ends `done`, `catalog.FoldLibrivoxFetch` (from the jobs'
    `OnEnded` hook) writes the book's `book_matches` row with them: `how`
    `accepted`, `set_by` the admin who asked, no run and no offered identifiers.
-   It wakes the `OnBookChange` listeners, since the rescan woke them before the
-   match was there.
+4. When the book is linked to the chosen recording, the same transaction queues
+   its path and recording for [automatic refresh](../server/overview.md#internalautomatch).
+   With community metadata on, the server fills in the recording's fields even
+   when matching on add is off. The refresh preserves the accepted match and
+   holds a runtime mismatch for review.
 
 The fold writes only when the result names the job's own library and project and
 a book indexed there, in a books library. Otherwise it records nothing and logs

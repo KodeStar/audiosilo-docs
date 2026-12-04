@@ -133,10 +133,16 @@ Either way, the other fills in what the first leaves empty, and both read names 
 Community metadata adds descriptions, series and covers from the community database on AudioSilo Meta.
 
 - **Look up community metadata** turns it on or off. Off, nothing about your books leaves the server for it.
+- **Match new books when they are added** starts on for a new server. After the scan, AudioSilo looks up new books by the ASIN or ISBN in their file tags or Audiobookshelf `metadata.json`. For books without either identifier, it searches by their details.
 - **Audible marketplace** is the store you buy from. The wrong one matches the wrong edition. Until one is chosen, the step picks the store nearest you from your browser's language and time zone. When neither points to a store, it picks none.
 - **Metadata source** asks AudioSilo Meta for each book, or keeps a [local copy](../admin/server.md#keeping-a-local-copy) (about 1.8 GB).
 
 **Continue** (or **Skip**) adds your library and starts its first scan. You can carry on while it runs.
+
+Confident matches take the community title, author and narrator. Your edits
+and locked fields stay in place. An unknown identifier leaves the book as it
+was. If a recording's length differs too much, you can [review the suggestion
+in Health](../admin/health.md#matching-every-book-at-once).
 
 ### Step 5: How will people reach the server?
 
@@ -160,7 +166,7 @@ With **HTTPS** set to **Off**, this step says when a trusted proxy already handl
 This step runs the [Audiobookshelf import](../admin/import.md) right here. Connect to Audiobookshelf, review what matches for each person, then apply it. It brings each person's listening progress across, and Audiobookshelf's ASIN and ISBN for your books as hints for matching.
 
 - **Add your books folder first, and wait for the scan.** The import pairs Audiobookshelf's books with the ones the scan finds. Until a books library exists and its first scan is done, the step says what it is waiting for and holds **Connect**, **Start** and **Apply**.
-- **Then match your books.** If community metadata is on and books are not matched, the step says how many, with **Match automatically**. It opens Library health in a new tab, where you [start the run](../admin/health.md#matching-every-book-at-once) and review what it found. Nothing is matched until you apply it.
+- **Check your matches.** While the automatic run is waiting or working, the step says **Matching new books...**. If unmatched books remain, **Match automatically** opens Health in a new tab. There you can review held suggestions or start a run for books already in the library.
 - **Continue** moves on whether or not you imported anything. The import stays in **Server > Settings > Import**.
 
 AudioSilo also reads the `metadata.json` files Audiobookshelf leaves beside your books. [Move over from Audiobookshelf](./coming-from-audiobookshelf.md) covers the rest.

@@ -29,7 +29,9 @@ A book with a `metadata.json` file then shows its Audiobookshelf details in Audi
 
 ## Match your books
 
-A scan matches no book by itself, apart from books whose `metadata.json` names an ASIN or ISBN. An ASIN in a book's tags, or one the import brought, is only a hint for the next step. After an import, its **Past imports** list has a **Match automatically** button that opens the list in step 1. To match the rest:
+With [matching on add](../admin/server.md#match-new-books-when-they-are-added)
+on, AudioSilo looks up new books after the scan. The listening import supplies
+hints for books that still need a match. To match those books, use Health.
 
 1. Open **Health** in the admin console and select **Not matched to community metadata**. This is the list of your unmatched books.
 2. On its **Match automatically** card, pick the library and select **Find matches**.

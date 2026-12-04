@@ -75,9 +75,14 @@ For a book already matched to the same work and edition, that button is
 available with nothing ticked only if the offer includes a new or changed ASIN
 or ISBN. The server remembers the offer and leaves the book's fields as they are.
 
-Accepted fields show **Community**. Choose **Revert** beside a community title
-to restore your library's title. It now shows **Edited**, so the dialog leaves
-it unticked and fills keep it. To let automatic fills change it again, choose
+The **Community metadata** card says **Matched automatically** and shows when
+AudioSilo applied a confident match, whether on add or in a run you started
+in Health. Fields taken from a match show **Community**. Use **Revert** beside
+a field to restore the value underneath it, or [Unlink](#unlinking-a-community-match)
+to remove the whole match.
+
+Reverting a community title restores your library's title. It now shows
+**Edited**, so the dialog leaves it unticked and fills keep it. To let automatic fills change it again, choose
 **Revert** beside the **Edited** title. Save or discard any unsaved edits before
 you match.
 
@@ -121,9 +126,11 @@ dialog, it selects the edition that identifier names.
 
 ### What matching sends
 
-The server sends search terms to AudioSilo Meta only when you open **Match
-with community metadata** (or **Compare with community**) or run
-[Match automatically](health.md#matching-every-book-at-once):
+When [matching on add](server.md#match-new-books-when-they-are-added) is on,
+the server looks up new books by identifier or searches for them after scans.
+Searches use the same details as **Match with community metadata**,
+**Compare with community** and [Match automatically](health.md#matching-every-book-at-once).
+The information sent depends on the search.
 
 - the book's tagged title, author, series, narrators and language, and its
   length
@@ -173,7 +180,8 @@ Unlink removes the match, its community values and its community cover. Your
 own edits and uploaded covers stay. The book stays **Matched** if it still has
 an ASIN or ISBN you typed, one from its files or one the Bridge added, even one
 the match had replaced. [Fill in matched books](health.md#filling-in-books-that-are-already-matched)
-can then bring its details back. Otherwise the next match run can find it again.
+can then bring its details back. Otherwise a run you start in Health can find
+it again. A routine rescan leaves the unlinked book alone at the same path.
 
 You can't unlink while a
 [match run](health.md#matching-every-book-at-once) is applying matches to that
