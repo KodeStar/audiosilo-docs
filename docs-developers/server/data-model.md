@@ -2743,7 +2743,7 @@ The migration history so far:
 | 0095 | `books_matched` | Adds `books.matched` and backfills it once for existing books. Triggers on `books` and [`book_matches`](#book_matches) keep it current. |
 | 0096 | `mka_cover` | Data-only migration for the [MKA cover recheck](#file-and-source-columns). |
 | 0097 | `invite_exchanges` | The [`invite_exchanges`](#invite_exchanges) table, which lets a device recover a lost invite exchange once. No data moves. |
-| 0099 | `match_runs_auto` | Adds `match_runs.auto INTEGER NOT NULL DEFAULT 0`. Existing and admin-started runs have 0. Server-started runs have 1 and a NULL `started_by`. The catalog retains the newest ten runs of each kind separately, and an automatic `ready` run past them while its review holds an unapplied item for a book still not matched. |
+| 0099 | `match_runs_auto` | Adds `match_runs.auto INTEGER NOT NULL DEFAULT 0`. Existing and admin-started runs have 0. Server-started runs have 1 and a NULL `started_by`. The catalog retains the newest ten runs of each kind separately, and an automatic `ready` run past them while its review holds an unapplied item for a book still not linked to a community work. |
 
 `server_state.progress_feed` identifies the Audible progress feed. A restore renews this ID before
 clients can page it. The separate data-folder mark detects a database restored behind the last

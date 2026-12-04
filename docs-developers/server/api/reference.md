@@ -8546,20 +8546,24 @@ A new book whose automatic lookup or apply failed, without an outage, is asked
 for again by later automatic runs: 10, 20, then 30 minutes after each failure,
 three times at most, then it is left to Health's Not matched list. That
 includes a book whose identifier refresh fails. In a batch of only retried
-books, each failure uses a try, and the server backs off for an hour when more
-than one fails. Over new books, an outage (the run ends
+books, each failure uses a try, even when the batch ends as an outage. An
+automatic run whose every lookup fails ends `metadata_unavailable`, however few
+books it has. Such an outage over retried books backs off for an hour unless
+only one book failed. Over new books, an outage (the run ends
 `metadata_unavailable`, `failed` or `interrupted`) uses no try: the books wait
 and automatic matching tries again after an hour. After an admin's
 [Stop](#post-apiv1adminmatch-runsidcancel) of an automatic run, no automatic run
-starts until a book is added or changed, or the server restarts. The stopped
-run's books are left in Health.
+starts until a book is added or changed, an admin switches `metadata.auto_match`
+or `metadata.enabled`, or the server restarts. The stopped run's books are left
+in Health.
 
 A book belongs to at most one automatic run with something to apply. A new
 automatic run marks the unapplied `auto` and `review` items of its books in
 older `ready` automatic runs `skipped`, with `detail: "retaken"`. Only a run
-cut short before its own apply finished (a restart, a switch-off, an outage)
-has its books taken again, so a run an admin stopped, or one that finished
-with held items, keeps its review.
+cut short before its own apply finished (a restart, community metadata switched
+off, an outage) has its books taken again, so a run an admin stopped, or one
+that finished with held items, keeps its review. Switching `metadata.auto_match`
+off drops the cursor, so the books of a run it cut short are not taken again.
 
 From 2.6.0 a `match` run's apply also records each book's match (its
 [`community_match`](#get-apiv1adminlibrariesidbook), as the dialog's `match`
@@ -8572,7 +8576,8 @@ Admin only. Every endpoint answers `404 code: "metadata_off"` while community
 metadata is off. One run works at a time across the server. The catalog keeps
 the newest ten admin-started runs and ten automatic runs, with their items. An
 automatic `ready` run is also kept past the ten while its review still holds
-an unapplied item whose book is not matched.
+an unapplied `auto` or `review` item whose book is not linked to a community
+work.
 
 For admin-started runs, the mode selects the books to check (`unknown_asin` is
 described under [POST match-runs](#post-apiv1adminmatch-runs)).
@@ -8816,7 +8821,8 @@ or `working`. While waiting, `pending` counts eligible new books and queued
 refreshes. While working, it is the size of the active automatic batch. With
 books pending, `state` is still `idle` while automatic matching backs off after
 an outage or holds after an admin's Stop.
-A LibriVox refresh can be pending with `on: false`.
+A LibriVox refresh can be pending with `on: false`. `auto_match` is absent when
+the server can't read the automatic state; the runs and `region` still answer.
 
 A server-started run has `auto: true` and `started_by: null`. An admin-started
 run omits `auto`. The run flag is separate from `counts.auto`, which counts

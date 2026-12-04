@@ -189,7 +189,8 @@ restart can resume the refresh. An independent queue takes priority for
 recordings an admin added from LibriVox, even with matching on add off.
 
 Failed lookups go on the `failed` list for later batches. The hold after an
-admin's Stop lifts on the next `Kick` or `QueueRefresh` (a book change) or a
+admin's Stop lifts on the next `Kick` or `QueueRefresh` (a book change, a
+LibriVox fold, or a switch of `metadata.auto_match` or `metadata.enabled`) or a
 restart. At startup automatic runs settle as admin runs do
 (`catalog.InterruptMatchRuns`), and `catalog.StartAutoMatchRun` retakes the
 books of older runs cut short. The retry, outage and retake rules are under

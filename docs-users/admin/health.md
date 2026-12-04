@@ -208,11 +208,15 @@ runs if some books need a search and others have their own ASIN or ISBN to look
 up.
 
 **Stop** on an automatic run leaves its books in the list for you. No other
-automatic run starts until a book is added or changed, or the server restarts.
+automatic run starts until a book is added or changed, you switch **Match new
+books when they are added** or **Look up community metadata**, or the server
+restarts.
 
-If a restart, switching matching off or a service outage cuts an automatic run
-short before it applies, the next automatic run looks its books up again. The
-older run's review shows them as skipped.
+If a restart, switching **Look up community metadata** off or a service outage
+cuts an automatic run short before it applies, the next automatic run looks its
+books up again. The older run's review shows them as skipped. Switching **Match
+new books when they are added** off instead leaves the books it hadn't applied
+in the list for you. Switching it back on covers only books added after that.
 
 ### Books with an ASIN the community doesn't know
 
