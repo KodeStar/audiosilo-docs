@@ -110,11 +110,11 @@ If the proxy turns the player away after you've signed in, you stay signed in to
 
 If the player can't tell whether your AudioSilo sign-in has ended, the banner offers full accounts a separate **Sign in again** button. This opens the password step if you have a password, or the pairing code otherwise. When the player knows your AudioSilo sign-in has ended, it offers **Reconnect**.
 
-![Proxy refusal banner with a separate Sign in again button](/img/screenshots/web-player/proxy-sign-in.png)
+![The web player's proxy banner says to sign in to the proxy in this browser, then reload, with a separate Sign in again button](/img/screenshots/web-player/proxy-sign-in.png)
 
 In kids mode, ask a grown-up to sign in to the proxy in the same browser and select the banner to reload. In the app, ask them to check the headers. If the child's AudioSilo sign-in has ended, a grown-up can pair the device again.
 
-![Kids mode says a grown-up can help with the proxy or pair the device again](/img/screenshots/web-player/proxy-child.png)
+![Kids mode asks a grown-up to sign in to the proxy in this browser, then reload, or to pair the device again](/img/screenshots/web-player/proxy-child.png)
 
 While a full account in the app uses the same address on this device, kids and demo accounts can see the reason but can't edit the shared headers.
 
