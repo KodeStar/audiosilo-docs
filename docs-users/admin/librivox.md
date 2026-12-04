@@ -101,9 +101,9 @@ is in.
 
 After the download, AudioSilo fills in the title, author and narrator from the
 LibriVox recording you chose, as long as community metadata is on. This also
-works with **Match new books when they are added** switched off. Your edits and locked fields stay in place. If the
+works with **Match new books when they are added** switched off. If the
 recording's length differs too much from your files, the book keeps its details
-and the suggestion waits for [review in Health](health.md#matching-every-book-at-once).
+and the suggestion waits for [review in Health](health.md#runs-started-when-books-are-added).
 
 The Bridge adds one book at a time. Audible backups and the podcast episodes
 the server fetches on its own take turns with it; an episode a listener is

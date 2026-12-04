@@ -168,9 +168,9 @@ then never contacts the **Service address** or the cover hosts.
 #### Match new books when they are added
 
 Leave **Match new books when they are added** on to match books after a scan.
-It is on for a new server, one first started without a `config.yaml`. It is
-off on a server upgraded from an earlier version, and on one started with a
-`config.yaml` that doesn't set it.
+It starts on for a new server, one first started without a `config.yaml`. A
+server upgraded from an earlier version, or one whose `config.yaml` doesn't set
+it, starts with it off.
 Turning it on covers books added from then on. For unmatched books already in
 your library, use [Match automatically in Health](health.md#matching-every-book-at-once).
 
@@ -188,14 +188,11 @@ books the last automatic run filled in and links to Health. There you can review
 uncertain matches, including recordings whose length differs too much from yours.
 
 When a lookup fails, for example because the community service didn't answer
-in time, a later automatic run tries that book again: 10, 20, then 30 minutes
-after each failure, three times at most. A book still not matched after that
-stays in Health's **Not matched** list for you to match. While the community
-service is down, new books wait, and AudioSilo tries again an hour later.
-
-If you stop an automatic run in Health, no other automatic run starts until a
-book is added or changed, or the server restarts. The books that run had stay
-in Health for you.
+in time, a later automatic run tries that book again, up to three times over
+the next hour. A book still not matched after that stays in Health's **Not
+matched** list for you to match. While the community service is down, new
+books wait, and AudioSilo tries again an hour later. To stop an automatic run,
+see [Runs started when books are added](health.md#runs-started-when-books-are-added).
 
 #### Other community metadata settings
 

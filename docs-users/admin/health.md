@@ -135,23 +135,10 @@ If a library's folder can't be read, a notice says "*name* is offline. Nothing w
 ## Matching every book at once {/* #matching-every-book-at-once */}
 
 **Not matched to community metadata** has a **Match automatically** card above
-its list. When [matching on add](server.md#match-new-books-when-they-are-added)
-is on, the card shows **Matching new books...** while a batch waits or runs.
-The overview, **Library > Books** and **Past imports** also show this notice.
-
-**Matched when added** marks an automatic run. When it finishes, its confident
-matches are already applied. If it held suggestions, select **Review and apply**
-and tick the ones you want under **To review**. A single scan can produce two runs if some
-books need a search and others have their own ASIN or ISBN to look up.
-
-**Stop** on an automatic run leaves its books in the list for you, and no
-other automatic run starts until a book is added or changed, or the server
-restarts. A book that failed to look up is tried again by later automatic runs,
-three times at most (see
-[Match new books when they are added](server.md#match-new-books-when-they-are-added)).
-
-To match books already in the library, start a run yourself. You choose what
-to apply before it changes any books.
+its list. To match books already in the library, start a run yourself. You
+choose what to apply before it changes any books. Runs that
+[matching on add](server.md#match-new-books-when-they-are-added) starts for new
+books are described [below](#runs-started-when-books-are-added).
 
 1. Pick a library and click **Find matches**. You can leave the page while it
    runs. If the community service asks for a pause, the card says so and the
@@ -207,10 +194,25 @@ apply those results when it restarts. If community metadata lookups stop
 answering, the run stops early but keeps what it found.
 While the community service is only busy, the run waits and carries on.
 
-An automatic run cut short before it applied its matches (by a restart,
-switching matching off, or the service not answering) is not lost: the next
-automatic run looks its books up again. Those books then show as skipped in the
-older run's review, so a book is never offered by two automatic runs.
+### Runs started when books are added
+
+When [matching on add](server.md#match-new-books-when-they-are-added) is on,
+the **Match automatically** card shows **Matching new books...** while a batch
+waits or runs. The overview, **Library > Books** and **Past imports** also show
+this notice.
+
+**Matched when added** marks an automatic run. When it finishes, its confident
+matches are already applied. If it held suggestions, select **Review and apply**
+and tick the ones you want under **To review**. A single scan can produce two
+runs if some books need a search and others have their own ASIN or ISBN to look
+up.
+
+**Stop** on an automatic run leaves its books in the list for you. No other
+automatic run starts until a book is added or changed, or the server restarts.
+
+If a restart, switching matching off or a service outage cuts an automatic run
+short before it applies, the next automatic run looks its books up again. The
+older run's review shows them as skipped.
 
 ### Books with an ASIN the community doesn't know
 
@@ -250,9 +252,6 @@ often wrong about it. It never becomes the book's own, so the book shows under
 **Not matched** until a match applies. A hint the community database knows
 makes a confident match when the length, title and series fit. A hint the
 database doesn't know still leaves the search by title.
-[Matching on add](server.md#match-new-books-when-they-are-added) uses tags the
-same way: a new book with only a tagged ASIN or ISBN is searched for, not
-looked up by it.
 
 :::warning[A wrong ASIN in a tag can apply the wrong book]
 A tag naming a similar book, or another recording, can still look confident.

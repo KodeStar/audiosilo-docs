@@ -128,9 +128,9 @@ dialog, it selects the edition that identifier names.
 
 When [matching on add](server.md#match-new-books-when-they-are-added) is on,
 the server looks up new books by identifier or searches for them after scans.
-Searches use the same details as **Match with community metadata**,
-**Compare with community** and [Match automatically](health.md#matching-every-book-at-once).
-The information sent depends on the search.
+A search sends the same details whether matching on add, **Match with
+community metadata**, **Compare with community** or
+[Match automatically](health.md#matching-every-book-at-once) starts it:
 
 - the book's tagged title, author, series, narrators and language, and its
   length
@@ -181,7 +181,7 @@ own edits and uploaded covers stay. The book stays **Matched** if it still has
 an ASIN or ISBN you typed, one from its files or one the Bridge added, even one
 the match had replaced. [Fill in matched books](health.md#filling-in-books-that-are-already-matched)
 can then bring its details back. Otherwise a run you start in Health can find
-it again. A routine rescan leaves the unlinked book alone at the same path.
+it again. A rescan doesn't match it again.
 
 You can't unlink while a
 [match run](health.md#matching-every-book-at-once) is applying matches to that
