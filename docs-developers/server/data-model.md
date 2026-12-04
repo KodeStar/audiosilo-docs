@@ -1627,10 +1627,14 @@ Its keys:
 
 - `auto_match` stores the last processed `books.id` in `after_id`. After the
   search half of a mixed scan, the same transaction saves the new cursor and
-  the book IDs still due an identifier refresh in `identified`. Switching off
-  matching on add clears both. The independent `refresh` queue holds accepted
+  the book IDs still due an identifier refresh in `identified`. `failed` lists
+  the new books whose lookup or apply failed without an outage, `{id, tries,
+  at}`: a later automatic run asks for each again from `at` (10, 20, then 30
+  minutes after each failure), three tries at most. Switching off matching on
+  add clears all three. The independent `refresh` queue holds accepted
   LibriVox fetches by library, path, work, recording and job ID. `retry_after`
-  records when the next batch may run after a failure.
+  records when the next batch may run after an outage. The hold after an
+  admin's Stop is not stored, so a restart lifts it.
 - `support_card`: the answer to the admin console's
   [support card](web-ui.md#the-support-card), `{"choice":"donated"}` or
   `{"choice":"snoozed","until":"<time>"}`. `catalog.SetSupportChoice` reads and
@@ -2503,11 +2507,14 @@ books from the database when the preference changes.
 
 `books.tag_asin`, `tag_isbn` and `tag_language` (migration 0067) are what a
 book's file tags say of its identifiers and language: `asin`, `audible_asin`,
-an iTunes freeform or ID3 TXXX ASIN, `isbn`, and `language` / TLAN. The scan
-stores them separately from the book's effective identifiers. A new book with
-an effective ASIN or ISBN uses it for the automatic refresh. Otherwise
-`Book.ArrivalIdentifiers` takes the identifiers from its tags. Applying a
-successful lookup can promote the tag that identified the recording.
+an iTunes freeform or ID3 TXXX ASIN, `isbn`, and `language` / TLAN. They are
+hints for a community match only. They are never `books.asin` or `isbn` and
+never on the wire. Only `GetBook` and a run's subjects read them, and a tagged
+book stays `unmatched`. Matching on add treats them the same way: the
+identifier refresh uses only a new book's own ASIN and ISBN
+(`Book.ArrivalIdentifiers`, an Audiobookshelf `metadata.json`'s included), and
+a book with only tag identifiers goes through the `match` run with them as its
+hint.
 
 `matchrun.QueryFor` sends a hint as `BookASIN` or `BookISBN` when the book has
 neither of its own, after an import's (see
@@ -2736,7 +2743,7 @@ The migration history so far:
 | 0095 | `books_matched` | Adds `books.matched` and backfills it once for existing books. Triggers on `books` and [`book_matches`](#book_matches) keep it current. |
 | 0096 | `mka_cover` | Data-only migration for the [MKA cover recheck](#file-and-source-columns). |
 | 0097 | `invite_exchanges` | The [`invite_exchanges`](#invite_exchanges) table, which lets a device recover a lost invite exchange once. No data moves. |
-| 0099 | `match_runs_auto` | Adds `match_runs.auto INTEGER NOT NULL DEFAULT 0`. Existing and admin-started runs have 0. Server-started runs have 1 and a NULL `started_by`. The catalog retains the newest ten runs of each kind separately. |
+| 0099 | `match_runs_auto` | Adds `match_runs.auto INTEGER NOT NULL DEFAULT 0`. Existing and admin-started runs have 0. Server-started runs have 1 and a NULL `started_by`. The catalog retains the newest ten runs of each kind separately, and an automatic `ready` run past them while its review holds an unapplied item for a book still not matched. |
 
 `server_state.progress_feed` identifies the Audible progress feed. A restore renews this ID before
 clients can page it. The separate data-folder mark detects a database restored behind the last

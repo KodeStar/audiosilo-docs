@@ -109,7 +109,7 @@ database.
   already matched here.
 - The identifiers are **match hints**. They never become the book's ASIN or
   ISBN and never show in the apps.
-- A search you start in Health looks Audiobookshelf's identifiers up ahead of any in the book's
+- A match looks Audiobookshelf's identifiers up ahead of any in the book's
   tags.
 
 After an import, **Past imports** shows **Matching new books...** while an

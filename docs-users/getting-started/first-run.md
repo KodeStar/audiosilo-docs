@@ -133,7 +133,7 @@ Either way, the other fills in what the first leaves empty, and both read names 
 Community metadata adds descriptions, series and covers from the community database on AudioSilo Meta.
 
 - **Look up community metadata** turns it on or off. Off, nothing about your books leaves the server for it.
-- **Match new books when they are added** starts on for a new server. After the scan, AudioSilo looks up new books by the ASIN or ISBN in their file tags or Audiobookshelf `metadata.json`. For books without either identifier, it searches by their details.
+- **Match new books when they are added** starts on for a new server. After the scan, AudioSilo looks up each new book by its own ASIN or ISBN, including one from an Audiobookshelf `metadata.json`. It searches for the other books by their details, with an ASIN or ISBN from their file tags only as a hint.
 - **Audible marketplace** is the store you buy from. The wrong one matches the wrong edition. Until one is chosen, the step picks the store nearest you from your browser's language and time zone. When neither points to a store, it picks none.
 - **Metadata source** asks AudioSilo Meta for each book, or keeps a [local copy](../admin/server.md#keeping-a-local-copy) (about 1.8 GB).
 

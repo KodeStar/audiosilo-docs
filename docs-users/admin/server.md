@@ -168,20 +168,34 @@ then never contacts the **Service address** or the cover hosts.
 #### Match new books when they are added
 
 Leave **Match new books when they are added** on to match books after a scan.
-It starts on for a new server and off for a server upgraded from v2.6.0.
+It is on for a new server, one first started without a `config.yaml`. It is
+off on a server upgraded from an earlier version, and on one started with a
+`config.yaml` that doesn't set it.
 Turning it on covers books added from then on. For unmatched books already in
 your library, use [Match automatically in Health](health.md#matching-every-book-at-once).
 
-AudioSilo looks up a new book by the ASIN or ISBN in its Audiobookshelf
-`metadata.json` or its file tags. If neither supplies an identifier, it searches
-by the book's details. If the community has no record for the identifier,
-the book keeps the details it arrived with.
+AudioSilo looks up a new book by its own ASIN or ISBN, including one from an
+Audiobookshelf `metadata.json`. If the community has no record of that
+identifier, the book keeps the details it arrived with. A book without its own
+ASIN or ISBN is searched for by its details, as **Find matches** in Health
+does. An ASIN or ISBN in its file tags is only a
+[hint](health.md#asin-and-isbn-tags-are-hints) for that search.
 
 A confident match uses the community title, author, narrator, series and other
 details the match dialog would tick. These can replace file or folder values.
 Fields you edited or locked keep their values. The settings row shows how many
 books the last automatic run filled in and links to Health. There you can review
 uncertain matches, including recordings whose length differs too much from yours.
+
+When a lookup fails, for example because the community service didn't answer
+in time, a later automatic run tries that book again: 10, 20, then 30 minutes
+after each failure, three times at most. A book still not matched after that
+stays in Health's **Not matched** list for you to match. While the community
+service is down, new books wait, and AudioSilo tries again an hour later.
+
+If you stop an automatic run in Health, no other automatic run starts until a
+book is added or changed, or the server restarts. The books that run had stay
+in Health for you.
 
 #### Other community metadata settings
 

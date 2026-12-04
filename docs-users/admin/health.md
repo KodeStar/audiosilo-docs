@@ -142,7 +142,13 @@ The overview, **Library > Books** and **Past imports** also show this notice.
 **Matched when added** marks an automatic run. When it finishes, its confident
 matches are already applied. If it held suggestions, select **Review and apply**
 and tick the ones you want under **To review**. A single scan can produce two runs if some
-books need a search and others already have an ASIN or ISBN to look up.
+books need a search and others have their own ASIN or ISBN to look up.
+
+**Stop** on an automatic run leaves its books in the list for you, and no
+other automatic run starts until a book is added or changed, or the server
+restarts. A book that failed to look up is tried again by later automatic runs,
+three times at most (see
+[Match new books when they are added](server.md#match-new-books-when-they-are-added)).
 
 To match books already in the library, start a run yourself. You choose what
 to apply before it changes any books.
@@ -196,10 +202,15 @@ its match, the row says **Unlinked since**. The applied count still includes
 that book. To undo every community match at once, use
 [Clear community matches](server.md#community-metadata).
 
-If the server stops after a run you started has checked every book, you can still review and
+If the server stops after a run has checked every book, you can still review and
 apply those results when it restarts. If community metadata lookups stop
 answering, the run stops early but keeps what it found.
 While the community service is only busy, the run waits and carries on.
+
+An automatic run cut short before it applied its matches (by a restart,
+switching matching off, or the service not answering) is not lost: the next
+automatic run looks its books up again. Those books then show as skipped in the
+older run's review, so a book is never offered by two automatic runs.
 
 ### Books with an ASIN the community doesn't know
 
@@ -234,18 +245,21 @@ filled in.
 
 ### ASIN and ISBN tags are hints
 
-With matching on add, AudioSilo looks up a new book by its tagged ASIN or ISBN
-if it has no identifier of its own. A successful match keeps the identifier
-that found the recording. A length mismatch waits for review.
-
-When you search for a match by hand or start **Find matches**, file tags are
-hints. A hint the community database knows can give a confident match when the
-length and title fit.
+An ASIN or ISBN in a book's tags is only a hint for a match, because tags are
+often wrong about it. It never becomes the book's own, so the book shows under
+**Not matched** until a match applies. A hint the community database knows
+makes a confident match when the length, title and series fit. A hint the
+database doesn't know still leaves the search by title.
+[Matching on add](server.md#match-new-books-when-they-are-added) uses tags the
+same way: a new book with only a tagged ASIN or ISBN is searched for, not
+looked up by it.
 
 :::warning[A wrong ASIN in a tag can apply the wrong book]
 A tag naming a similar book, or another recording, can still look confident.
 If you don't trust where your tags came from, check **Confident** before you
-apply. Correct the tag, or match the book by hand, to stop it coming back.
+apply. Matching on add applies confident matches without asking, so while it
+is on, check new books on their pages. Correct the tag, or match the book by
+hand, to stop it coming back.
 :::
 
 ### Audiobookshelf's ASINs and ISBNs
@@ -260,6 +274,8 @@ differently:
 - **From a `metadata.json` file beside the book.** The ASIN or ISBN counts as the
   book's own straight away, so the book is matched (see
   [Audiobookshelf's metadata.json files](../getting-started/organizing-your-library.md#coming-from-audiobookshelf)).
+  With [matching on add](server.md#match-new-books-when-they-are-added) on,
+  AudioSilo also looks a new book up by it and fills in its details.
 
 ### Store listings with no ASIN or ISBN
 

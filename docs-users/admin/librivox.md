@@ -100,8 +100,8 @@ book, which the server ignores. The book appears all at once when every section
 is in.
 
 After the download, AudioSilo fills in the title, author and narrator from the
-LibriVox recording you chose. This also works with **Match new books when they
-are added** switched off. Your edits and locked fields stay in place. If the
+LibriVox recording you chose, as long as community metadata is on. This also
+works with **Match new books when they are added** switched off. Your edits and locked fields stay in place. If the
 recording's length differs too much from your files, the book keeps its details
 and the suggestion waits for [review in Health](health.md#matching-every-book-at-once).
 
