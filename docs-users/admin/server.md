@@ -426,11 +426,17 @@ books, settings, backups and notifications. An Audible backup action names the
 account it was for. Sign-ins and listening are in
 [Activity](activity.md), and scans in [Health > Jobs](health.md#jobs).
 
-A spelling merge shows as **Edited several books**, with the spelling you
-chose, how many books changed and the library, when the merge covered one
-library. **Merged spellings** lists up to 20 of the old spellings. An **Undo**
+A spelling merge shows as **Edited several books** (**Edited a book** when it
+changed one), with the spelling you chose, how many books changed and the
+library, when the merge covered one library. **Merged spellings** lists up to 20 of the old spellings. An **Undo**
 that restores books adds a second entry, with the field it put back (for example
 "author") under **Reverted** and how many books.
+
+A password reset with the `reset-admin` command (see
+[If you lose the password](../getting-started/first-run.md#if-you-lose-the-password))
+shows as **Reset an admin password from the command line**, by **AudioSilo**,
+with the account's name, how many of its sessions were signed out and whether
+the auth code printed at first start was ended.
 
 The log never holds a password or other secret, and no IP addresses. Entries
 are kept for a year.

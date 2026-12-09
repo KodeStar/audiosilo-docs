@@ -89,6 +89,11 @@ It warns when that is a new author folder, a new folder or the first book of a
 series here. Check the spelling matches your other books, or choose a
 [destination](#choosing-a-destination).
 
+When a book is already where the backup would go, the title shows **Maybe
+here** instead of **Not here**: that book may well be this title, not matched
+yet. **Open the book** opens it, so you can match it (see
+[How titles are matched](#how-titles-are-matched)), or choose a destination.
+
 Use **Search titles**, **Account**, **State** and **On this server** to narrow the
 list. **On this server** > **Needs a look** lists the titles not here whose
 backup would go to a place with a warning.
@@ -348,6 +353,13 @@ are on this server.
 Only the place syncs. Listening on Audible adds nothing to your history or stats.
 A title doesn't sync when its length on Audible and the book's length here
 differ by more than 5% of the longer one, plus 2 minutes. A preorder starts syncing once it is released.
+
+Each sync shows in the [Jobs](bridge.md#jobs) list on **Server > Settings >
+Bridge**, saying how many titles it checked, how many had a place on Audible and
+how many places moved here. When the server refused some places, it counts them
+too: "4 not synced: their length differs from Audible's (another edition is
+matched)" for the length rule above, and "refused by the server" for any other
+reason.
 
 Sometimes the Audible app uploads an older place it still held over the one the
 Bridge wrote. The next sync writes your place to Audible again, once. If you then

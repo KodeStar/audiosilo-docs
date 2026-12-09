@@ -27,11 +27,15 @@ To add a book, open **Library > LibriVox** in the admin console.
 
 ![Library > LibriVox: a search and the recordings of the book found](/img/screenshots/admin/librivox.png)
 
-1. Type a title or an author in **Search LibriVox**.
+1. Type a title or an author in **Search LibriVox**. Results in the console's
+   language come first, and each result names its language.
 2. Select a result. Its list of recordings shows who reads each one, its
    length, how many sections it has and its LibriVox project number.
 3. Pick the library, when you have more than one books library.
 4. Press **Add**, or **Add to** *your library* when there is only one.
+5. A box asks **Add this recording to** *your library*?, with the recording's
+   length and number of sections. Press **Add** to start. **Cancel** is
+   selected first, so pressing Enter alone adds nothing.
 
 The recording's row shows the Bridge's progress, and the library it is going
 into when you have more than one. When it is done, the row says **In library**
@@ -50,8 +54,11 @@ books library.
 1. Press the **...** button beside the sort and layout controls. It shows only
    while the Bridge is online.
 2. Choose **Find on LibriVox**.
-3. Type a title or an author, press **Search** and select a result.
+3. Type a title or an author, press **Search** and select a result. Results
+   in the app's language come first, and each result names its language.
 4. Press **Add to** *the library* on the recording you want.
+5. Check the recording's length and number of sections in the box that asks
+   **Add this recording to** *the library*?, then press **Add**.
 
 ![Recordings of The Wind in the Willows, one downloading with Cancel and the others with Add to Books](/img/screenshots/web-player/find-librivox.png)
 

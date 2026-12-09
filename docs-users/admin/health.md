@@ -89,8 +89,13 @@ The Bridge is looking for chapters in the narration of **A Long Lecture**.
 ### Duplicates {/* #duplicates */}
 
 **Likely duplicates** shows possible copies in the same library side by side.
-When AudioSilo suggests a copy to keep, it prefers the better format (M4B/AAC
-over MP3), then a single file, higher bitrate and more listeners, in that order.
+When AudioSilo suggests a copy to keep, it prefers, in this order:
+
+1. the better format (M4B/AAC over MP3);
+2. a single file over several;
+3. the higher bitrate, or, when the bitrates are the same to the nearest kbps,
+   more chapters;
+4. more listeners.
 
 If you want to keep two narrations, for example, choose **They're different
 books**. This hides the group and deletes nothing. If you later add or remove a

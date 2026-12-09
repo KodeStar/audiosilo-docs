@@ -49,6 +49,8 @@ A **New** badge marks a preorder or new release your server first listed in the 
 
 If you use more than one server, the list combines them. Each book names the server that's missing it, so you may already have it on another server.
 
+A book on your server counts as yours even before anyone has matched it to the community database, and even without a series number, when its title names a book of the series. For example, "Diary of a Wimpy Kid: Hard Luck (Book 8)" counts as **Hard Luck**, book 8, so Hard Luck isn't listed as missing. When the title says "Book 8", it counts only for the series' book 8, or for a book the series gives no number. A different number in the title never matches: "Primal Hunter 15" isn't book 16.
+
 ## Add to your calendar {/* #add-to-your-calendar */}
 
 The **Add to your calendar** card, under the list, gives you a private link for your calendar app. Each release shows as an all-day event on its release day, and the calendar keeps itself up to date.
@@ -85,6 +87,8 @@ Kids accounts can't use the calendar, and the [demo](../demo.md) can't make a li
 ## On series pages
 
 A [series page](browsing.md#series-pages) shows books you don't have as pale "ghost" spines. A ghost that isn't out yet shows its release date, like **Out Nov 12, 2026**. One that's already out shows the year it first came out.
+
+A book of yours that isn't matched yet takes its place on the bookcase by its title, by the same rule as [the Upcoming list](#the-upcoming-page), so it doesn't also show as a ghost.
 
 ## When you don't see it {/* #when-you-dont-see-it */}
 
