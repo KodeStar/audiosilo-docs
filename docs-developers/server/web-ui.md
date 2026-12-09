@@ -527,7 +527,7 @@ all six languages.
   menus. The account menu ends with a "Support AudioSilo" link to GitHub
   Sponsors (`SPONSOR_URL` in `lib/support.ts`).
 - Each destination has a section bar. Phones get a bottom tab bar. A section
-  bar, and Settings' topic strip, that scroll sideways fade the edge with more
+  bar or Settings' topic strip that scrolls sideways fades the edge with more
   past it: `markOverflowEdges` (`lib/overflow-edges.ts`), a ref callback, keeps
   `data-more-start` and `data-more-end` current as the strip scrolls and
   resizes, and the `fade-edges` class fades the marked edges. A strip that
@@ -730,8 +730,8 @@ path facts through metaserve's `works/match`.
   writes a run plans under `overwrite`. A revert row shows the scanned value.
   Changing the main series tick uses `alternate_series` for the series number
   and other series. See the [proposal response](api/reference.md#get-apiv1adminbooksmatch-proposal).
-- **A series rename that splits.** When the planned series keys apart from the
-  book's current one (`seriesSplitFrom`, `sameSeries` in `lib/series-key.ts`,
+- **A series rename that splits.** When the planned series has a different key
+  from the book's current one (`seriesSplitFrom`, `sameSeries` in `lib/series-key.ts`,
   the console's twin of `match.SeriesKey`), the dialog counts the current
   series' books (`useBookCount`, `/admin/books/facets?only=total`). With other
   books there, or a count that failed, the series row starts unticked with a
@@ -971,7 +971,7 @@ library through the Bridge's `librivox.fetch`. The design is in
   puts the hits in the console's language (by primary subtag) first, keeping
   the service's order within each group, and a hit names its language through
   `Intl.DisplayNames` (`languageName`). It shows no date: `release_date` is the
-  earliest recording's, which read as the book's.
+  earliest recording's, not the book's.
 - **The work**: [`GET /admin/librivox/work`](api/reference.md#get-apiv1adminlibrivoxwork)
   lists the recordings, each with its readers, length, section count, project id
   and a **LibriVox page** link. A recording in `in_library` shows **In library**

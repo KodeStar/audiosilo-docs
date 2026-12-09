@@ -135,8 +135,7 @@ saying so, and running it again is the way back in.
 
 Once the password is set and printed, it writes one
 [audit row](backups-and-notifications.md#audit-log),
-`user.password_reset_cli` (`via` `system`, the target the admin's username,
-details `sessions_ended` and `auth_code_revoked`), through
+`user.password_reset_cli`, through
 `catalog.RecordAudit` on the same database, so the other admins see in the
 console that whoever holds the server's terminal took over an account. It then
 prints "This reset is recorded in the console's Audit log." A failed audit write

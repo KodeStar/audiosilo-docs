@@ -5509,8 +5509,8 @@ So "Diary of a Wimpy Kid: Hard Luck (Book 8)" holds "Hard Luck" at 8, and
 "Azarinth Healer: A LitRPG Adventure (Book 5)" never holds the member at 1 of
 that title. The player's series page places an unmatched book by the same rule
 ([Upcoming releases](../../frontend/state-and-data.md#upcoming-releases)).
-A box set counts as held when every volume
-inside it is. Only whole-number positions (and ranges starting on one) can be
+
+A box set counts as held when every volume inside it is. Only whole-number positions (and ranges starting on one) can be
 `missing`: a novella at 2.5 is never a gap, though it is a preorder or a release
 like any other member.
 

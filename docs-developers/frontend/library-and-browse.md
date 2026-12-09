@@ -189,14 +189,11 @@ found, and the opened work's recordings under it.
 
 - Add goes to the library the page was opened from, or the one picked when the
   server has several books libraries. Podcast libraries are never offered.
-- A found work's line names its authors and its language by name
-  (`languageName`), with no date (the hit's `release_date` is the earliest
-  recording's, which read as the book's). `rankByLanguage` lists the hits in the
-  app's language first (by primary subtag), keeping the service's order within
-  each group, as the console does.
-- Add asks first (`ConfirmDialog`: "Add this recording to &lt;library&gt;?", the
-  recording's length and section count, as the server knows no byte size and
-  the Bridge picks the folder). Only its confirm queues the fetch.
+- A found work's line names its authors and its language (`languageName`),
+  with no date, and `rankByLanguage` lists the app's language first, as the
+  [console's search](../server/web-ui.md#library--librivox) does.
+- Add asks first (`ConfirmDialog`, with the recording's length and section
+  count, as the console's does). Only its confirm queues the fetch.
 - A row follows the last job it queued or saw open on the work
   (`useFollowedFetch`) and switches only when the work names a different job, so a
   failure still says why and an older answer never takes the row back from the

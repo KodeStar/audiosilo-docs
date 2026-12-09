@@ -19,10 +19,8 @@ Additions:
 
 - **The number of books behind the people lists.** `total_books` on
   [`GET /libraries/{id}/authors` and `/narrators`](reference.md#get-apiv1librariesidauthors--get-apiv1librariesidnarrators):
-  the books the caller can see, each counted once. A book credited to several
-  people counts for each of them in `books`, so adding up the `books` counts can
-  come to more. It has no capability flag. A client reads it when it is there,
-  and against an older server it falls back to that sum.
+  the books the caller can see, each counted once. No capability flag; older
+  servers omit it.
 
 - **Household listening.** A row can now carry the optional boolean
   `outside_grant`. When true, display the row without requesting artwork or

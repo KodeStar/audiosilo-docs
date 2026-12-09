@@ -154,17 +154,17 @@ Implementation notes worth knowing before you change it:
   cleans up. That proves offline playback end to end without a real download. The
   UI can then hide downloads up front where they would never play: with no
   controlling service worker, in an insecure context, or in an SSR pass.
-- `hasControllingSW()` answers true at once when a worker already controls the
-  page, and false at once when none does and the registration failed or never
-  ran (`swRegistrationFailed`, `src/lib/sw-registration.ts`, which
-  `register-sw.web.ts` notes: no `navigator.serviceWorker`, an insecure
-  context, or a refused `register`, as in some private windows). Otherwise it
-  waits for `navigator.serviceWorker.ready` for at most
-  **10 s** (ended early by a registration that fails meanwhile), then up to 3 s
-  more for a first-ever registration to claim the page, before it gives up. `ready` never settles when no worker registers at all, because
-  registration failed or a browser or policy blocks it. Unbounded, the probe hung,
-  and the page kept offering downloads that could never play offline. 10 s leaves a
-  first visit's worker time to install.
+- `hasControllingSW()` answers at once in two cases: true when a worker already
+  controls the page, false when none does and registration failed or never ran
+  (`swRegistrationFailed` in `src/lib/sw-registration.ts`, set by
+  `register-sw.web.ts`: no `navigator.serviceWorker`, an insecure context, or a
+  refused `register`, as in some private windows). Otherwise it waits for
+  `navigator.serviceWorker.ready` for at most **10 s** (ended early by a
+  registration that fails meanwhile), then up to 3 s more for a first-ever
+  registration to claim the page, before it gives up. `ready` never settles when
+  no worker registers at all. Unbounded, the probe hung, and the page kept
+  offering downloads that could never play offline. 10 s leaves a first visit's
+  worker time to install.
 
 ## The registry store (`src/downloads/store.ts`)
 
