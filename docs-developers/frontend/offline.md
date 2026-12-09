@@ -155,7 +155,7 @@ Implementation notes worth knowing before you change it:
   UI can then hide downloads up front where they would never play: with no
   controlling service worker, in an insecure context, or in an SSR pass.
 - `hasControllingSW()` answers at once in two cases: true when a worker already
-  controls the page, false when none does and registration failed or never ran
+  controls the page, false when none does and registration failed or couldn't run
   (`swRegistrationFailed` in `src/lib/sw-registration.ts`, set by
   `register-sw.web.ts`: no `navigator.serviceWorker`, an insecure context, or a
   refused `register`, as in some private windows). Otherwise it waits for

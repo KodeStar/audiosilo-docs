@@ -21,7 +21,6 @@ Additions:
   [`GET /libraries/{id}/authors` and `/narrators`](reference.md#get-apiv1librariesidauthors--get-apiv1librariesidnarrators):
   the books the caller can see, each counted once. No capability flag; older
   servers omit it.
-
 - **Household listening.** A row can now carry the optional boolean
   `outside_grant`. When true, display the row without requesting artwork or
   linking to the book. An absent field means false. See

@@ -260,8 +260,9 @@ unknown, the cover shows an empty frame rather than fetching the full art first.
 
 A source that fails is remembered for the session by every `BookCover`
 (`failedUris`), so another tile, row or hero of the book never asks for it
-again. When the full art failed, the book has no cover: its covers show the
-title at once and ask for no thumbnail either. Only a failure while the device
+again. When the full art failed, the book has no cover on its server: its
+covers show the downloaded copy, else the title, at once, and ask for no
+thumbnail either. Only a failure while the device
 and its server are online counts. The memo clears past 4,000 URIs and whenever a
 server answers again (`onReconnect`), and a new cover changes `cover_version`,
 so its URIs are asked afresh.

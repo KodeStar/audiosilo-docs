@@ -732,7 +732,7 @@ path facts through metaserve's `works/match`.
   and other series. See the [proposal response](api/reference.md#get-apiv1adminbooksmatch-proposal).
 - **A series rename that splits.** When the planned series has a different key
   from the book's current one (`seriesSplitFrom`, `sameSeries` in `lib/series-key.ts`,
-  the console's twin of `match.SeriesKey`), the dialog counts the current
+  the console's twin of `match.SameSeries`), the dialog counts the current
   series' books (`useBookCount`, `/admin/books/facets?only=total`). With other
   books there, or a count that failed, the series row starts unticked with a
   note naming the count ("15 other books are in ...") or saying it couldn't
