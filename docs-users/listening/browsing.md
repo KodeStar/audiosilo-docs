@@ -185,6 +185,10 @@ Results appear as you type, grouped into:
 
 Tap a result to open it. Going back returns you to the same results.
 
+Search shows up to 50 books from each server. When a server finds 50, it may have more, so the counts end in **+**, such as **50+**, and the button that opens the whole list of books reads **Show the first** and the number shown, instead of **Show all**. Type more of the title or the author's name to narrow it down.
+
+Search doesn't look in podcasts. If you have a podcast library and nothing matches, the page says **No books called** what you typed and points you to your shows in **Library**.
+
 ### Characters only once you've met them
 
 Character search can't spoil anything. It only looks at books you've started or finished, and only names characters you've already reached. It uses the [same rule as the Characters tab](recaps-and-characters.md#nothing-gets-spoiled-before-you-reach-it). A quiet line counts any matches it hid. A credit line under the characters links to the book's page on AudioSilo Meta. When the characters come from more than one book, each book gets its own line, which names it. Character search needs community metadata switched on for your server.

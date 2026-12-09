@@ -1436,6 +1436,13 @@ palette. Each group carries its own `GroupState` (`supported`, `isLoading`,
 
 - **Books**: `useSearchAll` across the connections of the person listening,
   de-duplicated (`src/lib/dedup.ts`), with "Also on" for the other servers.
+  Each server is asked for `SEARCH_LIMIT` (50) books, so one answering a full 50
+  may have more: `capped` is then true, and the heading and the Books group
+  count end in "+", the group's toggle reading "Show the first N".
+- **Podcasts aren't searched** (the server's `/search` reads book libraries
+  only). When a connected server has a podcast library (`isPodcastLibrary`), an
+  empty search reads "No books called ..." and names the podcast libraries
+  under Library, instead of "Nothing called ... on your servers".
 - **Series and people** (`usePeopleSources`): every library's `seriesList`,
   `authors` and `narrators` lists on every `browse_people` server. They share the
   Library's `qk.*` cache and its 5-minute `staleTime`. `matchNamed` in
@@ -1575,7 +1582,18 @@ guide: [Upcoming releases](/users/listening/upcoming).
 - **Series pages.** `railEntries` (`series-model.ts`) gives a ghost its
   `release_date`. While the date is still ahead, it is an `outDate`, and the
   list's `entryLine` and the face-out note show "Out Nov 12, 2026" in place of
-  "Not in your library". Otherwise the ghost shows its year.
+  "Not in your library". Otherwise the ghost shows its year. A rail work the
+  server placed no book at takes a series book the server placed nowhere, first
+  by `work_id`, else by its title (`sameSeriesTitle`, with the prefixes
+  `seriesTitlePrefixes` gives for the rail's name and the book's own series),
+  by the server's title match in
+  [What counts](../server/api/reference.md#upcoming-releases): an exact title
+  before a loose one (`titledWorkOf`), never a book whose `work_id` is another
+  rail work's or whose exact title is. Unlike the server's fallback, a book
+  with a series number or a `work_id` the rail doesn't list is placed by title
+  too.
+  So an unmatched "Diary of a Wimpy Kid: Hard Luck (Book 8)" is the Hard Luck
+  entry, not a ghost beside an extra spine.
 - **Kids and demo.** A kid gets no rail, You section, cover or calendar row, and
   the route shows the "not here" state. A demo account reads the list like anyone
   else. Its calendar row explains that it can't subscribe, and asks nothing.

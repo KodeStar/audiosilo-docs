@@ -257,7 +257,7 @@ No IP address is stored.
 
 | Area | Actions |
 |---|---|
-| `user` | `create`; `update`; `delete`; `recovery_clear`; `sign_out_everywhere` (details: `signed_out`, the sessions it ended); the [single sign-on](auth-and-security.md#single-sign-on-openid-connect) actions `oidc_link`, `oidc_create`, `oidc_unlink` and `role_sync`. See the notes below the table for `update`, `delete` and the single sign-on actions. |
+| `user` | `create`; `update`; `delete`; `recovery_clear`; `sign_out_everywhere` (details: `signed_out`, the sessions it ended); `password_reset_cli` (the `reset-admin` command, `via` `system`, the target the admin's username; details: `sessions_ended`, `auth_code_revoked`); the [single sign-on](auth-and-security.md#single-sign-on-openid-connect) actions `oidc_link`, `oidc_create`, `oidc_unlink` and `role_sync`. See the notes below the table for `update`, `delete` and the single sign-on actions. |
 | `oidc` | `pending_dismiss` (details: `issuer`; the target is the waiting sign-in's username, else its subject, never its email) |
 | `member` | `create` (details: `member`, `kind`, `access`, `sign_in_here`); `update` (`member` plus what changed: `name`, `kind`, `access`, and `collections` as a count); `delete`; `session`; `pair`; `device_revoke` (`member`, `device_id`). These record [household members](api/reference.md#household-members) managed from the player. See the notes below the table. |
 | `invite` | `create`, `rotate`, `revoke` |

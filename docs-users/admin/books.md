@@ -65,6 +65,16 @@ The **Series number** follows the main **Series** you choose. If you cleared
 the main series yourself, the default ticks keep it empty and don't add the
 community's main series under **Other series** either.
 
+When the community spells the series differently enough to make it another
+series, such as "The Primal Hunter" for your "Primal Hunter", and other books
+are in your series, the **Series** row starts unticked. A note under it says
+how many other books are in your series, and that ticking it moves this book
+to the community's series on its own. If the console can't count them, the
+row starts unticked too and the note says so.
+
+On a phone, each field is a block of its own: the tick and the field's name,
+then your value under **On your server**, then the community's.
+
 If the community no longer lists a series detail that an earlier match wrote,
 the dialog offers **Revert**. Leave it ticked to restore the value from your files.
 
@@ -461,10 +471,12 @@ book credited to two people counts for each of them.
 ### Merging two spellings
 
 When two names look alike, a suggestion appears above the list, for example
-"“Sanderson, Brandon” looks like Brandon Sanderson". Click **Merge authors** (or
-**Merge narrators**) to use the suggested spelling, as an edit. The merge covers
-the selected library, or all book libraries if you haven't picked one. For two
-names AudioSilo doesn't suggest, use a [bulk edit](#changing-many-books-at-once).
+"“Sanderson, Brandon” looks like Brandon Sanderson". Click **Merge into**
+*name* to use the suggested spelling, as an edit. To keep another of the
+spellings instead, choose it under **Use another spelling** first: the button
+then names it. The merge covers the selected library, or all book libraries if
+you haven't picked one. For two names AudioSilo doesn't suggest, use a
+[bulk edit](#changing-many-books-at-once).
 
 Only a whole credit changes. For example, merging “Sanderson, Brandon” into
 “Brandon Sanderson” leaves “Sanderson, Brandon & Janci Patterson” as written.
@@ -475,7 +487,8 @@ Choose **Undo** in the confirmation to put back each book's earlier name, your
 earlier edit or the community value. A name that came from the book's files or
 folder follows them again. Undo skips a book whose name someone has changed or
 reverted since, or that a scan found had moved, and restores the others. The
-message lists up to three skipped paths and counts any others.
+message lists up to three skipped paths and counts any others. **Undo** stays
+in the confirmation until you close it.
 
 ## Series {/* #series */}
 

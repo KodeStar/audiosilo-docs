@@ -125,12 +125,22 @@ It first revokes the auth code the first start printed beside the password
 the admin rotated since, never printed, stays; on an install whose row names
 none, from before it did, that admin's unlimited, never-expiring invite
 labelled `auth.InitialAdminCodeLabel`). A failure there refuses the reset with
-nothing changed. Then it sets the password through `auth.SetPassword`, the
+nothing changed. Then it sets the password through `auth.ChangePassword`
+(`SetPassword` answering how many sessions it ended), the
 console's rule: every session, open pairing code and remembered browser of the
 account ends. It ends the start's sign-in hint and, for the first-run admin,
 turns `GET /admin/setup`'s `printed_password` false: the password in the log is
 gone. If setting the password fails after the code was revoked, it exits `1`
 saying so, and running it again is the way back in.
+
+Once the password is set and printed, it writes one
+[audit row](backups-and-notifications.md#audit-log),
+`user.password_reset_cli`, through
+`catalog.RecordAudit` on the same database, so the other admins see in the
+console that whoever holds the server's terminal took over an account. It then
+prints "This reset is recorded in the console's Audit log." A failed audit write
+prints a warning instead; the reset stands and the exit is `0`. A run refused
+before the password is set writes no row.
 
 It runs beside a running server. That server checks the new password at once,
 since a sign-in reads the database. A session it has already checked can last up

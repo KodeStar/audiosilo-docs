@@ -526,7 +526,12 @@ all six languages.
   notifications bell (see [The bell](#the-bell)), and the theme and account
   menus. The account menu ends with a "Support AudioSilo" link to GitHub
   Sponsors (`SPONSOR_URL` in `lib/support.ts`).
-- Each destination has a section bar. Phones get a bottom tab bar.
+- Each destination has a section bar. Phones get a bottom tab bar. A section
+  bar or Settings' topic strip that scrolls sideways fades the edge with more
+  past it: `markOverflowEdges` (`lib/overflow-edges.ts`), a ref callback, keeps
+  `data-more-start` and `data-more-end` current as the strip scrolls and
+  resizes, and the `fade-edges` class fades the marked edges. A strip that
+  doesn't scroll at that width is marked at neither edge.
 - Every section has a screen (`PAGES` in `features/section-page.tsx`). An
   unknown section is a 404.
 - Buttons, checkboxes, switches, tabs and radio cards take `focusRing`
@@ -612,7 +617,11 @@ The Overview is built on `GET /admin/stats`, `GET /admin/sessions/live`,
 These screens run on `GET /admin/authors`, `/admin/narrators` and
 `/admin/series`. For an author or narrator suggestion, `useMerge` sends one
 [`POST /admin/books/merge`](api/reference.md#post-apiv1adminbooksmerge) with
-the spellings and the selected library, if any. The confirmation's **Undo**
+the spellings and the selected library, if any. The notice's button names
+the result ("Merge into &lt;name&gt;"), and "Use another spelling" picks
+another of the group's names as the target (the other names are the sources).
+The confirmation stays until dismissed (`timeout: 0`), as does a failed Undo's
+retry. Its **Undo**
 sends the returned books with the original field and target in one
 [`POST /admin/books/merge/undo`](api/reference.md#post-apiv1adminbooksmergeundo).
 If Undo skips books, the console shows up to three paths and counts the rest.
@@ -721,6 +730,14 @@ path facts through metaserve's `works/match`.
   writes a run plans under `overwrite`. A revert row shows the scanned value.
   Changing the main series tick uses `alternate_series` for the series number
   and other series. See the [proposal response](api/reference.md#get-apiv1adminbooksmatch-proposal).
+- **A series rename that splits.** When the planned series has a different key
+  from the book's current one (`seriesSplitFrom`, `sameSeries` in `lib/series-key.ts`,
+  the console's twin of `match.SameSeries`), the dialog counts the current
+  series' books (`useBookCount`, `/admin/books/facets?only=total`). With other
+  books there, or a count that failed, the series row starts unticked with a
+  note naming the count ("15 other books are in ...") or saying it couldn't
+  check. Below `sm` each compare row stacks: tick and label, then the server's
+  value, then the community's, each labelled.
 - **Loading and retry.** Reopening the comparison after an edit requests a
   fresh proposal. Accept stays disabled while the request is pending or has
   failed. **Try again** repeats the request.
@@ -950,7 +967,11 @@ library through the Bridge's `librivox.fetch`. The design is in
   Settings > Metadata, and asks nothing.
 - **Search**: a search box over
   [`GET /admin/librivox/search`](api/reference.md#get-apiv1adminlibrivoxsearch),
-  asked as the admin types. A result opens the work beside it.
+  asked as the admin types. A result opens the work beside it. `rankByLanguage`
+  puts the hits in the console's language (by primary subtag) first, keeping
+  the service's order within each group, and a hit names its language through
+  `Intl.DisplayNames` (`languageName`). It shows no date: `release_date` is the
+  earliest recording's, not the book's.
 - **The work**: [`GET /admin/librivox/work`](api/reference.md#get-apiv1adminlibrivoxwork)
   lists the recordings, each with its readers, length, section count, project id
   and a **LibriVox page** link. A recording in `in_library` shows **In library**
@@ -961,7 +982,12 @@ library through the Bridge's `librivox.fetch`. The design is in
   With no Bridge paired, the sentence links Settings > Bridge. An offline Bridge
   is no block: the note says a book added waits for it.
 - **Add**: a library picker when there are several books libraries (podcast
-  libraries are never offered), then `POST /admin/librivox/fetch`. A refusal shows
+  libraries are never offered), then a confirm ("Add this recording to
+  &lt;library&gt;?", with the recording's length and section count, as the server
+  knows no byte size and the Bridge picks the folder; `ConfirmDialog` with
+  `focusCancel`, so Enter alone adds nothing), then `POST /admin/librivox/fetch`.
+  The confirm closes by itself when a fetch of the recording opens meanwhile
+  or the Bridge stops taking them. A refusal shows
   as a toast (`errors.librivoxInLibrary` for `409 in_library`,
   `librivox.add.notFound` for `404 not_found`, a project the metadata no longer
   lists).
@@ -1484,9 +1510,13 @@ it runs, from [`GET /admin/oidc/status`](api/reference.md#get-apiv1adminoidcstat
 the state (off, not set up correctly with the `problem`, connected, can't reach
 the provider, or not checked yet), the redirect URI with a copy button, and the
 provider fields read only, with a line on where they are set. The client secret
-shows only as set or none. The "Who may sign in" card is a `SettingsForm` over
-`signin.auto_create`, `signin.allowed_group` and `signin.admin_group`, which apply
-at the next sign-in.
+shows only as set or none ("Not set" while single sign-on is off). The "Who may
+sign in" card is a `SettingsForm` over `signin.auto_create`,
+`signin.allowed_group` and `signin.admin_group`, which apply at the next
+sign-in. While `signin.enabled` is false the provider card says to set single
+sign-on up in config.yaml first, linking the User Guide page
+(`SIGNIN_DOCS_URL`), and the "Who may sign in" card is `muted`: dimmed,
+`aria-disabled`, its fields read only.
 
 #### Waiting sign-ins and a person's single sign-on
 
@@ -1655,7 +1685,10 @@ knows (`message_code`, from Bridge v0.7.0, with its `message_params`; `progressO
 `progressText` words it as `bridge.progress.<code>` in the admin's language (six
 locales), its numbers formatted for that language. An older Bridge's progress, an
 unknown code, or a code whose params are missing or not a string or finite number
-shows the Bridge's English `message`, else its `step`. The codes the console knows
+shows the Bridge's English `message`, else its `step`. The "done of total"
+count after it (`progressCount`) is left out when the step already says both
+the total and the item ("Downloading section 8 of 61"), so the line counts
+once. The codes the console knows
 are `PROGRESS_CODES` in `bridge-model.ts`
 ([Job progress](../bridge/pairing-and-jobs.md#job-progress) says how they stay in
 step with the Bridge). A cancelled
@@ -2051,7 +2084,13 @@ query (50 a page, Show older). It filters by area, by person (the admins from
 - a backup schedule in words;
 - an ignored issue's kind by its Health name;
 - a book edit per field;
-- a share's paths as the first few and a count.
+- a share's paths as the first few and a count;
+- a `book.bulk_edit` of one book as "Edited a book";
+- a `library` or `library_id` detail as the library's name (`useLibraryNames`;
+  a deleted library as its id), a `librivox_id` as "LibriVox project N", and
+  ids (`*_id`, `job`, `run`) without digit grouping;
+- `user.password_reset_cli`, the `reset-admin` command's row, by "AudioSilo",
+  with "Sessions signed out" and "Printed auth code ended".
 
 ### The support card
 

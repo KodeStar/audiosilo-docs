@@ -23,6 +23,8 @@ The Upcoming page lists everything in three groups:
 - **Just released** - books that came out in the last 90 days, newest first.
 - **Missing from your series** - books you don't have, such as book 4 when you have books 3 and 5.
 
+A book on your server counts as yours even before it is matched to the community database and without a series number, when its title names a book of the series. For example, "Diary of a Wimpy Kid: Hard Luck (Book 8)" counts as **Hard Luck**, book 8, so Hard Luck isn't listed as missing. A different number never matches: "Primal Hunter 15" isn't book 16.
+
 ![The Upcoming page: the Missing from your series group with covers and dates](/img/screenshots/web-player/upcoming.png)
 
 To open it:
@@ -85,6 +87,8 @@ Kids accounts can't use the calendar, and the [demo](../demo.md) can't make a li
 ## On series pages
 
 A [series page](browsing.md#series-pages) shows books you don't have as pale "ghost" spines. A ghost that isn't out yet shows its release date, like **Out Nov 12, 2026**. One that's already out shows the year it first came out.
+
+A book of yours that isn't matched yet takes its place on the bookcase by its title, by the same rule as [the Upcoming list](#the-upcoming-page), so it doesn't also show as a ghost.
 
 ## When you don't see it {/* #when-you-dont-see-it */}
 

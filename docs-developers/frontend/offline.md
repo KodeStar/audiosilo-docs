@@ -154,12 +154,17 @@ Implementation notes worth knowing before you change it:
   cleans up. That proves offline playback end to end without a real download. The
   UI can then hide downloads up front where they would never play: with no
   controlling service worker, in an insecure context, or in an SSR pass.
-- `hasControllingSW()` waits for `navigator.serviceWorker.ready` for at most
-  **10 s**, then up to 3 s more for a first-ever registration to claim the page,
-  before it gives up. `ready` never settles when no worker registers at all, because
-  registration failed or a browser or policy blocks it. Unbounded, the probe hung,
-  and the page kept offering downloads that could never play offline. 10 s leaves a
-  first visit's worker time to install.
+- `hasControllingSW()` answers at once in two cases: true when a worker already
+  controls the page, false when none does and registration failed or couldn't run
+  (`swRegistrationFailed` in `src/lib/sw-registration.ts`, set by
+  `register-sw.web.ts`: no `navigator.serviceWorker`, an insecure context, or a
+  refused `register`, as in some private windows). Otherwise it waits for
+  `navigator.serviceWorker.ready` for at most **10 s** (ended early by a
+  registration that fails meanwhile), then up to 3 s more for a first-ever
+  registration to claim the page, before it gives up. `ready` never settles when
+  no worker registers at all. Unbounded, the probe hung, and the page kept
+  offering downloads that could never play offline. 10 s leaves a first visit's
+  worker time to install.
 
 ## The registry store (`src/downloads/store.ts`)
 
@@ -577,8 +582,14 @@ Hydrate runs these steps:
    ([The offline companion](#the-offline-companion-offline-metats)).
 
 5. **Probe (web).** `probe()` runs from the start of `hydrate`, and hydrate applies
-   its answer once the registry is read. The answer may downgrade `supported`, and
-   the UI then hides downloads rather than offering ones that won't play offline.
+   its answer once the registry is read, and sets `supportChecked` (true from the
+   start on native and where there is nothing to probe). The answer may downgrade
+   `supported`. Until `supportChecked`, `DownloadControl` draws a blank, disabled
+   placeholder of the offer's size and the book menu offers no Download, so the
+   page never offers a download it then takes back. An unsupported control is
+   pressable: it opens a dialog with the reason (`webUnsupportedReason`, the
+   Downloads page's words, or `notInBrowserReason` for a book that streams
+   transcoded).
    `download` waits for that answer (`probing`, as it waits for `hydrating`). Then it
    refuses with `unsupported` before a byte is fetched, and the control says
    "Downloads unavailable". A `download` that waited gives up (`declined`) when the
@@ -1424,8 +1435,10 @@ reached means it plans nothing this time.
     steady while a download grows.
 
   `useStorage` re-reads the measure and the estimate only when a book lands or leaves.
-- `unsupportedReason` - `insecure`, `no-cache` or `no-worker`, for the page's
-  unsupported state.
+- `unsupportedReason` - `insecure`, `no-cache`, `blocked` (no worker in control
+  and its registration failed, such as in a private window) or `no-worker`, for
+  the page's unsupported state and the download control's dialog
+  (`UNSUPPORTED_KEY`).
 
 Keep-ahead's held-back books (`waiting`, `no-space` and `later` slots not in the
 registry yet) render as `PlannedRow`s in In progress. Entries with

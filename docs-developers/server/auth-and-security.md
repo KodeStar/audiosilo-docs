@@ -973,7 +973,9 @@ and an admin with one may clear their password. An identity from a provider no
 longer configured, or any identity while single sign-on is off, is no way in.
 Unlinking a password-less admin's identity from the running provider is
 `409 admin_needs_password`. Password sign-in and `reset-admin` stay as the way
-back in when the provider is down.
+back in when the provider is down. A `reset-admin` run leaves a
+`user.password_reset_cli` row in the audit log (see
+[Commands](configuration.md#cli-flags-cmdaudiosilo)).
 
 An admin's single sign-on calls `NoteAdminSignIn` as a password sign-in does,
 which stops the start-up sign-in hint (`first_admin` in

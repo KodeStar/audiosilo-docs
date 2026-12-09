@@ -296,8 +296,11 @@ can't hold kids mode back for a finish that never runs.
 
 - "Your library is ready."
 - The library sentence (`readyLine`). It is built from the library names and
-  `bookTotal`, which sums each library's authors list under `browse_people` and is null
-  without it.
+  `bookTotal`: each library's authors list's
+  [`total_books`](../server/api/reference.md#get-apiv1librariesidauthors--get-apiv1librariesidnarrators)
+  summed (under `browse_people`); from an older server, its `books` counts plus
+  `unknown`, which counts a co-authored book once per author. Null without
+  `browse_people`, and until every list has loaded.
 - The listener's latest place on that server (`latestPlace`).
 - The "At home and away" card when the server has both addresses.
 

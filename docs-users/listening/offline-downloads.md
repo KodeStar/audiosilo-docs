@@ -132,7 +132,9 @@ Download each book or episode you want to play. Pages can show [details you've a
 - **With more than one tab open**, a download runs in the tab that started it. Other tabs show it as **In another tab**, with its progress, and can cancel or remove it. If you close the tab running it, the other tabs show it as stopped, and **Retry** fetches only the missing files.
 - If the browser's storage is full, the Downloads page says **Downloads list not saved** and keeps trying.
 
-If a browser can't keep audio offline at all, the Downloads page says why.
+If a browser can't keep audio offline at all, the Downloads page says why. A book's page then shows **Downloads unavailable** where the download button would be. For a book the browser can't play directly, it reads **Can't download in this browser**. Tap either to see why, for example a private window, which can't keep downloads, or a page opened over `http://`.
+
+When the web player starts, it checks whether the browser can keep downloads. Until it knows, a book's download button stays blank and the book's menu has no **Download**.
 
 ## Installing the web player (PWA)
 

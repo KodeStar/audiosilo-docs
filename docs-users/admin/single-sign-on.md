@@ -27,6 +27,11 @@ password (see [Connect the app to your server](../listening/connecting.md)).
 To turn on single sign-on, register AudioSilo at your provider, then give the
 server the provider's details.
 
+Before you do, **Server > Settings > Sign-in** says to set up single sign-on in
+`config.yaml` first, with a link to this page. The client secret reads **Not
+set**, and the **Who may sign in** card is dimmed: you can't change it until
+single sign-on is on.
+
 1. At your provider, create an OpenID Connect client for AudioSilo. Give it
    this redirect URI, with your public address at the front:
    `https://books.example.com/api/v1/auth/oidc/callback`
@@ -109,7 +114,7 @@ stays in kids mode.
 The first time someone signs in, the server looks for their account:
 
 - **A matching email.** When the provider says the email is verified, and it
-  matches the email of exactly one ordinary account, the server links them to
+  matches the email of exactly one listener account, the server links them to
   that account. Set someone's email on their page, under **Sign-in > Email**.
 - **An admin's email** is never linked this way. That sign-in waits for an
   admin to link it, so nobody becomes an admin by changing an email at the
@@ -126,7 +131,7 @@ Household members and demo accounts can't sign in with single sign-on.
 
 Under **Server > Settings > Sign-in > Who may sign in**:
 
-- **Make accounts for new people** makes an ordinary account for someone the
+- **Make accounts for new people** makes a listener account for someone the
   server doesn't know, instead of making them wait.
 - **Only for this group** limits that to members of one group at your
   provider. Everyone else waits for you, including someone whose provider
@@ -146,7 +151,7 @@ the provider verified it, their groups and why they wait. You also get the
 1. Select **Link** to give them an existing account. Pick the account and
    confirm. They sign in to it from then on. When the provider verified their
    email and one account has it, that account is already picked.
-2. Or select **Create account** to make a new ordinary account for them. You
+2. Or select **Create account** to make a new listener account for them. You
    can type a username, or leave it empty to use one from their sign-in.
 3. Or select **Dismiss** to remove the row. It comes back if they try again.
 

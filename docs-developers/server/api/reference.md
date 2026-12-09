@@ -1385,7 +1385,8 @@ to the caller's share scope and without `merge_suggestions`.
   "authors": [
     { "name": "Brandon Sanderson", "books": 14, "duration": 1204112.6 }
   ],
-  "unknown": 3
+  "unknown": 3,
+  "total_books": 412
 }
 ```
 
@@ -1396,6 +1397,11 @@ The narrators route uses the key `narrators` instead of `authors`.
   `author` / `narrator` filter on [`/books`](#get-apiv1librariesidbooks) finds it
   by either name. Names sort case-insensitively.
 - `unknown` counts books with the field blank (they are not listed).
+- `total_books` (2.7.0) counts the library's books the caller can see, each
+  once, the `unknown` ones included. Since a co-credited book counts for each
+  person it names, the `books` counts can add up to more. No capability flag:
+  against an older server, which omits it, a client can only add up the
+  `books` counts and `unknown`.
 - Only books the caller's shares grant are counted, so a share-scoped user never
   sees a count for a book outside their grant.
 
@@ -5480,8 +5486,32 @@ doesn't hold is:
 
 A book whose community work is known holds that work's entry (a range: every entry
 inside it), whatever its own series number says; a book whose work isn't known holds
-the entry at its own series number. A box set counts as held when every volume
-inside it is. Only whole-number positions (and ranges starting on one) can be
+the entry at its own series number. From 2.7.0, a book with no known work, no
+console match and no series number holds the member its title names (the title
+fallback, `upcoming.titleMatch`):
+
+- **Keys.** A title's key is its letters and digits, lower case
+  (`match.SeriesKey`). Its rest is the key with the longest series prefix cut
+  (the community series' name and the book's own series name, each with and
+  without a leading "The"), then a trailing "Book N" dropped. "Book N" counts
+  only as a word of its own followed by nothing but punctuation: "(Book 8)",
+  ", Book #8." and "Book 8" carry 8, "Notebook 2" and "Book Five" none.
+- **Exact** when the two keys are equal. **Loose** when the rests are equal and
+  not empty, the two titles carry no different Book numbers, and a book whose
+  title carries Book N names only a member at position N or with no position
+  (never a range). A bare number is never dropped, so "Primal Hunter 15" never
+  names "Primal Hunter 16".
+- **One work per book.** The first member the title names exactly, in any of
+  the local series' community series in their order, else the first it names
+  loosely. That work is held in every series that lists it.
+
+So "Diary of a Wimpy Kid: Hard Luck (Book 8)" holds "Hard Luck" at 8, and
+"Azarinth Healer: A LitRPG Adventure (Book 5)" never holds the member at 1 of
+that title. The player's series page places a book the server didn't place by
+the same title match
+([Upcoming releases](../../frontend/state-and-data.md#upcoming-releases)).
+
+A box set counts as held when every volume inside it is. Only whole-number positions (and ranges starting on one) can be
 `missing`: a novella at 2.5 is never a gap, though it is a preorder or a release
 like any other member.
 
@@ -9521,8 +9551,10 @@ the signals and the limit on a signal many books share.
 - `books` - each copy as a [`GET /admin/books`](#get-apiv1adminbooks) row plus
   `listeners` (people with progress on it), the copy worth keeping **first**
   (better format, then a single file, then the higher bitrate, then more
-  listeners). Under `id_length_differs` the order says nothing about which to
-  keep.
+  listeners). From 2.7.0, between copies of one format tier and file shape
+  whose bitrates round to the same kbps, more chapters decides first, before
+  the exact bitrate and the listeners. Under
+  `id_length_differs` the order says nothing about which to keep.
 - `ignored` says whether the comparison is dismissed. A dismissal applies to
   one pair or one group's exact membership. Other comparisons can include the
   same book. A group that gains or loses a copy needs its own decision.
