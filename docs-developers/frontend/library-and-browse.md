@@ -189,6 +189,14 @@ found, and the opened work's recordings under it.
 
 - Add goes to the library the page was opened from, or the one picked when the
   server has several books libraries. Podcast libraries are never offered.
+- A found work's line names its authors and its language by name
+  (`languageName`), with no date (the hit's `release_date` is the earliest
+  recording's, which read as the book's). `rankByLanguage` lists the hits in the
+  app's language first (by primary subtag), keeping the service's order within
+  each group, as the console does.
+- Add asks first (`ConfirmDialog`: "Add this recording to &lt;library&gt;?", the
+  recording's length and section count, as the server knows no byte size and
+  the Bridge picks the folder). Only its confirm queues the fetch.
 - A row follows the last job it queued or saw open on the work
   (`useFollowedFetch`) and switches only when the work names a different job, so a
   failure still says why and an older answer never takes the row back from the
@@ -252,6 +260,14 @@ live in `src/components/library/`:
 household row's own, else the book's (see
 [the API client](state-and-data.md#the-api-client-srcapiclientts)). While the server's flags are
 unknown, the cover shows an empty frame rather than fetching the full art first.
+
+A source that fails is remembered for the session by every `BookCover`
+(`failedUris`), so another tile, row or hero of the book never asks for it
+again. When the full art failed, the book has no cover: its covers show the
+title at once and ask for no thumbnail either. Only a failure while the device
+and its server are online counts. The memo clears past 4,000 URIs and whenever a
+server answers again (`onReconnect`), and a new cover changes `cover_version`,
+so its URIs are asked afresh.
 
 ### CoverTile
 

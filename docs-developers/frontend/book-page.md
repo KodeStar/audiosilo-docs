@@ -412,7 +412,9 @@ hero and the tabs.
   recording, t)`. `work` is the `bookMetaWork` value (the matched work, or an unmatched
   book's generated one). It is the one source of every work-level field, the credit
   included, and `BookAbout` takes it as a required prop. `recording` (the match's,
-  from `matchedMeta`) gives the recording facts.
+  from `matchedMeta`) gives the recording facts. Each detail row is a label beside
+  its value, which wraps by word; at large text (`useLargeText()`) the label sits
+  above the value instead.
   - The text is picked once into `source` (`AboutSource`), the first that exists:
     1. `'community'`: the community's `community_description`. It is CC BY-SA, so the
        server's `attribution` is rendered beside it with **Improve this**, which opens
