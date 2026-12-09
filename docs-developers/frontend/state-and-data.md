@@ -1582,12 +1582,16 @@ guide: [Upcoming releases](/users/listening/upcoming).
 - **Series pages.** `railEntries` (`series-model.ts`) gives a ghost its
   `release_date`. While the date is still ahead, it is an `outDate`, and the
   list's `entryLine` and the face-out note show "Out Nov 12, 2026" in place of
-  "Not in your library". Otherwise the ghost shows its year. A series book with
-  no `work_id` takes a rail work by its title (`sameSeriesTitle`, with the
-  prefixes `seriesTitlePrefixes` gives for the rail's name and the book's own
-  series), by the server's title fallback rule in
+  "Not in your library". Otherwise the ghost shows its year. A rail work the
+  server placed no book at takes a series book the server placed nowhere, first
+  by `work_id`, else by its title (`sameSeriesTitle`, with the prefixes
+  `seriesTitlePrefixes` gives for the rail's name and the book's own series),
+  by the server's title match in
   [What counts](../server/api/reference.md#upcoming-releases): an exact title
-  before a loose one, never a book whose exact title is another rail work's.
+  before a loose one (`titledWorkOf`), never a book whose `work_id` is another
+  rail work's or whose exact title is. Unlike the server's fallback, a book
+  with a series number or a `work_id` the rail doesn't list is placed by title
+  too.
   So an unmatched "Diary of a Wimpy Kid: Hard Luck (Book 8)" is the Hard Luck
   entry, not a ghost beside an extra spine.
 - **Kids and demo.** A kid gets no rail, You section, cover or calendar row, and
