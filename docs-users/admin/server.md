@@ -428,8 +428,8 @@ account it was for. Sign-ins and listening are in
 
 A spelling merge shows as **Edited several books** (**Edited a book** when it
 changed one), with the spelling you chose, how many books changed and the
-library, when the merge covered one library. **Merged spellings** lists up to 20 of the old spellings. An **Undo**
-that restores books adds a second entry, with the field it put back (for example
+library, when the merge covered one library. **Merged spellings** lists up to
+20 of the old spellings. An **Undo** that restores books adds a second entry, with the field it put back (for example
 "author") under **Reverted** and how many books.
 
 A password reset with the `reset-admin` command (see

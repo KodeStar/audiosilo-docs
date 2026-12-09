@@ -93,8 +93,8 @@ When AudioSilo suggests a copy to keep, it prefers, in this order:
 
 1. the better format (M4B/AAC over MP3);
 2. a single file over several;
-3. the higher bitrate, or, when the bitrates are the same to the nearest kbps,
-   more chapters;
+3. the higher bitrate, then more chapters when the bitrates match to the
+   nearest kbps;
 4. more listeners.
 
 If you want to keep two narrations, for example, choose **They're different

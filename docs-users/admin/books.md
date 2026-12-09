@@ -474,8 +474,9 @@ When two names look alike, a suggestion appears above the list, for example
 "“Sanderson, Brandon” looks like Brandon Sanderson". Click **Merge into**
 *name* to use the suggested spelling, as an edit. To keep another of the
 spellings instead, choose it under **Use another spelling** first: the button
-then names it. The merge covers the selected library, or all book libraries if you haven't picked one. For two
-names AudioSilo doesn't suggest, use a [bulk edit](#changing-many-books-at-once).
+then names it. The merge covers the selected library, or all book libraries if
+you haven't picked one. For two names AudioSilo doesn't suggest, use a
+[bulk edit](#changing-many-books-at-once).
 
 Only a whole credit changes. For example, merging “Sanderson, Brandon” into
 “Brandon Sanderson” leaves “Sanderson, Brandon & Janci Patterson” as written.
@@ -486,8 +487,8 @@ Choose **Undo** in the confirmation to put back each book's earlier name, your
 earlier edit or the community value. A name that came from the book's files or
 folder follows them again. Undo skips a book whose name someone has changed or
 reverted since, or that a scan found had moved, and restores the others. The
-message lists up to three skipped paths and counts any others. The confirmation
-stays until you close it, so **Undo** is there until then.
+message lists up to three skipped paths and counts any others. **Undo** stays
+in the confirmation until you close it.
 
 ## Series {/* #series */}
 

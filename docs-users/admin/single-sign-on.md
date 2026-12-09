@@ -27,6 +27,11 @@ password (see [Connect the app to your server](../listening/connecting.md)).
 To turn on single sign-on, register AudioSilo at your provider, then give the
 server the provider's details.
 
+Before you do, **Server > Settings > Sign-in** says to set up single sign-on in
+`config.yaml` first, with a link to this page. The client secret reads **Not
+set**, and the **Who may sign in** card is dimmed: you can't change it until
+single sign-on is on.
+
 1. At your provider, create an OpenID Connect client for AudioSilo. Give it
    this redirect URI, with your public address at the front:
    `https://books.example.com/api/v1/auth/oidc/callback`
@@ -37,11 +42,6 @@ server the provider's details.
    recreates the container with the new variables. A plain restart keeps the
    old ones.
 5. Open **Server > Settings > Sign-in** in the console.
-
-Until then, **Server > Settings > Sign-in** says to set up single sign-on in
-`config.yaml` first, with a link to this page. The client secret reads **Not
-set**, and the **Who may sign in** card is dimmed: you can't change it until
-single sign-on is on.
 
 **Status** now reads **Connected to the provider**. The console's sign-in page
 and the web player's sign-in screen show **Sign in with** and the name you chose.

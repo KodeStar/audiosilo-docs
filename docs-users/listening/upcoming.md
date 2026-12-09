@@ -23,6 +23,8 @@ The Upcoming page lists everything in three groups:
 - **Just released** - books that came out in the last 90 days, newest first.
 - **Missing from your series** - books you don't have, such as book 4 when you have books 3 and 5.
 
+A book on your server counts as yours even before it is matched to the community database and without a series number, when its title names a book of the series. For example, "Diary of a Wimpy Kid: Hard Luck (Book 8)" counts as **Hard Luck**, book 8, so Hard Luck isn't listed as missing. A different number never matches: "Primal Hunter 15" isn't book 16.
+
 ![The Upcoming page: the Missing from your series group with covers and dates](/img/screenshots/web-player/upcoming.png)
 
 To open it:
@@ -48,8 +50,6 @@ The date is the earliest audiobook release the community database knows of. Your
 A **New** badge marks a preorder or new release your server first listed in the last seven days.
 
 If you use more than one server, the list combines them. Each book names the server that's missing it, so you may already have it on another server.
-
-A book on your server counts as yours even before anyone has matched it to the community database, and even without a series number, when its title names a book of the series. For example, "Diary of a Wimpy Kid: Hard Luck (Book 8)" counts as **Hard Luck**, book 8, so Hard Luck isn't listed as missing. When the title says "Book 8", it counts only for the series' book 8, or for a book the series gives no number. A different number in the title never matches: "Primal Hunter 15" isn't book 16.
 
 ## Add to your calendar {/* #add-to-your-calendar */}
 

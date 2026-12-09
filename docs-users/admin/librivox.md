@@ -33,8 +33,8 @@ To add a book, open **Library > LibriVox** in the admin console.
    length, how many sections it has and its LibriVox project number.
 3. Pick the library, when you have more than one books library.
 4. Press **Add**, or **Add to** *your library* when there is only one.
-5. A box asks **Add this recording to** *your library*?, with the recording's
-   length and number of sections. Press **Add** to start. **Cancel** is
+5. Check the recording's length and number of sections in the box that asks
+   **Add this recording to** *your library*?, then press **Add**. **Cancel** is
    selected first, so pressing Enter alone adds nothing.
 
 The recording's row shows the Bridge's progress, and the library it is going
