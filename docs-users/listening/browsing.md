@@ -185,7 +185,7 @@ Results appear as you type, grouped into:
 
 Tap a result to open it. Going back returns you to the same results.
 
-Search shows up to 50 books from each server. When a server has more, the counts end in **+**, such as **50+**, and the button that opens the whole list reads **Show the first 50** instead of **Show all**. Type more of the title or the author's name to narrow it down.
+Search shows up to 50 books from each server. When a server finds 50, it may have more, so the counts end in **+**, such as **50+**, and the button that opens the whole list of books reads **Show the first** and the number shown, instead of **Show all**. Type more of the title or the author's name to narrow it down.
 
 Search doesn't look in podcasts. If you have a podcast library and nothing matches, the page says **No books called** what you typed and points you to your shows in **Library**.
 
