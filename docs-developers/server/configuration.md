@@ -1579,8 +1579,8 @@ folder`, with `read` alone for a read check and `file` for a file.
   refuse it)`. Changing `PUID`/`PGID` would not help.
 - **Owned by root**: give access, `for example by making 1000:1000 its owner
   on the host`. It never suggests running the server as root.
-- **Owner or group unmapped** (`65534` or `4294967294`): the folder belongs
-  to nobody, so the hint points to the NFS export's `root_squash` or
+- **Owner or group unmapped** (`65534` or `4294967294`): the hint says `Its
+  owner or group is nobody` and points to the NFS export's `root_squash` or
   `all_squash` setting and user ID mapping, or else to giving access. It never
   suggests running as nobody.
 - **Any other owner, in a container**: set `PUID` and `PGID` to the owner's
@@ -1650,7 +1650,8 @@ doesn't stall it. Where `statx` is refused and the walk falls back to
   devices keep their owners.
 - The separate backups ownership step runs only for an explicit absolute
   `AUDIOSILO_BACKUP_DIR`. It creates the folder if it is missing (`mkdir -p`,
-  as root), then applies `chown -h` to the folder and to regular
+  as root, so missing parent folders are created too and stay root's), then
+  applies `chown -h` to the folder and to regular
   files directly inside it matching `audiosilo-*.db` or `.audiosilo-*`.
   If any path component is a symbolic link, including the folder itself, it
   skips that ownership change. The write check warns if the account lacks
@@ -1678,11 +1679,14 @@ The NFS crash it warns of is [server#626](https://github.com/KodeStar/audiosilo-
 A data or backups folder that doesn't exist yet is skipped, with no
 warning: the server creates the data folder when it starts and the backups
 folder with its first backup, and either step reports its own permission
-error if it fails. For each folder that exists, the command creates and
-removes a private temporary file to check write access. It tries to list an entry from
-each mounted content folder outside the data tree. It separately opens
-mounted regular files for reading, including files mounted inside the data
-folder. A warning for a file names that file.
+error if it fails. In a container started as root, the entrypoint has
+already created an explicit `AUDIOSILO_BACKUP_DIR`, so that folder is only
+missing here when root's `mkdir -p` failed.
+For each folder that exists, other than the container root, the command
+creates and removes a private temporary file to check write access. It tries
+to list an entry from each mounted content folder outside the data tree. It
+separately opens mounted regular files for reading, including files mounted
+inside the data folder. A warning for a file names that file.
 
 The probes run concurrently and share one five-second deadline, including
 owner lookups. Each path still waiting at the deadline gets a network-share
