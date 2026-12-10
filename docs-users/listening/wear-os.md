@@ -29,6 +29,10 @@ The Wear OS app has been tested on the Wear OS emulator, not yet on a real watch
 
 ## Setting it up
 
+:::note[Coming to Google Play]
+The Wear OS app is coming to Google Play, where it is reviewed apart from the phone app. Until it is there, install the watch APK from GitHub (see [Install both apps from the same place](#install-both-apps-from-the-same-place)) and skip step 2.
+:::
+
 1. On your phone, open your [account page](account.md#opening-it) for the server.
 2. On the **Wear OS watch** card, tap **Install on watch**. Google Play opens on your watch at AudioSilo. Install it there.
 
