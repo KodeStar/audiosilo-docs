@@ -1571,13 +1571,12 @@ configuration or records a server ID, also stops startup and names the file.
 the explanation includes the server's numeric user and group IDs and, when
 available, the owner's IDs (`The server runs as user 1000:1000 and the folder
 belongs to 0:0.`). For a read-only mount it explains how to enable writes.
-Otherwise the fix depends on the owner, checked in this order (`hint`), with
-"give access" meaning `give user 1000:1000 read and write access to the
-folder` (`read` alone for a read check, `file` for a file):
+Otherwise the fix depends on the owner, checked in this order (`hint`).
+"Give access" below is `give user 1000:1000 read and write access to the
+folder`, with `read` alone for a read check and `file` for a file.
 
-- **Owned by the server's own user**: the folder's permissions refuse it, so
-  the fix is only to give access, `(its permissions refuse it)`. Changing
-  `PUID`/`PGID` would not help.
+- **Owned by the server's own user**: give access, noting `(its permissions
+  refuse it)`. Changing `PUID`/`PGID` would not help.
 - **Owned by root**: give access, `for example by making 1000:1000 its owner
   on the host`. It never suggests running the server as root.
 - **Owner or group unmapped** (`65534` or `4294967294`): the folder belongs
@@ -1591,6 +1590,8 @@ folder` (`read` alone for a read check, `file` for a file):
   (`user: "1026:100"`).
 - **Any other owner, on a native install**: run the server as the owner, or
   give access.
+
+The full warnings, as users see them, are in [The container keeps restarting](/users/troubleshooting#permission-denied).
 
 If the existing backups folder refuses writes, the launcher warns that
 `backups will fail`. A failed backup reports `permission_denied`. A backups
