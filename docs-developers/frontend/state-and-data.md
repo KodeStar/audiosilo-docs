@@ -1592,8 +1592,14 @@ guide: [Upcoming releases](/users/listening/upcoming).
   rail work's or whose exact title is. Unlike the server's fallback, a book
   with a series number or a `work_id` the rail doesn't list is placed by title
   too.
-  So an unmatched "Diary of a Wimpy Kid: Hard Luck (Book 8)" is the Hard Luck
-  entry, not a ghost beside an extra spine.
+  `readSeriesTitle` reads a title as the server's `readTitle` does, the trailing
+  series name included: after the prefix cut and the "Book N" drop, a series
+  name ending what is left, as whole words after another word
+  (`seriesTitleSuffix`, a combining mark part of its word by `WORD_CHAR`), is
+  cut when something stays.
+  So an unmatched "Diary of a Wimpy Kid: Hard Luck (Book 8)" or "Hard Luck -
+  Diary of a Wimpy Kid, Book 8" is the Hard Luck entry, not a ghost beside an
+  extra spine.
 - **Kids and demo.** A kid gets no rail, You section, cover or calendar row, and
   the route shows the "not here" state. A demo account reads the list like anyone
   else. Its calendar row explains that it can't subscribe, and asks nothing.

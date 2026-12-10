@@ -5493,9 +5493,17 @@ fallback, `upcoming.titleMatch`):
 - **Keys.** A title's key is its letters and digits, lower case
   (`match.SeriesKey`). Its rest is the key with the longest series prefix cut
   (the community series' name and the book's own series name, each with and
-  without a leading "The"), then a trailing "Book N" dropped. "Book N" counts
-  only as a word of its own followed by nothing but punctuation: "(Book 8)",
-  ", Book #8." and "Book 8" carry 8, "Notebook 2" and "Book Five" none.
+  without a leading "The"), then a trailing "Book N" dropped, then a series
+  name (one of the same prefixes) that ends what is left cut too, when
+  something stays (`upcoming.seriesSuffix`). It counts only as whole words
+  after another word of the title before its "Book N", whatever joins them
+  (" - ", ": ", ", ", a space), and a combining mark is part of its word, so a
+  decomposed (NFD) title reads as its NFC spelling. So "Hard Luck - Diary of a
+  Wimpy Kid, Book 8" has the rest `hardluck` and Book 8, while "Wing" in
+  "Redwing" or a name mid-title ("Hard Luck: Diary of a Wimpy Kid Extras") is
+  never cut. "Book N" counts only as a word of its own followed by nothing but
+  punctuation: "(Book 8)", ", Book #8." and "Book 8" carry 8, "Notebook 2" and
+  "Book Five" none.
 - **Exact** when the two keys are equal. **Loose** when the rests are equal and
   not empty, the two titles carry no different Book numbers, and a book whose
   title carries Book N names only a member at position N or with no position
@@ -5505,7 +5513,8 @@ fallback, `upcoming.titleMatch`):
   the local series' community series in their order, else the first it names
   loosely. That work is held in every series that lists it.
 
-So "Diary of a Wimpy Kid: Hard Luck (Book 8)" holds "Hard Luck" at 8, and
+So "Diary of a Wimpy Kid: Hard Luck (Book 8)" and "Hard Luck - Diary of a Wimpy
+Kid, Book 8" hold "Hard Luck" at 8, and
 "Azarinth Healer: A LitRPG Adventure (Book 5)" never holds the member at 1 of
 that title. The player's series page places a book the server didn't place by
 the same title match

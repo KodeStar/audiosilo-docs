@@ -23,7 +23,7 @@ The Upcoming page lists everything in three groups:
 - **Just released** - books that came out in the last 90 days, newest first.
 - **Missing from your series** - books you don't have, such as book 4 when you have books 3 and 5.
 
-A book on your server counts as yours even before it is matched to the community database and without a series number, when its title names a book of the series. For example, "Diary of a Wimpy Kid: Hard Luck (Book 8)" counts as **Hard Luck**, book 8, so Hard Luck isn't listed as missing. A different number never matches: "Primal Hunter 15" isn't book 16.
+A book on your server counts as yours even before it is matched to the community database and without a series number, when its title names a book of the series. For example, "Diary of a Wimpy Kid: Hard Luck (Book 8)" counts as **Hard Luck**, book 8, so Hard Luck isn't listed as missing. The series name can come after the title too: "Hard Luck - Diary of a Wimpy Kid, Book 8" counts as Hard Luck, book 8, as well. A different number never matches: "Primal Hunter 15" isn't book 16.
 
 ![The Upcoming page: the Missing from your series group with covers and dates](/img/screenshots/web-player/upcoming.png)
 
