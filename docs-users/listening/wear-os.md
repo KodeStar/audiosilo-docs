@@ -43,7 +43,7 @@ The Wear OS app is coming to Google Play, where it is reviewed apart from the ph
 
 ![The Wear OS watch card on an Android phone, with Set up your watch and Books on your watch](pathname:///img/screenshots/wear/phone-card.png)
 
-You can also install AudioSilo from Google Play on the watch itself. The card then offers **Set up your watch** straight away.
+If AudioSilo is already on the watch, the card offers **Set up your watch** straight away.
 
 The sign-in works once, for 10 minutes. If the watch says **Waiting for your server to sign in**, it can keep trying by itself while AudioSilo is open in that time. If the watch hasn't signed in, open AudioSilo on it. If the time runs out, tap **Send again** on the card. When the watch already uses this account and can reach your server, Send again keeps its sign-in, so the watch doesn't show up twice under **Signed-in devices**.
 
