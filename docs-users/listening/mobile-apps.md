@@ -9,7 +9,7 @@ You can listen to AudioSilo in three places. All three are the same player, with
 
 - **Web player** - open `/web` on your server, for example `https://books.example.com/web`. Nothing to install. On a phone you can [add it to your home screen](offline-downloads.md).
 - **iPhone and iPad** - get AudioSilo from the **[App Store](https://apps.apple.com/us/app/audiosilo/id6783431375)**. It includes the [Apple Watch](apple-watch.md) app.
-- **Android** - get AudioSilo from **[Google Play](https://play.google.com/store/apps/details?id=app.audiosilo)**, or install it [without Google Play](#android-without-google-play). The [Wear OS](wear-os.md) watch app is coming to Google Play. Until then, [install it from GitHub](wear-os.md#install-both-apps-from-the-same-place).
+- **Android** - get AudioSilo from **[Google Play](https://play.google.com/store/apps/details?id=app.audiosilo)**, or install it [without Google Play](#android-without-google-play). The [Wear OS](wear-os.md) watch app is coming to Google Play. Until then, install it and the phone app from GitHub (see [Install both apps from the same place](wear-os.md#install-both-apps-from-the-same-place)).
 
 Then [connect the app to your server](connecting.md). A QR code is quickest.
 
