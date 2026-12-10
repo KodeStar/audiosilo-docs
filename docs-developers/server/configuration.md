@@ -1569,12 +1569,28 @@ configuration or records a server ID, also stops startup and names the file.
 
 `internal/fsaccess` explains permission errors for files and folders. On Unix
 the explanation includes the server's numeric user and group IDs and, when
-available, the owner's IDs. For a root-owned path it suggests granting the
-server account access. For a read-only mount it explains how to enable writes.
-When the owner or group is unmapped (`65534` or `4294967294`), the hint
-points to the NFS export's squash settings and user ID mapping. A path owned
-by root or by the server user still gets advice specific to that owner.
-On a native install it can suggest running the server as the owner.
+available, the owner's IDs (`The server runs as user 1000:1000 and the folder
+belongs to 0:0.`). For a read-only mount it explains how to enable writes.
+Otherwise the fix depends on the owner, checked in this order (`hint`), with
+"give access" meaning `give user 1000:1000 read and write access to the
+folder` (`read` alone for a read check, `file` for a file):
+
+- **Owned by the server's own user**: the folder's permissions refuse it, so
+  the fix is only to give access, `(its permissions refuse it)`. Changing
+  `PUID`/`PGID` would not help.
+- **Owned by root**: give access, `for example by making 1000:1000 its owner
+  on the host`. It never suggests running the server as root.
+- **Owner or group unmapped** (`65534` or `4294967294`): the folder belongs
+  to nobody, so the hint points to the NFS export's `root_squash` or
+  `all_squash` setting and user ID mapping, or else to giving access. It never
+  suggests running as nobody.
+- **Any other owner, in a container**: set `PUID` and `PGID` to the owner's
+  IDs (`Set PUID=1026 and PGID=100 (the folder's owner) on the container`), or
+  give access. A container started with `user:` or `--user`
+  (`AUDIOSILO_STARTED_AS_USER=1`) is told to run as the owner instead
+  (`user: "1026:100"`).
+- **Any other owner, on a native install**: run the server as the owner, or
+  give access.
 
 If the existing backups folder refuses writes, the launcher warns that
 `backups will fail`. A failed backup reports `permission_denied`. A backups
@@ -1632,7 +1648,8 @@ doesn't stall it. Where `statx` is refused and the walk falls back to
   can also change owner. Read-only file mounts, mounted sockets, pipes and
   devices keep their owners.
 - The separate backups ownership step runs only for an explicit absolute
-  `AUDIOSILO_BACKUP_DIR`. It applies `chown -h` to the folder and to regular
+  `AUDIOSILO_BACKUP_DIR`. It creates the folder if it is missing (`mkdir -p`,
+  as root), then applies `chown -h` to the folder and to regular
   files directly inside it matching `audiosilo-*.db` or `.audiosilo-*`.
   If any path component is a symbolic link, including the folder itself, it
   skips that ownership change. The write check warns if the account lacks
@@ -1657,8 +1674,11 @@ pools local disks and gets no network-share warning.
 The advice for users is in [The data folder is on a network share](/users/troubleshooting#the-data-folder-is-on-a-network-share).
 The NFS crash it warns of is [server#626](https://github.com/KodeStar/audiosilo-server/issues/626).
 
-For each existing data or backups folder, the command creates and removes a
-private temporary file to check write access. It tries to list an entry from
+A data or backups folder that doesn't exist yet is skipped, with no
+warning: the server creates the data folder when it starts and the backups
+folder with its first backup, and either step reports its own permission
+error if it fails. For each folder that exists, the command creates and
+removes a private temporary file to check write access. It tries to list an entry from
 each mounted content folder outside the data tree. It separately opens
 mounted regular files for reading, including files mounted inside the data
 folder. A warning for a file names that file.
