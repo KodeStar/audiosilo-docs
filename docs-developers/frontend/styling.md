@@ -91,7 +91,8 @@ Don't branch on `scheme === 'dark'` yourself. The check on a solid success fill
 **Both themes pass WCAG AA, with and without high contrast.** `src/theme/contrast.test.ts`
 holds every text pair at 4.5:1 and every non-text pair at 3:1, in both themes and
 both contrast sets. The non-text pairs are field outlines, `border-strong`, the
-focus ring, the brand fill on the page and on `track`, and `primary` on `track`.
+focus ring, the brand fill on the page, on a card and on `track`, and `primary`
+on `track`.
 A token change that drops a pair below its ratio fails `npm test`.
 
 ### High contrast
@@ -111,6 +112,9 @@ each theme with its overrides laid over it. The overrides are not in the CSS.
     and its fills with it. The test holds each surface measurably further from
     the page than in the normal set, and each fill further from a card.
   - `track` moves further from the page and from a card.
+  - The shelf plank (`shelf-edge`) moves with the page and stays at least as far
+    from it as in the normal set. Light's `topbar` takes the darker page colour,
+    and dark's `seq-0`, the listening calendar's empty day, lifts with the fills.
   - `border` and `glass-border` move one small step and stay under 2:1 on the
     page and on a card. `input` and `border-strong` stay under 4.5:1. The test
     enforces both ceilings.
@@ -145,7 +149,7 @@ each theme with its overrides laid over it. The overrides are not in the CSS.
   Several chart colours fall under 3:1 on the high-contrast track, so in high
   contrast it draws a 1 px `primary` edge at the end of the used space.
 
-The ratios each set holds are in the frontend `STYLEGUIDE.md` (sections 14 and 17).
+The ratios each set holds are in the frontend `STYLEGUIDE.md` (sections 3 and 14).
 
 ## Fonts
 
