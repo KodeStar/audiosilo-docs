@@ -55,9 +55,9 @@ A browser can't tell Wi-Fi from mobile data, so in the web player **On Wi-Fi** d
 
 Choose **Light**, **Dark**, or **System** to follow your device. On a tablet or computer, the profile menu also has a quick light/dark switch.
 
-**High contrast** makes text, borders and status colours stronger, in Light and in Dark. See [High contrast](#high-contrast).
+**High contrast** makes text and status colours stronger and sets cards further apart from the background, in Light and in Dark. Choose **System**, **On** or **Off**. See [High contrast](#high-contrast).
 
-![Settings on a computer with Appearance open: Light, Dark and System, and High contrast (On or Off) below them](/img/screenshots/web-player/settings-appearance.png)
+![Settings on a computer with Appearance open: Light, Dark and System, and High contrast (System, On or Off) below them with System selected](/img/screenshots/web-player/settings-appearance.png)
 
 ## Language
 
@@ -117,23 +117,26 @@ In the ebook reader, the reader's **−** and **+** buttons also change the text
 
 ### High contrast
 
-High contrast turns on when your device asks for more contrast, even with the app's setting **Off** (the setting tells you so):
+High contrast makes text and status colours stronger and separates cards from the background. To choose it, open **Settings > Appearance** and set **High contrast**:
+
+- **System**: on while your device asks for more contrast. This is the default, and the setting tells you when the device turns it on.
+- **On**: always on in AudioSilo.
+- **Off**: the normal colours, even when your device asks for more contrast.
+
+Your device asks for more contrast with these settings:
 
 - **iPhone and iPad**: Settings > Accessibility > Display & Text Size > Increase Contrast.
 - **Android**: **High contrast text** in Android's accessibility settings (**Outline text** on Android 16).
 - **Web player**: your browser's more-contrast preference. On a Mac, browsers follow **Increase contrast** in System Settings > Accessibility > Display.
 
-To turn it on for AudioSilo only, open **Settings > Appearance** and set **High contrast** to **On**.
-
 With high contrast on:
 
-- Text, borders and field outlines get darker in Light and lighter in Dark. Grey secondary text changes the most.
+- Text gets darker in Light and lighter in Dark. Grey secondary text changes the most.
 - Pink text and status colours, such as warnings and errors, get stronger.
-- Outlines show the full length of progress bars and sliders, including the book timeline and series progress. In **Downloads**, a line marks where used storage ends.
+- Cards, menus and grey panels stand further apart from the background. In Light the page behind the white cards gets darker, and in Dark the cards get lighter. Borders change only slightly.
+- The empty part of progress bars and sliders stands further apart from the background, so their full length shows. In **Downloads**, a line marks where used storage ends.
 
 The layout stays the same, and Light, Dark and System work as before.
-
-To turn off the high contrast your device asks for, change the setting on your device.
 
 ### Screen readers
 

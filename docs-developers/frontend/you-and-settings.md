@@ -227,8 +227,8 @@ shortcuts, never a second copy. The rules are the pure `settings-model.ts`:
     Household is a page of its own (see [Household page and members](household.md)).
   - `settingsGroups(supportAvailable)` drops Support where `isSupportAvailable()` says
     the build can't link to it (Apple builds).
-  - There is no Accessibility pane. The one accessibility setting, **High contrast**,
-    sits in the Appearance pane under Light, Dark and System (see
+  - There is no Accessibility pane. The one accessibility setting, **High contrast**
+    (System, On or Off), sits in the Appearance pane under Light, Dark and System (see
     [High contrast](styling.md#high-contrast)). Text size follows the system, and the
     style guide says not to show a switch that does nothing.
 - `parseSettingsSection` maps `preferences`, absent, unknown or a hidden pane to the

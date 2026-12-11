@@ -90,25 +90,46 @@ Don't branch on `scheme === 'dark'` yourself. The check on a solid success fill
 
 **Both themes pass WCAG AA, with and without high contrast.** `src/theme/contrast.test.ts` holds every text
 pair at 4.5:1 and every non-text pair at 3:1 (field outlines, `border-strong`, the
-brand fill on the page and on its `track`), in both themes and both contrast sets.
-A token change that drops a pair below its ratio fails `npm test`.
+focus ring, the brand fill on the page and on its `track`, and `primary` on the
+`track`), in both themes and both contrast sets. A token change that drops a pair
+below its ratio fails `npm test`.
 
 ### High contrast
 
 High contrast is **a run-time swap, not a third theme**. `tokens.json` has a
-`highContrast` block with `light` and `dark` overrides: only the tokens that change
-(the text colours, `border`, `border-strong`, `input`, `brand-ink`, the status
-colours, `community` and `glass-border`). `gen:tokens` validates that block and
-emits `colors.highContrast.light` and `.dark`, each theme with its overrides laid
-over it. The overrides are not in the CSS.
+`highContrast` block with `light` and `dark` overrides: only the tokens that change.
+`gen:tokens` validates that block and emits `colors.highContrast.light` and `.dark`,
+each theme with its overrides laid over it. The overrides are not in the CSS.
 
-- **When it is on**: `highContrastActive(osAsks, switchOn)` in
-  `src/theme/high-contrast.ts`. The OS asks through `src/theme/os-contrast.ts`
-  (`AccessibilityInfo.isDarkerSystemColorsEnabled` on iOS,
-  `isHighTextContrastEnabled` on Android, with their change events) and
-  `os-contrast.web.ts` (`matchMedia('(prefers-contrast: more)')`). The setting is
-  Settings > Appearance > High contrast (On or Off), stored under `audiosilo.highContrast`.
-  Off follows the OS, so the setting never turns off what the device asks for.
+- **What it changes**: like iOS Increase Contrast, it widens the gap between the
+  background and what sits on it, and it outlines nothing.
+  - The text colours, `brand-ink`, the status colours and `community` get stronger.
+    `contrast.test.ts` checks that no text pair is weaker than in the normal set,
+    and that muted and subtle text reach 7:1 on the page and on cards.
+  - The surfaces move apart. Dark lifts `card`, `popover`, `secondary`, `muted`
+    and `accent` off the page. Light darkens `background` under its white cards,
+    and its fills with it. The test holds each surface measurably further from
+    the page than in the normal set, and each fill further from a card.
+  - `track` moves further from the page and from a card, with the brand fill
+    still at 3:1 on it.
+  - `border` and `glass-border` move one small step and stay under 2:1 on the
+    page and on a card. `input` and `border-strong` stay under 4.5:1. The test
+    enforces both ceilings, so the sets can't draw a bright outline round every
+    card, row and control.
+- **When it is on**: `highContrastActive(osAsks, pref)` in
+  `src/theme/high-contrast.ts`. The setting is Settings > Appearance > High
+  contrast, a `HighContrastPref` of `'system'`, `'on'` or `'off'`, stored under
+  `audiosilo.highContrast`. On and Off hold whatever the OS asks. System, the
+  default, is on while the OS asks.
+  - The OS asks through `src/theme/os-contrast.ts`
+    (`AccessibilityInfo.isDarkerSystemColorsEnabled` on iOS,
+    `isHighTextContrastEnabled` on Android, with their change events) and
+    `os-contrast.web.ts` (`matchMedia('(prefers-contrast: more)')`).
+  - `restoredHighContrast` reads the stored value. Builds up to 2.7.0 stored a
+    boolean whose false followed the OS, so a stored `true` restores as `'on'`.
+    A stored `false`, nothing stored or a corrupt value restores as `'system'`.
+  - The static web shell (`+html.tsx`) paints the high-contrast page colour under
+    `prefers-contrast: more`, so a System launch never flashes the normal one.
 - **How it is applied**: `ThemeProvider` calls `applyHighContrast`, which writes
   the high-contrast values into Uniwind's `light` and `dark` theme variables
   (`Uniwind.updateCSSVariables`, both schemes at once) and writes the normal values
@@ -121,12 +142,11 @@ over it. The overrides are not in the CSS.
 - Secondary text on an ink fill uses `primary-muted-foreground`. Examples
   include a selected filter's count, an option's caption, a toast description
   and the book time in a seek tooltip. High contrast raises the pair to at least 7:1.
-- Use `bg-track` for the unfilled part of a progress bar. In high contrast,
-  `TrackOutline` draws a 1 px `input` border under the fill. Sliders, listening
-  rank bars, storage, and the unplayed portions of book and series tracks use
-  this outline. The storage bar also draws a 1 px `primary` edge at the end of
-  the used space in high contrast. For a hairline under about 4 px, pass
-  `outline={false}` to `ProgressBar`.
+- Use `bg-track` for the unfilled part of a progress bar or slider. High contrast
+  changes the track's colour and draws no outline round it. The one exception is
+  the Downloads storage bar: several chart colours fall under 3:1 on the
+  high-contrast track, so in high contrast it draws a 1 px `primary` edge at the
+  end of the used space.
 
 The ratios each set holds are in the frontend `STYLEGUIDE.md` (sections 14 and 17).
 
