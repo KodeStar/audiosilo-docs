@@ -88,11 +88,11 @@ inside `ThemeProvider`, so there is one theme subscription, not one per icon.
 Don't branch on `scheme === 'dark'` yourself. The check on a solid success fill
 (the finished flag on covers and spines) is `successForeground`, never white.
 
-**Both themes pass WCAG AA, with and without high contrast.** `src/theme/contrast.test.ts` holds every text
-pair at 4.5:1 and every non-text pair at 3:1 (field outlines, `border-strong`, the
-focus ring, the brand fill on the page and on its `track`, and `primary` on the
-`track`), in both themes and both contrast sets. A token change that drops a pair
-below its ratio fails `npm test`.
+**Both themes pass WCAG AA, with and without high contrast.** `src/theme/contrast.test.ts`
+holds every text pair at 4.5:1 and every non-text pair at 3:1, in both themes and
+both contrast sets. The non-text pairs are field outlines, `border-strong`, the
+focus ring, the brand fill on the page and on `track`, and `primary` on `track`.
+A token change that drops a pair below its ratio fails `npm test`.
 
 ### High contrast
 
@@ -110,16 +110,14 @@ each theme with its overrides laid over it. The overrides are not in the CSS.
     and `accent` off the page. Light darkens `background` under its white cards,
     and its fills with it. The test holds each surface measurably further from
     the page than in the normal set, and each fill further from a card.
-  - `track` moves further from the page and from a card, with the brand fill
-    still at 3:1 on it.
+  - `track` moves further from the page and from a card.
   - `border` and `glass-border` move one small step and stay under 2:1 on the
     page and on a card. `input` and `border-strong` stay under 4.5:1. The test
-    enforces both ceilings, so the sets can't draw a bright outline round every
-    card, row and control.
+    enforces both ceilings.
 - **When it is on**: `highContrastActive(osAsks, pref)` in
   `src/theme/high-contrast.ts`. The setting is Settings > Appearance > High
   contrast, a `HighContrastPref` of `'system'`, `'on'` or `'off'`, stored under
-  `audiosilo.highContrast`. On and Off hold whatever the OS asks. System, the
+  `audiosilo.highContrast`. On and Off ignore the OS. System, the
   default, is on while the OS asks.
   - The OS asks through `src/theme/os-contrast.ts`
     (`AccessibilityInfo.isDarkerSystemColorsEnabled` on iOS,
@@ -143,10 +141,9 @@ each theme with its overrides laid over it. The overrides are not in the CSS.
   include a selected filter's count, an option's caption, a toast description
   and the book time in a seek tooltip. High contrast raises the pair to at least 7:1.
 - Use `bg-track` for the unfilled part of a progress bar or slider. High contrast
-  changes the track's colour and draws no outline round it. The one exception is
-  the Downloads storage bar: several chart colours fall under 3:1 on the
-  high-contrast track, so in high contrast it draws a 1 px `primary` edge at the
-  end of the used space.
+  changes only the track's colour. The Downloads storage bar is the one exception.
+  Several chart colours fall under 3:1 on the high-contrast track, so in high
+  contrast it draws a 1 px `primary` edge at the end of the used space.
 
 The ratios each set holds are in the frontend `STYLEGUIDE.md` (sections 14 and 17).
 

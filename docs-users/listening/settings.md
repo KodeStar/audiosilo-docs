@@ -55,7 +55,7 @@ A browser can't tell Wi-Fi from mobile data, so in the web player **On Wi-Fi** d
 
 Choose **Light**, **Dark**, or **System** to follow your device. On a tablet or computer, the profile menu also has a quick light/dark switch.
 
-**High contrast** makes text and status colours stronger and sets cards further apart from the background, in Light and in Dark. Choose **System**, **On** or **Off**. See [High contrast](#high-contrast).
+**High contrast** has three choices: **System**, **On** and **Off**. See [High contrast](#high-contrast).
 
 ![Settings on a computer with Appearance open: Light, Dark and System, and High contrast (System, On or Off) below them with System selected](/img/screenshots/web-player/settings-appearance.png)
 
@@ -91,7 +91,7 @@ On the web and Android, **Support AudioSilo** links to GitHub Sponsors.
 
 ## Accessibility
 
-The player follows your device's text size, contrast setting and screen reader. The only accessibility setting in the app is **High contrast**, under Appearance.
+The player follows your device's text size and screen reader, and by default its contrast setting. The only accessibility setting in the app is **High contrast**, under Appearance.
 
 ### Text size
 
@@ -117,7 +117,7 @@ In the ebook reader, the reader's **−** and **+** buttons also change the text
 
 ### High contrast
 
-High contrast makes text and status colours stronger and separates cards from the background. To choose it, open **Settings > Appearance** and set **High contrast**:
+High contrast makes text and status colours stronger and makes cards stand out more from the background, in Light and in Dark. To choose it, open **Settings > Appearance** and set **High contrast**:
 
 - **System**: on while your device asks for more contrast. This is the default, and the setting tells you when the device turns it on.
 - **On**: always on in AudioSilo.
@@ -133,10 +133,10 @@ With high contrast on:
 
 - Text gets darker in Light and lighter in Dark. Grey secondary text changes the most.
 - Pink text and status colours, such as warnings and errors, get stronger.
-- Cards, menus and grey panels stand further apart from the background. In Light the page behind the white cards gets darker, and in Dark the cards get lighter. Borders change only slightly.
-- The empty part of progress bars and sliders stands further apart from the background, so their full length shows. In **Downloads**, a line marks where used storage ends.
+- Cards, menus and grey panels stand out more from the background. In Light the page behind the white cards gets darker. In Dark the cards get lighter.
+- The empty part of progress bars and sliders stands out more, so their full length shows. In **Downloads**, a line marks where used storage ends.
 
-The layout stays the same, and Light, Dark and System work as before.
+The layout stays the same, and so does your choice of Light, Dark or System.
 
 ### Screen readers
 
