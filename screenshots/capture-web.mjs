@@ -1096,7 +1096,7 @@ async function captureWide(name, viewport, shots) {
 
   if (wanted(shots.settingsAppearance)) {
     // Settings at ?section=appearance:
-    // Light / Dark / System and High contrast at its default, Off.
+    // Light / Dark / System and High contrast at its default, System.
     await step('settings appearance', async () => {
       await page.goto(BASE + 'settings?section=appearance', {waitUntil: 'networkidle', timeout: 45000});
       await tid(page, 'settings-high-contrast').waitFor({timeout: 15000});
