@@ -589,15 +589,18 @@ It is its own job, with its own estimate, cancel, failure and notification. The
 queue's dedupe makes it nothing when one is open. A generate job that read an
 ebook (its result's `source` is `ebook`: an `.epub` the index hasn't recorded
 yet) chains nothing. The generate estimate's `readalong_follows` says whether
-one would follow. The Bridge reuses the run's transcript by the
+one would follow by the three conditions above; it doesn't foresee a generate
+job reading such an `.epub`. The Bridge reuses the run's transcript by the
 [reuse table](#the-reuse-table).
 
 **The job's mode.** The book route's `book` carries `readalong_from_narration` and
 `chapters` (`{title, start}`, whole-book seconds). `ReadalongJob` runs in
 narration mode when the book has no ebook, or only a narration one, and the
 switch is on. It skips `CheckEPUB`, and its request carries the chapters and the
-file name to write, `<prefix>readalong.epub`. Otherwise it runs as before, and a
-book with no ebook fails "this book has no ebook".
+file name to write, `<prefix>readalong.epub`. Otherwise it runs as before: a
+book with no ebook fails "this book has no ebook", and one whose only ebook is a
+narration EPUB fails "Read-along from the narration was turned off for this
+book's library; nothing was written."
 
 ### The stage
 
@@ -610,7 +613,8 @@ book with no ebook fails "this book has no ebook".
    no loop (`qa.LoopSpans`). No alignment pass runs.
 2. **Choose each chapter's text.** A chapter whose every touched window healed
    takes its words. A chapter with a window that didn't heal takes its
-   `transcripts-repaired/` plain text instead (a `narration.Passage`), split into
+   `transcripts-repaired/` plain text instead (else its `transcripts-text/`,
+   else its words joined; a `narration.Passage`), split into
    paragraphs on blank lines, else every 8 sentences. Its sentences have no
    times, so they are map gaps with no highlight, rather than words that repeat.
 3. **Build the EPUB** (`narration.Build`) into `readalong/narration.epub`, with
@@ -697,9 +701,10 @@ a full replace. The read-along estimate turns it into `transcripts {held, until}
 which the console shows as "Uses the kept transcript (until ...)" or "Transcribes
 again".
 
-- `store.HeldTranscripts` lists each finished audio run's book with
-  `until` = its `ended_at` plus `transcripts.retention_days`. It names only the
-  books of the libraries the link names, and only the current server's runs.
+- `generate.Handler.HeldTranscripts` lists each finished audio run's book with
+  `until` = its `ended_at` plus `transcripts.retention_days`, from
+  `store.HeldTranscripts` (the current server's runs only), and keeps only the
+  books of the libraries the link names.
 - Migration `0023` adds `generate_books.server_id`, the server whose job the
   mapping records. A Bridge paired again never names the old server's paths to
   the new one, even when library ids match. Rows from before it read `''` and are

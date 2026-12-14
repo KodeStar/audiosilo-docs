@@ -1566,7 +1566,9 @@ is **`"2.8.0"`**. The gate passes:
 - a Bridge token, whatever its client, since its jobs read the book's ebook.
 
 A cast token never passes. Neither does a missing or other client, a watch, or an
-API key sent without a recognized `X-AudioSilo-Client`.
+API key with no recognized client. As for podcasts, the client is this request's
+valid `X-AudioSilo-Client` header, else the token's stored one
+([The client gate](#the-client-gate)).
 
 `api.withCredential` decides it once per request and puts the answer in the
 context (`catalog.WithNarrationEbooks`). The book readers drop the narration EPUB

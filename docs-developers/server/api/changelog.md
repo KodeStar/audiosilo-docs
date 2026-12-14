@@ -33,7 +33,8 @@ Changes to existing routes:
   isn't `AudioSilo/2.8.0` or later (or the console, or `AudioSilo/dev`) gets such
   a book with no `ebook` and no `readalong`, and `404` from `/ebook`,
   `/readalong` and `/reading-progress`, as for a book with no ebook. An API tool
-  sees it only with a recognized `X-AudioSilo-Client` header. See
+  sees it only with a recognized client: its `X-AudioSilo-Client` header, or the
+  one its token last sent. See
   [The narration EPUB and old players](../auth-and-security.md#the-narration-epub-and-old-players).
 
 - **Recovering an invite sign-in after a reload.** The retry of a lost

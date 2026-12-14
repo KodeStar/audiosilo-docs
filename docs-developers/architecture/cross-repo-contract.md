@@ -1621,8 +1621,8 @@ instead of `409 no_ebook`.
 - A generate or detect job that ends `done` on such a book chains a
   `readalong.align`.
 - `PUT /bridge/transcripts` reports which books' transcripts the Bridge keeps, for
-  the estimate's `transcripts` and `from_narration`. The generate estimate gains
-  `readalong_follows`.
+  the read-along estimate's `transcripts`. That estimate also gains
+  `from_narration`, and the generate estimate `readalong_follows`.
 - A real ebook's map replaces the narration one, and the Bridge then removes the
   EPUB. The contribute path never sends either file.
 

@@ -12452,7 +12452,7 @@ With `kind=readalong.align` the answer is the read-along confirmation's:
 |---|---|
 | `asr_hours` | one transcription of the book's whole audio at the Bridge's `asr_seconds_per_audio_hour`, as for generate (a loop-repair round and the heal's windows can add to it). Much less when the Bridge still has the book's transcript (a re-align takes minutes); never an agent |
 | `figures`, `writable` | as above |
-| `ebook` | the book's ebook (`{path, size, source?}`), `null` when it has none: queueing is then `409 no_ebook` unless `from_narration` |
+| `ebook` | the book's ebook (`{path, size, source?}`), `null` when it has none. With none, or only one with `source: "transcript"`, queueing is `409 no_ebook` unless `from_narration` |
 | `from_narration` | from 2.8.0: the job would write the EPUB from the narration. The book has no real ebook (`ebook` is `null` or carries `source: "transcript"`), its library's switch is on and the Bridge says `readalong_narration` |
 | `transcripts` | from 2.8.0: `{held, until}`, whether the Bridge's last [transcripts report](#put-apiv1bridgetranscripts) keeps the book's transcript past now, and until when (`until` `null` when not held). `null` from a Bridge without `readalong_narration`, which never reports, and when the report can't be read. A hint only: the job's own check at its start decides |
 | `readalong` | the book's map now, as [`Book.readalong`](#get-apiv1librariesiditem); `null` for none |
