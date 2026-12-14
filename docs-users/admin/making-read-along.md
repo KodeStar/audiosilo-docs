@@ -26,8 +26,8 @@ It needs an admin and a Bridge.
 ## The Read-along card
 
 Open the book in **Library > Books**. A book with an ebook has a **Read-along**
-card under **Chapters**. So does a book with none in a library that
-[reads along from the narration](#read-along-without-an-ebook).
+card under **Chapters**. So does a book without one, in a library with
+[Read-along from the narration](#read-along-without-an-ebook) turned on.
 
 ![A book's Read-along card: Ready, how much of the text lines up, with Make again](/img/screenshots/admin/book-readalong.png)
 
@@ -130,13 +130,13 @@ To turn it on:
 2. Turn on **Read-along from the narration**.
 3. Click **Save changes**.
 
-It is off by default. With it on, the Read-along card of a book with no ebook
+With it on, the Read-along card of a book with no ebook
 offers **Make read-along**. The confirmation says whether the Bridge still keeps
-the book's transcript, and until when. When it doesn't, it says the Bridge
-transcribes the book again, and how many hours that can take.
+the book's transcript, and until when. If not, it says the Bridge must transcribe the book again, and
+how many hours that can take.
 
 The Bridge also makes the read-along when it finishes **Generate** or
-[Detect chapters](chapter-detection.md) for such a book. It reuses the transcript
+[Detect chapters](chapter-detection.md) for a book with no ebook. It reuses the transcript
 that job made.
 
 Turning the switch off stops new ones. Read-alongs already made stay, and
@@ -147,8 +147,8 @@ listeners keep them.
 The written ebook has one section per chapter, named after the book's chapters.
 Paragraphs break where the narrator pauses. The text is the transcript, so it can
 have the mistakes of speech recognition, such as misspelled names. Where the
-Bridge couldn't repair a stretch of the transcript, that chapter's text has no
-highlight.
+Bridge couldn't clean up a stretch of the transcript, that chapter isn't
+highlighted.
 
 Listeners read it and follow the narration as with any ebook. The player shows
 it from version 2.8.0, on the web and in the apps. Older apps don't show it at
@@ -169,8 +169,8 @@ ebook and deletes the one it wrote.
 The written ebook and its read-along stay when the Bridge deletes its
 transcripts. Making them again after that transcribes the book again.
 
-If the Bridge keeps transcripts for `0` days, it keeps them after **Generate** or
-**Detect chapters** until the read-along that follows ends. If that read-along
+With transcripts kept for `0` days, the Bridge still holds them after **Generate**
+or **Detect chapters** until the read-along that follows ends. If that read-along
 hasn't started within an hour, the Bridge deletes them anyway.
 
 ## Where it is saved

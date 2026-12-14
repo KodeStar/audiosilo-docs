@@ -1847,6 +1847,9 @@ Setup and contributions:
   key.
 - An older Bridge sends no `park.message`, and its page takes the message from the
   job's `error`. An older server stores the field with the rest of the progress.
+- An older Bridge ignores a `not_held` reason and records the job lost, as before.
+  An older server sends no reason, so a newer Bridge records the job lost.
+- A signed-in player still gets the `bridge` block.
 
 Read-along from the narration:
 
@@ -1856,9 +1859,6 @@ Read-along from the narration:
   no transcripts report.
 - An older Bridge never says `readalong_narration`, so the server queues and
   chains nothing from the narration, and the estimate's `transcripts` is `null`.
-- An older Bridge ignores a `not_held` reason and records the job lost, as before.
-  An older server sends no reason, so a newer Bridge records the job lost.
-- A signed-in player still gets the `bridge` block.
 
 Read-along:
 

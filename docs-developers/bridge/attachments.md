@@ -217,13 +217,9 @@ a read-along. A `readalong.align` job in
 `readalong.json` whose `ebook.file` names it. It is never written in a podcasts
 library, nor for a book with a real ebook.
 
-The server only looks at it, never parses it: a regular file, never through a
-link, at most 64 MiB (`metadata.MaxNarrationEbook`), and a zip whose directory
-lists `META-INF/container.xml`. It is stored on the book's row, not in
-`book_attachments`, and becomes the book's ebook only while the book has no
-`.epub` of its own (see [The narration EPUB](../server/scanner.md#the-narration-epub)).
-The name comes last in the signature's order, so a book without it keeps its
-stored signature.
+The server checks it without parsing it, stores it on the book's row rather than
+in `book_attachments`, and takes it as the book's ebook only while the book has
+no `.epub` of its own. See [The narration EPUB](../server/scanner.md#the-narration-epub).
 
 ## How the Bridge writes them
 
@@ -402,8 +398,8 @@ Migrations `0048`, `0050`, `0051`, `0058` and `0101`:
   the ebook of a book with a map, and the ebook signature it was computed for (see
   [Read-along](readalong.md#on-the-server)).
 - `books.narration_ebook_path`, `narration_ebook_size` and `narration_ebook_sig`
-  (`0101`): a readable `readalong.epub`, written with `attachments_sig`, `''`
-  and `0` for none.
+  (`0101`): a readable `readalong.epub`, written with `attachments_sig`. Empty
+  (`''`, `0`) when there is none.
 
 Both are derived from the files, so they are **rebuildable**. They are not
 durable state, and a move never carries them: a moved book's folder takes its
@@ -414,8 +410,9 @@ durable state, and a move never carries them: a moved book's folder takes its
 book's signature names a characters, recaps or description file.
 
 - `sigParts` is an allow-list. `bridge.json`, `chapters.json`, `readalong.json`
-  or `readalong.epub` alone, or a name a later server adds, is none. Found chapters are the book's
-  chapters, and a map is how its text lines up; neither is generated content.
+  or `readalong.epub` alone, or a name a later server adds, is none. Found
+  chapters are the book's chapters, and a map is how its text lines up; neither
+  is generated content.
 - It is read from the narrow column, so a list never joins `book_attachments`.
 - Every book object carries it: lists, search, `item`, recent, and the next book's
   `book`. The player's identifier-gated surfaces (`metaEnabledFor`) use it to ask

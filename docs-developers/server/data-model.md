@@ -377,8 +377,8 @@ never holds a token or a code.
   resolve their scanned values (see
   [Metadata overrides and effective values](#metadata-overrides-and-effective-values)).
 - `readalong_from_narration` (`0` by default) lets the Bridge write an EPUB from
-  the narration of a book with no ebook and make its read-along. A books
-  library's only: turning it on for a podcasts library is `400 invalid_library_kind`.
+  the narration of a book with no ebook and make its read-along. Books libraries
+  only: turning it on for a podcasts library is `400 invalid_library_kind`.
   Switching it off stops new jobs; what exists stays indexed and served. See
   [Read-along from the narration](../bridge/readalong.md#from-the-narration).
 - `sort_order` drives library listing order. It is **also** the tiebreaker
@@ -568,8 +568,8 @@ dates from 0001. Later migrations added these columns:
   [how the scanner records an ebook digest](scanner.md#hashing-for-read-along-only).
 - `narration_ebook_path`, `narration_ebook_size` and `narration_ebook_sig`
   *(0101)*: the EPUB a Bridge wrote from the narration, found among the book's
-  attachments (`.audiosilo/readalong.epub`) and written with `attachments_sig`,
-  `''` and `0` for none. They are read only while `ebook_path` is `''`: a real
+  attachments (`.audiosilo/readalong.epub`) and written with `attachments_sig`.
+  Empty (`''`, `0`) when there is none. They are read only while `ebook_path` is `''`: a real
   ebook always wins. The digest columns above then hold this file's digest. See
   [The narration EPUB](scanner.md#the-narration-epub).
 
@@ -2777,7 +2777,7 @@ The migration history so far:
 | 0098 | `progress_last_span` | Adds nullable `last_span_end`, `last_span_pos` and `last_span_version` to [`progress`](#progress). Reads return the device's span end time and position only while the row is at the version the span wrote. |
 | 0099 | `match_runs_auto` | Adds `match_runs.auto INTEGER NOT NULL DEFAULT 0`. Existing and admin-started runs have 0. Server-started runs have 1 and a NULL `started_by`. The catalog retains the newest ten runs of each kind separately, and an automatic `ready` run past them while its review holds an unapplied item for a book still not linked to a community work. |
 | 0100 | `invite_exchanges_by_code` | Rebuilds [`invite_exchanges`](#invite_exchanges) keyed on `(code_id, device_hash)`, so a device that redeems the invite again retries its own session instead of claiming another use. Carries over each device's newest record of an invite whose pairing token is not revoked. Keeps `pairing_id`, with a trigger, for a server rolled back to 2.7.x. |
-| 0101 | `readalong_from_narration` | Adds `libraries.readalong_from_narration` (`INTEGER NOT NULL DEFAULT 0`), the books library's switch for a read-along made from the narration. Adds `books.narration_ebook_path`, `narration_ebook_size` and `narration_ebook_sig`, the EPUB a Bridge wrote from the narration, read only while the book has no real ebook. Creates [`bridge_transcripts`](#bridge_transcripts). No backfill: no narration EPUB exists before it, and a book whose attachments signature lists one is read again by the next scan, the name being new to it |
+| 0101 | `readalong_from_narration` | Adds `libraries.readalong_from_narration` (`INTEGER NOT NULL DEFAULT 0`), the books library's switch for a read-along made from the narration. Adds `books.narration_ebook_path`, `narration_ebook_size` and `narration_ebook_sig`, the EPUB a Bridge wrote from the narration, read only while the book has no real ebook. Creates [`bridge_transcripts`](#bridge_transcripts). No backfill: no narration EPUB exists before it, and a book whose attachments signature lists one is read again by the next scan, since the name is new to its signature |
 
 `server_state.progress_feed` identifies the Audible progress feed. A restore renews this ID before
 clients can page it. The separate data-folder mark detects a database restored behind the last
