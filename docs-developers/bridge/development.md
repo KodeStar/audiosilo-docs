@@ -112,6 +112,7 @@ internal/
               0003 generate_books, server_jobs.server_id, books.contrib_mode,
               0004 workers, 0005 books.goal, 0006 accounts, 0007-0008 podcasts,
               0009-0012, 0014, 0017-0018, 0020 and 0022 Audible,
+              0023 generate_books.server_id (the held transcripts report),
               0013 idx_books_unfinished: a partial
               index whose WHERE is unfinishedBook's word for word, so the
               periodic passes scan only the books the engine may act on)
@@ -130,6 +131,7 @@ internal/
   toolfetch/ audio/ asr/ transcript/ ebook/ scratch/ qa/ spelling/ agent/ repair/
   pipeline/ contrib/ state/ eta/ scheduler/ supervisor/ metaops/ events/ pricing/ fsutil/
   chapterdetect/ (Phase 1d: a chapterless book's chapters from its narration; pure)
+  narration/ (the byte-deterministic EPUB written from a book's transcript; a pure leaf)
   -- shared helpers --
   timeutil/   cancellable waits and HTTP Retry-After parsing
   transfer/   book download staging, waits for writable mappings, no-replace file installs

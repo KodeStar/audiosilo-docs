@@ -1773,6 +1773,7 @@ A book's hidden **`.audiosilo/`** folder holds what the
 | `chapters.json` | chapters |
 | `bridge.json` | provenance |
 | `readalong.json` | the read-along map |
+| `readalong.epub` | an EPUB the Bridge wrote from the narration, for a book with no ebook ([The narration EPUB](#the-narration-epub)) |
 
 A single-file book's files carry its file stem first (`Book.characters.json`),
 in a `.audiosilo/` beside it.
@@ -1819,8 +1820,9 @@ audiosilo-meta's formats, and a map against its own head checks.
 - A file that fails is logged, left out, and not read again until it changes.
 - A file that can't be read right now keeps what is stored.
 
-The details and the storage (`book_attachments`, migrations `0048`, `0050`,
-`0051` and `0058`) are in
+`readalong.epub` is only looked at, never parsed, and is stored on the book's
+row, not in `book_attachments`. The details and the storage (`book_attachments`,
+migrations `0048`, `0050`, `0051` and `0058`) are in
 [The .audiosilo folder](../bridge/attachments.md#how-the-server-finds-them).
 Only a read-along map's head is stored. The server streams the file through
 [`/readalong`](api/reference.md#get-apiv1librariesidreadalong).
@@ -1887,6 +1889,36 @@ meanwhile is never followed out.
 **The size** (`books.ebook_size`, migration `0058`) is recorded with
 `ebook_path` (`UpsertBook`, `SetEbooks`). It is backfilled from the
 signature's leading size, never parsed out of `ebook_sig` per row.
+
+### The narration EPUB
+
+A Bridge can write an EPUB from a book's transcript for a book with no ebook
+([Read-along from the narration](../bridge/readalong.md#from-the-narration)). It
+sits with the attachments, as `.audiosilo/readalong.epub` (`<stem>.readalong.epub`
+beside a single-file book), never beside the audio.
+
+- **Indexing.** The attachments readers take it (`metadata.ReadNarrationEbook`):
+  a regular file, never through a link, at most `metadata.MaxNarrationEbook`,
+  and a readable zip by `metadata.ReadableEpub`. A podcasts library never reads
+  one. The scan records it with the other attachments, in
+  `books.narration_ebook_path`, `narration_ebook_size` and `narration_ebook_sig`
+  (migration `0101`), never in `ebook_path`. The name comes last in
+  `metadata.AttachmentNames`, so every stored `attachments_sig` without it stays
+  the same.
+- **A real ebook wins at read time.** The book's ebook is `ebook_path` when it is
+  set, else the narration EPUB with `source: "transcript"`
+  (`catalog.effectiveEbook`). The digest's due list and compare-and-set read the
+  same choice. A real `.epub` added later becomes the book's ebook at the next
+  scan, and its read-along map then reads `stale` (`ebook_changed`). Nothing is
+  deleted: the Bridge removes its EPUB once it has made a map for the real one.
+- **Opening.** `library.OpenBookEbook` and `OpenBookEbookBounded` open the
+  book's ebook by its source: a real one through `OpenEbook`, a narration one
+  through `metadata.OpenAttachmentFile`, with the same regular-file,
+  below-the-root and same-file checks. `/ebook`, the digest and the post-pass all
+  go through them. `RefreshEbook` leaves a narration EPUB to the attachments
+  readers.
+- **Old players** never see it: the server drops it for a player before 2.8.0
+  ([The narration EPUB and old players](auth-and-security.md#the-narration-epub-and-old-players)).
 
 ### Hashing, for read-along only
 

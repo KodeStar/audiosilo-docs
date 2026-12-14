@@ -349,6 +349,7 @@ Failures a person can fix also carry a machine-readable **`code`** next to
 | `invalid_schedule` | `400` | a library `scan_schedule` that isn't `""`, `every:<N>h` (1, 3, 6, 12, 24) or `daily:HH:MM` (`POST`/`PATCH /admin/libraries`) |
 | `invalid_pattern` | `400` | a library `ignore_patterns` list the server refuses: more than 100 patterns, one over 200 bytes, one that matches nothing, or a malformed wildcard; the message names the line (`POST`/`PATCH /admin/libraries`, `POST /admin/setup/preview`) |
 | `invalid_metadata_source` | `400` | a library `metadata_source` other than `"tags"` or `"path"` (`POST`/`PATCH /admin/libraries`) |
+| `invalid_library_kind` | `400` | from 2.8.0, `readalong_from_narration: true` on a podcasts library (`POST`/`PATCH /admin/libraries`) |
 | `not_indexable` | `404` | `POST /admin/libraries/{id}/book/rescan` on a path with no book any more (gone, not a book, or skipped by the library's ignore rules); the Bridge's `POST /bridge/rescan` on a path with nothing indexable (with `mode: "attachments"`, no indexed book there) |
 | `current_device` | `409` | `DELETE /admin/devices/{id}` on the token making the request (sign out instead) |
 | `no_access` | `409` | `PATCH /admin/libraries/{id}/progress` that would start progress on a book the person can't see (their own access, not the admin's) |
@@ -394,7 +395,7 @@ Failures a person can fix also carry a machine-readable **`code`** next to
 | `detect_open` | `409` | `POST /admin/bridge/jobs` for `sidecars.generate` while a `chapters.detect` job is queued or working for the book (the generate job after it reuses its transcription), or for `sidecars.describe` or `readalong.align` while one is open |
 | `in_library` | `409` | `POST /admin/librivox/fetch` for a LibriVox recording already on this server, in any library; the body also carries the first book's `library_id` and `path` |
 | `readalong_open` | `409` | `POST /admin/bridge/jobs` for `sidecars.generate` while a `readalong.align` job is queued or working for the book (a parked one is cancelled instead), or for `chapters.detect` while one is open: all three transcribe the same audio on the Bridge |
-| `no_ebook` | `409` | `POST /admin/bridge/jobs` for `readalong.align` for a book the index holds no ebook for |
+| `no_ebook` | `409` | `POST /admin/bridge/jobs` for `readalong.align` for a book the index holds no real ebook for (none, or only one made from the narration), unless its library's `readalong_from_narration` is on and the Bridge says `readalong_narration` |
 | `no_readalong` | `404` | [`GET /libraries/{id}/readalong`](reference.md#get-apiv1librariesidreadalong) for a book with no read-along map (none, one that fails the server's checks, no ebook, a part's path, a podcast library) |
 | `readalong_stale` | `409` | [`GET /libraries/{id}/readalong`](reference.md#get-apiv1librariesidreadalong) for a map made for another ebook or other audio, with `reason` `ebook_changed` or `audio_changed` |
 | `describe_open` | `409` | `POST /admin/bridge/jobs` for `chapters.detect` while a `sidecars.describe` job is open for the book |

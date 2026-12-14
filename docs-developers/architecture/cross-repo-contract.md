@@ -1609,6 +1609,25 @@ The estimate gains `kind=readalong.align`, and the rescan answer gains
 `attachments.readalong`. A change to the map touches the Bridge's writer, the
 server's head checks and the player's reader. See [Read-along](../bridge/readalong.md).
 
+**From the narration** (server 2.8.0, Bridge 0.8.0). For a book with no real ebook,
+in a books library whose `readalong_from_narration` is on, `readalong.align`
+writes an EPUB from the transcript (`.audiosilo/readalong.epub`) before the map,
+instead of `409 no_ebook`.
+
+- The Bridge sends `readalong_narration: true` in its heartbeat once `accepts`
+  lists it, and the server adds the feature `readalong_narration`.
+- The book route's `book` gains `readalong_from_narration` and `chapters`
+  (`{title, start}`), and its `ebook` gains `source: "transcript"`.
+- A generate or detect job that ends `done` on such a book chains a
+  `readalong.align`.
+- `PUT /bridge/transcripts` reports which books' transcripts the Bridge keeps, for
+  the estimate's `transcripts` and `from_narration`. The generate estimate gains
+  `readalong_follows`.
+- A real ebook's map replaces the narration one, and the Bridge then removes the
+  EPUB. The contribute path never sends either file.
+
+See [From the narration](../bridge/readalong.md#from-the-narration).
+
 ### Setup and contributions
 
 With `share_off=1` a Bridge can claim a queued generate-and-share job even when Contributions is
@@ -1828,6 +1847,15 @@ Setup and contributions:
   key.
 - An older Bridge sends no `park.message`, and its page takes the message from the
   job's `error`. An older server stores the field with the rest of the progress.
+
+Read-along from the narration:
+
+- An older server doesn't accept `readalong_narration`, sends no
+  `readalong_from_narration` or `chapters`, and keeps refusing a book with no
+  ebook (`409 no_ebook`). A newer Bridge then makes no narration EPUB and sends
+  no transcripts report.
+- An older Bridge never says `readalong_narration`, so the server queues and
+  chains nothing from the narration, and the estimate's `transcripts` is `null`.
 - An older Bridge ignores a `not_held` reason and records the job lost, as before.
   An older server sends no reason, so a newer Bridge records the job lost.
 - A signed-in player still gets the `bridge` block.
@@ -2282,6 +2310,15 @@ own, `library.BookEbook`:
 
 See [the scan rule](../server/scanner.md#a-books-ebook). The player mirrors it as
 `Book.ebook?: BookEbook` in `types.ts`. Its `path` is for display only.
+
+From server 2.8.0 a book with no `.epub` can carry the EPUB its Bridge wrote from
+the narration, `ebook: {path, size, source: "transcript"}`. A real `.epub` always
+wins at the next scan. Every route serves it like any ebook, so the reader, the
+read-along and the downloads need no change to use it. A shipped player before
+2.8.0 would offer **Read** on it as a real ebook, so the server hides it from
+those players by the podcast gate's rule: no `ebook`, no `readalong`, and `404`
+from `/ebook`, `/readalong` and `/reading-progress`
+([The narration EPUB and old players](../server/auth-and-security.md#the-narration-epub-and-old-players)).
 
 ### The ebook bytes
 

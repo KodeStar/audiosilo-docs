@@ -140,6 +140,7 @@ pairing and after a mapping check finishes:
 | `ui_url` | its own page as the local network reaches it (its `public_url` setting), which the console links to |
 | `estimates` | its figures for costing a job before it is queued, one block per family (`sidecars`: [the Bridge's figures](generating.md#the-bridges-figures)); absent until its engine has started |
 | `setup` | **only once the server accepts it** (below): the setup checklist (`items`), `can_contribute` and `github_login` |
+| `readalong_narration` | **only once the server accepts it** (below): `true`, its `readalong.align` can write an EPUB from the narration of a book with no ebook ([From the narration](readalong.md#from-the-narration)). The server then lists the feature `readalong_narration` |
 
 The server checks the heartbeat's structure and refuses it when that is wrong:
 
@@ -161,26 +162,30 @@ libraries to map, and `accepts`.
 The server decodes the heartbeat **strictly** (an unknown field is a `400`), so a
 newer Bridge can't simply add a field. The two sides negotiate instead. The reply
 carries `accepts`, the optional protocol features this server reads
-(`bridge.HeartbeatAccepts`, `["setup", "claim_min_priority", "internet_reachable"]`
-today). An older server sends none. `setup` names a heartbeat block and
-`internet_reachable` a top-level boolean, while `claim_min_priority` permits a
+(`bridge.HeartbeatAccepts`, `["setup", "claim_min_priority", "internet_reachable",
+"readalong_narration"]` today). An older server sends none. `setup` names a
+heartbeat block, and `internet_reachable` and `readalong_narration` top-level
+booleans, while `claim_min_priority` permits a
 claim query option, not a new heartbeat request field. The Bridge
 (`link.StatusReply.Accepting`, `internal/app`):
 
-- sends `setup` or `internet_reachable` only after a reply listed it, per
-  pairing and in memory, and kicks a second beat at once when one first appears,
-  so neither the checklist nor the reachability waits 30 seconds;
+- sends `setup`, `internet_reachable` or `readalong_narration` only after a
+  reply listed it, per pairing and in memory, and kicks a second beat at once
+  when one first appears, so neither the checklist nor the reachability waits
+  30 seconds. The first acceptance of `readalong_narration` also sends the
+  [held transcripts report](readalong.md#the-held-transcripts-report);
 - on a `400` to a beat that carried an optional field (the server was
   downgraded), sends the beat again without it (`dropOptional`, below);
 - forgets all of it on every pair and unpair, and when the server refuses its
   token or takes it again.
 
 The `400` doesn't name the field. A server refuses an unknown one with a bare
-`invalid request`, or `invalid status` before 2.7.0. With both fields sent, the
-Bridge tries without `setup`, then without `internet_reachable`, then with
-neither, so a refused `setup` block never stops the reachability report. A retry that goes through holds off each field it left
+`invalid request`, or `invalid status` before 2.7.0. With several fields sent, the
+Bridge leaves each out alone first, in order (`setup`, `internet_reachable`,
+`readalong_narration`), then all of them, so a refused `setup` block never stops
+the reachability report. A retry that goes through holds off each field it left
 out for an hour, on that field's own timer, and ignores `accepts` for it until
-then. The other field keeps going. A failure other than a `400` before the last
+then. The other fields keep going. A failure other than a `400` before the last
 try holds nothing off, and the next beat sends the fields again. When the beat
 with neither field is refused too (a `400` about a core field, or a fault),
 nothing is held off, and the beats go without the fields until a reply's
@@ -350,7 +355,9 @@ never `null`.
 `features` also lists `contribute` while the Bridge can contribute
 (`Status.CanContribute()`, above; `bridge.FeatureContribute`). It is the first
 feature that is not a job family, and the server's `contributions`
-[module](../server/modules.md) needs it.
+[module](../server/modules.md) needs it. `readalong_narration` is listed while
+the Bridge runs `readalong.align` and its heartbeat says `readalong_narration`
+(`Status.NarrationReadalong()`; `bridge.FeatureReadalongNarration`).
 
 **The `bridge` block goes only to a signed-in caller**: a session or an API key of
 any role, not a demo account's (`api.signedIn` over `auth.Peek`, which records
@@ -847,7 +854,9 @@ The api also refuses two kinds before the queue:
 - `chapters.detect` with `409 chapters_chosen` for a book whose chapter source an
   admin chose (the catalog holds the choice), since a found list stands in only
   with no choice;
-- `readalong.align` with `409 no_ebook` for a book whose index holds no ebook. See
+- `readalong.align` with `409 no_ebook` for a book whose index holds no real
+  ebook, unless its read-along is made
+  [from the narration](readalong.md#from-the-narration). See
   [Read-along](readalong.md#the-job).
 
 ### Jobs of a managed module
