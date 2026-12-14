@@ -28,6 +28,11 @@ Terry Pratchett/
 
 The ebook must be an **EPUB without DRM**. A locked EPUB still shows the button, but the reader can't open it.
 
+A book with no ebook of its own can also have one that an admin's Bridge
+[wrote from the narration](../admin/making-read-along.md#read-along-without-an-ebook).
+**Read the ebook** shows it with server 2.8.0 and the app on 2.8.0 or later. An
+older app doesn't show it.
+
 Your server notices a new ebook at its next library scan. An admin can press **Rescan** on the library in the [admin console](../admin/libraries.md) rather than wait.
 
 ## Reading

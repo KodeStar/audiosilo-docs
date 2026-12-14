@@ -27,7 +27,8 @@ It needs an admin and a Bridge.
 
 Open the book in **Library > Books**. A book with an ebook has a **Read-along**
 card under **Chapters**. So does a book without one, in a library with
-[Read-along from the narration](#read-along-without-an-ebook) turned on.
+[Read-along from the narration](#read-along-without-an-ebook) turned on and a
+Bridge 0.8.0 or later.
 
 ![A book's Read-along card: Ready, how much of the text lines up, with Make again](/img/screenshots/admin/book-readalong.png)
 
