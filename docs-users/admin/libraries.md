@@ -71,6 +71,9 @@ To rename a library, point it at another folder or change how it's scanned:
 ![Edit library with the metadata source and its explanation below the scan settings](/img/screenshots/admin/library-edit.png)
 
 **Book details come from** lets you give file tags or folder names first choice.
+**Read-along from the narration**, off by default, lets your Bridge write an
+ebook for a book with none (see
+[Read along without an ebook](making-read-along.md#read-along-without-an-ebook)).
 
 ![The Archive library and the confirmation that its books are switching metadata sources](/img/screenshots/admin/library-source-background.png)
 

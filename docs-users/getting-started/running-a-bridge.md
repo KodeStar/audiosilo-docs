@@ -357,7 +357,7 @@ where it applies at once.
 |---|---|---|---|
 | `agent.monthly_budget_usd` | `AUDIOSILO_BRIDGE_AGENT_MONTHLY_BUDGET_USD` | `100` | The most the agent may cost in a calendar month (UTC). `0` means no cap. |
 | `agent.book_budget_usd` | `AUDIOSILO_BRIDGE_AGENT_BOOK_BUDGET_USD` | `75` | The most one book may cost. |
-| `transcripts.retention_days` | `AUDIOSILO_BRIDGE_TRANSCRIPTS_RETENTION_DAYS` | `30` | Days a book's transcripts are kept after its job ends. `0` deletes them at once. |
+| `transcripts.retention_days` | `AUDIOSILO_BRIDGE_TRANSCRIPTS_RETENTION_DAYS` | `30` | Days a book's transcripts are kept after its job ends. `0` deletes them at once, with [one exception for a read-along](../admin/making-read-along.md#transcripts). Files the Bridge wrote into the library stay. |
 | `agent.backend` | `AUDIOSILO_BRIDGE_AGENT_BACKEND` | `claude` | Which tool the agent runs: `claude`, `codex` or `openai-compatible`. You can also set it on the **Settings** tab. |
 
 With a subscription, the Bridge counts what the same use would cost on an API

@@ -17,7 +17,8 @@ It needs an admin and a Bridge.
 - **An admin**, in the console or [the player](#from-the-player).
 - **A book with an ebook**: a DRM-free EPUB beside the audio (the book shows an
   **Ebook** chip). It must be the same book as the narration, ideally the same
-  edition.
+  edition. A book with no ebook can still have one
+  [made from its narration](#read-along-without-an-ebook).
 - **A Bridge that is paired and online.** It needs Bridge 0.5.0 or later.
 - **A library the Bridge can write to**, shown as **Ready** in
   [Server > Settings > Bridge](bridge.md#libraries).
@@ -25,7 +26,8 @@ It needs an admin and a Bridge.
 ## The Read-along card
 
 Open the book in **Library > Books**. A book with an ebook has a **Read-along**
-card under **Chapters**.
+card under **Chapters**. So does a book with none in a library that
+[reads along from the narration](#read-along-without-an-ebook).
 
 ![A book's Read-along card: Ready, how much of the text lines up, with Make again](/img/screenshots/admin/book-readalong.png)
 
@@ -79,9 +81,8 @@ it.
 
 The Bridge keeps a book's transcripts for 30 days after its last job
 ([you can change this](../getting-started/running-a-bridge.md#costs-and-limits)).
-If it transcribed the book recently, for characters and recaps, for
-[Detect chapters](chapter-detection.md)
-or for an earlier read-along, making the read-along takes minutes, not hours.
+If it transcribed the book in that time, making the read-along takes minutes,
+not hours.
 
 If the Bridge is detecting chapters or generating characters and recaps for the
 same book, let that job finish first.
@@ -116,8 +117,65 @@ The server spots a changed EPUB by its size, date and name. A replacement that
 keeps all three, such as a copy that preserves the date, isn't noticed until one
 of them changes.
 
+## Read along without an ebook {/* #read-along-without-an-ebook */}
+
+A book with no ebook can still have a read-along. The Bridge writes an ebook from
+the book's transcript, then lines it up with the narration. It needs server 2.8.0
+and Bridge 0.8.0 or later, and you turn it on per library.
+
+To turn it on:
+
+1. Open **Library > Libraries** and click **⋯ > Edit library...** on a books
+   library.
+2. Turn on **Read-along from the narration**.
+3. Click **Save changes**.
+
+It is off by default. With it on, the Read-along card of a book with no ebook
+offers **Make read-along**. The confirmation says whether the Bridge still keeps
+the book's transcript, and until when. When it doesn't, it says the Bridge
+transcribes the book again, and how many hours that can take.
+
+The Bridge also makes the read-along when it finishes **Generate** or
+[Detect chapters](chapter-detection.md) for such a book. It reuses the transcript
+that job made.
+
+Turning the switch off stops new ones. Read-alongs already made stay, and
+listeners keep them.
+
+### What listeners get
+
+The written ebook has one section per chapter, named after the book's chapters.
+Paragraphs break where the narrator pauses. The text is the transcript, so it can
+have the mistakes of speech recognition, such as misspelled names. Where the
+Bridge couldn't repair a stretch of the transcript, that chapter's text has no
+highlight.
+
+Listeners read it and follow the narration as with any ebook. The player shows
+it from version 2.8.0, on the web and in the apps. Older apps don't show it at
+all. The console labels it **Ebook · From the narration** on the book's page.
+
+The ebook and its read-along stay on your server. The Bridge never shares them
+with the community.
+
+### When a real ebook arrives
+
+Put an EPUB beside the audio and rescan the book. The EPUB becomes the book's
+ebook at once, and the read-along is **Out of date**. Listeners don't get a
+read-along until you press **Make again**. The Bridge then lines up the real
+ebook and deletes the one it wrote.
+
+### Transcripts
+
+The written ebook and its read-along stay when the Bridge deletes its
+transcripts. Making them again after that transcribes the book again.
+
+If the Bridge keeps transcripts for `0` days, it keeps them after **Generate** or
+**Detect chapters** until the read-along that follows ends. If that read-along
+hasn't started within an hour, the Bridge deletes them anyway.
+
 ## Where it is saved
 
 The Bridge saves it in the book's hidden `.audiosilo` folder, as `readalong.json` (or
-`<file name>.readalong.json` for a single-file book). Delete the file to remove the
-read-along.
+`<file name>.readalong.json` for a single-file book). An ebook it wrote from the
+narration sits beside it as `readalong.epub` (or `<file name>.readalong.epub`).
+Delete them to remove the read-along.

@@ -246,7 +246,9 @@ on reading and saves the result. Open the book's page again later to see it.
 
 Further down are the book's files, its ebook and
 [Read-along](making-read-along.md#the-read-along-card) card if it has one, and
-its path on disk.
+its path on disk. An ebook the Bridge wrote from the narration is labelled
+**Ebook · From the narration** (see
+[Read along without an ebook](making-read-along.md#read-along-without-an-ebook)).
 
 ### Editing details
 

@@ -26,6 +26,7 @@ Everything else works with the server alone.
 
 - [Read the ebook](listening/reading-the-ebook.md): read a book's EPUB, with your place kept on every device.
 - [Follow the narration](listening/reading-the-ebook.md#follow-the-narration) in the ebook, sentence by sentence, once an admin [makes a read-along](admin/making-read-along.md). **(Bridge)**
+- [Read along without an ebook](admin/making-read-along.md#read-along-without-an-ebook): the Bridge writes an ebook from the narration for a book with none. **(Bridge)**
 - [Recaps and characters](listening/recaps-and-characters.md): catch up without spoilers past where you are.
 - [Upcoming releases](listening/upcoming.md): new and coming books in your series, with a calendar feed.
 - [Podcasts](listening/podcasts.md): follow and play shows, download episodes, and import shows from another app. **(Bridge)**
