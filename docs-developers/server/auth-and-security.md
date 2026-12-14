@@ -547,8 +547,9 @@ invite's pairing tokens. A player that lost the answer, reloaded and redeemed
 the code again gets its own session back, never a second use.
 
 - `ResolveAuthCode` lets a used-up invite redeem while one of its exchanges can
-  still be retried (`replayOpen`). The refusals and the reclaim after a session
-  ends are in the [exchange reference](api/reference.md#post-apiv1authexchange).
+  still be retried (`replayOpen`), unless the invite's account is a kid's. The
+  refusals and the reclaim after a session ends are in the
+  [exchange reference](api/reference.md#post-apiv1authexchange).
 - `Peek` (`GET /server`) writes nothing, so a session only peeked still counts
   as never presented, and a retry may rotate it. If one device sends two
   exchanges at once, the bearer in the later answer holds the session.

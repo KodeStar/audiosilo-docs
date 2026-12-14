@@ -21,12 +21,14 @@ Changes to existing routes:
   `POST /auth/exchange` answer is now kept per invite and sign-in key, not per
   pairing token. A client that redeems the code again and exchanges the new
   pairing token with the same `device_id`, within 60 seconds, gets the original
-  session back with a new bearer and spends no use. See the
-  [exchange reference](reference.md#post-apiv1authexchange).
+  session back with a new bearer and spends no use, as long as it never used
+  that session. See the [exchange reference](reference.md#post-apiv1authexchange).
 - `POST /auth/redeem` accepts a used-up invite while one of its exchanges can
-  still be retried. `uses_remaining` is then `0`, and the token it returns only
-  completes that device's retry: any other device's exchange gets
-  `401 invite_used`. See the [redeem reference](reference.md#post-apiv1authredeem).
+  still be retried. A kid's used-up invite is never accepted. `uses_remaining`
+  is then `0`, and the token it returns only completes a retry. A device with
+  no retry open gets `401 invite_used`, or `401 invite_used_by_this_device`
+  while its own session from the invite is live. See the
+  [redeem reference](reference.md#post-apiv1authredeem).
 - `401 invite_used_by_this_device` now means that this device's session from
   the invite is still live and no retry applies, whichever pairing token of the
   invite it sends. Once that session has ended (signed out, revoked or expired),

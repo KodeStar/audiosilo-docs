@@ -437,7 +437,7 @@ private address can belong to a different machine on another network. The player
 | Status | Meaning |
 |---|---|
 | `400` | `code` missing |
-| `401` | `code: "invite_used"`: a real invite with no uses left (from 2.5.0), and no exchange of it still open to a retry (from 2.8.0) |
+| `401` | `code: "invite_used"`: a real invite with no uses left (from 2.5.0), and no exchange of it still open to a retry (from 2.8.0). A kid's used-up invite gets it even then |
 | `401` | `code: "invite_expired"`: a real invite past its expiry (from 2.5.0) |
 | `401` | `invalid or expired auth code`, no `code` (anything else: an unknown code, the code owner disabled or deleted - a rejected attempt never burns a use) |
 | `429` | redeem lockout tripped, with `Retry-After` (seconds until the lockout ends) |
@@ -473,6 +473,7 @@ is live and unused. It returns a new bearer for the same device session.
 The old bearer immediately fails with `401`. The retry costs no additional
 invite use, even if the first exchange claimed the last one. A used-up invite
 still redeems during that minute, so the device can get a new pairing token.
+A kid's used-up invite does not.
 
 Once the session has been used, a retry leaves its bearer in place. The server
 records that first use before authorizing the request

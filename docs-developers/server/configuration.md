@@ -1479,8 +1479,8 @@ present. `internal/launcher.resolveTools` resolves each enabled tool in order:
 
 Only when an enabled tool is found nowhere locally does the launcher fall
 back to `internal/toolfetch.Ensure`. It downloads a static build into
-**`<data>/tools/`** and reuses it forever. One archive download yields both
-tools.
+**`<data>/tools/`** and reuses it forever. On Linux and Windows one archive
+download yields both tools. On macOS each tool is its own zip.
 
 - **Sources are pinned and HTTPS-only**:
   - Linux and Windows: BtbN's `FFmpeg-Builds` GitHub release assets (amd64 and

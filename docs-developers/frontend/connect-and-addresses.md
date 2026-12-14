@@ -153,8 +153,8 @@ and trying another code all preserve it. If the exchange included the key and
 the player cannot save the resulting session, it keeps the pairing token too.
 Submitting that code again sends the same token and key. The server can replace
 the unused session bearer once within 60 seconds. Leaving the connect flow or reloading clears
-the saved attempts. From 2.8.0 that loses nothing: the same code redeems again, and the new
-token's exchange with the same key recovers the session within the minute (see the
+the saved attempts. From 2.8.0 the retry survives that: the same code redeems again, and the
+new token's exchange with the same key recovers the unused session within the minute (see the
 [exchange reference](../server/api/reference.md#post-apiv1authexchange)).
 
 On an older server's `400 "pairing_token is required"`, or a proxy's replacement
