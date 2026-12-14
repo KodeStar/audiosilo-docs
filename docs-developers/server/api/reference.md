@@ -266,7 +266,9 @@ methods.
 
 *Public.* Liveness/readiness probe: checks database read-reachability under a
 2-second deadline. Both paths serve the same handler (the root form suits
-container healthchecks).
+container healthchecks). Probes share one database check at a time, and its
+answer serves every probe for one second after it. A probe whose request ends
+while it waits returns at once. The check still finishes for the others.
 
 ```json
 { "status": "ok" }
@@ -347,6 +349,10 @@ The other fields:
 - `code_expires_at` and `uses_remaining` describe the parent invite's budget. They
   are advisory, because concurrent exchanges may consume uses after the redeem.
   Both are omitted for recovery codes and unlimited invites.
+- `uses_remaining` is `0` (from 2.8.0) when the invite is used up but one of
+  its exchanges can still be [retried](#post-apiv1authexchange), so a device
+  that lost its answer and reloaded can redeem again. That token only completes
+  the retry. A kid's used-up invite never redeems.
 - `web_url` is what the QR encodes. The app's own scanner reads the token from
   it. A phone's camera app opens it in the browser, at the embedded web player,
   because the store apps claim no domain: a self-hosted server's domain is its
@@ -431,10 +437,13 @@ private address can belong to a different machine on another network. The player
 | Status | Meaning |
 |---|---|
 | `400` | `code` missing |
-| `401` | `code: "invite_used"`: a real invite with no uses left (from 2.5.0) |
+| `401` | `code: "invite_used"`: a real invite with no uses left (from 2.5.0), and no exchange of it still open to a retry (from 2.8.0). A kid's used-up invite gets it even then |
 | `401` | `code: "invite_expired"`: a real invite past its expiry (from 2.5.0) |
 | `401` | `invalid or expired auth code`, no `code` (anything else: an unknown code, the code owner disabled or deleted - a rejected attempt never burns a use) |
 | `429` | redeem lockout tripped, with `Retry-After` (seconds until the lockout ends) |
+| `500` | `could not check the auth code`: the database failed to answer while checking the code (from 2.8.0). The same redeem can be sent again |
+
+Only a refused code (a `401`) counts against the redeem lockout.
 
 ### `POST /api/v1/auth/exchange`
 
@@ -454,14 +463,17 @@ It refuses a single sign-on's token, which only
 | `device_id` | string | no | random sign-in key for this server address, matching `^[A-Za-z0-9_-]{16,64}$`. An absent key or a string outside this format gets the ordinary exchange with no retry protection. |
 
 **Recovering a lost invite exchange.** Send one exchange at a time. If the reply
-is lost, resend the same invite-derived `pairing_token` and `device_id` within
-60 seconds of the first successful exchange. Redeeming the invite again gives
-you a different pairing token.
+is lost, resend the same `device_id` within 60 seconds of the first successful
+exchange. Send the pairing token already sent, or, from 2.8.0, a new one from
+[redeeming](#post-apiv1authredeem) the code again after a reload. A server
+before 2.8.0 accepts only the token already sent.
 
 The server allows one retry while the invite is valid and the original session
 is live and unused. It returns a new bearer for the same device session.
 The old bearer immediately fails with `401`. The retry costs no additional
-invite use, even if the first exchange claimed the last one.
+invite use, even if the first exchange claimed the last one. A used-up invite
+still redeems during that minute, so the device can get a new pairing token.
+A kid's used-up invite does not.
 
 Once the session has been used, a retry leaves its bearer in place. The server
 records that first use before authorizing the request
@@ -502,7 +514,7 @@ connection id is `<server_id>.<user_id>` with the answer's `user`
 |---|---|
 | `400` | `pairing_token` missing |
 | `401` | `code: "invite_used"`: the parent invite's use cap is spent (from 2.7.0) |
-| `401` | `invite_used_by_this_device` in both the JSON `code` and the `X-AudioSilo-Unauthorized` header. The server recognizes this pairing token and sign-in key, but the retry was spent or late, the session was used or ended, or the invite expired (from 2.7.0). |
+| `401` | `invite_used_by_this_device` in both the JSON `code` and the `X-AudioSilo-Unauthorized` header. This sign-in key's session from the invite is still live, through any of the invite's pairing tokens, and no retry applies: the retry was spent or late, the session was used, or the invite expired (from 2.7.0; per invite from 2.8.0). |
 | `401` | `code: "invite_expired"`: the parent invite expired after the redeem (from 2.7.0) |
 | `401` | `invalid or expired pairing token`, no `code` (anything else: bogus/revoked token, single-use token already exchanged, code owner disabled) |
 | `429` | redeem lockout tripped, with `Retry-After` |
@@ -513,13 +525,24 @@ everywhere, a password change or a disable that commits first refuses the
 exchange (`401`), and one that commits after it ends the new session with the
 rest.
 
-A refused exchange costs no invite use. The device-specific refusal is
-available while the pairing token and its exchange record still exist, even if
-the invite has uses left. Once the server removes the token, it returns the
-generic pairing-token refusal.
-An exchange with a different sign-in key claims a remaining use, or gets
-`invite_used` when none is left. Servers before 2.7.0 return exchange refusals without a
-`code`.
+A refused exchange costs no invite use. The server keeps one record per invite
+and sign-in key:
+
+- While the session that record names is live, the same key gets
+  `invite_used_by_this_device` through any pairing token of the invite, even if
+  the invite has uses left.
+- Once that session has ended (signed out, revoked or expired), the same key
+  claims a use like any other device, and the record follows the new session.
+  A device whose sign-out never reached the server still has a live session, so
+  an admin signs that session out first.
+- Renewing the invite ([rotate](#post-apiv1adminauthcodesidrotate)) forgets
+  every record, so each device claims a use of the renewed invite.
+- A sign-in key the invite has not seen claims a remaining use, or gets
+  `invite_used` when none is left.
+- A pairing token the server has removed gets the generic pairing-token refusal.
+
+Before 2.8.0 the record was per pairing token, and the refusal lasted while that
+token existed. Servers before 2.7.0 return exchange refusals without a `code`.
 
 ### `POST /api/v1/auth/login`
 
@@ -6463,7 +6486,9 @@ recovery codes are not listable; a password reset or
 
 Regenerates an existing invite's secret in place (the console's **Rotate**): the old
 code dies, no new row is created, the use counter resets, and `max_uses` is
-preserved with the expiry renewed for the invite's original window. In the same
+preserved with the expiry renewed for the invite's original window. The old code's
+pairing tokens are revoked. From 2.8.0 the invite also forgets which devices used it,
+so every device takes a fresh use of the renewed invite. In the same
 transaction it retires the user's **other** still-redeemable invites, so the
 rotated invite is their one active invite. Rotating an expired (or used-up)
 invite revives it as that one. No body. Response `200`: the same shape as

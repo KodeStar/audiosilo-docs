@@ -42,6 +42,10 @@ The invite shows a **QR code**, an **Invite link** and the **Code** on its own.
 - **Share** opens your device's share sheet with a short message and the link.
   Where the browser has no share sheet, it copies them instead.
 - They can use the same link on each of their devices until it runs out.
+  Each device holds one sign-in from the invite at a time. Once a device signs
+  out, it can use the invite again while uses are left. A phone that signed out
+  while it couldn't reach the server still counts as signed in: sign it out on
+  [the Devices page](#the-devices-page) first.
 - To scan the QR code, they open the AudioSilo app and tap **Scan a QR code**.
   The phone's camera app opens the invite page in the browser instead, which
   doesn't sign the app in.
@@ -229,6 +233,9 @@ person's other devices stay signed in. To sign out all of someone's devices, use
 A browser you sign out here is announced as a
 [new sign-in](notifications.md#what-to-send) if it signs in again.
 
+Signing a device out here also lets it use its invite again
+([how invites count devices](#inviting-someone)).
+
 ## The Invites page
 
 ![The Invites page](/img/screenshots/admin/invites.png)
@@ -245,7 +252,8 @@ one, stops their other invites working.
 ### Rotating and revoking
 
 - **Rotate** gives the invite a new code, with a fresh expiry. The old link and
-  QR code stop working at once.
+  QR code stop working at once. The new code starts afresh: every device that
+  signs in with it takes one of its uses, including devices that used the old one.
 - **Revoke** removes the invite. The person's account stays. To remove it too,
   [delete the account](#disabling-vs-deleting).
 

@@ -13,6 +13,30 @@ codes, new capability flags, deprecations and removals. Console-internal
 A release with no Stable change has no section. Each release's notes on GitHub
 link here when it has one.
 
+## v2.8.0
+
+Changes to existing routes:
+
+- **Recovering an invite sign-in after a reload.** The retry of a lost
+  `POST /auth/exchange` answer is now kept per invite and sign-in key, not per
+  pairing token. A client that redeems the code again and exchanges the new
+  pairing token with the same `device_id`, within 60 seconds, gets the original
+  session back with a new bearer and spends no use, as long as it never used
+  that session. See the [exchange reference](reference.md#post-apiv1authexchange).
+- `POST /auth/redeem` accepts a used-up invite while one of its exchanges can
+  still be retried. A kid's used-up invite is never accepted. `uses_remaining`
+  is then `0`, and the token it returns only completes a retry. A device with
+  no retry open gets `401 invite_used`, or `401 invite_used_by_this_device`
+  while its own session from the invite is live. See the
+  [redeem reference](reference.md#post-apiv1authredeem).
+- `401 invite_used_by_this_device` now means that this device's session from
+  the invite is still live and no retry applies, whichever pairing token of the
+  invite it sends. Once that session has ended (signed out, revoked or expired),
+  the same device can claim another use. Renewing an invite (Rotate) forgets
+  every device that used it.
+- `POST /auth/redeem` answers `500` when the database fails to check the code.
+  That answer is not counted against the redeem lockout.
+
 ## v2.7.0
 
 Additions:

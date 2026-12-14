@@ -90,11 +90,11 @@ Keep the player open on the same device. Once you're back online, tap **Try the 
 
 You can retry once, within a minute of the first attempt, without using up another of the invite's uses.
 
-If you go back one screen, you can enter the same code for the same server and carry on. If you were signing in with a code and leave sign-in altogether or reload the page, the retry is lost.
+If you go back one screen, you can enter the same code for the same server and carry on. If you reload the page or leave sign-in, enter the same code again on the same device within that minute. The server recognizes the device and signs it back in, even if that was the invite's last use.
 
 ![The invite code form says “This invite was already used by this device” and offers password sign-in or a new invite.](/img/screenshots/web-player/connect-invite-used.png)
 
-*If the server confirms this device used the invite, sign in with your password or ask your admin for a new invite.*
+*If the server confirms this device used the invite, sign in with your password, ask your admin for a new invite, or ask them to sign this device out first ([why](../troubleshooting.md#my-invite-code-doesnt-work)).*
 
 ![The invite code form says “This device may already have used the invite” and suggests using a password or asking for a new invite.](/img/screenshots/web-player/connect-invite-maybe-used.png)
 

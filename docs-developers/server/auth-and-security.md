@@ -529,7 +529,7 @@ sequenceDiagram
     Note over S: Claim one use and issue the session together
     S-->>C: { token, user }
     opt Invite exchange reply lost
-        C->>S: Retry with the same pairing token and sign-in key
+        C->>S: Retry with a pairing token of the invite and the same sign-in key
         S-->>C: Replacement bearer if the session is unused and within 60 seconds
     end
 ```
@@ -539,6 +539,20 @@ sequenceDiagram
 issues the session in one transaction. The first claim sets `redeemed_at`.
 A refused exchange spends nothing. A successful invite retry replaces the
 bearer on the recorded session and keeps the original use count.
+
+**One session per device per invite** (`replayInvite`, server#621). The
+exchange record ([`invite_exchanges`](data-model.md#invite_exchanges)) is keyed
+on the invite and the hashed sign-in key, so a retry works through any of the
+invite's pairing tokens. A player that lost the answer, reloaded and redeemed
+the code again gets its own session back, never a second use.
+
+- `ResolveAuthCode` lets a used-up invite redeem while one of its exchanges can
+  still be retried (`replayOpen`), unless the invite's account is a kid's. The
+  refusals and the reclaim after a session ends are in the
+  [exchange reference](api/reference.md#post-apiv1authexchange).
+- `Peek` (`GET /server`) writes nothing, so a session only peeked still counts
+  as never presented, and a retry may rotate it. If one device sends two
+  exchanges at once, the bearer in the later answer holds the session.
 
 **Invite hygiene.**
 
@@ -550,7 +564,9 @@ bearer on the recorded session and keeps the original use count.
   **Rotate**) regenerates an invite's secret **in place**. It keeps `max_uses`,
   resets the use counter and `redeemed_at`, and renews the expiry for the
   invite's *original* window. It never quietly falls back to the defaults. Only
-  invite-kind codes rotate.
+  invite-kind codes rotate. It revokes the old secret's pairing tokens and
+  deletes the invite's exchange records, so the renewed invite starts afresh
+  for every device.
 - `CreateAuthCode` has no supersede step. It exists only for the first-run
   bootstrap, which has nothing to supersede.
 - `GET /admin/invites` (`auth.ListInvites`) lists every account's invites for
@@ -974,7 +990,9 @@ longer configured, or any identity while single sign-on is off, is no way in.
 Unlinking a password-less admin's identity from the running provider is
 `409 admin_needs_password`. Password sign-in and `reset-admin` stay as the way
 back in when the provider is down. A `reset-admin` run leaves a
-`user.password_reset_cli` row in the audit log (see
+`user.password_reset_cli` row in the audit log, or a
+`user.auth_code_revoked_cli` row when it revoked the printed auth code but
+could not then set the password (see
 [Commands](configuration.md#cli-flags-cmdaudiosilo)).
 
 An admin's single sign-on calls `NoteAdminSignIn` as a password sign-in does,
@@ -1865,6 +1883,13 @@ it, `clearKidCredentials` clears these in the same transaction:
   ([`…/members/{id}/devices`](api/reference.md#get-apiv1mehouseholdmembersiddevices)).
   The next request records a kid's address again.
 
+A request that started before the switch, or before the admin moved the kid to
+another owner's household, can write its touch after the change. That touch
+records no address: `touchRowSQL` writes `last_ip` only while the member kind
+and the owner (`managed_by`) still match what the request was read under
+(server#217, server#504). The new owner never sees an address from the old
+household.
+
 The kid's signed-in sessions stay.
 
 **Signing a kid in.** A kid signs in only on devices the owner sets up:
@@ -2001,7 +2026,7 @@ and caps shown below.
 | `mediaLimiter` | Token bucket per credential | `rate_limit.media`, 200 req/s, burst 2,000 | Authenticated reads through `mediaAuth`, including covers, streams, the Upcoming calendar feed and discovery artwork. See [Signed-in requests are limited per credential](#signed-in-requests-are-limited-per-credential). |
 | `bridgeLimiter` | Token bucket per Bridge token | Fixed at 2,000 req/s, burst 20,000 (`bridgeRate`, `bridgeBurst`) | After `requireBridge` proves the token, it charges the bucket keyed by that token's row ID. Exhausting it returns `429` without charging the address shared with other clients. A proved Bridge is served even while its address's bucket is empty: `rateLimit` lets a `/bridge/*` request through when `MayBeBridgeToken` (`internal/auth/bridge.go`) says its token may be a Bridge's, and `requireBridge` decides. |
 | `loginLimiter` | Failure lockout per IP (`limiter`) | 10 failures / 15 min | `POST /auth/login` |
-| `redeemLimiter` | Failure lockout per IP | 10 failures / 15 min | `POST /auth/redeem`, `POST /auth/exchange`, and the Bridge's pairing exchange `POST /bridge/pair` (one shared counter) |
+| `redeemLimiter` | Failure lockout per IP | 10 failures / 15 min | `POST /auth/redeem`, `POST /auth/exchange`, and the Bridge's pairing exchange `POST /bridge/pair` (one shared counter). A redeem the database fails to check (`500`, from 2.8.0) charges nothing |
 | `oidcLimiter` | Failure lockout per IP | 10 failures / 15 min | Single sign-on's `GET /auth/oidc/callback` and `POST /auth/oidc/finish` (one shared counter). A callback with no flow cookie, the provider's `?error=`, a provider that doesn't answer and a finish with no cookie charge nothing, since any page can make a visitor's browser send those. A locked-out callback redirects to `/connect#oidc=rate_limited` |
 | `demoLimiter` | **Attempt** cap per IP (`Acquire`) | 5 / 15 min | `POST /demo/session` |
 | `accountLimiter` | **Attempt** cap per IP (`Acquire`) | 10 / 15 min | `POST /auth/password`, `POST /auth/recovery`, `POST /auth/tokens` and `DELETE /auth/tokens/{id}` (create and revoke; listing is not counted). Also adding a household member, and a member's session and pairing code (`POST /me/household/members`, `.../{id}/session`, `.../{id}/pair`), charged only after the API-key, demo and member refusals |

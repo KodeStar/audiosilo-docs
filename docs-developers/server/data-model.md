@@ -239,8 +239,9 @@ The daily retention job blanks `last_ip` on revoked tokens
 (`auth.ForgetRevokedAddresses`), so an address is kept only while the device is
 signed in. The same job deletes pairing tokens that can never pair again
 (`auth.PruneSingleUseTokens`): revoked, expired, or linked to an expired or
-used-up code. It keeps an invite's pairing token while an
-[`invite_exchanges`](#invite_exchanges) row for it still has its retry open.
+used-up code. It keeps an invite's pairing tokens while an
+[`invite_exchanges`](#invite_exchanges) row of that invite still has its retry
+open, so the device can retry through the token it used or a new one.
 
 `created_on_token_id` *(0044; FK to `tokens` `ON DELETE SET NULL`, partial index
 `idx_tokens_created_on`)* is set on a household member's session made on their
@@ -300,20 +301,26 @@ lifecycle (supersede-on-mint, rotate, atomic claim).
 
 #### `invite_exchanges`
 
-**`invite_exchanges`** *(0097)* records the session an invite's pairing token
-gave one device, so that device can
-[recover a lost exchange](api/reference.md#post-apiv1authexchange) once. A row
-is written only for an invite exchange that sent a valid `device_id`:
+**`invite_exchanges`** *(0097, keyed on the invite since 0100)* records the
+session an invite gave one device, so that device can
+[recover a lost exchange](api/reference.md#post-apiv1authexchange) once, through
+any of the invite's pairing tokens. A row is written only for an invite exchange
+that sent a valid `device_id`:
 
-- `pairing_id`: the pairing token. FK CASCADE to `tokens`, so removing the
-  token (daily retention included) removes the record.
+- `code_id`: the invite. FK CASCADE to `auth_codes`, so deleting the invite
+  removes its records. Rotating it deletes them too (`auth.RotateAuthCode`).
 - `device_hash`: the SHA-256 of the `device_id`. The primary key is
-  `(pairing_id, device_hash)`.
+  `(code_id, device_hash)`. A later use by the same device, once its session
+  has ended, replaces the row (`ON CONFLICT DO UPDATE`).
 - `session_id`: the session the exchange issued. UNIQUE, FK CASCADE to
   `tokens`. A retry replaces that session's `token_hash` in `tokens`
   and keeps its id.
 - `retry_until`: 60 seconds after the exchange. A retry sets it to NULL, which
   spends the one retry.
+- `pairing_id`: the pairing token of the latest exchange, FK `ON DELETE SET NULL`
+  to `tokens`. Only a server rolled back to 2.7.x reads it. That server's insert
+  names no `code_id`, so the trigger `invite_exchanges_by_pairing` writes the
+  row under the pairing token's invite instead.
 
 #### Single sign-on tables
 
@@ -2637,7 +2644,7 @@ a backup made before the upgrade.
 ## Migration policy: append-only
 
 Migrations are **append-only**. To change the schema, add a new
-`internal/store/migrations/000N_*.sql`, and never edit an applied file. The
+`internal/store/migrations/NNNN_*.sql`, and never edit an applied file. The
 filename must match `NNNN_*.sql`, because application order is lexical, and
 `store.go` rejects misnamed files. Each migration runs in its own transaction
 and is recorded in `schema_migrations`. Names already recorded are skipped.
@@ -2745,6 +2752,7 @@ The migration history so far:
 | 0097 | `invite_exchanges` | The [`invite_exchanges`](#invite_exchanges) table, which lets a device recover a lost invite exchange once. No data moves. |
 | 0098 | `progress_last_span` | Adds nullable `last_span_end`, `last_span_pos` and `last_span_version` to [`progress`](#progress). Reads return the device's span end time and position only while the row is at the version the span wrote. |
 | 0099 | `match_runs_auto` | Adds `match_runs.auto INTEGER NOT NULL DEFAULT 0`. Existing and admin-started runs have 0. Server-started runs have 1 and a NULL `started_by`. The catalog retains the newest ten runs of each kind separately, and an automatic `ready` run past them while its review holds an unapplied item for a book still not linked to a community work. |
+| 0100 | `invite_exchanges_by_code` | Rebuilds [`invite_exchanges`](#invite_exchanges) keyed on `(code_id, device_hash)`, so a device that redeems the invite again retries its own session instead of claiming another use. Carries over each device's newest record of an invite whose pairing token is not revoked. Keeps `pairing_id`, with a trigger, for a server rolled back to 2.7.x. |
 
 `server_state.progress_feed` identifies the Audible progress feed. A restore renews this ID before
 clients can page it. The separate data-folder mark detects a database restored behind the last
