@@ -1012,7 +1012,6 @@ await step('edit library (scan settings)', async () => {
     // Tall enough for the whole form, down to the Read-along from the narration
     // switch under Book details come from.
     await page.setViewportSize({width: 1280, height: 1400});
-    await dialog.getByText(/The title, author, series and number/).scrollIntoViewIfNeeded();
     await dialog.getByText(/Read-along from the narration/).scrollIntoViewIfNeeded();
     await shoot(page, 'admin/library-edit.png', {clip: around([await dialog.boundingBox()])});
   } finally {
