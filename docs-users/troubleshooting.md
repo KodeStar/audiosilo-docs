@@ -116,7 +116,7 @@ An older server may not understand what a newer one added to the database. Run t
 - **It expired or was used up.** An invite from the admin console lasts 7 days and 5 uses by default. Ask the admin to **Rotate** it.
 - **A newer invite replaced it.** Each person has one active invite. Use the newest one.
 - **Too many wrong tries.** The message says how long to wait. Then copy the code exactly.
-- **This device already used it.** A device holds one sign-in from each invite at a time. After it signs out, it can use the invite again while the invite has uses left. If it signed out while it couldn't reach the server, the server still counts it as signed in. Ask the admin to sign it out on the [Devices page](./admin/users-and-invites.md#the-devices-page) first.
+- **This device already used it.** A device holds one sign-in from each invite at a time. Sign in with your password, or ask the admin to sign this device out on the [Devices page](./admin/users-and-invites.md#the-devices-page) first.
 
 See also [When signing in doesn't work](./listening/connecting.md#when-signing-in-doesnt-work).
 

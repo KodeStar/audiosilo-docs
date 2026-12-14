@@ -547,18 +547,11 @@ invite's pairing tokens. A player that lost the answer, reloaded and redeemed
 the code again gets its own session back, never a second use.
 
 - `ResolveAuthCode` lets a used-up invite redeem while one of its exchanges can
-  still be retried (`replayOpen`), with `uses_remaining` `0`. Any other device's
-  claim through that token is refused as used up. A kid's used-up invite never
-  redeems.
-- Outside a retry, the same key gets `invite_used_by_this_device` while its
-  session from the invite lives. Once that session has ended (signed out,
-  revoked, expired), the key claims a use like any other device, and the record
-  follows the new session.
+  still be retried (`replayOpen`). The refusals and the reclaim after a session
+  ends are in the [exchange reference](api/reference.md#post-apiv1authexchange).
 - `Peek` (`GET /server`) writes nothing, so a session only peeked still counts
-  as never presented, and a retry may rotate it. Of two exchanges in flight at
-  once from one device, the later answer's bearer is the session.
-- A redeem the database fails to check answers `500` and is not charged to
-  the redeem lockout. Only a refused code is.
+  as never presented, and a retry may rotate it. If one device sends two
+  exchanges at once, the bearer in the later answer holds the session.
 
 **Invite hygiene.**
 
@@ -1889,11 +1882,12 @@ it, `clearKidCredentials` clears these in the same transaction:
   ([`…/members/{id}/devices`](api/reference.md#get-apiv1mehouseholdmembersiddevices)).
   The next request records a kid's address again.
 
-A request read before the switch, or before the admin moves a kid to another
-owner's household, may write its touch after it. That touch records no address:
-`touchRowSQL` writes `last_ip` only while the member kind and the owner
-(`managed_by`) are the ones the request was read under (server#217,
-server#504). So the new owner never sees an address from the old household.
+A request that started before the switch, or before the admin moved the kid to
+another owner's household, can write its touch after the change. That touch
+records no address: `touchRowSQL` writes `last_ip` only while the member kind
+and the owner (`managed_by`) still match what the request was read under
+(server#217, server#504). The new owner never sees an address from the old
+household.
 
 The kid's signed-in sessions stay.
 
@@ -2031,7 +2025,7 @@ and caps shown below.
 | `mediaLimiter` | Token bucket per credential | `rate_limit.media`, 200 req/s, burst 2,000 | Authenticated reads through `mediaAuth`, including covers, streams, the Upcoming calendar feed and discovery artwork. See [Signed-in requests are limited per credential](#signed-in-requests-are-limited-per-credential). |
 | `bridgeLimiter` | Token bucket per Bridge token | Fixed at 2,000 req/s, burst 20,000 (`bridgeRate`, `bridgeBurst`) | After `requireBridge` proves the token, it charges the bucket keyed by that token's row ID. Exhausting it returns `429` without charging the address shared with other clients. A proved Bridge is served even while its address's bucket is empty: `rateLimit` lets a `/bridge/*` request through when `MayBeBridgeToken` (`internal/auth/bridge.go`) says its token may be a Bridge's, and `requireBridge` decides. |
 | `loginLimiter` | Failure lockout per IP (`limiter`) | 10 failures / 15 min | `POST /auth/login` |
-| `redeemLimiter` | Failure lockout per IP | 10 failures / 15 min | `POST /auth/redeem`, `POST /auth/exchange`, and the Bridge's pairing exchange `POST /bridge/pair` (one shared counter) |
+| `redeemLimiter` | Failure lockout per IP | 10 failures / 15 min | `POST /auth/redeem`, `POST /auth/exchange`, and the Bridge's pairing exchange `POST /bridge/pair` (one shared counter). A redeem the database fails to check (`500`, from 2.8.0) charges nothing |
 | `oidcLimiter` | Failure lockout per IP | 10 failures / 15 min | Single sign-on's `GET /auth/oidc/callback` and `POST /auth/oidc/finish` (one shared counter). A callback with no flow cookie, the provider's `?error=`, a provider that doesn't answer and a finish with no cookie charge nothing, since any page can make a visitor's browser send those. A locked-out callback redirects to `/connect#oidc=rate_limited` |
 | `demoLimiter` | **Attempt** cap per IP (`Acquire`) | 5 / 15 min | `POST /demo/session` |
 | `accountLimiter` | **Attempt** cap per IP (`Acquire`) | 10 / 15 min | `POST /auth/password`, `POST /auth/recovery`, `POST /auth/tokens` and `DELETE /auth/tokens/{id}` (create and revoke; listing is not counted). Also adding a household member, and a member's session and pairing code (`POST /me/household/members`, `.../{id}/session`, `.../{id}/pair`), charged only after the API-key, demo and member refusals |

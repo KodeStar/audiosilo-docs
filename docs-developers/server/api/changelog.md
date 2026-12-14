@@ -23,7 +23,7 @@ Changes to existing routes:
   pairing token with the same `device_id`, within 60 seconds, gets the original
   session back with a new bearer and spends no use. See the
   [exchange reference](reference.md#post-apiv1authexchange).
-- `POST /auth/redeem` answers a used-up invite while one of its exchanges can
+- `POST /auth/redeem` accepts a used-up invite while one of its exchanges can
   still be retried. `uses_remaining` is then `0`, and the token it returns only
   completes that device's retry: any other device's exchange gets
   `401 invite_used`. See the [redeem reference](reference.md#post-apiv1authredeem).

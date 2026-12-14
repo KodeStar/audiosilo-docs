@@ -318,9 +318,9 @@ that sent a valid `device_id`:
 - `retry_until`: 60 seconds after the exchange. A retry sets it to NULL, which
   spends the one retry.
 - `pairing_id`: the pairing token of the latest exchange, FK `ON DELETE SET NULL`
-  to `tokens`. Only a server rolled back to 2.7.x reads it. Its insert names no
-  `code_id`, so the trigger `invite_exchanges_by_pairing` writes that row under
-  its token's invite instead.
+  to `tokens`. Only a server rolled back to 2.7.x reads it. That server's insert
+  names no `code_id`, so the trigger `invite_exchanges_by_pairing` writes the
+  row under the pairing token's invite instead.
 
 #### Single sign-on tables
 

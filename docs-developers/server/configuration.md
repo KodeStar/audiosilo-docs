@@ -131,10 +131,7 @@ console's rule: every session, open pairing code and remembered browser of the
 account ends. It ends the start's sign-in hint and, for the first-run admin,
 turns `GET /admin/setup`'s `printed_password` false: the password in the log is
 gone. If setting the password fails after the code was revoked, it exits `1`
-saying so, and running it again is the way back in. That run first records a
-`user.auth_code_revoked_cli` [audit row](backups-and-notifications.md#audit-log)
-(same `via` and target as below, no details), so the revoke leaves a trace. If
-that write fails too, the error says so.
+saying so, and running it again is the way back in.
 
 Once the password is set and printed, it writes one
 [audit row](backups-and-notifications.md#audit-log),
@@ -142,8 +139,11 @@ Once the password is set and printed, it writes one
 `catalog.RecordAudit` on the same database, so the other admins see in the
 console that whoever holds the server's terminal took over an account. It then
 prints "This reset is recorded in the console's Audit log." A failed audit write
-prints a warning instead; the reset stands and the exit is `0`. A run refused
-before the password is set writes no row.
+prints a warning instead; the reset stands and the exit is `0`. A run that
+revoked the code but failed to set the password writes
+`user.auth_code_revoked_cli` instead, with no details, before it exits. If that
+write fails too, the error says so. A run refused before anything changed
+writes no row.
 
 It runs beside a running server. That server checks the new password at once,
 since a sign-in reads the database. A session it has already checked can last up
@@ -1489,14 +1489,12 @@ tools.
     8.1.2 release build per architecture (`macSpec`). They are native arm64
     and amd64 builds, so Apple Silicon needs no Rosetta. Each tool is its own
     zip, checked against a pinned SHA-256 before anything is extracted. A zip
-    that differs is a failed download, tried again at the next start. Before
-    2.8.0 the macOS source was evermeet.cx, whose download API now answers
-    `410`.
+    that differs is a failed download, tried again at the next start.
   - A redirect may only go to another `https` address
     (`httpsRedirectsOnly`). A hop to plain `http` fails the download.
 - **Self-check**: every downloaded binary must successfully run `-version`
   (15 s timeout) before it is adopted. A failing binary is deleted.
-- **The Linux and Windows download is a release branch**: BtbN's
+- **The download is a release branch**: on Linux and Windows, BtbN's
   `ffmpeg-n8.1-latest-<platform>-lgpl-8.1` asset (`btbnBranch`, `btbnAsset`),
   rebuilt at each 8.1 point release. Its `-version` reads `n8.1...`, so the
   scanner's [in-process probe](scanner.md#the-in-process-probe) runs with it.
@@ -1504,8 +1502,9 @@ tools.
     `N-...` version is no release, so the probe stayed off.
   - `btbnBranch` moves only to a branch that `metadata`'s `knownRules` has.
   - The macOS download is the same 8.1 branch, so the probe runs with it too.
-    A Mac that cached an evermeet download before 2.8.0 keeps it. The probe runs
-    with that copy only while its release is 7.1 or 8.1.
+    Before 2.8.0 the macOS source was evermeet.cx, whose download API now
+    answers `410`. A Mac that cached an evermeet download keeps it, and the
+    probe runs with that copy only while its release is 7.1 or 8.1.
   - A local ffprobe of a known release, found first, avoids both.
   - If the pinned 8.1 asset is gone (a 404) in the foreground download, with no
     tools cached, the launcher falls back to BtbN's master build. The tools work,
