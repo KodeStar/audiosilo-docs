@@ -12567,8 +12567,7 @@ new heartbeat request field.
 The heartbeat itself is decoded strictly (an unknown field is a `400`), so a
 Bridge sends an optional field only after a reply listed it (an older server
 answers no `accepts`). On a `400` that isn't `too_large`, it sends the beat
-again without `setup`, then without `internet_reachable`, then with neither.
-The Bridge drops `readalong_narration` the same way.
+again leaving out each optional field alone, in order, then all of them.
 See [Optional blocks](../../bridge/pairing-and-jobs.md#optional-blocks-accepts).
 
 | Status | Meaning |
@@ -12769,11 +12768,11 @@ book's ebook as the server indexed it (the reader's file, the one a
 `readalong.align` job aligns), omitted when it has none; from 2.8.0 an EPUB a
 Bridge wrote from the narration carries `source: "transcript"`.
 `readalong_from_narration` (from 2.8.0) is the library's switch now, always
-`false` for a podcasts library: a job reads it at its start and before it saves,
+`false` for a podcasts library. A job reads it at its start and before it saves,
 so a change after queueing counts. `chapters` (from 2.8.0) are the book's
 chapters as [`/item`](#get-apiv1librariesiditem) sends them, each `title` with its
-`start` in whole-book seconds, `[]` for none: a narration EPUB's sections. An
-older Bridge ignores both.
+`start` in whole-book seconds, `[]` for none. They become a narration EPUB's
+sections. An older Bridge ignores both.
 
 File paths are relative to the library root. A single-file book (one audio file,
 indexed without separate parts) is listed as its own one file. `size` and

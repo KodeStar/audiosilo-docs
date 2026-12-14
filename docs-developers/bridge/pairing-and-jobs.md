@@ -164,15 +164,15 @@ newer Bridge can't simply add a field. The two sides negotiate instead. The repl
 carries `accepts`, the optional protocol features this server reads
 (`bridge.HeartbeatAccepts`, `["setup", "claim_min_priority", "internet_reachable",
 "readalong_narration"]` today). An older server sends none. `setup` names a
-heartbeat block, and `internet_reachable` and `readalong_narration` top-level
-booleans, while `claim_min_priority` permits a
-claim query option, not a new heartbeat request field. The Bridge
+heartbeat block. `internet_reachable` and `readalong_narration` are top-level
+booleans. `claim_min_priority` permits a claim query option, not a new heartbeat
+request field. The Bridge
 (`link.StatusReply.Accepting`, `internal/app`):
 
 - sends `setup`, `internet_reachable` or `readalong_narration` only after a
   reply listed it, per pairing and in memory, and kicks a second beat at once
-  when one first appears, so neither the checklist nor the reachability waits
-  30 seconds. The first acceptance of `readalong_narration` also sends the
+  when one first appears, so no field waits 30 seconds. The first acceptance of
+  `readalong_narration` also sends the
   [held transcripts report](readalong.md#the-held-transcripts-report);
 - on a `400` to a beat that carried an optional field (the server was
   downgraded), sends the beat again without it (`dropOptional`, below);
@@ -187,7 +187,7 @@ the reachability report. A retry that goes through holds off each field it left
 out for an hour, on that field's own timer, and ignores `accepts` for it until
 then. The other fields keep going. A failure other than a `400` before the last
 try holds nothing off, and the next beat sends the fields again. When the beat
-with neither field is refused too (a `400` about a core field, or a fault),
+with none of the fields is refused too (a `400` about a core field, or a fault),
 nothing is held off, and the beats go without the fields until a reply's
 `accepts` lists them again. The Bridge logs the server's `400` with the field it
 dropped.
