@@ -68,7 +68,7 @@ To rename a library, point it at another folder or change how it's scanned:
 2. Change what you need.
 3. Click **Save changes**.
 
-![Edit library with the metadata source and its explanation below the scan settings](/img/screenshots/admin/library-edit.png)
+![Edit library with the scan settings, the metadata source and the Read-along from the narration switch](/img/screenshots/admin/library-edit.png)
 
 **Book details come from** lets you give file tags or folder names first choice.
 **Read-along from the narration**, off by default, lets your Bridge write an

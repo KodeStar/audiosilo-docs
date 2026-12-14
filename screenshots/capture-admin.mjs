@@ -1009,8 +1009,11 @@ await step('edit library (scan settings)', async () => {
   await page.getByRole('menuitem', {name: 'Edit library...'}).click({timeout: 8000});
   const dialog = page.getByRole('dialog', {name: `Edit ${name}`});
   try {
-    await page.setViewportSize({width: 1280, height: 1180});
+    // Tall enough for the whole form, down to the Read-along from the narration
+    // switch under Book details come from.
+    await page.setViewportSize({width: 1280, height: 1400});
     await dialog.getByText(/The title, author, series and number/).scrollIntoViewIfNeeded();
+    await dialog.getByText(/Read-along from the narration/).scrollIntoViewIfNeeded();
     await shoot(page, 'admin/library-edit.png', {clip: around([await dialog.boundingBox()])});
   } finally {
     await page.keyboard.press('Escape');
