@@ -2090,7 +2090,9 @@ query (50 a page, Show older). It filters by area, by person (the admins from
   a deleted library as its id), a `librivox_id` as "LibriVox project N", and
   ids (`*_id`, `job`, `run`) without digit grouping;
 - `user.password_reset_cli`, the `reset-admin` command's row, by "AudioSilo",
-  with "Sessions signed out" and "Printed auth code ended".
+  with "Sessions signed out" and "Printed auth code ended";
+- `user.auth_code_revoked_cli`, the same command's row when it ended the
+  printed auth code but could not set the password, by "AudioSilo".
 
 ### The support card
 
@@ -2444,7 +2446,8 @@ the same field.
 Redeeming consumes nothing. The pairing token in the response is linked to the
 code and honors its uses and expiry. The page therefore tells the user that
 each device can scan the QR. For a bounded invite it also says how many
-devices it can still pair, from `uses_remaining`.
+devices it can still pair, from `uses_remaining`. It says nothing for `0`: that
+redeem only lets the device whose answer was lost get its session back.
 
 What the page shows after a redeem:
 

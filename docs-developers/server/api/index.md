@@ -321,7 +321,7 @@ Failures a person can fix also carry a machine-readable **`code`** next to
 | `username_taken` | `409` | creating an account with a username that exists (`POST /admin/users`), or renaming one to it (`PATCH /admin/users/{id}`) |
 | `username_required` | `400` | an empty username on `POST /admin/users` or `PATCH /admin/users/{id}` (from 2.7.0) |
 | `invite_used` / `invite_expired` | `401` | an invite with no uses left, or past its expiry: `POST /auth/redeem` (from 2.5.0) and `POST /auth/exchange` for a token the invite minted (from 2.7.0) |
-| `invite_used_by_this_device` | `401` | `POST /auth/exchange` from a device that already exchanged this pairing token and can no longer [retry](reference.md#post-apiv1authexchange) (from 2.7.0) |
+| `invite_used_by_this_device` | `401` | `POST /auth/exchange` from a device whose session from this invite is still live and can no longer be [retried](reference.md#post-apiv1authexchange) (from 2.7.0). From 2.8.0 it holds for any pairing token of the invite, and ends with that session; before, it was per pairing token |
 | `current_password_incorrect` | `401` | `POST /auth/password` with a wrong `current_password` (from 2.7.0). A client tells this `401` apart from a session that ended, and keeps the session |
 | `name_taken` | `409` | a library or share name already in use (create, rename) |
 | `library_grant` | `409` | `POST`/`DELETE /admin/shares/{id}/paths` on a whole-library grant: a `POST`, or a `DELETE` of the grant's own whole-library rule. Its rules change only by granting or revoking the library |

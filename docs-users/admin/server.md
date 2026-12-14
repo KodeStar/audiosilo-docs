@@ -436,7 +436,10 @@ A password reset with the `reset-admin` command (see
 [If you lose the password](../getting-started/first-run.md#if-you-lose-the-password))
 shows as **Reset an admin password from the command line**, by **AudioSilo**,
 with the account's name, how many of its sessions were signed out and whether
-the auth code printed at first start was ended.
+the auth code printed at first start was ended. If the command ended that auth
+code but couldn't set the new password, it shows as **Ended the printed auth
+code from the command line (the new password wasn't set)** instead. Run
+`reset-admin` again to set the password.
 
 The log never holds a password or other secret, and no IP addresses. Entries
 are kept for a year.

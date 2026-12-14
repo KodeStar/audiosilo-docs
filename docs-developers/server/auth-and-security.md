@@ -529,7 +529,7 @@ sequenceDiagram
     Note over S: Claim one use and issue the session together
     S-->>C: { token, user }
     opt Invite exchange reply lost
-        C->>S: Retry with the same pairing token and sign-in key
+        C->>S: Retry with a pairing token of the invite and the same sign-in key
         S-->>C: Replacement bearer if the session is unused and within 60 seconds
     end
 ```
@@ -539,6 +539,26 @@ sequenceDiagram
 issues the session in one transaction. The first claim sets `redeemed_at`.
 A refused exchange spends nothing. A successful invite retry replaces the
 bearer on the recorded session and keeps the original use count.
+
+**One session per device per invite** (`replayInvite`, server#621). The
+exchange record ([`invite_exchanges`](data-model.md#invite_exchanges)) is keyed
+on the invite and the hashed sign-in key, so a retry works through any of the
+invite's pairing tokens. A player that lost the answer, reloaded and redeemed
+the code again gets its own session back, never a second use.
+
+- `ResolveAuthCode` lets a used-up invite redeem while one of its exchanges can
+  still be retried (`replayOpen`), with `uses_remaining` `0`. Any other device's
+  claim through that token is refused as used up. A kid's used-up invite never
+  redeems.
+- Outside a retry, the same key gets `invite_used_by_this_device` while its
+  session from the invite lives. Once that session has ended (signed out,
+  revoked, expired), the key claims a use like any other device, and the record
+  follows the new session.
+- `Peek` (`GET /server`) writes nothing, so a session only peeked still counts
+  as never presented, and a retry may rotate it. Of two exchanges in flight at
+  once from one device, the later answer's bearer is the session.
+- A redeem the database fails to check answers `500` and is not charged to
+  the redeem lockout. Only a refused code is.
 
 **Invite hygiene.**
 
@@ -550,7 +570,9 @@ bearer on the recorded session and keeps the original use count.
   **Rotate**) regenerates an invite's secret **in place**. It keeps `max_uses`,
   resets the use counter and `redeemed_at`, and renews the expiry for the
   invite's *original* window. It never quietly falls back to the defaults. Only
-  invite-kind codes rotate.
+  invite-kind codes rotate. It revokes the old secret's pairing tokens and
+  deletes the invite's exchange records, so the renewed invite starts afresh
+  for every device.
 - `CreateAuthCode` has no supersede step. It exists only for the first-run
   bootstrap, which has nothing to supersede.
 - `GET /admin/invites` (`auth.ListInvites`) lists every account's invites for
@@ -974,7 +996,9 @@ longer configured, or any identity while single sign-on is off, is no way in.
 Unlinking a password-less admin's identity from the running provider is
 `409 admin_needs_password`. Password sign-in and `reset-admin` stay as the way
 back in when the provider is down. A `reset-admin` run leaves a
-`user.password_reset_cli` row in the audit log (see
+`user.password_reset_cli` row in the audit log, or a
+`user.auth_code_revoked_cli` row when it revoked the printed auth code but
+could not then set the password (see
 [Commands](configuration.md#cli-flags-cmdaudiosilo)).
 
 An admin's single sign-on calls `NoteAdminSignIn` as a password sign-in does,
@@ -1864,6 +1888,12 @@ it, `clearKidCredentials` clears these in the same transaction:
   were a grown-up, whose addresses their owner never sees
   ([`…/members/{id}/devices`](api/reference.md#get-apiv1mehouseholdmembersiddevices)).
   The next request records a kid's address again.
+
+A request read before the switch, or before the admin moves a kid to another
+owner's household, may write its touch after it. That touch records no address:
+`touchRowSQL` writes `last_ip` only while the member kind and the owner
+(`managed_by`) are the ones the request was read under (server#217,
+server#504). So the new owner never sees an address from the old household.
 
 The kid's signed-in sessions stay.
 

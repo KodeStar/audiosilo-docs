@@ -229,6 +229,10 @@ person's other devices stay signed in. To sign out all of someone's devices, use
 A browser you sign out here is announced as a
 [new sign-in](notifications.md#what-to-send) if it signs in again.
 
+A device holds one sign-in from each invite at a time. A phone that signed out while it
+couldn't reach the server still counts as signed in here. Sign it out here, and
+it can use the invite again while uses are left.
+
 ## The Invites page
 
 ![The Invites page](/img/screenshots/admin/invites.png)
@@ -245,7 +249,8 @@ one, stops their other invites working.
 ### Rotating and revoking
 
 - **Rotate** gives the invite a new code, with a fresh expiry. The old link and
-  QR code stop working at once.
+  QR code stop working at once. The new code starts afresh: every device that
+  signs in with it takes one of its uses, including devices that used the old one.
 - **Revoke** removes the invite. The person's account stays. To remove it too,
   [delete the account](#disabling-vs-deleting).
 

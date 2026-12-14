@@ -131,7 +131,10 @@ console's rule: every session, open pairing code and remembered browser of the
 account ends. It ends the start's sign-in hint and, for the first-run admin,
 turns `GET /admin/setup`'s `printed_password` false: the password in the log is
 gone. If setting the password fails after the code was revoked, it exits `1`
-saying so, and running it again is the way back in.
+saying so, and running it again is the way back in. That run first records a
+`user.auth_code_revoked_cli` [audit row](backups-and-notifications.md#audit-log)
+(same `via` and target as below, no details), so the revoke leaves a trace. If
+that write fails too, the error says so.
 
 Once the password is set and printed, it writes one
 [audit row](backups-and-notifications.md#audit-log),
@@ -1482,8 +1485,15 @@ tools.
 - **Sources are pinned and HTTPS-only**:
   - Linux and Windows: BtbN's `FFmpeg-Builds` GitHub release assets (amd64 and
     arm64; `tar.xz` or `zip`).
-  - macOS: evermeet.cx per-tool zips. These are x86_64 builds. They run under
-    Rosetta 2 on Apple Silicon, which an arm64 server can exec without trouble.
+  - macOS: Martin Riedl's build server (`ffmpeg.martin-riedl.de`), one pinned
+    8.1.2 release build per architecture (`macSpec`). They are native arm64
+    and amd64 builds, so Apple Silicon needs no Rosetta. Each tool is its own
+    zip, checked against a pinned SHA-256 before anything is extracted. A zip
+    that differs is a failed download, tried again at the next start. Before
+    2.8.0 the macOS source was evermeet.cx, whose download API now answers
+    `410`.
+  - A redirect may only go to another `https` address
+    (`httpsRedirectsOnly`). A hop to plain `http` fails the download.
 - **Self-check**: every downloaded binary must successfully run `-version`
   (15 s timeout) before it is adopted. A failing binary is deleted.
 - **The Linux and Windows download is a release branch**: BtbN's
@@ -1493,8 +1503,9 @@ tools.
   - Before 2.5.1 the download was FFmpeg master (`ffmpeg-master-latest-*`), whose
     `N-...` version is no release, so the probe stayed off.
   - `btbnBranch` moves only to a branch that `metadata`'s `knownRules` has.
-  - evermeet's macOS download is the latest release when it was fetched, and it
-    is kept. So the probe runs with it only while that is 7.1 or 8.1.
+  - The macOS download is the same 8.1 branch, so the probe runs with it too.
+    A Mac that cached an evermeet download before 2.8.0 keeps it. The probe runs
+    with that copy only while its release is 7.1 or 8.1.
   - A local ffprobe of a known release, found first, avoids both.
   - If the pinned 8.1 asset is gone (a 404) in the foreground download, with no
     tools cached, the launcher falls back to BtbN's master build. The tools work,

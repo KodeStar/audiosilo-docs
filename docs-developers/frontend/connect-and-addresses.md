@@ -153,7 +153,9 @@ and trying another code all preserve it. If the exchange included the key and
 the player cannot save the resulting session, it keeps the pairing token too.
 Submitting that code again sends the same token and key. The server can replace
 the unused session bearer once within 60 seconds. Leaving the connect flow or reloading clears
-the saved attempts.
+the saved attempts. From 2.8.0 the server keys that retry on the invite and the sign-in key, not
+the pairing token, so after a reload the same code redeems again (`uses_remaining` `0` when it was
+the last use) and the new token's exchange recovers the session within the minute.
 
 On an older server's `400 "pairing_token is required"`, or a proxy's replacement
 `400` page, the client resends once without `device_id`. If that reply is lost
