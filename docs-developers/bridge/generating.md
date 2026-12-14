@@ -797,11 +797,18 @@ fails the job instead, to be tried again):
 - the [ASR record](workers.md#what-decoded-each-segment) is eligible for reuse,
   and its configured model and language match the current settings wherever both
   values are known;
+- each segment's recorded model is one that would decode it now: the Bridge's
+  own, or a paired worker's (`Hub.PairedModels`, the model each worker's last
+  hello stored, connected or not). A revoked worker's model, or one whose model
+  changed, rules its segments out;
+- the ASR settings have loaded (a blank wanted setting reuses nothing);
 - every chapter's or window's raw transcript is there and complete.
 
-The other shortcuts (a read-along going on from an earlier run, a generate job
-continuing a chapters or read-along run, a chapters job writing an earlier
-run's detected chapters) don't compare the ASR settings.
+The shortcuts that take the transcripts as they are apply the same settings
+check (`pipeline.SettingsMatch`, `settings_changed` included): the read-along
+reuse table, a chapters or read-along run continued, and chapters an earlier run
+found. A finished whole run's chapters are the exception: a chapters run never
+replaces them, so its list is written as it is.
 
 The purge (`scratch.PurgeTranscripts`) deletes the reclaimable scratch (the
 split chapter audio, the agents' staged inputs, the re-transcription clips, an

@@ -15,7 +15,27 @@ link here when it has one.
 
 ## v2.8.0
 
+Additions:
+
+- **An ebook made from the narration.** A book with no `.epub` can now carry the
+  EPUB a Bridge wrote from its transcript, as its `ebook` with
+  `"source": "transcript"`. `source` is omitted for a real ebook. The book's
+  `readalong`, [`/ebook`](reference.md#get-apiv1librariesidebook),
+  [`/readalong`](reference.md#get-apiv1librariesidreadalong) and
+  [`/reading-progress`](reference.md#get-apiv1librariesidreading-progress) treat
+  it as any ebook. A real `.epub` found later replaces it. No capability flag:
+  read `source` where it is present. See
+  [Ebooks and the reading place](reference.md#ebooks-and-the-reading-place).
+
 Changes to existing routes:
+
+- **Older players never see an ebook made from the narration.** A client that
+  isn't `AudioSilo/2.8.0` or later (or the console, or `AudioSilo/dev`) gets such
+  a book with no `ebook` and no `readalong`, and `404` from `/ebook`,
+  `/readalong` and `/reading-progress`, as for a book with no ebook. An API tool
+  sees it only with a recognized client: its `X-AudioSilo-Client` header, or the
+  one its token last sent. See
+  [The narration EPUB and old players](../auth-and-security.md#the-narration-epub-and-old-players).
 
 - **Recovering an invite sign-in after a reload.** The retry of a lost
   `POST /auth/exchange` answer is now kept per invite and sign-in key, not per

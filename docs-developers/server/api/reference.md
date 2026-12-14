@@ -1340,7 +1340,7 @@ probed; `added_at` when unknown. Every book response (lists, search, recent,
 | `generated` | boolean | `true` when the book's `.audiosilo/` folder holds characters, recaps or a description the [Bridge](#the-bridge) generated on this server (read from the book's attachment signature, so a file that failed its checks still counts); omitted otherwise. A client asks [`/meta`](#generated-content) for such a book even when it has no `asin` or `isbn` |
 | `generated_parts` | string[] | which generated parts the book has, of `"characters"`, `"recaps"` and `"description"`, in that order, read from the same signature as `generated`; omitted when it has none. `generated` stays beside it for older players |
 | `work_id` | string | the community work the book is a recording of: its recorded match's work (`book_matches`: a console match, a match run's or an Add from LibriVox), else the work its current ASIN or ISBN resolved to (the [upcoming releases](#upcoming-releases) job's first step, which runs whenever metadata is on). Books with the same `work_id` are recordings of one work (another narrator, an abridgement, a dramatisation). A grouping hint for display only: never an identity for durable state, which stays path-keyed. Omitted when unknown |
-| `ebook` | object | `{"path", "size"}`: the book's ebook (capability `ebooks`), the one readable `.epub` the scan found beside its audio (DRM is not judged) (see [A book's ebook](../scanner.md#a-books-ebook)): its library-relative `path` (for display: the file is fetched by the **book's** path at [`/ebook`](#get-apiv1librariesidebook)) and its `size` in bytes when last scanned. Omitted when the book has none |
+| `ebook` | object | `{"path", "size"}`: the book's ebook (capability `ebooks`), the one readable `.epub` the scan found beside its audio (DRM is not judged) (see [A book's ebook](../scanner.md#a-books-ebook)): its library-relative `path` (for display: the file is fetched by the **book's** path at [`/ebook`](#get-apiv1librariesidebook)) and its `size` in bytes when last scanned. From 2.8.0 a book with no `.epub` can carry the EPUB a Bridge wrote from its narration, with `"source": "transcript"`; `source` is omitted for a real ebook (see [Ebooks and the reading place](#ebooks-and-the-reading-place)). Omitted when the book has none |
 
 A book at a range, here as the omnibus of Mistborn 1-3 that is also book 1 of a
 box-set series:
@@ -3886,6 +3886,16 @@ take *Session* auth from the `Authorization` header only. The scan decides which
 file is a book's ebook; see [A book's ebook](../scanner.md#a-books-ebook). The web player's reader is the
 document at [`/web/reader.html`](../web-ui.md#the-reader-document-readercsp).
 
+From 2.8.0 a book with no `.epub` of its own can have an EPUB its
+[Bridge wrote from the narration](../../bridge/readalong.md#from-the-narration).
+Its `ebook` then carries `"source": "transcript"`, and the three routes serve it
+like any ebook. A real `.epub` always wins: once the scan finds one, it is the
+book's `ebook` and `source` is gone. A client before 2.8.0 never sees a narration
+EPUB (the [client gate](../auth-and-security.md#the-narration-epub-and-old-players)).
+For it the book has no `ebook` and no `readalong`, and these routes and
+[`/readalong`](#get-apiv1librariesidreadalong) answer `404` as for a book with
+none.
+
 ### `GET /api/v1/libraries/{id}/ebook`
 
 *Session* (a session token or an API key). The ebook of the book at `?path=`, as
@@ -3926,7 +3936,7 @@ bucket ([rate limiting](index.md#rate-limiting)).
 | `400` | missing `path` / invalid library id |
 | `401` | no `Authorization` header, or a bad token (a `?token=` alone is a `401`) |
 | `403` | the book is outside the caller's share scope |
-| `404` | `this book has no ebook`: the book has none (no `.epub`, several, an unreadable one), the file is gone or no longer a regular file inside the library, the path is inside the book but not its own (a track, the `.epub` in its folder), or the library is a podcast library; `no book at this path` when there is no book there; `not found` for a hidden or `.audiosilo/` path |
+| `404` | `this book has no ebook`: the book has none (no `.epub`, several, an unreadable one, or only a narration EPUB the client gate hides), the file is gone or no longer a regular file inside the library, the path is inside the book but not its own (a track, the `.epub` in its folder), or the library is a podcast library; `no book at this path` when there is no book there; `not found` for a hidden or `.audiosilo/` path |
 | `503` | `share_not_answering` with `Retry-After: 30` for a transient storage fault. A lasting refusal or an out-of-root file returns 404. |
 | `500` | An unexpected local read error such as running out of open files. |
 | `503` | `request timed out`: the book lookup ran past the request timeout |
@@ -6711,6 +6721,11 @@ admin-only fields:
   [Data model](../data-model.md#metadata-overrides-and-effective-values). Like
   the scan settings, it is not on the player's
   [`GET /api/v1/libraries`](#get-apiv1libraries).
+- `readalong_from_narration` (boolean) - from 2.8.0, whether the Bridge may
+  write an EPUB from the narration of a book with no ebook and make its
+  read-along (see
+  [Read-along from the narration](../../bridge/readalong.md#from-the-narration)).
+  Always `false` for a podcasts library. Not on the player's library JSON.
 - `next_scan_at` (RFC 3339, UTC) - when the next scheduled scan is due; omitted
   without a schedule.
 
@@ -6729,11 +6744,13 @@ works immediately; the index fills in behind).
 | `scan_schedule` | string | no | `""` (default), `every:<N>h` or `daily:HH:MM` - see `GET /admin/libraries`. Stored in canonical form (`every:06h` is saved as `every:6h`) |
 | `ignore_patterns` | string array | no | ignore rules, one pattern per entry (an entry with line breaks is split into one pattern per line); lines are trimmed and blank ones dropped. At most 100 patterns of 200 bytes |
 | `metadata_source` | string | no | `"tags"` (default) or `"path"` - see `GET /admin/libraries` |
+| `readalong_from_narration` | boolean | no | from 2.8.0, `false` by default; a books library only (`true` on a podcasts library is `400 invalid_library_kind`). An older server refuses the field (`400 invalid request`) |
 
 A new library goes last in the display order (`sort_order` one past the
 highest, from 2.5.1). Response `201`: the created library (the player's library object; the scan
 settings are not echoed; read them from
-[`GET /admin/libraries`](#get-apiv1adminlibraries)).
+[`GET /admin/libraries`](#get-apiv1adminlibraries)). From 2.8.0 it carries
+`readalong_from_narration`.
 
 | Status | Meaning |
 |---|---|
@@ -6766,10 +6783,11 @@ new order. Each entry has the same fields as
 
 ### `PATCH /api/v1/admin/libraries/{id}`
 
-Edits `name`, `root`, `default_view`, `scan_schedule`, `ignore_patterns` and/or
-`metadata_source` (the body fields of create). An empty or omitted `name`,
-`root` or `default_view` keeps its current value; an omitted `scan_schedule`,
-`ignore_patterns` or `metadata_source` keeps it too, while `""` / `[]` clears a
+Edits `name`, `root`, `default_view`, `scan_schedule`, `ignore_patterns`,
+`metadata_source` and/or `readalong_from_narration` (the body fields of create).
+An empty or omitted `name`, `root` or `default_view` keeps its current value; an
+omitted `scan_schedule`, `ignore_patterns`, `metadata_source` or
+`readalong_from_narration` keeps it too, while `""` / `[]` clears a
 schedule or the ignore rules (`sort_order` is managed via `/order`).
 
 Sending the existing `kind` is accepted; a different kind is
@@ -6787,6 +6805,11 @@ the fields when the admin library row has `from_config: true`.
 Renaming another library to a declared name at another folder is
 `409 name_taken`.
 
+`readalong_from_narration: true` on a podcasts library is
+`400 invalid_library_kind`. Switching it off stops new read-alongs from the
+narration only: what exists stays indexed and served. The console sends the field
+only when it changes, since an older server refuses it.
+
 A rescan is queued (trigger `change`) **only** when the root or the ignore rules
 change, since those make the index stale. A rename, a new default view or a new
 schedule doesn't rescan. Changing `metadata_source` updates the books from
@@ -6794,7 +6817,7 @@ their stored metadata. Admin edits and accepted community values stay on top.
 See [A library's metadata source](../data-model.md#a-librarys-metadata-source).
 
 Response `200`: the updated library (without the scan settings, as for
-create). When the edit queued a scan it adds `job`, the queued scan, as for
+create, with `readalong_from_narration` from 2.8.0). When the edit queued a scan it adds `job`, the queued scan, as for
 [`POST …/scan`](#post-apiv1adminlibrariesidscan); otherwise `job` is omitted.
 On server version 2.7.0 or later, a PATCH that changes `metadata_source`
 waits up to 20 seconds for the books to take the new source. Sending the
@@ -11791,6 +11814,9 @@ that read the block, ask with their token.
   - The podcast kinds give `podcast`, and `audible.poll` and `audible.import` give
     `audible`.
   - `librivox.fetch` gives `librivox`.
+  - From 2.8.0, `readalong_narration` is added while the Bridge runs
+    `readalong.align` and its heartbeat says `readalong_narration`: it can make a
+    read-along from the narration of a book with no ebook.
   - `contribute` is added while the Bridge can file contributions (the last
     heartbeat's `setup.can_contribute`, else its
     `estimates.sidecars.can_contribute`). The `contributions`
@@ -12178,8 +12204,16 @@ The kinds:
   - It needs `library_id` **and** a book `path` in a books library, and takes
     `params` `{}` or none (any field is refused; stored as `{}`).
   - It writes, so the same mapped-and-writable rule applies.
-  - It is refused for a book the index holds no ebook for (`no_ebook`, checked
-    before the queue). It is also refused while a `sidecars.generate`
+  - It is refused for a book the index holds no real ebook for (`no_ebook`,
+    checked before the queue). From 2.8.0 such a book (none, or only a narration
+    EPUB) is queued instead when its library's `readalong_from_narration` is on
+    and the Bridge's last heartbeat says `readalong_narration`: the Bridge then
+    writes the EPUB from the transcript beside the map
+    ([from the narration](../../bridge/readalong.md#from-the-narration)).
+  - From 2.8.0 a `sidecars.generate` or `chapters.detect` job that ends `done`
+    queues one for its book by the same rule, for whoever asked for the first
+    (none when one is open, or when the generate job read an ebook).
+  - It is also refused while a `sidecars.generate`
     (`generate_open`) or `chapters.detect` (`detect_open`) job is open for the
     book, parked ones included.
   - A new `sidecars.generate` job is refused while a read-along job is queued or
@@ -12304,8 +12338,10 @@ The `409` codes, each sent as `code`:
   working for the book (a parked one is cancelled instead), or `chapters.detect`
   while one is open
   ("a read-along job is still open for this book; queue this once it has finished").
-- `no_ebook`: `readalong.align` for a book the index holds no ebook for, checked
-  before the queue
+- `no_ebook`: `readalong.align` for a book the index holds no real ebook for
+  (none, or only a narration EPUB), checked before the queue, unless its
+  library's `readalong_from_narration` is on and the Bridge says
+  `readalong_narration`
   ("this book has no ebook to align with its narration").
 
 `library_not_writable`, `cannot_contribute` and the open-job codes are checked
@@ -12386,6 +12422,7 @@ How each figure is worked out is in
 | `has.community_unknown` | `true` when the community couldn't be asked right now, so `has.community` is no answer (never read it as "none"); omitted otherwise |
 | `has.local` | what the book's indexed [`.audiosilo/` files](../../bridge/attachments.md) carry: `characters`, `recaps` and `description`. Every file the book has counts, one the community's own part masks on `/meta` included; `recaps` only with a recap list, never a `recaps.json` holding a whole-book summary alone. A part is generated here **and shown** when `has.local` has it and `has.community` doesn't, the rule the player reads from `/meta` as `work.generated` naming the part while the work carries its list (`work.generated.recaps` alone can mean a generated summary; see [who sees the action](../../bridge/generating.md#who-sees-the-action)) |
 | `earlier` | the books of the same library before this one in its first numbered series (any spelling), with no recap list generated here (a book whose `recaps.json` holds only a summary is listed) and, metadata on, none in the community (a book the community couldn't be asked about is left out): the nearest 10, in reading order, each with its own `asr_hours` and `agent_cost_usd` (costed from its audio). `[]` for none, and with `brief=1` |
+| `readalong_follows` | from 2.8.0: a generate job ending `done` would queue a `readalong.align` from the narration for the book (no real ebook, the library's switch on, a Bridge with `readalong_narration`). Also with `brief=1` |
 | `open_job` | the book's open `sidecars.generate` [job](#the-job-object), else the open job of another kind that refuses a generate job now, whose `kind` says so: a queued or working `chapters.detect`, `sidecars.contribute` (not a queued one held while the `contributions` module is off) or `readalong.align` job. Omitted when there is neither |
 
 | Status | Meaning |
@@ -12405,7 +12442,9 @@ With `kind=readalong.align` the answer is the read-along confirmation's:
   "figures": true,
   "writable": true,
   "ebook": { "path": "Jack London/The Call of the Wild/The Call of the Wild.epub", "size": 412345 },
-  "readalong": { "state": "ready", "coverage": 0.996, "generated_at": "2026-11-02T10:11:12Z" }
+  "readalong": { "state": "ready", "coverage": 0.996, "generated_at": "2026-11-02T10:11:12Z" },
+  "from_narration": false,
+  "transcripts": { "held": true, "until": "2027-01-13T10:00:00Z" }
 }
 ```
 
@@ -12413,7 +12452,9 @@ With `kind=readalong.align` the answer is the read-along confirmation's:
 |---|---|
 | `asr_hours` | one transcription of the book's whole audio at the Bridge's `asr_seconds_per_audio_hour`, as for generate (a loop-repair round and the heal's windows can add to it). Much less when the Bridge still has the book's transcript (a re-align takes minutes); never an agent |
 | `figures`, `writable` | as above |
-| `ebook` | the book's ebook (`{path, size}`), `null` when it has none: queueing is then `409 no_ebook` |
+| `ebook` | the book's ebook (`{path, size, source?}`), `null` when it has none. With none, or only one with `source: "transcript"`, queueing is `409 no_ebook` unless `from_narration` |
+| `from_narration` | from 2.8.0: the job would write the EPUB from the narration. The book has no real ebook (`ebook` is `null` or carries `source: "transcript"`), its library's switch is on and the Bridge says `readalong_narration` |
+| `transcripts` | from 2.8.0: `{held, until}`, whether the Bridge's last [transcripts report](#put-apiv1bridgetranscripts) keeps the book's transcript past now, and until when (`until` `null` when not held). `null` from a Bridge without `readalong_narration`, which never reports, and when the report can't be read. A hint only: the job's own check at its start decides |
 | `readalong` | the book's map now, as [`Book.readalong`](#get-apiv1librariesiditem); `null` for none |
 | `open_job` | the book's open `readalong.align` job, else the open `sidecars.generate` or `chapters.detect` job it would wait for; omitted when there is none |
 
@@ -12494,6 +12535,7 @@ The body limit is 2 MiB. A body over the limit returns 400 `too_large`. The serv
 | `workers` | the transcription workers connected to it (at most 64; `name`, `version`, `platform`, `last_seen`, at most 128 bytes each; `[]` today) |
 | `ui_url` | its own page on the local network: an absolute `http(s)` URL without credentials, or `""` |
 | `setup` | optional, sent only after a reply listed it in `accepts`: the Bridge's setup checklist, `{ items: [{ id, done, required, detail?, library_ids?, needs_worker? }], can_contribute, github_login?, github_state?, agent_credential? }`. `needs_worker: true` says the step waits for an ASR worker. `github_state` and `agent_credential` are below the admin's [`GET /admin/bridge`](#get-apiv1adminbridge). Read leniently like `estimates` (an unknown key ignored, a block that doesn't decode dropped, never refused) and bounded: the first 16 items kept (the rest left out); an item whose `id` doesn't match `^[a-z][a-z0-9_]{0,31}$`, or repeats one, is left out (an unknown id is kept); `detail` cleaned to 256 bytes; in `library_ids` a zero, negative or repeated id left out (at most 4,096 kept); a `github_login` that isn't GitHub's shape dropped; a `github_state` or `agent_credential` that doesn't match the item id pattern dropped (a value the server doesn't know is kept). Its `can_contribute` wins over the estimates'. The ids a Bridge sends, their order and meaning: [The setup checklist](../../bridge/pairing-and-jobs.md#the-setup-checklist) |
+| `readalong_narration` | optional boolean, sent only after a reply listed it in `accepts` (from 2.8.0): the Bridge's `readalong.align` can write an EPUB from the narration of a book with no ebook. The server reads it only while the Bridge also runs `readalong.align`, and adds the `readalong_narration` feature |
 | `internet_reachable` | optional boolean, sent only after a reply listed it in `accepts`: the Bridge's own outbound connectivity. `false` only after a failed public dial or DNS lookup and a failed bare TCP check of its metadata host and `archive.org:443`; `true` after any public connection; absent while it has no evidence. A non-boolean is a `400`. How the Bridge decides: [Internet reachability](../../bridge/pairing-and-jobs.md#internet-reachability). What the server does with `false` (scheduled feed work paused, after 10 minutes one `podcast_feed_failing` with `code` `bridge_internet_offline`): [When the Bridge's internet is down](../../bridge/podcasts.md#when-the-bridges-internet-is-down) |
 | `estimates` | optional: its figures for costing a job before it is queued, one block per job family. `sidecars`: `asr_seconds_per_audio_hour` (the [transcription rate for the current route](../../bridge/generating.md#the-bridges-figures)), `agent_usd_per_audio_hour` and `agent_usd_per_ebook` (agent spend from finished books, `null` before any), `samples` (the finished books the two spend figures come from), `agent_backend` (`""` when none), `agent_ready` (the agent container answers and has a credential), `subscription` (that credential is a subscription login), `can_contribute` (it can file community intake issues), `monthly_budget_usd` (`0` = no cap) and `month_spent_usd`. Read leniently: an unknown key is ignored, and a block that doesn't decode, or holds a number below 0 or past its bound, is **dropped**, never refused (`agent_backend` is cleaned like the other text) |
 
@@ -12512,7 +12554,7 @@ optional protocol features this server accepts:
 {
   "server_time": "2026-10-15T12:40:37Z",
   "libraries": [ { "id": 1, "name": "Audiobooks", "root": "/audiobooks", "kind": "books" } ],
-  "accepts": ["setup", "claim_min_priority", "internet_reachable"]
+  "accepts": ["setup", "claim_min_priority", "internet_reachable", "readalong_narration"]
 }
 ```
 
@@ -12525,7 +12567,7 @@ new heartbeat request field.
 The heartbeat itself is decoded strictly (an unknown field is a `400`), so a
 Bridge sends an optional field only after a reply listed it (an older server
 answers no `accepts`). On a `400` that isn't `too_large`, it sends the beat
-again without `setup`, then without `internet_reachable`, then with neither.
+again leaving out each optional field alone, in order, then all of them.
 See [Optional blocks](../../bridge/pairing-and-jobs.md#optional-blocks-accepts).
 
 | Status | Meaning |
@@ -12708,7 +12750,9 @@ time reports `mod_time` zero.
     "title": "Project Hail Mary", "authors": ["Andy Weir"], "narrators": ["Ray Porter"],
     "series": "", "series_index": "", "asin": "B08G9PRS1K", "isbn": "",
     "duration": 58008.4, "work_id": "project-hail-mary",
-    "ebook": { "path": "Andy Weir/Project Hail Mary/Project Hail Mary.epub", "size": 1048576 }
+    "ebook": { "path": "Andy Weir/Project Hail Mary/Project Hail Mary.epub", "size": 1048576 },
+    "readalong_from_narration": false,
+    "chapters": [ { "title": "Chapter 1", "start": 0 }, { "title": "Chapter 2", "start": 1834.52 } ]
   }
 }
 ```
@@ -12721,7 +12765,14 @@ for none); `duration` is in seconds; `work_id` is the community work the
 metadata cache already knows for the book's ASIN or ISBN, `""` otherwise (the
 cache only, never an upstream call; `""` while metadata is off). `ebook` is the
 book's ebook as the server indexed it (the reader's file, the one a
-`readalong.align` job aligns), omitted when it has none.
+`readalong.align` job aligns), omitted when it has none; from 2.8.0 an EPUB a
+Bridge wrote from the narration carries `source: "transcript"`.
+`readalong_from_narration` (from 2.8.0) is the library's switch now, always
+`false` for a podcasts library. A job reads it at its start and before it saves,
+so a change after queueing counts. `chapters` (from 2.8.0) are the book's
+chapters as [`/item`](#get-apiv1librariesiditem) sends them, each `title` with its
+`start` in whole-book seconds, `[]` for none. They become a narration EPUB's
+sections. An older Bridge ignores both.
 
 File paths are relative to the library root. A single-file book (one audio file,
 indexed without separate parts) is listed as its own one file. `size` and
@@ -12773,10 +12824,12 @@ A `path` or `from` over 4096 bytes is `400 path is too long`.
   Bridge's call after writing characters, recaps, a description, chapters or a
   read-along map. The path is the book's, or a path inside it. A changed
   `chapters.json` re-resolves the book's chapters at once. It answers what is now
-  indexed. An older server may omit `description`, `chapters` or `readalong`:
+  indexed, with `narration_ebook` from 2.8.0 (a readable `readalong.epub`). An
+  older server may omit `description`, `chapters`, `readalong` or
+  `narration_ebook`:
 
 ```json
-{ "path": "Andy Weir/Project Hail Mary", "attachments": { "characters": true, "recaps": true, "description": true, "chapters": false, "bridge": true, "readalong": false } }
+{ "path": "Andy Weir/Project Hail Mary", "attachments": { "characters": true, "recaps": true, "description": true, "chapters": false, "bridge": true, "readalong": false, "narration_ebook": false } }
 ```
 
 For a podcast library, `path` names a show folder or an already indexed
@@ -12797,6 +12850,34 @@ through a hidden (dot) folder is never indexed. The body is at most 8 KiB.
 | `400` | `library_id and path are required`; `mode must be full or attachments`; `invalid from`; `from is only for a full rescan` |
 | `404` | `library not found`; `code: "not_indexable"` - nothing indexable at that path (gone, not a book, in a hidden folder, outside the library, or skipped by its ignore rules), or for `attachments` no indexed book there |
 | `503` | from 2.7.0: `code: "stopping"` (`Retry-After: 10`) when the server's shutdown ended the read, instead of a `500`; `code: "share_not_answering"` (`Retry-After: 30`) when another read of the book has not returned in time, when one of the read's looks at the share waited 10 seconds (`attachments` too), when the read kept the book as stored because a file did not answer, or when a move from `from` can't be checked now |
+
+### `PUT /api/v1/bridge/transcripts`
+
+*Bridge token*, from 2.8.0. The books whose transcripts the Bridge still keeps,
+and until when, for the read-along estimate's
+[`transcripts`](#get-apiv1adminbridgeestimate). The list replaces the last one
+whole.
+
+```json
+{ "books": [ { "library_id": 1, "path": "Author/Book", "until": "2027-01-13T10:00:00Z" } ] }
+```
+
+Each row names a library above 0, a book's path (1 to 4096 bytes, cleaned as
+`?path=` is) and an RFC 3339 `until`. `books` is required (`[]` for none) and
+holds at most 20,000 rows; the body is at most 16 MiB. A row naming a library
+the server doesn't have is left out. The server stores the list in
+[`bridge_transcripts`](../data-model.md#bridge_transcripts), and only the
+estimate reads it.
+
+The Bridge sends it only after a heartbeat reply accepted `readalong_narration`,
+and again after each job end, transcripts sweep and book move. It is a hint:
+the job's own check at its start decides whether a transcript is reused.
+
+| Status | Meaning |
+|---|---|
+| `204` | recorded |
+| `400` | `invalid request` (not JSON, an unknown field); `code: "too_large"` (a body over 16 MiB, or over 20,000 rows); `books is required`; a bad path; `each book needs a library_id, a path and an RFC 3339 until`. Nothing is recorded |
+| `401` | no bridge token, or a refused one. A session, an admin's or an API key is refused |
 
 ## Audible accounts
 

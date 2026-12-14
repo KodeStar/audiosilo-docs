@@ -1,6 +1,6 @@
 ---
 title: Read-along (readalong.align)
-description: "How a book's ebook is lined up with its narration, sentence by sentence, with no agent. The readalong.align job and its refusals, the goal readalong path and the mechanical loop repair, the reuse table, the readalong_aligning stage (the aligner, the heal, the onset snap), the audiosilo-readalong/v1 map, the 50% refusal, how the server indexes, checks and serves the map and tells when it is stale, and the transcript retention."
+description: "How a book's ebook is lined up with its narration, sentence by sentence, with no agent. The readalong.align job and its refusals, the goal readalong path and the mechanical loop repair, the reuse table, the readalong_aligning stage (the aligner, the heal, the onset snap), the audiosilo-readalong/v1 map, the 50% refusal, how the server indexes, checks and serves the map and tells when it is stale, the read-along from the narration for a book with no ebook, and the transcript retention."
 ---
 
 A **read-along map** says where each sentence of a book's ebook is spoken in its
@@ -14,6 +14,8 @@ it with the **`readalong.align`** job, which:
 
 The server indexes the map, knows when it no longer fits the book, and serves it
 at [`GET /libraries/{id}/readalong`](../server/api/reference.md#get-apiv1librariesidreadalong).
+For a book with no ebook, the same job can first write an EPUB from the
+transcript ([From the narration](#from-the-narration)).
 
 **There is no agent anywhere**: no credential, no spend, no agent container. Maps
 are made **per book only**, from the console's book page or the player's Text tab.
@@ -25,8 +27,8 @@ reader's Follow narration) is on
 
 | Side | Where |
 |---|---|
-| Bridge | `internal/readalong` (the aligner, pure apart from reading the EPUB), `internal/epubcfi` (foliate's CFIs in Go), `internal/pipeline/readalong_stage.go` (the stage), `internal/generate/readalongjob.go` (the job) |
-| Server | `metadata/readalong.go`, `library/readalong.go`, `catalog/readalong.go`, `api/handlers_readalong.go` and the `readalong.align` kind in `internal/bridge/jobs.go` |
+| Bridge | `internal/readalong` (the aligner, pure apart from reading the EPUB; `narration.go` the map from the words), `internal/epubcfi` (foliate's CFIs in Go), `internal/narration` (the EPUB from the narration), `internal/pipeline/readalong_stage.go` and `narration_stage.go` (the stage), `internal/generate/readalongjob.go` (the job), `internal/app/transcripts.go` (the held transcripts report) |
+| Server | `metadata/readalong.go`, `library/readalong.go`, `catalog/readalong.go`, `api/handlers_readalong.go` and the `readalong.align` kind in `internal/bridge/jobs.go`; for the narration EPUB `metadata/narration.go`, `catalog/ebook.go`, `catalog/bridge_transcripts.go` and `api/handlers_bridge_transcripts.go` |
 
 The aligner is a Go port of the read-along spike's Python (the workspace
 `READ-ALONG-RESEARCH.md`). An env-gated parity test holds it to the Python.
@@ -39,7 +41,8 @@ advertised beside the other kinds, and has the feature `readalong`.
 - It needs `library_id` and a book `path`, and takes `params` `{}` or none.
 - It **writes**, so the server queues it only for a books library that the last
   heartbeat reports mapped and writable.
-- The server refuses it `409 no_ebook` for a book whose index holds no ebook.
+- The server refuses it `409 no_ebook` for a book whose index holds no real
+  ebook, unless the job would make it [from the narration](#from-the-narration).
 
 The server keeps it apart from the other jobs that transcribe the same audio (the
 table in
@@ -555,6 +558,170 @@ none, and `409 readalong_stale` with the reason. It takes header auth only, neve
   coverage rounded down. Before server 2.5.1 it said "ready";
 - a failed one is announced "Read-along failed: *title*".
 
+## From the narration
+
+A book with no ebook can still have a read-along. The Bridge writes an EPUB from
+the book's transcript and makes the map against it. No alignment runs: the words
+are the text, so each sentence keeps the times it was heard at, and coverage is
+the transcript's.
+
+### When it runs
+
+Three things must hold. The server checks them in one place
+(`narrationReadalong`) for the queue, the estimates and the chaining:
+
+- the book has no real ebook: none, or only the EPUB made from the narration
+  (`ebook.source` `"transcript"`);
+- its books library has `readalong_from_narration` on (off by default; the
+  console's **Read-along from the narration** switch);
+- the Bridge's last heartbeat says `readalong_narration` and it runs
+  `readalong.align`. The Bridge sends the field only once a reply's `accepts`
+  lists it ([Optional blocks](pairing-and-jobs.md#optional-blocks-accepts)).
+
+Otherwise `readalong.align` on such a book is `409 no_ebook`, as before. A
+narration EPUB's re-make is refused the same way while the switch is off, since
+the Bridge would refuse it.
+
+**Chaining.** When a `sidecars.generate` or `chapters.detect` job ends `done` on
+such a book, the server queues a `readalong.align` (`chainNarrationReadalong`,
+from `OnEnded` after the commit, params `{}`, for whoever asked for the first).
+It is its own job, with its own estimate, cancel, failure and notification. The
+queue's dedupe makes it nothing when one is open. A generate job that read an
+ebook (its result's `source` is `ebook`: an `.epub` the index hasn't recorded
+yet) chains nothing. The generate estimate's `readalong_follows` says whether
+one would follow by the three conditions above; it doesn't foresee a generate
+job reading such an `.epub`. The Bridge reuses the run's transcript by the
+[reuse table](#the-reuse-table).
+
+**The job's mode.** The book route's `book` carries `readalong_from_narration` and
+`chapters` (`{title, start}`, whole-book seconds). `ReadalongJob` runs in
+narration mode when the book has no ebook, or only a narration one, and the
+switch is on. It skips `CheckEPUB`, and its request carries the chapters and the
+file name to write, `<prefix>readalong.epub`. Otherwise it runs as before: a
+book with no ebook fails "this book has no ebook", and one whose only ebook is a
+narration EPUB fails "Read-along from the narration was turned off for this
+book's library; nothing was written."
+
+### The stage
+
+`pipeline/narration_stage.go` runs after the transcript load, which is unchanged
+(the repaired `transcripts-json/` only):
+
+1. **Heal the loops only.** The tail verdicts' and the loop runs' windows
+   (`readalong.LoopWindows`, the heal's merge and 600 s split) are transcribed
+   again without context. A window counts as healed only when its new words hold
+   no loop (`qa.LoopSpans`). No alignment pass runs.
+2. **Choose each chapter's text.** A chapter whose every touched window healed
+   takes its words. A chapter with a window that didn't heal takes its
+   `transcripts-repaired/` plain text instead (else its `transcripts-text/`,
+   else its words joined; a `narration.Passage`), split into
+   paragraphs on blank lines, else every 8 sentences. Its sentences have no
+   times, so they are map gaps with no highlight, rather than words that repeat.
+3. **Build the EPUB** (`narration.Build`) into `readalong/narration.epub`, with
+   the server's chapters, else the manifest's at their offsets.
+4. **Make the map from the words.** The stage reads the EPUB back (`ReadEPUB`,
+   `LoadText`). `readalong.FromNarration` finds each sentence, in order, in its
+   section's walked text and makes a span with its word times; a passage's
+   sentence is a gap. A sentence not found is an error, never a guess. Then the
+   onset snap and the map writer run as for an ebook (`finishAlign`), so the
+   CFIs come from the same `epubcfi` port. The map's `ebook.file` is the
+   request's file name.
+
+The 50% coverage floor still applies.
+
+### The EPUB
+
+`internal/narration` is a pure leaf (the standard library and `x/text`): no
+clock and no I/O. It takes the title, authors, narrators, language (the
+transcript's, else `und`), chapters, whole-book words and passages, and returns
+the EPUB's bytes and its sentences in document order.
+
+- **Sections.** One XHTML file per chapter, each word placed by its start time.
+  A chapter with nothing in it is left out. With at most one chapter there is one
+  section, titled the book. An untitled chapter is "Part N". The `<h1>` is the
+  chapter's title.
+- **Sentences** end at a word ending in `.`, `!`, `?` or `…` (closing quotes and
+  brackets after it allowed), at a pause of 2.0 s or more, or after 60 words.
+- **Paragraphs** break before a sentence that follows a pause of 1.0 s or more,
+  once the paragraph holds 2 sentences or 30 words. A paragraph reaching 250
+  words breaks at its longest pause.
+- **Text.** Each word is cleaned (whitespace runs one space, characters XML can't
+  hold left out, NFC), joined with one space and escaped. Paragraphs carry no
+  ids.
+
+**Byte-deterministic.** The same transcript always gives the same bytes, so the
+file's sha256 and KOReader's partial MD5 stay put across a rebuild:
+
+- zip entries in a fixed order (`mimetype` first, `META-INF/container.xml`,
+  `OEBPS/content.opf`, `OEBPS/nav.xhtml`, `OEBPS/style.css`, then
+  `OEBPS/text/c0001.xhtml` and on), all stored, not compressed, and written raw
+  with their CRCs and sizes worked out first, a 1980-01-01 time and fixed versions
+  and modes;
+- an EPUB 3 package with `dcterms:modified` fixed at `2000-01-01T00:00:00Z`, the
+  identifier `urn:audiosilo:narration:` plus the first 32 hex digits of the
+  sha256 of the section bodies, the generator "AudioSilo Bridge, from the
+  narration" with no version, the authors as `dc:creator` and the narrators as
+  `dc:contributor`, and a `nav.xhtml` table of contents.
+
+A golden sha256 test pins it.
+
+### The save and a real ebook
+
+At done the job looks at the book again before every try of the save, a park's
+wait included:
+
+- A real ebook now fails it: "This book has an ebook now; make the read-along
+  again."
+- The switch off fails it, with nothing written.
+- A `readalong/narration.epub` that the retention purged during a park fails it:
+  "run it again".
+
+Otherwise it saves `readalong.epub` first, skipped when the file there already
+has the same sha256 (its modification time and digest stay), then
+`readalong.json`, then asks for the attachments rescan.
+
+The server takes the EPUB as the book's ebook only while the book has no `.epub`
+of its own ([The narration EPUB](../server/scanner.md#the-narration-epub)). A real
+ebook added later wins at the next scan, and the narration map reads `stale`
+(`ebook_changed`). The next `readalong.align` then aligns the real ebook. Once
+that map is saved over `readalong.json`, the Bridge removes `readalong.epub`
+(regular files only, through an `os.Root`; best effort, logged). It is the one
+file a job removes outright rather than to the trash.
+
+**Never contributed.** The contribute path files only characters and recaps
+(`ParseContributeParams` refuses any other dimension), and a share reads only the
+engine book's own sidecars. A test holds that neither narration file is sent.
+
+### The held transcripts report
+
+The server can't know which transcripts the Bridge still keeps, so the Bridge
+reports them on
+[`PUT /bridge/transcripts`](../server/api/reference.md#put-apiv1bridgetranscripts),
+a full replace. The read-along estimate turns it into `transcripts {held, until}`,
+which the console shows as "Uses the kept transcript (until ...)" or "Transcribes
+again".
+
+- `generate.Handler.HeldTranscripts` lists each finished audio run's book with
+  `until` = its `ended_at` plus `transcripts.retention_days`, from
+  `store.HeldTranscripts` (the current server's runs only), and keeps only the
+  books of the libraries the link names.
+- Migration `0023` adds `generate_books.server_id`, the server whose job the
+  mapping records. A Bridge paired again never names the old server's paths to
+  the new one, even when library ids match. Rows from before it read `''` and are
+  never listed, since the server that ran them isn't known. They are still swept
+  and reused. A resumed claim that takes a mapping up records its own server on
+  it.
+- The list is kept under the server's bounds (20,000 rows and a 16 MiB body),
+  latest first past either; a path over 4096 bytes is left out.
+- `app/transcripts.go` sends it once the server accepted `readalong_narration`,
+  then after every job end, sweep, adopted move, deleted earlier run and changed
+  library list: one in flight, after a 2 s settle. A send that failed goes again
+  at the next beat that goes through, except a `400` or a proxy's `413`, which
+  waits for the next change.
+
+It is a hint. The job's own check at its start decides whether the transcript is
+reused.
+
 ## Transcript retention
 
 The transcripts are kept for `transcripts.retention_days` (default 30) from the
@@ -568,10 +735,32 @@ scratch directory for the book inside its work folder and returns the combined
 errors. Even after a partial purge the scheduler drops the affected stage
 sentinels so it can rebuild missing files.
 
-When transcript retention expires, the Bridge also deletes `readalong/words.json`.
-Both purges keep `readalong/map.json` (CFIs and times), so a parked job can still
-publish its map. They also keep `align_report.json` and `request.json`. A later
-read-along follows the [reuse table](#the-reuse-table).
+When transcript retention expires, the Bridge also deletes `readalong/words.json`
+and `readalong/narration.epub`, which quotes the transcript. Both purges keep
+`readalong/map.json` (CFIs and times), so a parked job can still publish its map.
+They also keep `align_report.json` and `request.json`. A later read-along follows
+the [reuse table](#the-reuse-table).
+
+The EPUB and map in the book's `.audiosilo/` are the durable copy: a purge never
+touches them. Making them again after a purge transcribes the book again, which
+the estimate's `transcripts` says before the job is queued.
+
+**Retention `0` and a chained read-along.** With `retention_days: 0`, a generate or
+chapters job purges its transcripts at its end. When the server will chain a
+read-along from the narration for the book (the heartbeat says
+`readalong_narration`, and the book's facts say so), the job skips that purge
+(`skipForChain`, held in memory), so the read-along reads the transcript. The
+purge then runs:
+
+- when any read-along job of that book ends, however it ends (`chainEnded`, from
+  `ReadalongJob`'s `Run` and `Abandon`);
+- or `chainPurgeAfter` (1 hour) after the skip, when no read-along of the book
+  ended and none is claimed here. While its server's `readalong.align` of the
+  book is running or parked (`store.RunningBookJob`), the purge waits for its end
+  and looks again every hour.
+
+Each skip has its own hour. The daily sweep leaves a skipped book alone, and a
+restart forgets the skip, which leaves the book to the sweep.
 
 ## How long it takes
 

@@ -1548,6 +1548,37 @@ It validates the whole document before any row acts.
 in bounded memory. They are dropped on restart or when the module is turned off.
 Nothing about a search is stored, so searches do not become a household history.
 
+## The narration EPUB and old players
+
+A book with no ebook can carry one the Bridge wrote from its narration
+(`Book.ebook.source` `"transcript"`; see
+[A book's ebook](scanner.md#a-books-ebook)). A player before 2.8.0 would offer
+**Read** on it as a real ebook, so the server hides it from those players by the
+podcast gate's rule.
+
+`auth.SeesNarrationEbooks` and `auth.SeesPodcasts` share one version compare,
+`playerAtLeast`, with a minimum of their own. `auth.NarrationEbookPlayerMinVersion`
+is **`"2.8.0"`**. The gate passes:
+
+- `AudioSilo Admin`, with any version or none;
+- `AudioSilo` with version `dev`;
+- a player from `AudioSilo/2.8.0`, a pre-release counting as its base version;
+- a Bridge token, whatever its client, since its jobs read the book's ebook.
+
+A cast token never passes. Neither does a missing or other client, a watch, or an
+API key with no recognized client. As for podcasts, the client is this request's
+valid `X-AudioSilo-Client` header, else the token's stored one
+([The client gate](#the-client-gate)).
+
+`api.withCredential` decides it once per request and puts the answer in the
+context (`catalog.WithNarrationEbooks`). The book readers drop the narration EPUB
+there (`bookDest`, `catalog.BookEbookAt`), so no handler has code of its own. A
+caller that fails the gate gets the book with no `ebook` and no `readalong`, and
+`404` from `/ebook`, `/readalong` and `/reading-progress`, as for a book with no
+ebook. A context with no value counts as visible, for the scanner and background
+jobs. The list cache keys on the answer, so a 2.7 player and a 2.8 player never
+share a cached list.
+
 ## The listener's own state (`/me/*`)
 
 These routes are all `requireAuth`, so they take a session token or an API key,

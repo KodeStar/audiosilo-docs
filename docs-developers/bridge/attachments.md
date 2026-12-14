@@ -17,8 +17,8 @@ copy is a rebuildable index of it like everything else.
 
 | Book | Folder | Names |
 |---|---|---|
-| a folder book (a folder that holds its audio), a joined disc set included | `<book folder>/.audiosilo/` (for a disc set, the joined book's folder, the one holding the discs) | `characters.json`, `recaps.json`, `description.json`, `chapters.json`, `bridge.json`, `readalong.json` |
-| a single-file book (a loose file at the library root, or a book in a `collection` folder) | `<the file's folder>/.audiosilo/` | `<stem>.characters.json`, `<stem>.recaps.json`, `<stem>.description.json`, `<stem>.chapters.json`, `<stem>.bridge.json`, `<stem>.readalong.json`. The stem is the file name without its last extension: `Book.m4b` gives `Book.characters.json` |
+| a folder book (a folder that holds its audio), a joined disc set included | `<book folder>/.audiosilo/` (for a disc set, the joined book's folder, the one holding the discs) | `characters.json`, `recaps.json`, `description.json`, `chapters.json`, `bridge.json`, `readalong.json`, `readalong.epub` |
+| a single-file book (a loose file at the library root, or a book in a `collection` folder) | `<the file's folder>/.audiosilo/` | `<stem>.characters.json`, `<stem>.recaps.json`, `<stem>.description.json`, `<stem>.chapters.json`, `<stem>.bridge.json`, `<stem>.readalong.json`, `<stem>.readalong.epub`. The stem is the file name without its last extension: `Book.m4b` gives `Book.characters.json` |
 
 The prefix keeps the books of one folder apart, since a collection folder's books
 share one `.audiosilo/`. These are the book attachment names; podcast-specific
@@ -209,6 +209,18 @@ The server stores the head only, and streams the file at
 [`GET /libraries/{id}/readalong`](../server/api/reference.md#get-apiv1librariesidreadalong).
 The job doesn't touch `bridge.json`, since the map carries its own `generator`.
 
+### `readalong.epub`
+
+An EPUB the Bridge wrote from the narration of a book with no ebook, so it can have
+a read-along. A `readalong.align` job in
+[narration mode](readalong.md#from-the-narration) writes it, just before the
+`readalong.json` whose `ebook.file` names it. It is never written in a podcasts
+library, nor for a book with a real ebook.
+
+The server checks it without parsing it, stores it on the book's row rather than
+in `book_attachments`, and takes it as the book's ebook only while the book has
+no `.epub` of its own. See [The narration EPUB](../server/scanner.md#the-narration-epub).
+
 ## How the Bridge writes them
 
 1. **Through the checked mapping only.** The Bridge locates the book with
@@ -234,6 +246,8 @@ The job doesn't touch `bridge.json`, since the map carries its own `generator`.
    - A `readalong.align` job writes `readalong.json` after at least half the text
      between the first and last aligned sentences lines up. The map is limited
      to 16 MiB. See [the read-along write checks](readalong.md#at-done-the-50-refusal-and-the-write).
+     In narration mode it writes `readalong.epub` first, skipped when the file
+     there already has the same bytes, so its modification time and digest stay.
 5. Then `POST /bridge/rescan {library_id, path, mode: "attachments"}`.
 
 The same content is never written twice in a run (a content hash). A book the
@@ -251,7 +265,7 @@ The other jobs write only their own files:
 |---|---|
 | `sidecars.describe` | `description.json` and `bridge.json` |
 | `chapters.detect` | `chapters.json` and `bridge.json` |
-| `readalong.align` | `readalong.json` |
+| `readalong.align` | `readalong.json`, and in narration mode `readalong.epub` before it |
 
 They write through the same rules (the mapping re-checked, `book_not_writable`
 parks, the book's current path), then ask for the same attachments rescan.
@@ -364,7 +378,7 @@ recaps and a blank summary, and a description with a blank text.
 
 ## Storage
 
-Migrations `0048`, `0050`, `0051` and `0058`:
+Migrations `0048`, `0050`, `0051`, `0058` and `0101`:
 
 - `books.attachments_sig` (`TEXT NOT NULL DEFAULT ''`) and
   `books.attachments_indexed_at` (`TEXT`, `NULL` until read): the signature and
@@ -383,6 +397,9 @@ Migrations `0048`, `0050`, `0051` and `0058`:
   Beside it on `books`, `ebook_sha256` and `ebook_hashed_sig` hold the digest of
   the ebook of a book with a map, and the ebook signature it was computed for (see
   [Read-along](readalong.md#on-the-server)).
+- `books.narration_ebook_path`, `narration_ebook_size` and `narration_ebook_sig`
+  (`0101`): a readable `readalong.epub`, written with `attachments_sig`. Empty
+  (`''`, `0`) when there is none.
 
 Both are derived from the files, so they are **rebuildable**. They are not
 durable state, and a move never carries them: a moved book's folder takes its
@@ -392,9 +409,10 @@ durable state, and a move never carries them: a moved book's folder takes its
 **`Book.generated`** (`generated: true` on the wire, omitted otherwise) says a
 book's signature names a characters, recaps or description file.
 
-- `sigParts` is an allow-list. `bridge.json`, `chapters.json` or `readalong.json`
-  alone, or a name a later server adds, is none. Found chapters are the book's
-  chapters, and a map is how its text lines up; neither is generated content.
+- `sigParts` is an allow-list. `bridge.json`, `chapters.json`, `readalong.json`
+  or `readalong.epub` alone, or a name a later server adds, is none. Found
+  chapters are the book's chapters, and a map is how its text lines up; neither
+  is generated content.
 - It is read from the narrow column, so a list never joins `book_attachments`.
 - Every book object carries it: lists, search, `item`, recent, and the next book's
   `book`. The player's identifier-gated surfaces (`metaEnabledFor`) use it to ask

@@ -1,6 +1,6 @@
 {
   "repo": "KodeStar/audiosilo-server",
-  "ref": "9f3c22cd145a932e49f7e13372db2ab8dd8b5c72",
+  "ref": "277c213eb04bb571b5099bb6e5e86d747674573d",
   "capabilities": [
     "addresses",
     "admin_ui",
@@ -202,6 +202,7 @@
     "/api/v1/bridge/progress",
     "/api/v1/bridge/rescan",
     "/api/v1/bridge/status",
+    "/api/v1/bridge/transcripts",
     "/api/v1/bridge/users",
     "/api/v1/cast/token",
     "/api/v1/demo/session",

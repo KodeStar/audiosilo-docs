@@ -164,7 +164,9 @@ builds new chapters, it preserves the original segment numbers under `windows`.
 If a resumed pass keeps raw transcripts and decodes another segment with a
 changed configured language, or decodes locally with a changed configured
 model, it sets `settings_changed` in `asr.json`. A worker can use its own
-model without setting that flag.
+model without setting that flag, so a reuse also checks each segment's recorded
+model against the models that would decode it now
+([Reuse within retention](generating.md#transcript-retention)).
 `KeptTranscription` never reuses a flagged transcript to start a new run.
 If the ASR stage starts with no complete raw transcript, it records the current
 settings and clears the flag, segment records and list of empty chapters.
