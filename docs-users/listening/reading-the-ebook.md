@@ -29,11 +29,27 @@ Terry Pratchett/
 The ebook must be an **EPUB without DRM**. A locked EPUB still shows the button, but the reader can't open it.
 
 A book with no ebook of its own can also have one that an admin's Bridge
-[wrote from the narration](../admin/making-read-along.md#read-along-without-an-ebook).
-**Read the ebook** shows it with server 2.8.0 and the app on 2.8.0 or later. An
-older app doesn't show it.
+wrote from the narration (see [An ebook written from the narration](#an-ebook-written-from-the-narration)).
 
 Your server notices a new ebook at its next library scan. An admin can press **Rescan** on the library in the [admin console](../admin/libraries.md) rather than wait.
+
+### An ebook written from the narration {/* #an-ebook-written-from-the-narration */}
+
+For a book with no ebook, an admin's Bridge can write one from the audio, with its
+read-along (see [Read along without an ebook](../admin/making-read-along.md#read-along-without-an-ebook)).
+It reads, downloads and follows the narration like any other ebook. The player says where it came from:
+
+- The button on the book's page reads **Read · From the narration**.
+- The book's [About](book-page.md#about-this-book) card has an **Ebook** row that says **Written from the narration**.
+- In the reader's top bar, the line under the title starts with **From the narration**, before the chapter and how far you are.
+
+![A book's page with Read · From the narration beside the download button](/img/screenshots/web-player/book-read-narration.png)
+
+![The reader on an ebook written from the narration, the line under the title in its top bar starting with From the narration](/img/screenshots/web-player/reader-narration.png)
+
+The text is what the Bridge heard, so it can have mistakes, such as misspelled names.
+
+It needs your server on version 2.8.0 or later and, on a phone or tablet, the app on 2.8.0 or later. An older app doesn't show this ebook at all, so the book has no **Read** button there.
 
 ## Reading
 

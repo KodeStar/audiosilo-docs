@@ -567,8 +567,9 @@ the transcript's.
 
 ### When it runs
 
-Three things must hold. The server checks them in one place
-(`narrationReadalong`) for the queue, the estimates and the chaining:
+Three things must hold about the book, and one about the caller. The server
+checks them in one place (`narrationReadalong`) for the queue, the estimates and
+the chaining:
 
 - the book has no real ebook: none, or only the EPUB made from the narration
   (`ebook.source` `"transcript"`);
@@ -576,7 +577,11 @@ Three things must hold. The server checks them in one place
   console's **Read-along from the narration** switch);
 - the Bridge's last heartbeat says `readalong_narration` and it runs
   `readalong.align`. The Bridge sends the field only once a reply's `accepts`
-  lists it ([Optional blocks](pairing-and-jobs.md#optional-blocks-accepts)).
+  lists it ([Optional blocks](pairing-and-jobs.md#optional-blocks-accepts));
+- the caller sees narration EPUBs: the console, a dev build or a 2.8.0+ player.
+  An older player, or an API key that sends no `X-AudioSilo-Client` header, gets
+  `from_narration: false` and a `409 no_ebook`. The chaining runs as the Bridge,
+  which always sees them.
 
 Otherwise `readalong.align` on such a book is `409 no_ebook`, as before. A
 narration EPUB's re-make is refused the same way while the switch is off, since

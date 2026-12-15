@@ -53,6 +53,23 @@ A [downloaded](offline-downloads.md) book keeps its read-along, so Text works of
 
 If you're an admin with a [Bridge](../admin/bridge.md) that makes read-alongs, the Text tab offers to make one. See [Making a read-along from the player](../admin/making-read-along.md#from-the-player).
 
+### A book with no ebook {/* #a-book-with-no-ebook */}
+
+As an admin, you can make a read-along for a book that has no ebook, when its library has
+[Read-along from the narration](../admin/making-read-along.md#read-along-without-an-ebook) turned on.
+The Bridge writes the ebook from the narration, then lines it up. Play the book and open **Text**.
+It says the book has no ebook and offers **Make read-along**.
+
+![The Make read-along confirmation over the Text tab, for a book with no ebook](/img/screenshots/web-player/readalong-narration-dialog.png)
+
+The confirmation says the Bridge writes the ebook from the audio. Under **Transcription**,
+it says **None: it uses the transcript it kept**, with the date the Bridge deletes that
+transcript, or **Transcribes again** with how long that can take.
+
+The tab shows only once the server says the book can have one. It needs your server on
+version 2.8.0 or later, Bridge 0.8.0 or later and, on a phone or tablet, the app on 2.8.0
+or later. Listeners never see it.
+
 ## Chapters
 
 Every chapter, with how long until each one starts at your speed. Tap a chapter to jump to it.

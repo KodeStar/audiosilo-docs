@@ -62,6 +62,7 @@ import {
   tid,
   waitForScans,
   wanted,
+  withNarrationBook,
 } from './lib.mjs';
 
 const BASE = process.env.AS_BASE || 'http://127.0.0.1:8790/web/';
@@ -3352,6 +3353,144 @@ await step('connect', async () => {
     await ctx.close();
   }
 });
+
+// ── Read-along from the narration (Bridge Phase 3d) ─────────────────────────
+// NARRATION_BOOK (The Gift of the Magi, run.sh section 2g) copied into the library for
+// this pass (lib.mjs, withNarrationBook). First a throwaway admin, signed in to a fresh
+// browser while the book has no ebook: the companion's Text tab offers Make read-along,
+// and its confirmation is shot. No Bridge runs here: the Bridge in GET /server (online,
+// offering readalong with readalong_narration) and the book's read-along estimate (from
+// the narration, the transcript kept for 20 more days) are stood in for by routes, and
+// nothing is queued. Then, with the ebook a real Bridge wrote from this recording in the
+// book's folder, the demo session: the book page (Read · From the narration and About's
+// Ebook row) and the full-screen reader with its top bar ("From the narration · ...").
+// The server shows such an ebook only to a player at 2.8.0 or later
+// (`X-AudioSilo-Client`), so that context sends the player's header as 2.8.0 while the
+// export is older (asNarrationPlayer; moot once the release makes it 2.8.0).
+const NARRATION_SHOTS = {
+  book: 'web-player/book-read-narration.png',
+  reader: 'web-player/reader-narration.png',
+  dialog: 'web-player/readalong-narration-dialog.png',
+};
+const NARRATION_PLAYER = '2.8.0';
+const NARRATION_ADMIN = 'sam';
+
+// Send the served player's `X-AudioSilo-Client` as NARRATION_PLAYER on `ctx` (the gate is
+// that version or later, so a newer export loses nothing). The player's service worker
+// leaves API calls to the network, so every one passes this route.
+async function asNarrationPlayer(ctx) {
+  const origin = new URL(BASE).origin;
+  await ctx.route(
+    (url) => url.origin === origin && url.pathname.startsWith('/api/'),
+    (route) => route.continue({
+      headers: {...route.request().headers(), 'x-audiosilo-client': `AudioSilo/${NARRATION_PLAYER} (web)`},
+    }),
+  );
+}
+
+// The stand-in Bridge's answers on `ctx`: GET /server with an online Bridge that makes
+// read-alongs from the narration, the read-along estimate of the book at `bookPath` (from
+// the narration, the transcript kept for 20 more days) and its job list (none).
+async function routeNarrationBridge(ctx, bookPath) {
+  const origin = new URL(BASE).origin;
+  await routeServerInfo(ctx, (info) => {
+    info.capabilities = {...info.capabilities, bridge: true, readalong: true};
+    info.bridge = {version: '0.8.0', features: ['bridge', 'readalong', 'readalong_narration']};
+  });
+  const at = (p) => (url) => url.origin === origin && url.pathname === `/api/v1${p}` &&
+    url.searchParams.get('path') === bookPath;
+  await ctx.route(at('/admin/bridge/jobs'), (route) => route.fulfill({json: {jobs: []}}));
+  await ctx.route(at('/admin/bridge/estimate'), (route) =>
+    route.fulfill({json: {
+      kind: 'readalong.align', asr_hours: 0.2, figures: true, writable: true, ebook: null, readalong: null,
+      from_narration: true, transcripts: {held: true, until: stamp(Date.now() + 20 * DAY)},
+    }}));
+}
+
+async function captureNarration() {
+  if (!wanted(...Object.values(NARRATION_SHOTS))) return;
+  await asAdmin(async (admin) => {
+    const [lib] = (await api(admin, 'GET', '/admin/libraries'))?.libraries ?? [];
+    if (!lib) throw new Error('no seeded library');
+    await withNarrationBook(api, admin, {id: lib.id, root: LIBRARY_DIR}, async ({book, withEbook}) => {
+      // A throwaway admin plays the book (the full player opens only on a loaded book),
+      // so its place and listening never reach the console's shots: deleted again
+      // afterwards, with this pass's audit and event rows.
+      if (wanted(NARRATION_SHOTS.dialog)) {
+        const marks = feedMarks();
+        const user = await api(admin, 'POST', '/admin/users', {username: NARRATION_ADMIN, password: HOUSE_PASSWORD, role: 'admin'});
+        const ctx = await newCaptureContext();
+        try {
+          await step('narration: make read-along dialog', () => narrationDialog(ctx, book));
+        } finally {
+          await ctx.close();
+          await api(admin, 'DELETE', `/admin/users/${user.id}`).catch((e) => console.log(`  ! ${NARRATION_ADMIN} left: ${e.message}`));
+          dropFeedRows(marks);
+        }
+      }
+      if (wanted(NARRATION_SHOTS.book, NARRATION_SHOTS.reader)) await withEbook(() => narrationEbookShots(book));
+    });
+  });
+}
+
+// The demo session's book page and reader for `book` (the admin list's) with its
+// narration EPUB.
+async function narrationEbookShots(book) {
+  console.log('== read-along from the narration (1440x900) ==');
+  const ctx = await newCaptureContext({storageState: AUTH});
+  await asNarrationPlayer(ctx);
+  const page = await ctx.newPage();
+  try {
+    await page.goto(BASE, {waitUntil: 'networkidle', timeout: 45000});
+    await sleep(2000);
+    const {cid} = await playerSession(page);
+    await step('narration: book page', async () => {
+      await page.goto(bookUrl(book.library_id, cid, book.path), {waitUntil: 'networkidle', timeout: 45000});
+      await tid(page, 'read-action').getByText('Read · From the narration').waitFor({timeout: 15000});
+      await firstVisible(page.getByText('Written from the narration', {exact: true})).waitFor({timeout: 15000});
+      await imagesLoaded(page, '/cover');
+      await settleShoot(page, NARRATION_SHOTS.book, SETTLE_MS);
+    });
+    if (wanted(NARRATION_SHOTS.reader)) {
+      await step('narration: reader', async () => {
+        const read = tid(page, 'read-action');
+        await read.click({timeout: 8000});
+        try {
+          await waitReaderBar(page, false, 45000);
+          await tid(page, 'reader-top-bar').getByText(/^From the narration · /).waitFor({timeout: 45000});
+          await shoot(page, NARRATION_SHOTS.reader);
+        } finally {
+          await leaveReader(page, read);
+        }
+      });
+    }
+  } finally {
+    await ctx.close();
+  }
+}
+
+// The admin's Make read-along confirmation from the companion's Text tab on `book` (the
+// admin list's; see above).
+async function narrationDialog(ctx, book) {
+  const page = await ctx.newPage();
+  await page.goto(BASE + 'connect', {waitUntil: 'networkidle', timeout: 45000});
+  await probeServer(page, new URL(BASE).origin);
+  await signInWithPassword(page, NARRATION_ADMIN, HOUSE_PASSWORD);
+  await tid(page, 'ready-screen').waitFor({timeout: 15000});
+  const {cid} = await playerSession(page);
+  await routeNarrationBridge(ctx, book.path);
+  await page.goto(bookUrl(book.library_id, cid, book.path), {waitUntil: 'networkidle', timeout: 45000});
+  await tid(page, 'book-page').waitFor({timeout: 15000});
+  await playThenPause(page);
+  await expandPlayer(page);
+  await tid(page, 'companion-tab-text').click({timeout: 30000});
+  await firstVisible(page.getByText(/^This book has no ebook\. The Bridge can write one/)).waitFor({timeout: 15000});
+  await tid(page, 'readalong-make').click({timeout: 8000});
+  await tid(page, 'readalong-estimate').getByText(/^None: it uses the transcript it kept/).waitFor({timeout: 15000});
+  await settleShoot(page, NARRATION_SHOTS.dialog, SETTLE_MS);
+}
+
+await step('read-along from the narration', captureNarration);
 
 await step('demo', async () => {
   const ctx = await browser.newContext({viewport: {width: 1440, height: 900}, deviceScaleFactor: 2, colorScheme: 'dark'});
