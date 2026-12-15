@@ -39,8 +39,10 @@ const OTHER_SERVICES = /^docs-developers\/(bridge|meta)\//;
 
 // ---- reading the server -------------------------------------------------
 
-// -h drops the "<ref>:<path>:" prefix: one bare match per line.
-const grepMatches = (dir, ref, pattern, ...paths) => gitGrep(dir, ref, ['-hoE', pattern], ...paths);
+// -h drops the "<ref>:<path>:" prefix: one bare match per line. A list of
+// patterns matches any of them, in one pass.
+const grepMatches = (dir, ref, pattern, ...paths) =>
+  gitGrep(dir, ref, ['-hoE', ...[pattern].flat().flatMap((p) => ['-e', p])], ...paths);
 
 /**
  * Every route the server's mux registers, as a path (methods dropped): each
@@ -133,21 +135,16 @@ function readServer(server, rev) {
     }),
   );
   const routes = routesFrom(
-    [
-      ...grepMatches(
-        server,
-        ref,
+    grepMatches(
+      server,
+      ref,
+      [
         '"(GET|POST|PUT|PATCH|DELETE|HEAD) (/[A-Za-z0-9_./{}$-]*"|"([[:space:]]*\\+[[:space:]]*([A-Za-z0-9_]+|"[A-Za-z0-9_./{}$-]*"))+)',
-        ...goFiles,
-      ),
-      // A map of paths to handlers a loop registers (the OPDS routes).
-      ...grepMatches(
-        server,
-        ref,
+        // A map of paths to handlers a loop registers (the OPDS routes).
         '^[[:space:]]*[A-Za-z0-9_]+([[:space:]]*\\+[[:space:]]*"[A-Za-z0-9_./{}$-]*")*:[[:space:]]+a\\.handle[A-Za-z0-9_]*',
-        ...goFiles,
-      ),
-    ],
+      ],
+      ...goFiles,
+    ),
     constants,
   );
   const configFiles = git(server, 'ls-tree', '--name-only', `${ref}:internal/config`)

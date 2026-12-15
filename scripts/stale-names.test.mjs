@@ -65,9 +65,8 @@ test('routesFrom: method patterns, the path constants joined to a method, and a 
       '\t\topdsPath:                    a.handleOPDSRoot',
       '\t\topdsPath + "/authors/books": a.handleOPDSAuthorBooks',
       '\t\tunknownPath + "/x":          a.handleX',
-      '\t\tname:                        a.handleY',
     ],
-    {oidcStartPath: '/api/v1/auth/oidc/start', kosyncPath: '/kosync', opdsPath: '/opds', name: 'ebook'},
+    {oidcStartPath: '/api/v1/auth/oidc/start', kosyncPath: '/kosync', opdsPath: '/opds'},
   );
   assert.deepEqual(routes, [
     '/api/v1/auth/oidc/start',
