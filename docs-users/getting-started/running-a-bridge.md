@@ -432,8 +432,9 @@ setting also covers artwork and episode downloads.
   **Pair** again.
 - **The Accounts tab says the server is limiting the Bridge's requests.** The
   message says how long to wait. If the **Belongs to** list is empty, reload the
-  page after that wait. If **Finish the sign-in** says it, that sign-in is used
-  up: after the wait, open the Amazon sign-in again and paste the new address.
+  page after that wait. If the message appears after **Finish the sign-in**, that
+  sign-in is used up: after the wait, open the Amazon sign-in again and paste the
+  new address.
 - **The server refused the Bridge's token.** Pair it again with a new code. The
   causes are in [Online, offline and its details](../admin/bridge.md#online-offline-and-its-details).
 - **A library says Not found or Can't write.** Mount it at the server's path,

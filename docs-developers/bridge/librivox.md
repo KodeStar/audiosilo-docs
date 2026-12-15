@@ -96,7 +96,7 @@ and `sections` in `message_params`, then `downloaded_archive`.
 | `download` | downloads the sections; `done` and `total` count sections |
 | `cover` | downloads `cover.jpg`, best effort |
 | `place` | writes `.audiosilo/librivox.json` and moves the folder into place |
-| `rescan` | asks the server to index the book (`POST /bridge/rescan`, three tries, [`link.RescanWait`](pairing-and-jobs.md#when-the-server-returns-429) apart) |
+| `rescan` | asks the server to index the book (`POST /bridge/rescan`, three tries, [`link.RescanWait`](pairing-and-jobs.md#rescans-between-tries) apart) |
 
 The job waits while its library has no mapping check yet. A new job whose library
 is checked but not mapped and writable fails `not_writable`. A resumed job, or one

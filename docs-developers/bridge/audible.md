@@ -244,10 +244,11 @@ The client covers:
 - **`Download`**: Range-resumable, capped at `MaxBytes` (4 GiB by default), with
   a state file, `If-Range` and a stall watchdog (see
   [Resume and temp files](#resume-and-temp-files)).
-- **Backoff on `429`/`503`**: `Retry-After` seconds or a date, else 2 s doubling,
-  4 attempts. A wait over 2 minutes fails at once, and each attempt is signed
-  afresh. `RetryWait(err)` reads a `429`/`503`'s `Retry-After`, kept on the error
-  and read up to a day.
+- **Backoff on `429`/`503`**: the `Retry-After` (read by
+  [`timeutil.RetryAfter`](pairing-and-jobs.md#when-the-server-returns-429)), else
+  2 s doubling, 4 attempts. A wait over 2 minutes fails at once, and each attempt
+  is signed afresh. `RetryWait(err)` reads a `429`/`503`'s `Retry-After`, kept on
+  the error.
 - **Injectable endpoints** (`WithEndpoints`, `WithHTTPClient`;
   `EndpointsFor(marketplace)` gives the real ones). The marketplaces are `us`,
   `uk`, `de`, `fr`, `ca`, `it`, `au`, `in`, `jp`, `es`, `br`.
@@ -480,8 +481,8 @@ the write.
    main series' position. That one counts only when the title names no series
    or the [folder code](#series-positions-in-the-books-listing) confirms it.
    The comparison needs a single number on each side. A position is a number
-   only when it is a plain decimal (`source.ParsePosition`: ASCII digits and at
-   most one fraction, such as `3` or `2.5`, spaces around it ignored). A sign, an
+   only when it is a plain decimal (`source.ParsePosition`: ASCII digits with at
+   most one decimal point, such as `3` or `2.5`, spaces around it ignored). A sign, an
    exponent, hex, underscores, `NaN` or `Inf` is no number, and neither is a range
    such as `5-6`. The same rule reads Audible's listings and the Bridge's
    metadata matching.
@@ -915,9 +916,9 @@ another pairing may use them. `run`'s cleanup asks `jobs.Job.Under` again.
    mapping check again.
 8. **Rescan** (`POST /bridge/rescan` with the placed file). The link handles
    a 429 within the [job's retry budget](pairing-and-jobs.md#when-the-server-returns-429).
-   The importer makes up to three attempts for other errors, waiting
-   `link.RescanWait` between them (5 seconds times the attempt, or a `5xx`'s
-   longer `Retry-After`, at most a minute). The server answers with the book path. A failure here says the book is placed.
+   The importer makes up to three attempts for other errors,
+   [`link.RescanWait`](pairing-and-jobs.md#rescans-between-tries) apart. The
+   server answers with the book path. A failure here says the book is placed.
 9. **Enrich** (`PUT /bridge/libraries/{id}/enrichment` with the title's ASIN; see
    [Enrichment after placing](#enrichment-after-placing)).
 
