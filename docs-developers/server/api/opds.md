@@ -275,8 +275,12 @@ is `400 path is too long`.
 
 Both are exempt from the 30 second
 [request timeout](../auth-and-security.md#request-timeout), as the player's
-media is. The ebook's book lookup before its bytes is still bounded by it, the
-cover's is not. Once the book is found, the shared serving code's rarer refusals
+media is. Finding the book is still bounded by it: on `/opds/ebook` the whole
+lookup before the bytes, on `/opds/cover` the catalog's scope and book check
+(the cover route's own reads of a custom cover or a thumbnail's sources are not
+yet). A lookup that runs past it answers `503 request timed out`: plain text from
+the catalog's check, the JSON envelope from the ebook route's own book read.
+Once the book is found, the shared serving code's rarer refusals
 keep the JSON envelope: the file gone since the scan (`404`),
 `503 share_not_answering` with `Retry-After: 30` for a storage fault, and `500`.
 
@@ -312,6 +316,7 @@ identity, as on `/kosync`.
 | `500` | `could not write the feed` | a feed could not be encoded |
 | `503` | `Could not check the token, try again.` | the token lookup failed |
 | `503` | `{"error":"request timed out"}` (JSON) | a feed or the search description ran past the 30 second [request timeout](../auth-and-security.md#request-timeout) |
+| `503` | `request timed out` | finding the book for `/opds/ebook` or `/opds/cover` ran past the request timeout |
 
 ## The capability and the setup
 
