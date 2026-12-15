@@ -39,26 +39,34 @@ const OTHER_SERVICES = /^docs-developers\/(bridge|meta)\//;
 
 // ---- reading the server -------------------------------------------------
 
-// -h drops the "<ref>:<path>:" prefix: one bare match per line.
-const grepMatches = (dir, ref, pattern, ...paths) => gitGrep(dir, ref, ['-hoE', pattern], ...paths);
+// -h drops the "<ref>:<path>:" prefix: one bare match per line. A list of
+// patterns matches any of them, in one pass.
+const grepMatches = (dir, ref, pattern, ...paths) =>
+  gitGrep(dir, ref, ['-hoE', ...[pattern].flat().flatMap((p) => ['-e', p])], ...paths);
 
 /**
  * Every route the server's mux registers, as a path (methods dropped): each
- * "METHOD /path" literal, and each pattern that joins a method to path constants
- * and literals ("GET "+oidcStartPath, "GET "+kosyncPath+"/users/auth"). A join
- * naming a constant we don't know is dropped. A bare "/api/v1/..." string is not
- * counted: most are prefixes the code compares with, or another service's URLs.
+ * "METHOD /path" literal, each pattern that joins a method to path constants
+ * and literals ("GET "+oidcStartPath, "GET "+kosyncPath+"/users/auth"), and
+ * each key of a map from paths to handlers that a loop registers
+ * (`opdsPath + "/new": a.handleOPDSNew`). A join naming a constant we don't
+ * know is dropped. A bare "/api/v1/..." string is not counted: most are
+ * prefixes the code compares with, or another service's URLs.
  */
 export function routesFrom(patterns, constants) {
   const out = new Set();
+  // The path a join of constants and literals spells, if it is one.
+  const join = (parts) => {
+    const path = parts.map((p) => p.trim()).map((p) => (p.startsWith('"') ? p.slice(1, -1) : constants[p]));
+    if (path.every((p) => p !== undefined) && path[0].startsWith('/')) out.add(path.join(''));
+  };
   for (const lit of patterns) {
     const m = lit.match(/^"[A-Z]+ (\/[^"]*)"$/);
     if (m) out.add(m[1]);
     const c = lit.match(/^"[A-Z]+ "((?:\s*\+\s*(?:\w+|"[^"]*"))+)$/);
-    if (!c) continue;
-    const parts = c[1].split('+').slice(1).map((p) => p.trim());
-    const path = parts.map((p) => (p.startsWith('"') ? p.slice(1, -1) : constants[p]));
-    if (path.every((p) => p !== undefined) && path[0].startsWith('/')) out.add(path.join(''));
+    if (c) join(c[1].split('+').slice(1));
+    const k = lit.match(/^\s*(\w+(?:\s*\+\s*"[^"]*")*):\s+a\.handle\w*$/);
+    if (k) join(k[1].split('+'));
   }
   return [...out].sort();
 }
@@ -117,8 +125,11 @@ function readServer(server, rev) {
   };
   walk(golden.shape, '');
   const goFiles = ['internal/*.go', ':!*_test.go'];
+  // Path constants are named ...Path (kosyncPath, opdsPath): a local variable
+  // assigned a path elsewhere (`path = "/api/..."`) must not resolve a join
+  // like "GET "+path, whose path is a loop's.
   const constants = Object.fromEntries(
-    grepMatches(server, ref, '[A-Za-z0-9_]+[[:space:]]+= "/[^"]*"', ...goFiles).map((m) => {
+    grepMatches(server, ref, '[A-Za-z0-9_]+Path[[:space:]]+= "/[^"]*"', ...goFiles).map((m) => {
       const [, name, value] = m.match(/(\w+)\s+= "([^"]*)"/);
       return [name, value];
     }),
@@ -127,7 +138,11 @@ function readServer(server, rev) {
     grepMatches(
       server,
       ref,
-      '"(GET|POST|PUT|PATCH|DELETE|HEAD) (/[A-Za-z0-9_./{}$-]*"|"([[:space:]]*\\+[[:space:]]*([A-Za-z0-9_]+|"[A-Za-z0-9_./{}$-]*"))+)',
+      [
+        '"(GET|POST|PUT|PATCH|DELETE|HEAD) (/[A-Za-z0-9_./{}$-]*"|"([[:space:]]*\\+[[:space:]]*([A-Za-z0-9_]+|"[A-Za-z0-9_./{}$-]*"))+)',
+        // A map of paths to handlers a loop registers (the OPDS routes).
+        '^[[:space:]]*[A-Za-z0-9_]+([[:space:]]*\\+[[:space:]]*"[A-Za-z0-9_./{}$-]*")*:[[:space:]]+a\\.handle[A-Za-z0-9_]*',
+      ],
       ...goFiles,
     ),
     constants,

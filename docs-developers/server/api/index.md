@@ -25,6 +25,7 @@ A few routes deliberately live *outside* the prefix:
 | `GET /setup`, `POST /setup` | the first-run setup page is a browser page, not an API surface, and it is off unless the launcher enables it. The console's first-run flow uses `/api/v1/admin/setup` |
 | `GET /.well-known/apple-app-site-association`, `GET /.well-known/assetlinks.json` | iOS and Android mandate the well-known location |
 | `GET /kosync/users/auth`, `POST /kosync/users/create`, `PUT /kosync/syncs/progress`, `GET /kosync/syncs/progress/{document}` | from 2.8.0, [KOReader sync](reference.md#koreader-sync-kosync): KOReader appends its own paths to the address it is given, and reads its own shapes, not this page's envelope |
+| `GET /opds` and the routes under it | from 2.8.0, the [OPDS catalog](opds.md): an e-reader app takes one catalog URL and reads Atom XML, not this page's envelope |
 | `/`, `/connect`, `/admin`, `/assets/…`, `/web/…` | the admin console, the connect page and the web player. They are static pages over the API, not part of it (see [Web UI](../web-ui.md)) |
 
 ## Requests
@@ -48,7 +49,7 @@ serializes as JSON `null`, not `[]` (e.g. `{"books": null}`). Treat `null` and
 API routes serve uncompressed responses (identity) by default. Reviewed JSON
 reads opt in to gzip at registration. In practice that is every JSON `GET`
 except `/auth/*`, `/bridge/*`, `GET /me/upcoming/calendar`,
-`GET /me/reader-tokens`, the `/kosync` routes and the health check. Media, ebooks, backups, the calendar feed and the OPML export are never
+`GET /me/reader-tokens`, the `/kosync` and `/opds` routes and the health check. Media, ebooks, backups, the calendar feed and the OPML export are never
 compressed. For a client that accepts gzip, a 200-book page shrinks from about
 71 KB to about 10 KB. Browsers and the apps' `fetch` decode it automatically.
 
@@ -98,8 +99,8 @@ Every route requires a **session bearer token**, except the public set:
 `/server`, `/healthz`, `/auth/redeem`, `/auth/exchange`, `/auth/login`,
 single sign-on's `/auth/oidc/start`, `/auth/oidc/callback` and `/auth/oidc/finish`,
 `/demo/session`, `/bridge/pair`, `/setup`, `POST /kosync/users/create`, the
-well-known files and the static UI. The other `/kosync` routes take an
-[e-reader token](#e-reader-tokens) and nothing else.
+well-known files and the static UI. The other `/kosync` routes and the `/opds`
+routes take an [e-reader token](#e-reader-tokens) and nothing else.
 
 ```
 Authorization: Bearer <session token>
@@ -219,15 +220,19 @@ See [Calendar feed tokens](../auth-and-security.md#calendar-feed-tokens).
 ### E-reader tokens
 
 From 2.8.0 (capability `kosync`) a person can make **e-reader tokens** for
-KOReader, a token of kind `reader`, with
+KOReader and other e-reader apps, a token of kind `reader`, with
 [`POST /me/reader-tokens`](reference.md#post-apiv1mereader-tokens). Only a
 session can make, list or end one.
 
-- The server accepts it **only** on the [KOReader sync](reference.md#koreader-sync-kosync)
-  routes, and only as KOReader sends it: the `x-auth-user` and `x-auth-key`
-  headers, the key being the MD5 of the token's secret.
+- The server accepts it **only** on two families of routes:
+  - the [KOReader sync](reference.md#koreader-sync-kosync) routes, as KOReader
+    sends it: the `x-auth-user` and `x-auth-key` headers, the key being the MD5
+    of the token's secret;
+  - the [OPDS catalog](opds.md) (capability `opds`), as HTTP Basic with the
+    secret itself as the password.
 - Those routes take no other kind. An e-reader token is `401` everywhere else, as
-  a bearer or a `?token=`, and a session or API key is `401` on `/kosync`.
+  a bearer or a `?token=`, and a session or API key is `401` on `/kosync` and
+  `/opds`.
 - A person holds up to 10. Each is listed with its name and `last_seen`, and it is
   never a device.
 
@@ -744,6 +749,7 @@ therefore never staler than one built fresh, and nothing on the wire changes
     "renditions": true,
     "oidc": false,
     "kosync": true,
+    "opds": true,
     "contributions": false,
     "podcasts": false,
     "audible": false
@@ -837,6 +843,7 @@ Each of these is always `true` on a server that has it.
 | `ebooks` | the reader: a book's [`ebook`](reference.md#get-apiv1librariesidbooks) field, its bytes at [`GET /libraries/{id}/ebook`](reference.md#get-apiv1librariesidebook) and the reader's place at [`/libraries/{id}/reading-progress`](reference.md#get-apiv1librariesidreading-progress). The player offers Read on the web and in the apps when the flag is `true` and the book has an `ebook`. A downloaded book also offers it while the flag is unknown offline |
 | `readalong` | read-along: a book's [`readalong`](reference.md#get-apiv1librariesiditem) field on `/item` and its map at [`GET /libraries/{id}/readalong`](reference.md#get-apiv1librariesidreadalong). The route exists either way. Whether a book has a map is its `readalong.state`. The player follows the narration with it, in the companion's Text tab and the reader's Follow narration |
 | `kosync` | from 2.8.0, [KOReader sync](reference.md#koreader-sync-kosync) at `/kosync` and the [e-reader tokens](reference.md#e-reader-tokens) at `/me/reader-tokens`. A client gates its e-reader setup on it |
+| `opds` | from 2.8.0, the [OPDS catalog](opds.md) at `/opds`, signed in with the same e-reader tokens, and `opds_path` on the `/me/reader-tokens` answers. A client gates showing the catalog URL on it |
 
 ### Upcoming releases
 
@@ -973,8 +980,8 @@ when to try again.
 | Limiter | Scope | Policy |
 |---|---|---|
 | Address token bucket | Public routes (including `POST /bridge/pair`), all `/auth/*` routes, unproved tokens and demo accounts' API and media requests. Health probes and static files are exempt. | 50 requests/second, burst 200, per IP |
-| Credential token bucket | Other authenticated API requests, including admin routes, and the [KOReader sync](reference.md#koreader-sync-kosync) routes, once the server verifies the token | 50,000 requests/second, burst 100,000, per session, API key or e-reader token. Reaching this limit also charges the address. |
-| Media token bucket | Library covers and streams, community covers, Upcoming covers and calendar feeds, and podcast discovery artwork | 200 requests/second, burst 2,000, per credential (a cast token has a bucket of its own) |
+| Credential token bucket | Other authenticated API requests, including admin routes, the [KOReader sync](reference.md#koreader-sync-kosync) routes and the [OPDS catalog](opds.md)'s feeds and ebooks, once the server verifies the token | 50,000 requests/second, burst 100,000, per session, API key or e-reader token. Reaching this limit also charges the address. |
+| Media token bucket | Library covers and streams, the OPDS catalog's covers, community covers, Upcoming covers and calendar feeds, and podcast discovery artwork | 200 requests/second, burst 2,000, per credential (a cast token has a bucket of its own) |
 | Bridge token bucket | A paired Bridge's `/bridge/*` requests after the server verifies its token | Fixed at 2,000 requests/second, burst 20,000, per Bridge token. Reaching this limit leaves the address bucket alone, and a paired Bridge is still served while its address bucket is empty. |
 | Login lockout | `POST /auth/login` | 10 *failed* attempts per 15 min per IP; a success resets the counter |
 | Redeem lockout | `POST /auth/redeem`, `POST /auth/exchange`, `POST /bridge/pair` (one shared counter) | 10 *failed* attempts per 15 min per IP; a success resets |

@@ -35,6 +35,7 @@ const sidebars: SidebarsConfig = {
           items: [
             'server/api/index',
             'server/api/reference',
+            'server/api/opds',
             'server/api/stability',
             'server/api/changelog',
           ],
