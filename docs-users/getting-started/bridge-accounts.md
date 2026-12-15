@@ -92,9 +92,9 @@ Each account belongs to **one person** on your server and goes with **one books
 library**. The sign-in stays on the Bridge, and the server never sees it. Pair the
 Bridge first.
 
-The server checks the accounts and backs them up only while its **Audible**
-module is on. When the server reports the module off, the card says so: turn it
-on in [Server > Settings > Modules](../admin/server.md#modules). You can sign in
+The server checks and backs up the accounts only while its **Audible** module
+is on. When it reports the module off, the card says so: turn it on in
+[Server > Settings > Modules](../admin/server.md#modules). You can sign in
 either way.
 
 ![The Bridge's Accounts tab: the Audible card with one account signed in](/img/screenshots/bridge/accounts-audible.png)

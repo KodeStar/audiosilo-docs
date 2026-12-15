@@ -624,6 +624,15 @@ After a 429, it waits those 10 seconds or a longer `Retry-After`, up to one minu
 Progress within the same step waits too. A new step, a park or the final report
 can go through during that wait. Other 4xx responses use the normal keepalive interval.
 
+**Confirming before publishing.** A job that publishes into a library (an
+Audible backup, a podcast episode) first calls `Reporter.ConfirmLease`: one
+running report whose answer says the claim is still held. After a `5xx`, a
+`408`, a `429` the link gave up waiting out, or no answer, it asks again, up
+to 4 asks in all (`confirmTries`). The wait starts at 1 second and doubles, at
+most the report retry interval, and only while the lease lasts. So one `503`
+doesn't throw away work already staged. A refused or failed check publishes
+nothing.
+
 A report carries the `attempt` its claim returned: a report from an earlier claim is
 `409 not_held`, as is one about a job that ended, was cancelled or no longer exists
 (the route never answers `finished`). A report's `error` text is cleaned rather than
@@ -986,10 +995,9 @@ up, a policy or Back up everything; see
 [the priorities](audible.md#on-the-server-queueing-internalaudibleimportsgo-catalogaudible_importgo)).
 It runs in the `download` lane, one import per account at a time, taken in
 the order the imports came. An import parked for its library mapping gives up
-its slot until the mapping is writable again. While another import of that
-account waits behind it, the Bridge claims no `audible.import` for up to 10
-minutes, so the freed slot doesn't pull the account's whole queue in to wait
-(see [The job](audible.md#the-job)).
+its slot until the mapping is writable again, and while another import of that
+account waits behind it the Bridge holds back its `audible.import` claims
+([the claim hold](audible.md#the-job)).
 
 After a restart the import can resume from a partial download or place a
 completed decrypt. A new claim after a temporary placement failure can reuse

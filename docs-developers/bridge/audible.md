@@ -69,14 +69,14 @@ app's own flow, and the admin pastes back the address where it ends:
    and puts back what it changed, best effort. If it already asked the server
    to map a new account, it records a pending removal and sends the DELETE.
    For an existing account, it restores the earlier sign-in and sends the
-   earlier mapping again if that mapping was on the same server (or was
-   recorded before that server's id was known). If the earlier mapping was on
-   another known server, the copy this sign-in put on the paired server is owed
-   a removal instead (`removeUnkept`), so it doesn't stay there.
+   earlier mapping again if that mapping was on the same server, or was
+   recorded before that server's id was known. If it was on another known
+   server, the Bridge instead owes the paired server a removal of the copy this
+   sign-in put there (`removeUnkept`).
 
    Once the server has accepted the mapping, the sign-in is kept even if the
    page goes away before the Bridge stores it: the store write runs on a context
-   the page's request can't cancel, as **Map**'s does.
+   the page's request can't cancel, as **Map**'s does (below).
 
 The device is named `"<first name>'s AudioSilo"` in the Amazon account's device
 list (`audible.DeviceName`, decisions 14/16: "AudioSilo", not "Bridge"). The
@@ -121,14 +121,14 @@ with no unpair between, keeps the pairing ID and its pending removals. Adding
 the same Audible account again gives it a fresh account ID, so a late DELETE
 can only remove the old entry.
 
-A removal is never sent for an account that is mapped again. The one place an
-id stays in use with a removal owed is a sign-in's rollback above (the account
-stays mapped on another server). When that account is next mapped on the
-paired server, `putMapping` holds the account's removal as being sent from
-before its `PUT` until the store write, waiting for a DELETE already on its way.
-The store write that records the mapping (`remapAudible`) ends the owed removal
-in the same transaction. A retry that finds its account mapped on the paired
-server (or either server's id unknown) ends the removal without sending it.
+A removal is never sent for an account that is mapped again. An account id
+only stays in use with a removal owed after a sign-in's rollback (above), where
+the account stays mapped on another server. When that account is next mapped
+on the paired server, `putMapping` marks its removal as in flight from before
+the `PUT` until the store write, so it waits for any DELETE already sent. That
+store write (`remapAudible`) ends the owed removal in the same transaction. A
+retry that finds the account mapped on the paired server, or either server's
+id unknown, ends the removal without sending it.
 
 | DELETE outcome | What the Bridge does |
 |---|---|
@@ -208,14 +208,14 @@ How the Bridge keeps track of the profile and handles a denial:
   the old one (as before). Existing accounts keep their old registration until
   the owner signs in again after updating.
 
-The page's `GET /api/accounts/audible` answers `{accounts, marketplaces, policies,
-paired, libraries, users, users_error, audible_module}`. The Bridge reads the people live from the
-server's `GET /bridge/users`, and the libraries are the heartbeat's books
-libraries. `audible_module` is the server's `capabilities.audible` from the
-public `GET /api/v1/server`, read beside the people: `false` while the
-console's toggle is off, `null` when it isn't known (unpaired, no answer, an
-older server). The Accounts card says the module is off only on `false`
-(bridge#158). An account whose `server_id` isn't the paired server's is
+The page's `GET /api/accounts/audible` answers `{accounts, marketplaces,
+policies, paired, libraries, users, users_error, audible_module}`. The Bridge
+reads the people live from the server's `GET /bridge/users`, and the libraries
+are the heartbeat's books libraries. `audible_module` is the server's
+`capabilities.audible` from the public `GET /api/v1/server`, read beside the
+people. It is `false` while the console's toggle is off, and `null` when it
+isn't known (unpaired, no answer, an older server). The Accounts card says the
+module is off only on `false` (bridge#158). An account whose `server_id` isn't the paired server's is
 `other_server: true`. The page's Audible writes have a 15-minute write timeout
 (`audibleWriteTimeout`), because each calls Amazon or the server, whose backoff may
 wait minutes.
@@ -731,7 +731,7 @@ account's library. The server never talks to Audible and never sees a key.
 | Module | owned by the `audible` module (`ModuleFor`), so it is held while the module is off |
 | Notified | yes, it is **not** quiet. A done or failed one is notified and named by the title (`notifyBridgeJob` reads the title's name) |
 | Dedupe | one open job per account and title (`audibleImportSuffix`: `\|<account>\|<asin>`). A repeat returns the open one |
-| Bridge lane | `download` (`jobs.LaneDownload`, 1 slot by default, shared with `podcast.fetch`). On top of that, one import per account runs at a time (a per-account gate, `Importer.gate`), taken first come first served |
+| Bridge lane | `download` (`jobs.LaneDownload`, 1 slot by default, shared with `podcast.fetch`). On top of that, one import per account runs at a time (a per-account gate, `Importer.gate`), in the order they came |
 | Library | the job row's `library_id` is the account's library at queue time |
 
 **Params.** The server builds them (`catalog.importParams`) from the account and the
@@ -830,10 +830,10 @@ runner's `jobs.ClaimHolder`). Otherwise the freed slot would claim the
 account's next import, which would wait at the gate too, until the lane held
 the account's whole queue. The server's claim filters by kind only, so other
 accounts' imports wait as well. The lane's other kinds, such as a LibriVox
-fetch, still claim. The hold lifts when the holder takes a slot again or the
-waiter goes on or gives up, and after 10 minutes in all (`gateHoldMax`); the
-runner is woken when the last hold lifts. So a holder that stays parked draws
-at most one more import of the queue every 10 minutes (bridge#157).
+fetch, still claim. The hold lifts when the holder takes a slot again, when the
+waiter goes on or gives up, or after 10 minutes in all (`gateHoldMax`). The
+runner wakes when the last hold lifts. So a holder that stays parked draws at
+most one more import of the queue every 10 minutes (bridge#157).
 
 The waiters take the account's gate in the order they came (a ticket queue,
 `accountGate`). A cancelled waiter leaves its place, and `Importer.Abandon`
@@ -971,8 +971,7 @@ a job that ends before running, `Importer.Abandon` removes the files unless the
 claim was lost or another import holds the account's gate.
 
 **Daily cleanup.** The Bridge sweeps at start and then every 24 hours while it
-runs (`sweepAudibleLoop`, `audibleSweepInterval`; before bridge#157 it swept only
-at start, so a long-running Bridge kept expired files). Each round,
+runs (`sweepAudibleLoop`, `audibleSweepInterval`, bridge#157). Each round,
 `Importer.Sweep` calls `transfer.PrivateDir.Sweep` on the private temp folder. It
 keeps partial downloads with their state, completed decrypts with their
 metadata, and placement markers while the corresponding files are younger than
@@ -1039,11 +1038,10 @@ files and `transfer.MappingWait.Mapped` to wait for a writable library mapping.
   Running out of space or quota gives `ErrDiskFull`.
 - **Publish.** The importer calls `Reporter.ConfirmLease` immediately before
   `fsutil.InstallNoReplace` publishes the staged file with an exclusive hard
-  link or a no-replace rename. `ConfirmLease` asks again after a `5xx`, `408`,
-  `429` or no answer, up to 4 asks in all (`confirmTries`), waiting 1 s
-  doubling (at most the runner's report retry interval) and only while the
-  lease lasts, so one `503` doesn't throw away a copy already staged. A refused
-  or failed lease check leaves the destination untouched. If a file already occupies the path, matching
+  link or a no-replace rename. `ConfirmLease` asks again after a transient
+  failure ([Confirming before publishing](pairing-and-jobs.md#claims-and-leases)),
+  so one `503` doesn't throw away a copy already staged. A refused or failed
+  lease check leaves the destination untouched. If a file already occupies the path, matching
   bytes give `AlreadyPresent` and a conflict gives `ErrExists`. After a fresh
   install the Bridge attempts to fsync the destination folder before removing
   the private stage. This flush is best effort and is skipped on Windows.
