@@ -479,12 +479,12 @@ key syncs that person's reading places and does nothing else:
     household (`leaveOwners`).
 
   Deleting the account cascades. While an account is disabled, `lookupToken`
-  refuses its token. The person's own password change and the admin's Sign out
-  everywhere leave the person's own tokens alone.
-- **Its sync cache goes with it.** Each token keeps a small `kosync_places` row per
-  book (what it last pushed and the reading place's version it last saw). A
-  trigger from migration `0103` deletes a token's rows when it is revoked, and the
-  foreign key's cascade when the row is deleted.
+  refuses its token. The person's own
+  [password change and the admin's Sign out everywhere](#password-changes-and-sign-out-everywhere-end-sessions)
+  leave the person's own tokens alone.
+- **Its sync cache goes with it.** A token's
+  [`kosync_places`](data-model.md#kosync_places) rows are deleted when it is
+  revoked or deleted.
 
 An e-reader token is **touched** like a session (its `last_seen` is the person's
 list's "last used", and counts as their activity), but it is never a **device**:

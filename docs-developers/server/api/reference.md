@@ -1037,9 +1037,9 @@ Response `201`, with `Cache-Control: no-store`:
 ```
 
 `secret` is 20 characters of lower-case Crockford base32 (`0-9` and the letters
-without `i`, `l`, `o` and `u`), with no separators, since it is typed on an e-ink
-keyboard. KOReader sends its MD5 as `x-auth-key`, so the server can't normalise
-what was typed: show it exactly. The server keeps only a hash of that MD5.
+without `i`, `l`, `o` and `u`), with no separators. Show it exactly as sent: the
+server can't normalise what is typed
+([why](../auth-and-security.md#e-reader-tokens)).
 
 | Status | Meaning |
 |---|---|

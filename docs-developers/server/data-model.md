@@ -2141,12 +2141,9 @@ file that has been a book's ebook. Columns:
   narration);
 - `first_seen` and `last_seen`.
 
-The primary key is `(library_id, rel_path, md5)`. A replaced ebook's old rows
-stay, up to the newest 8 a book (`catalog.RecordEbookHash`), so a device holding
-an older copy still finds the book. The table is derived from the files, with no
-FK to `books`: a rebuild keeps it, a move carries a book's rows with it
-(`moveEbookHashes`), and the rows of a path no book is at go 90 days after the
-last full scan saw that book (`catalog.PruneEbookHashes`). The scan fills it
+The primary key is `(library_id, rel_path, md5)`. The table is derived from the
+files, with no FK to `books`, so a rebuild keeps it. The scan fills it, keeps a
+replaced ebook's old ids for a while and prunes them
 ([KOReader's document ids](scanner.md#koreaders-document-ids)). Only KOReader
 sync reads it, so its writes don't move the content generation.
 
@@ -2160,9 +2157,8 @@ pushed and which version of the reading place the token last saw. Columns:
   three;
 - `document`, the KOReader document id last pushed or pulled;
 - `device` and `device_id`, KOReader's own (the id without `koreader:`);
-- `progress`, the XPointer KOReader pushed, verbatim, and `percentage`. A pull
-  answers these unchanged while the reading place is still that push, so
-  KOReader never sees its own place converted twice;
+- `progress`, the XPointer KOReader pushed, verbatim, and `percentage`, which a
+  pull echoes while the reading place is still that push;
 - `wrote_version`, the `reading_progress` version the token's last push stored
   (`0` when it was not kept), and `seen_version`, the version it last pulled or
   wrote: its next push's `base_version`;

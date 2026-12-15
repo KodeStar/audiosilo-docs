@@ -1998,7 +1998,6 @@ The id samples fixed windows, so an edit outside them keeps it while the text
 changed. KOReader sync therefore converts every place against the book's ebook as
 it is now, and never trusts a stored place.
 
-
 ## Covers
 
 **During enrichment**, `findCover` looks for a conventionally named sibling
