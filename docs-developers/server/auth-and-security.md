@@ -77,7 +77,7 @@ Five more kinds have narrow jobs:
 | [Cast token](#cast-tokens) | `auth.KindCast` | a Chromecast receiver, handed one by a player |
 | [Bridge token](#bridge-tokens) | `auth.KindBridge` | the paired Bridge |
 | [Calendar feed token](#calendar-feed-tokens) | `auth.KindFeed` | a listener's calendar app |
-| [E-reader token](#e-reader-tokens) | `auth.KindReader` | KOReader on a person's e-reader (from 2.8.0) |
+| [E-reader token](#e-reader-tokens) | `auth.KindReader` | KOReader or another e-reader app on a person's device (from 2.8.0) |
 | [Single sign-on token](#the-finish) | `auth.KindOIDC` | a browser between the provider's callback and `POST /auth/oidc/finish`, for 60 seconds |
 
 ### Session tokens
@@ -430,28 +430,37 @@ is a content write.
 ### E-reader tokens
 
 An e-reader token (capability `kosync`, from 2.8.0, `internal/auth/reader.go`) is
-a `tokens` row of kind `reader` (`auth.KindReader`). KOReader signs in to
-[KOReader sync](api/reference.md#koreader-sync-kosync) with the account's
-username and the token's secret. KOReader never sends that secret: it sends the
-MD5 of it as `x-auth-key`, on every request. The token is built so that a leaked
-key syncs that person's reading places and does nothing else:
+a `tokens` row of kind `reader` (`auth.KindReader`). It signs in to two things
+with the account's username and the token's secret:
 
-- **One family of routes, one kind.** Only the `/kosync` routes list
-  `KindReader`, through `requireReaderAuth`, and they list no other kind.
+- [KOReader sync](api/reference.md#koreader-sync-kosync). KOReader never sends
+  the secret there: it sends the MD5 of it as `x-auth-key`, on every request.
+- The [OPDS catalog](api/opds.md) (capability `opds`). An e-reader app sends the
+  secret itself as the HTTP Basic password, and the server hashes it the same way
+  (`auth.ReaderKey`) before the lookup, so one token serves both.
+
+The token is built so that a leaked secret or key syncs that person's reading
+places and lists and downloads the ebooks they can reach, and does nothing else:
+
+- **Two families of routes, one kind.** Only the `/kosync` routes (through
+  `requireReaderAuth`) and the `/opds` routes (through `requireOPDSAuth`) list
+  `KindReader`, and they list no other kind.
   - A session, API key, cast, feed or Bridge token is `401` there, as its own
-    secret or as an MD5 of it.
+    secret or as an MD5 of it, and on `/opds` as the Basic password or a bearer.
   - An e-reader token is `401` everywhere else, raw or as its MD5, as a bearer or
     a media `?token=`.
 
-  `requireReaderAuth` reads `x-auth-user` and `x-auth-key` only, never
-  `Authorization` or `?token=`, and never logs the key.
+  `requireReaderAuth` reads `x-auth-user` and `x-auth-key` only, and
+  `requireOPDSAuth` reads the Basic `Authorization` header only. Neither reads a
+  bearer or `?token=`, and neither logs the key or the password.
 - **Stored as a hash of the wire key.** The wire credential, `md5hex(secret)`, is
   what a request replays, so storing it would store the credential. The row holds
   `sha256(md5hex(secret))` instead (`hashSecret(ReaderKey(secret))`), and a
   request is looked up by the SHA-256 of the key it sends, through
   `ResolveReaderKey` and the [token cache](#the-per-request-lookup-and-its-cache)
-  like any token. A key that isn't 32 lower-case hex characters, or a username that
-  is empty or over 200 bytes, is a `401` before any lookup. The username is
+  like any token. A key that isn't 32 lower-case hex characters, a Basic password
+  that isn't of a secret's form (`auth.ValidReaderSecret`), or a username that is
+  empty or over 200 bytes, is a `401` before any lookup. The username is
   otherwise not checked: the token alone names the account, so a username typed
   differently never locks anyone out.
 - **The secret.** `generateReaderToken` makes 20 characters of lower-case
@@ -468,7 +477,8 @@ key syncs that person's reading places and does nothing else:
 - **A kid may hold one.** A kid can make, list and end their own, and the switch
   to a kid keeps the ones they had (`clearKidCredentials` leaves them). A kid's
   token reaches exactly the books the kid's session would: a book outside the
-  kid's grants is an unknown document (nothing stored, nothing answered).
+  kid's grants is an unknown document (nothing stored, nothing answered), and is
+  in none of the catalog's feeds.
 - **What ends it.** It is revoked, never deleted:
   - by its owner (`DELETE /me/reader-tokens/{id}`, `auth.RevokeReaderToken`);
   - by the admin's [End API keys](api/reference.md#post-apiv1adminusersidend-keys)
@@ -490,10 +500,14 @@ key syncs that person's reading places and does nothing else:
 An e-reader token is **touched** like a session (its `last_seen` is the person's
 list's "last used", and counts as their activity), but it is never a **device**:
 the device lists, a device revoke by id and Sign out everywhere take only session
-and API-key kinds. Its requests act as the owner under their own access
-(`readerOf`: the caller's scopes, a kid's own grants, a household member's rule).
-It sees a book's [narration EPUB](#the-narration-epub-and-old-players), since
-KOReader opens nothing but the book's ebook.
+and API-key kinds. Its requests act as the owner under their own access (the
+caller's scopes, a kid's own grants, a household member's rule): `readerOf` on
+`/kosync`; on `/opds` the feeds read the owner's `CallerScopes` narrowed by
+`catalog.ebookScope` to the books with an ebook, and `/opds/ebook` and
+`/opds/cover` resolve the book through the player's `scopedPath`. It sees a book's
+[narration EPUB](#the-narration-epub-and-old-players), since KOReader opens
+nothing but the book's ebook, and the catalog lists such a book labelled "From
+the narration".
 
 ### Resolving a request
 
@@ -549,6 +563,7 @@ The wrappers live in `internal/api/middleware.go`:
 | `requireBookMediaAuth` | `requireMediaAuth`, whose one token lookup also accepts a [cast token](#cast-tokens) (`ResolveCastRequest`, then `castOwnBook`) | Only a book's own `/cover` and `/stream` |
 | `requireFeedAuth` | The same sequence, accepting **only** a [calendar feed token](#calendar-feed-tokens), in the header or as `?token=` | Only `GET /me/upcoming/releases.ics` |
 | `requireReaderAuth` | `requireAuth`'s sequence (`limitedBy`), accepting **only** an [e-reader token](#e-reader-tokens), from `x-auth-user` and `x-auth-key`, with KOReader's `401` body | The `/kosync` routes, except the public `POST /kosync/users/create` |
+| `requireOPDSAuth` | The same sequence, accepting **only** an [e-reader token](#e-reader-tokens) as HTTP Basic (the password the secret), with a `WWW-Authenticate: Basic` challenge and a plain-text `401` | The `/opds` routes; `/opds/cover` spends the media bucket, the rest the credential bucket |
 | `requireAdmin` | `requireAuth` plus a role check | Every `/admin/*` route |
 
 Notes on each:
@@ -1953,7 +1968,7 @@ any member route (`denyAPIKey`). Create, session and pair take the account
 
 A kid account holds no password, API key, recovery code, invite or house
 sharing. It may hold [e-reader tokens](#e-reader-tokens), which reach only its own
-books. It can't make a pairing code of its own (`/auth/pair`), and it shares
+books, in KOReader sync and in the OPDS catalog. It can't make a pairing code of its own (`/auth/pair`), and it shares
 collections only with its owner (see [Visibility](#visibility)).
 
 **The route wrapper.** One route wrapper, `api.notKid`, answers
@@ -2137,8 +2152,8 @@ and caps shown below.
 | Bucket | Mechanism | Limit | Applied to |
 |---|---|---|---|
 | `ipLimiter` | Token bucket per IP | `rate_limit.address`, 50 req/s, burst 200 | Public routes, unproved credentials and the other requests listed below |
-| `tokenLimiter` | Token bucket per credential | `rate_limit.token`, 50,000 req/s, burst 100,000 | Authenticated API routes outside `/api/v1/auth/` served by `requireAuth` or `requireAdmin`, including a book's `/ebook`. The key is the session or API key's token row ID. |
-| `mediaLimiter` | Token bucket per credential | `rate_limit.media`, 200 req/s, burst 2,000 | Authenticated reads through `mediaAuth`, including covers, streams, the Upcoming calendar feed and discovery artwork. See [Signed-in requests are limited per credential](#signed-in-requests-are-limited-per-credential). |
+| `tokenLimiter` | Token bucket per credential | `rate_limit.token`, 50,000 req/s, burst 100,000 | Authenticated API routes outside `/api/v1/auth/` served by `requireAuth` or `requireAdmin`, including a book's `/ebook`, and the routes of `requireReaderAuth` (`/kosync`) and `requireOPDSAuth` (`/opds`, except its covers). The key is the credential's token row ID. |
+| `mediaLimiter` | Token bucket per credential | `rate_limit.media`, 200 req/s, burst 2,000 | Authenticated reads through `mediaAuth`, including covers, streams, the Upcoming calendar feed and discovery artwork, and the OPDS catalog's `/opds/cover` (`requireOPDSAuth`). See [Signed-in requests are limited per credential](#signed-in-requests-are-limited-per-credential). |
 | `bridgeLimiter` | Token bucket per Bridge token | Fixed at 2,000 req/s, burst 20,000 (`bridgeRate`, `bridgeBurst`) | After `requireBridge` proves the token, it charges the bucket keyed by that token's row ID. Exhausting it returns `429` without charging the address shared with other clients. A proved Bridge is served even while its address's bucket is empty: `rateLimit` lets a `/bridge/*` request through when `MayBeBridgeToken` (`internal/auth/bridge.go`) says its token may be a Bridge's, and `requireBridge` decides. |
 | `loginLimiter` | Failure lockout per IP (`limiter`) | 10 failures / 15 min | `POST /auth/login` |
 | `redeemLimiter` | Failure lockout per IP | 10 failures / 15 min | `POST /auth/redeem`, `POST /auth/exchange`, and the Bridge's pairing exchange `POST /bridge/pair` (one shared counter). A redeem the database fails to check (`500`, from 2.8.0) charges nothing |
@@ -2222,8 +2237,9 @@ handler the mux picks, as it does for `web.IsStatic`:
 
 - `mediaAuth` (behind `requireMediaAuth` and `requireBookMediaAuth`) returns a
   `mediaHandler`;
-- `requireAuth` returns an `authHandler`, and so does `requireReaderAuth` (the
-  `/kosync` routes);
+- `requireAuth` returns an `authHandler`, and so do `requireReaderAuth` (the
+  `/kosync` routes) and `requireOPDSAuth` (the `/opds` routes, except the covers,
+  which it marks as a `mediaHandler`);
 - `tokenKeyed` is an `authHandler` whose pattern is outside `/api/v1/auth/`.
 
 For these routes, `rateLimit` only refuses an address whose `ipLimiter` bucket
@@ -2349,6 +2365,7 @@ long:
 - `/libraries/{id}/stream`, `/libraries/{id}/cover` and a book's
   `/libraries/{id}/ebook`. `isLibraryMedia` matches these exactly, so the
   community `/libraries/{id}/meta/cover` stays bounded;
+- the [OPDS catalog](api/opds.md)'s `/opds/ebook` and `/opds/cover`;
 - a backup's download, `GET /admin/backups/{name}`;
 - `/web/...`.
 
