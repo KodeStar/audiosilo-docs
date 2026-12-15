@@ -92,6 +92,11 @@ Each account belongs to **one person** on your server and goes with **one books
 library**. The sign-in stays on the Bridge, and the server never sees it. Pair the
 Bridge first.
 
+The server checks the accounts and backs them up only while its **Audible**
+module is on. When the server reports the module off, the card says so: turn it
+on in [Server > Settings > Modules](../admin/server.md#modules). You can sign in
+either way.
+
 ![The Bridge's Accounts tab: the Audible card with one account signed in](/img/screenshots/bridge/accounts-audible.png)
 
 ### Signing in
@@ -108,7 +113,8 @@ browser and paste back the address it ends on:
 5. Back on the Bridge's page, paste it into **The address Amazon showed**. Do this
    within 15 minutes.
 6. Choose who and where the account is for (below), then press **Finish the
-   sign-in**.
+   sign-in**. Once the server has the account, the sign-in is kept even if you
+   close the page before it finishes.
 
 ![The Audible sign-in on the Accounts tab](/img/screenshots/bridge/audible-sign-in.png)
 

@@ -588,6 +588,12 @@ checks them again after 4 seconds. It makes at most three timed rechecks in
 total during that long poll. This lets it pick up work queued after the empty
 reply. Each dispatcher sends only one `wait=0` claim at a time.
 
+A handler can also hold its own kind out of the claims for a while
+(`jobs.ClaimHolder`: `HoldClaims`, read as each claim is built). Its lane's
+other kinds still claim, and the handler wakes the runner (`Runner.Wake`) when
+the hold lifts. `audible.import` is the one that does: see
+[the claim hold](audible.md#the-job).
+
 Unpairing, pairing again, stopping the Bridge or changing lane capacities
 (including the negotiated reserve) cancels both requests. The dispatcher waits
 for both calls to return before its next long poll. Every job belongs to the
@@ -978,9 +984,12 @@ the `audible` module too:
 The server sets its priority by who asked (a console Back
 up, a policy or Back up everything; see
 [the priorities](audible.md#on-the-server-queueing-internalaudibleimportsgo-catalogaudible_importgo)).
-It runs in the `download` lane, one import per account at a time. An import
-parked for its library mapping gives up its slot until the mapping is writable
-again (see [The job](audible.md#the-job)).
+It runs in the `download` lane, one import per account at a time, taken in
+the order the imports came. An import parked for its library mapping gives up
+its slot until the mapping is writable again. While another import of that
+account waits behind it, the Bridge claims no `audible.import` for up to 10
+minutes, so the freed slot doesn't pull the account's whole queue in to wait
+(see [The job](audible.md#the-job)).
 
 After a restart the import can resume from a partial download or place a
 completed decrypt. A new claim after a temporary placement failure can reuse

@@ -221,14 +221,15 @@ Audible accounts ([Audible](audible.md)) have **no settings**.
 Allow about 2.2 times the largest book's size in the Bridge's data folder.
 The Bridge uses `<data>/audible/tmp/` (`0700`) for the download and decrypted
 audio. A backup that fails keeps its decrypted copy there for the next try. At
-startup the Bridge removes downloads and decrypted copies at least seven days
-old, and unfinished decrypts at once. See
+start and then once a day, the Bridge removes downloads and decrypted copies at
+least seven days old, and unfinished decrypts at once, keeping the files of a
+backup that is running. See
 [Resume and temp files](audible.md#resume-and-temp-files).
 
 Backups decrypt with the same ffmpeg the Bridge's other jobs use: the one its
 engine resolved at start, else `tools.ffmpeg_path`
 (`AUDIOSILO_BRIDGE_TOOLS_FFMPEG_PATH`), else ffmpeg on the `PATH`. Every image has
-one.
+one (see [ffmpeg](#the-images) under The images).
 
 Two variables exist **only in a build with the `audiblefake` tag**, for development
 and tests. Release builds and images never carry the tag, so there they do nothing:
@@ -372,6 +373,28 @@ keeps a cached `whisper-cli` whose SHA-256 the new release's `checksums.txt`
 lists for the same build, and re-stamps it with the new tag. Any other cached
 build, a CPU fallback included, is downloaded again. The Bridge downloads the
 speech model into its data folder on first use.
+
+**ffmpeg.** The images carry Debian's ffmpeg. A Bridge run natively looks for
+ffmpeg and ffprobe at `tools.ffmpeg_path` and `tools.ffprobe_path`
+(`AUDIOSILO_BRIDGE_TOOLS_FFMPEG_PATH`, `AUDIOSILO_BRIDGE_TOOLS_FFPROBE_PATH`),
+next to its binary, then on the `PATH`. Found nowhere, and with
+`tools.auto_download` on (`AUDIOSILO_BRIDGE_TOOLS_AUTO_DOWNLOAD`, the default),
+it downloads a build into `<data>/tools/` over HTTPS (`internal/toolfetch`):
+
+- Linux and Windows: BtbN's `FFmpeg-Builds` master build, one archive for both
+  tools.
+- macOS: Martin Riedl's build server (`ffmpeg.martin-riedl.de`), one pinned
+  8.1.2 release build per architecture (`macSpec`), the same builds and pins as
+  the [server's](../server/configuration.md#ffmpegffprobe-resolution--auto-download). They are native arm64 and amd64
+  builds, so Apple Silicon needs no Rosetta. Each tool is its own zip, checked
+  against a pinned SHA-256 before anything is extracted. A zip that differs is a
+  failed download, tried again at the next start. Before bridge#187 the source
+  was evermeet.cx, whose download API now answers `410`. A Mac that already
+  downloaded from there keeps that copy while it still runs.
+- A redirect to plain `http` fails the download (the whisper-cli and model
+  downloads too).
+
+Every downloaded binary must run `-version` before the Bridge adopts it.
 
 **Worker builds.** `latest`, `latest-slim` and `latest-cuda` (not `agent`) also
 carry the gzipped ASR worker builds that the Bridge serves to the computers that

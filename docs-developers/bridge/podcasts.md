@@ -1070,7 +1070,9 @@ keeps metadata changes from a concurrent poll.
 
 If the server returns a 429 when a fetch calls `jobs.Reporter.ConfirmLease`, the
 Bridge retries within the [job's retry budget](pairing-and-jobs.md#when-the-server-returns-429).
-The fetch publishes the episode only after the server confirms the claim.
+A `5xx`, a `408` or no answer is asked again too, up to 4 asks in all and only
+while the lease lasts. The fetch publishes the episode only after the server
+confirms the claim.
 
 ### Publication order
 
