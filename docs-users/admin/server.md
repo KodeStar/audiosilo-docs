@@ -231,6 +231,8 @@ see [Runs started when books are added](health.md#runs-started-when-books-are-ad
   including automatic ones. Your edits and uploaded covers stay. Clearing
   matches can't be undone.
 
+![The Matching card offers the United Kingdom store to a browser in Britain, with Use United Kingdom and Keep no preference](/img/screenshots/admin/settings-marketplace-offer.png)
+
 **Check now** appears when both **Look up community metadata** and **Check for
 upcoming releases** are on. The missing-books report also needs community metadata.
 

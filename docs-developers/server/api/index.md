@@ -444,6 +444,9 @@ Failures a person can fix also carry a machine-readable **`code`** next to
 | `sync_off` | `403` | the Bridge's [Audible position sync](reference.md#audible-position-sync) routes (`POST /bridge/audible/accounts/{account}/listening`, `GET /bridge/progress`) while the `audible` module or the account's sync is off, or the account is paused |
 | `user_unavailable` | `403` | the same two routes when the account's person was disabled, made a kid or a demo account since it was mapped |
 | `invalid_policy` / `invalid_marketplace` | `400` | an Audible account's `policy` (not `all`, `series` or `manual`; the Bridge's PUT or the console's PATCH) or `marketplace` (not one of the metadata regions) |
+| `match_run_busy` | `409` | a [match run](reference.md#bulk-community-matching) is matching or applying: starting another (`POST /admin/match-runs`), an [apply](reference.md#post-apiv1adminmatch-runsidapply), its [apply preview](reference.md#post-apiv1adminmatch-runsidpreview) (from 2.8.0) and `DELETE /admin/community-matches`; also an [Unlink](reference.md#patch-apiv1adminlibrariesidbook) while a run covering the book's library is applying |
+| `match_run_not_ready` / `match_run_not_running` | `409` | an apply or apply preview of a run that isn't `ready`; a [cancel](reference.md#post-apiv1adminmatch-runsidcancel) of a run that isn't working |
+| `book_changed` | `409` | a match accept ([`PATCH /admin/libraries/{id}/book`](reference.md#patch-apiv1adminlibrariesidbook)) whose `match.basis` the book no longer has: it changed since the [proposal](reference.md#get-apiv1adminbooksmatch-proposal) was made. Nothing is written (from 2.8.0) |
 | `report_off` | `409` | `POST /admin/match-runs` with mode `unknown_asin` while the unknown-ASIN report is off (from 2.7.0) |
 | `asin_set` | `409` | the Bridge's [ASIN enrichment](reference.md#put-apiv1bridgelibrariesidenrichment) refused (another ASIN, an admin's ASIN edit, or a **Not this book** mark) |
 

@@ -103,9 +103,23 @@ If the search says "meta.audiosilo.app isn't answering", try again in a minute.
 If the dialog says **The comparison didn't load**, click **Try again**.
 **Accept** works once the comparison loads.
 
+The dialog compares the fields against the book as it is when you open the
+comparison. If the book changes before you click **Accept**, for example
+through an edit in another tab or by another admin, a match run, or a rescan
+that reads new tags, Accept saves nothing. The dialog says "This book changed
+since the proposal was made. Check the proposal again." and compares the fields
+again, with the ticks starting afresh. Check them and click **Accept** again.
+The check covers the book's details and its match, not its cover. When you
+ticked only the cover and the match is recorded on its own, the cover is saved
+first. If the book changed, the dialog then says "The cover was taken, but the
+match wasn't recorded." and closes. Open it again to record the match.
+
 When nothing matches closely, **Add it** opens the community's
 [Add a book](../community/meta-site.md#adding-a-missing-book) page with the book
-filled in. An unmatched book still plays.
+filled in: your search, else its ASIN or ISBN, else its title and author. An
+unmatched book still plays.
+
+![The match dialog finds nothing for a book with only an ISBN and offers Add it](/img/screenshots/admin/book-match-add-it.png)
 
 The community database holds books, their recordings, authors, narrators and
 series. Its users add and correct them, and many entries came from a public

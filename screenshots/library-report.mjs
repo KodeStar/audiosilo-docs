@@ -1,7 +1,10 @@
 // The public demo cannot report unknown ASINs or hold a folder past the
 // console's listing limits. Use the same binary in a fresh data directory with
-// a reachable loopback metadata service whose intake is closed. The private
-// database also keeps the large-library and 10,000-file fixtures out of other shots.
+// a reachable loopback metadata service whose intake is closed and whose
+// works/match finds nothing. The private database also keeps the large-library
+// and 10,000-file fixtures out of other shots, and gives a few console states
+// (STATE_SHOTS): an admin still on the password the log printed, a marketplace
+// never chosen, and the invite notices for an https link.
 import {spawn} from 'node:child_process';
 import {constants as fsc} from 'node:fs';
 import {cp, link, mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises';
@@ -9,13 +12,23 @@ import http from 'node:http';
 import path from 'node:path';
 import {once} from 'node:events';
 import {
-  CACHE, DESKTOP_CONTEXT, HOUR, apiClient, pathQuery, shoot, showDockerPaths, silence, sleep, sqliteAt, submitSignIn, waitForScans, wanted,
+  CACHE, DESKTOP_CONTEXT, HOUR, apiClient, around, pathQuery, shoot, showDockerPaths, silence, sleep, sqliteAt, sqlQuote, submitSignIn,
+  waitForScans, wanted,
 } from './lib.mjs';
+import {revertCaptureAsin} from './book-edits.mjs';
 
 const carol = 'Charles Dickens/A Christmas Carol';
 const bookPath = `${carol} (ISBN 9780141324524)`;
 const asin = 'B00C14ROL1';
 const isbn = '9780141324524';
+// An ASIN that is not a B0 one (older Audible titles carry their ISBN-10), for
+// the unknown-ASIN row whose Add it carries that ASIN to the community form.
+const otherASIN = '0141324523';
+// The console-state shots (captureLibraryReport's `states`, README.md).
+const STATE_SHOTS = [
+  'admin/book-match-add-it.png', 'admin/settings-marketplace-offer.png',
+  'admin/invite-certificate-selfsigned.png', 'admin/invite-certificate-address.png', 'setup/account-printed.png',
+];
 // The Folders page totals at most this many items (folders, then audio files)
 // of one folder: the console's TOTALLED.
 const FOLDER_CAP = 10_000;
@@ -31,12 +44,13 @@ export async function captureFolders(browser) {
 }
 
 export async function captureLibraryReport(browser) {
-  const report = wanted('admin/settings-metadata.png', 'admin/health-unknown-asin.png');
+  const report = wanted('admin/settings-metadata.png', 'admin/health-unknown-asin.png', 'admin/health-unknown-asin-other.png');
+  const states = wanted(...STATE_SHOTS);
   const background = wanted('admin/library-source-background.png');
-  if (report || background) await capturePrivateLibrary(browser, {report, background});
+  if (report || states || background) await capturePrivateLibrary(browser, {report, states, background});
 }
 
-async function capturePrivateLibrary(browser, {folders, report, background}) {
+async function capturePrivateLibrary(browser, {folders, report, states, background}) {
   if (!process.env.SERVER_BIN) throw new Error('the private library capture needs SERVER_BIN from run.sh');
   const dir = await mkdtemp(path.join(CACHE, 'report-'));
   const library = path.join(dir, 'archive');
@@ -51,6 +65,10 @@ async function capturePrivateLibrary(browser, {folders, report, background}) {
       for await (const chunk of req) chunks.push(chunk);
       sawReport = JSON.parse(Buffer.concat(chunks)).asins?.join(',') === asin;
       return res.writeHead(sawReport ? 404 : 400, {'content-type': 'application/json'}).end('{}');
+    }
+    // A match search finds no work, so the match dialog offers Add it.
+    if (req.method === 'GET' && req.url.startsWith('/api/v1/works/match')) {
+      return res.writeHead(200, {'content-type': 'application/json'}).end('{"results":[]}');
     }
     res.writeHead(404, {'content-type': 'application/json'}).end('{}');
   });
@@ -183,7 +201,22 @@ async function capturePrivateLibrary(browser, {folders, report, background}) {
         await page.mouse.wheel(0, -24);
         await shoot(page, 'admin/health-unknown-asin.png');
       }
+      if (wanted('admin/health-unknown-asin-other.png')) {
+        // The same book with an ASIN that is not a B0 one, held unknown as the
+        // report holds one (its row first, then the edit, which the list reads).
+        sqliteAt(path.join(data, 'audiosilo.db'))(`INSERT OR REPLACE INTO unknown_asin_reports(asin, checked_at, unknown)
+          VALUES (${sqlQuote(otherASIN)}, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), 1);`);
+        await api(token, 'PATCH', `/admin/libraries/${archive.id}/book${pathQuery(bookPath)}`, {set: {asin: otherASIN}});
+        await page.goto(origin + '/admin/health/issues?issue=unknown_asin');
+        const row = page.getByRole('listitem').filter({hasText: bookPath});
+        await row.getByText(new RegExp(otherASIN)).waitFor();
+        await row.getByRole('link', {name: /^Add .+ to the community database/}).waitFor();
+        await page.mouse.move(0, 0);
+        // A narrow margin: the list's footer line sits just under the row.
+        await shoot(page, 'admin/health-unknown-asin-other.png', {clip: around([await row.boundingBox()], 6)});
+      }
     }
+    if (states) await captureStates(browser, {api, token, origin, page, archive});
     if (background) {
       // The real PATCH waits for up to 20 seconds. Seed library index rows
       // directly, as the listening-history fixture does, so this capture need
@@ -224,6 +257,125 @@ async function capturePrivateLibrary(browser, {folders, report, background}) {
       meta.closeAllConnections();
       if (meta.listening) await new Promise((resolve) => meta.close(resolve));
       await rm(dir, {recursive: true, force: true});
+    }
+  }
+}
+
+// The console-state shots (STATE_SHOTS), on the private server
+// capturePrivateLibrary started.
+async function captureStates(browser, {api, token, origin, page, archive}) {
+  if (wanted('admin/book-match-add-it.png')) {
+    // A book with only an ISBN, which the community database doesn't know: the
+    // match dialog finds nothing and offers Add it, which carries the ISBN.
+    // (The report's shots set both identifiers: a run without them sets the ISBN.)
+    const at = `/admin/libraries/${archive.id}/book${pathQuery(bookPath)}`;
+    await api(token, 'PATCH', at, {set: {isbn}});
+    await revertCaptureAsin(api, token, at);
+    const {book} = await api(token, 'GET', at);
+    if (book?.asin || book?.isbn !== isbn) throw new Error(`the dialog's book has ${JSON.stringify([book?.asin, book?.isbn])}`);
+    await page.goto(`${origin}/admin/library/book?library=${archive.id}&path=${encodeURIComponent(bookPath)}&match=1`);
+    const dialog = page.getByRole('dialog', {name: 'Match with community metadata'});
+    await dialog.getByText('This book is not in the community database yet. It still plays as normal.').waitFor({timeout: 20000});
+    await dialog.getByRole('link', {name: /^Add .+ to the community database/}).waitFor();
+    // The dialog focuses its close button on opening: no focus ring in the shot.
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.mouse.move(0, 0);
+    await sleep(600);
+    await shoot(page, 'admin/book-match-add-it.png', {clip: around([await dialog.boundingBox()], 0)});
+  }
+
+  if (wanted('setup/account-printed.png')) {
+    // The admin still signs in with the password the server printed, so the
+    // account step asks for a new one. The flow is reopened at its first step.
+    await page.goto(`${origin}/admin/setup?step=account`);
+    await page.getByRole('heading', {level: 1, name: 'Your account', exact: true}).waitFor({timeout: 20000});
+    await page.getByText('Your password came from the server log', {exact: true}).waitFor();
+    await page.mouse.move(0, 0);
+    await sleep(600);
+    await shoot(page, 'setup/account-printed.png');
+  }
+
+  // The invite notices for an https link. The server answers on plain http at
+  // a loopback address, so the invite's link and the server's certificate mode
+  // are the ones a server reached at that address would answer.
+  const invite = async (name, link, selfSigned, file) => {
+    if (!wanted(file)) return;
+    const created = '**/api/v1/admin/users/*/authcode';
+    const settings = '**/api/v1/admin/settings';
+    await page.route(created, async (r) => {
+      if (r.request().method() !== 'POST') return r.fallback();
+      const res = await r.fetch();
+      const body = await res.json();
+      const url = new URL(body.invite_url);
+      body.invite_url = link + url.pathname + url.search + url.hash;
+      body.external_https = false;
+      await r.fulfill({response: res, json: body});
+    });
+    if (selfSigned) {
+      await page.route(settings, async (r) => {
+        if (r.request().method() !== 'GET') return r.fallback();
+        const res = await r.fetch();
+        const body = await res.json();
+        body.network = {...body.network, tls_mode: 'selfsigned'};
+        await r.fulfill({response: res, json: body});
+      });
+    }
+    try {
+      await page.goto(origin + '/admin/people');
+      await page.locator('h1.display').first().waitFor();
+      await page.getByRole('button', {name: 'Invite someone', exact: true}).first().click({timeout: 8000});
+      await page.getByLabel('Their name', {exact: true}).fill(name);
+      await page.getByRole('button', {name: 'Create invite', exact: true}).click();
+      const dialog = page.getByRole('dialog', {name: `Invite ready for ${name}`});
+      await dialog.waitFor({timeout: 15000});
+      await dialog.getByText('Their browser will warn about the certificate', {exact: true}).waitFor();
+      await page.mouse.move(0, 0);
+      await sleep(800);
+      // From Share down to the invite link, the dialog's width. Under two
+      // notices the link is below the dialog's fold: scrolled into view, Share
+      // is cut by the dialog's scrolling body, so the shot starts under it.
+      const linkField = dialog.locator('#invite-link');
+      await linkField.scrollIntoViewIfNeeded();
+      await sleep(300);
+      const box = await dialog.boundingBox();
+      const bodyTop = await linkField.evaluate((el) => {
+        for (let n = el.parentElement; n; n = n.parentElement) {
+          if (/(auto|scroll)/.test(getComputedStyle(n).overflowY)) return n.getBoundingClientRect().top;
+        }
+        return 0;
+      });
+      const share = await dialog.getByRole('button', {name: 'Share', exact: true}).boundingBox();
+      const top = share.y - 20 >= bodyTop ? share.y - 20 : share.y + share.height + 4;
+      const linkBox = await linkField.boundingBox();
+      await shoot(page, file, {clip: {x: box.x, y: top, width: box.width, height: linkBox.y + linkBox.height + 20 - top}});
+    } finally {
+      await page.unroute(created);
+      if (selfSigned) await page.unroute(settings);
+    }
+  };
+  await invite('Uncle Ray', 'https://audiobooks.example.org:8443', true, 'admin/invite-certificate-selfsigned.png');
+  await invite('Aunt Mae', 'https://192.168.1.20:8443', false, 'admin/invite-certificate-address.png');
+
+  if (wanted('admin/settings-marketplace-offer.png')) {
+    // A browser in Britain, on a server whose marketplace was never chosen:
+    // Settings offers the United Kingdom store.
+    const context = await browser.newContext({
+      ...DESKTOP_CONTEXT,
+      locale: 'en-GB',
+      timezoneId: 'Europe/London',
+      storageState: await page.context().storageState(), // carries the signed-in session
+    });
+    try {
+      const p = await context.newPage();
+      await p.goto(origin + '/admin/server?topic=metadata');
+      const card = p.getByRole('region', {name: 'Matching', exact: true});
+      await card.getByText(/^No marketplace chosen yet\. Nearest to you:/).waitFor({timeout: 15000});
+      await card.scrollIntoViewIfNeeded();
+      await p.mouse.move(0, 0);
+      await sleep(600);
+      await shoot(p, 'admin/settings-marketplace-offer.png', {clip: around([await card.boundingBox()])});
+    } finally {
+      await context.close();
     }
   }
 }

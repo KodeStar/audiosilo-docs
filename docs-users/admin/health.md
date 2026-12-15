@@ -161,7 +161,10 @@ books are described [below](#runs-started-when-books-are-added).
 5. Click **Apply to *N* books** to apply the matches in the background.
 
 The count on the button updates when you change **What to write** or your
-ticks. It leaves out matches you unticked or matched by hand.
+ticks. It leaves out matches you unticked or matched by hand. While another
+run is working, the review says "A match run is working. Wait for it to
+finish, or stop it, then try again." and shows no count. The count appears
+once that run is done.
 
 ![Reviewing the matches Match automatically found](/img/screenshots/admin/health-bulk-match.png)
 
@@ -242,6 +245,12 @@ hides the list.
 ![The unknown-ASIN issue lists A Christmas Carol with its ISBN in the folder name](/img/screenshots/admin/health-unknown-asin.png)
 
 **A Christmas Carol** has an ISBN, but its ASIN is missing from the community database.
+
+**Add it** on a row carries the book's ASIN to the community's Add a book page,
+also an ASIN that doesn't start with **B0**, such as the ISBN-10 that older
+Audible titles use.
+
+![An unknown-ASIN row whose ASIN doesn't start with B0, with Add it](/img/screenshots/admin/health-unknown-asin-other.png)
 
 ### Weak matches
 

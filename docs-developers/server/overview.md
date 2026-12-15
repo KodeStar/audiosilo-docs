@@ -148,6 +148,30 @@ words left beyond the series name. So `The Expanse Box Set`,
 `The Expanse (1-3)` and `The Expanse 2` never claim a volume 1 titled
 `The Expanse`, while `Dune (2021 Edition)` still matches `Dune`.
 
+From 2.8.0 a span or a box set is never taken as volume 1, under every option
+set:
+
+- `SeqFromTitle` reads no number from a span: `Dragon Heart 1-3` and
+  `Books 1 – 3` have no single sequence, where they read as 1 before.
+- A title that is its series name and a span (`Dragon Heart 1-3`) is a pack.
+  It matches only a title with the same span, never a single volume, and no
+  single volume claims it.
+- A query with no sequence whose title states a span never claims a
+  series-named candidate, also under `WordlessFallback`.
+- A candidate whose title is its series name and another number
+  (`Road to Craft 3`) is no first volume, so a numberless or volume-1 query
+  can't claim it.
+- A tail naming a pack (`: The Complete Collection`, `Omnibus`, `Anthology`) is
+  no longer dropped as a genre subtitle, so `Dragon Heart: The Complete
+  Collection` stays a box set rather than the bare series name.
+- `PackOf` reports whether a title, once each series is out, states a pack of
+  volumes: a span that is its first number, stands in the title as written,
+  rises from above 0 and has no part word before it (`Dragon Heart 1-3`, not
+  `Parts 1-2`, `10-4` or `Vol. 2 - Dungeon Diving 102`), or a box-set form
+  (`Box Set`, `Box-Set`, `Omnibus`, `The Complete Collection`) when the title
+  names no volume number. The server's match uses it to leave single volumes
+  out of a pack book's candidates.
+
 `BestWith` accepts opt-in `Options` and returns the winning score
 (`ScoreASIN`, 10, for an ASIN match). The zero value uses the same rules as
 `Best`. The [Bridge Audible matcher](../bridge/audible.md#matching-rules)
@@ -158,7 +182,7 @@ on the version of `pkg/match` built into the Bridge.
 |---|---|
 | `SeriesMarker` | a candidate title with no position confirms the query's number when it names its place right after the series, `<series>[ Series][,:-( ]Book N` ("Iron Will: Dragon Heart Series, Book 2" is Dragon Heart 2). It only confirms, never vetoes; "Book 1-3" is no marker |
 | `ExactTitle` | the same title by the same person (case, spacing, punctuation, bracketed groups and edition words aside) adds a bonus to the pair's score that clears the match threshold on its own. So it matches across differently named series, and the series and number still rank two same-titled candidates. Not when a side's title is just its series name and number, which every volume shares |
-| `WordlessFallback` | When cleaning leaves only ignored words such as `The` and no digits, the matcher uses the original title without bracketed groups. For a series-named candidate, the query's number alone decides, from its sequence or anywhere in its title, and the default span and extra-word checks don't apply. The [Bridge's pack matching](../bridge/audible.md#matching-a-range) keeps titles labeled as packs (such as `Box Set`, `Omnibus` or a range of books) and Audible ranges off such a volume 1. |
+| `WordlessFallback` | When cleaning leaves only ignored words such as `The` and no digits, the matcher uses the original title without bracketed groups. For a series-named candidate, the query's number alone decides, from its sequence or anywhere in its title, and the default extra-word check doesn't apply (the span check does, from 2.8.0). The [Bridge's pack matching](../bridge/audible.md#matching-a-range) keeps titles labeled as packs (such as `Box Set`, `Omnibus` or a range of books) and Audible ranges off such a volume 1. |
 | `DropUnabridged` | The matcher removes every parenthesized or square-bracketed group, including nested groups, before checking for a genre subtitle. In `Primal Hunter 15: A LitRPG Adventure [Retail (UK)]` it recognizes volume 15. A substantive subtitle outside the brackets survives. |
 
 ### `internal/coverage` and `internal/upcoming`

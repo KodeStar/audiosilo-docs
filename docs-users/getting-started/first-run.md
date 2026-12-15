@@ -97,6 +97,8 @@ Choose the username and password you sign in to the console with. The username i
 - If you chose your password on the `--setup` page, a new one is optional.
 - **Keep admin and this password** skips the step.
 
+![Step 1 when you signed in with the password from the log: the notice that it came from the server log, and a new password that is no longer optional](/img/screenshots/setup/account-printed.png)
+
 Saving a new password here also ends the auth code from the log. Sign in your devices with your username and password, or with the QR code in [step 9](#step-9-connect-a-phone).
 
 If the password saves but the server refuses the new username, the account step counts as done, even if you leave it. Try another name or keep your current one.
