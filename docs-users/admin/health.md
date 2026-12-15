@@ -161,7 +161,10 @@ books are described [below](#runs-started-when-books-are-added).
 5. Click **Apply to *N* books** to apply the matches in the background.
 
 The count on the button updates when you change **What to write** or your
-ticks. It leaves out matches you unticked or matched by hand.
+ticks. It leaves out matches you unticked or matched by hand. While another
+run is working, the review says "A match run is working. Wait for it to
+finish, or stop it, then try again." and shows no count. The count appears
+once that run is done.
 
 ![Reviewing the matches Match automatically found](/img/screenshots/admin/health-bulk-match.png)
 

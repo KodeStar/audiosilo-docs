@@ -738,13 +738,22 @@ path facts through metaserve's `works/match`.
   note naming the count ("15 other books are in ...") or saying it couldn't
   check. Below `sm` each compare row stacks: tick and label, then the server's
   value, then the community's, each labelled.
-- **Loading and retry.** Reopening the comparison after an edit requests a
-  fresh proposal. Accept stays disabled while the request is pending or has
-  failed. **Try again** repeats the request.
+- **Loading and retry.** `useMatchProposal` keeps no answer (`gcTime` 0, no
+  `staleTime`), so reopening the comparison, or focusing the window again after
+  an edit in another tab, requests a fresh proposal. Accept stays disabled while
+  the request is pending or has failed. **Try again** repeats the request.
 - **Accepting fields.** `acceptRequest` sends the ticked sets and reverts in
   one `PATCH …/book` with `source: "community"` and
-  `match: {work_id, recording_id, asin, isbn}`. The match records the offered
+  `match: {work_id, recording_id, asin, isbn, basis}`. The match records the offered
   identifiers even when their fields are unticked.
+- **A stale proposal** (server 2.8.0). `basis` is the proposal's, so the server
+  refuses an accept for a book changed since with `409 book_changed`, writing
+  nothing. The dialog (`changedSince` in `match-dialog.tsx`) then reads the book
+  and the proposal again, keeps Accept busy until both arrive, and shows
+  `book.match.changedSince`. A proposal with a new `basis` resets the ticks to
+  its plan, so a tick made against the old plan never lands over the other edit;
+  another edition's proposal for the same book keeps them. The cover is not part
+  of the basis (see [the `match` field](api/reference.md#patch-apiv1adminlibrariesidbook)).
 - **Match to this work.** With nothing ticked, `match_alone` enables recording
   a new work or recording for a book with no ASIN or ISBN from any source. For the
   already recorded match, `records_offered` enables the button when saving would
@@ -1267,7 +1276,10 @@ The review dialog:
   to the [apply preview](api/reference.md#post-apiv1adminmatch-runsidpreview).
   The Apply button shows the returned `apply_count` and stays disabled until
   the count for the current scope and picks arrives. **Try again** retries a
-  failed count. Apply sends the same body and the confirmation shows the run's
+  failed count. The count is not asked while the runner is known to be working,
+  and a `409 match_run_busy` answer (another run started since, server 2.8.0)
+  shows the runner's busy line (`errors.matchRunBusy`) instead of the count error
+  and is asked again every 3 seconds (`matchRunBusy`, `useMatchRunPreview`). Apply sends the same body and the confirmation shows the run's
   `apply_total`. A count of 0 keeps Apply disabled, except on a refresh or automatic run,
   where the button reads **Done** and the same apply finishes the run
   (`finishEmpty`).

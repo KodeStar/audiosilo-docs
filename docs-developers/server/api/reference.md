@@ -8395,7 +8395,7 @@ one request is applied in one transaction.
 | `chapters.set` | object | chapter index (as a string key) → new title; a title cannot be empty, nor (from 2.7.0) only invisible characters (revert it instead), at most 500 characters. The rename is stored against that chapter's file and start, not its index, so it stays on the same chapter if a rescan inserts or drops others. Refused while an edited list applies (change its titles with [`PUT …/book/chapters`](#put-apiv1adminlibrariesidbookchapters)) |
 | `chapters.revert` | array | chapter indexes to put back to the scanned title |
 | `chapter_source` | string | where the book's chapters come from: `"community"` (the fitted community list, when the last check fitted), `"files"` (the scan's own) or `"auto"` (remove the choice: community only for a `fill`, else chapters a Bridge found in the narration when they fit). Stored as a path-keyed `chapter_choices` row, so it survives rescans and moves with the book; switching back restores the files' chapters exactly, renames included. `"generated"` is not a choice: `"files"` turns found chapters off and `"auto"` brings them back |
-| `match` | object | from 2.6.0: `{ "work_id", "recording_id"?, "asin"?, "isbn"? }`, the community match the edit was taken from. Needs `source: "community"`, and may come alone (no `set`). `{ "work_id": "" }` unlinks the book. One book at a time: the bulk edit refuses it. More under the table |
+| `match` | object | from 2.6.0: `{ "work_id", "recording_id"?, "asin"?, "isbn"?, "basis"? }`, the community match the edit was taken from. Needs `source: "community"`, and may come alone (no `set`). `{ "work_id": "" }` unlinks the book. One book at a time: the bulk edit refuses it. More under the table |
 
 **The `match` field.** The server records `match` as the book's
 [`community_match`](#get-apiv1adminlibrariesidbook) (how `accepted`) in the edit's
@@ -8414,6 +8414,19 @@ the identifiers the match offered, ticked or not (`""` or absent for none), so a
 unticked or reverted since. One the book holds of its own once the edit is in
 (its files', a Bridge enrichment or an admin edit) is not stored as offered, so
 a refresh can fill it if the book later loses it. An unlink ignores them.
+
+**A stale proposal** (from 2.8.0). `basis` is the
+[proposal's](#get-apiv1adminbooksmatch-proposal) `basis`, sent back as it came.
+The server checks it inside the edit's transaction against the book as it is
+then: every field's value and where it came from, and the recorded match, but
+not the cover. When the book changed since the proposal was made (another tab,
+another admin, a match run's apply, a rescan that read new tags), the whole
+request is refused with `409 book_changed` and nothing is written. The console's
+dialog then reads the book and the proposal again and says so. An absent or
+empty `basis` (a console tab open across an upgrade) writes as before. The cover
+is left out because the dialog writes a ticked cover before a match accepted
+alone, and that match's own edit must not read the cover as a change; a cover
+changed in another tab meanwhile is not caught.
 
 **Unlinking** (from 2.6.0). `match: { "work_id": "" }`, from any edit (no
 `source` needed), removes the book's recorded match, every `source: "community"`
@@ -8504,7 +8517,7 @@ main series is the series the file's number belongs to. So swapping and revertin
 | `200` | the updated book page |
 | `400` | `nothing to change` (empty body); `invalid request` (malformed JSON or an unknown key); `code: "invalid_override"` with a `field` key for an edit the server refuses - see below |
 | `404` | `library not found`; `code: "book_not_found"` |
-| `409` | `code: "match_run_busy"` - Unlink while a run covering the book's library is `applying`; the whole request is refused |
+| `409` | `code: "match_run_busy"` - Unlink while a run covering the book's library is `applying`; the whole request is refused. `code: "book_changed"` (from 2.8.0) - a `match.basis` the book no longer has; nothing is written |
 
 ```json
 { "error": "asin: must be 10 letters or digits", "code": "invalid_override", "field": "asin" }
@@ -8873,6 +8886,7 @@ The `200` response is a single JSON object.
 | `cover_url`, `cover` | The recording's cover URL, falling back to the work's, or `""` if neither has one. The boolean is true when the plan would take that cover for a book known to have none. |
 | `match` | True when the work or recording differs from the book's recorded match, including when the book has no recorded match. |
 | `match_alone` | True when `match` is true and the book has neither an ASIN nor an ISBN from any source, including one an earlier community match wrote. The dialog can then record the new match with all fields and the cover unticked. |
+| `basis` | From 2.8.0. An opaque string standing for the book as this proposal was planned against it. Send it back as the accept's [`match.basis`](#patch-apiv1adminlibrariesidbook), which is refused with `409 book_changed` when the book changed since. |
 | `records_offered` | Present and true when accepting the same work and recording with nothing ticked would add or change an offered ASIN or ISBN. The server remembers the offer without changing either book field. Reaccepting that recording preserves an earlier offer when the new proposal omits it. |
 
 | Status | Meaning |
@@ -9418,7 +9432,7 @@ and the count covers the rest. The preview never starts an apply.
 | `400` | Invalid run ID or request body, a scope the run's mode does not accept, or more than 20,000 included IDs (`too_large`). The body limit is 1 MiB. |
 | `401`, `403` | Authentication is required. Only an admin can preview a run. |
 | `404` | The run is missing or community metadata is off (`metadata_off`). |
-| `409` | `match_run_not_ready` means the run is not ready to apply after the server checks for interrupted work. |
+| `409` | `match_run_busy` (from 2.8.0) means a run is matching or applying, as an apply would be refused then; ask again once it is done. `match_run_not_ready` means the run is not ready to apply after the server checks for interrupted work. |
 
 #### `POST /api/v1/admin/match-runs/{id}/apply`
 
