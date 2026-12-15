@@ -624,8 +624,8 @@ After a 429, it waits those 10 seconds or a longer `Retry-After`, up to one minu
 Progress within the same step waits too. A new step, a park or the final report
 can go through during that wait. Other 4xx responses use the normal keepalive interval.
 
-**Confirming before publishing.** A job that publishes into a library (an
-Audible backup, a podcast episode) first calls `Reporter.ConfirmLease`: one
+**Confirming before publishing.** An Audible backup and a podcast episode
+fetch call `Reporter.ConfirmLease` before they publish into a library: one
 running report whose answer says the claim is still held. After a `5xx`, a
 `408`, a `429` the link gave up waiting out, or no answer, it asks again, up
 to 4 asks in all (`confirmTries`). The wait starts at 1 second and doubles, at

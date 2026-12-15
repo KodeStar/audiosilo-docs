@@ -92,8 +92,10 @@ made (`"<person> (<STORE>)"`) follows the person when a mapping changes; a typed
 one stays.
 
 **Map** (page `PUT /api/accounts/audible/{id}`) records the new mapping on the
-server first, then locally. The page checks that the library is a books library
-the heartbeat listed and that the person is one `GET /bridge/users` lists.
+server first, then locally. Once the server has accepted it, the local write
+runs on a context the page's request can't cancel, so a page that goes away
+leaves no removal owed to take the account just mapped. The page checks that
+the library is a books library the heartbeat listed and that the person is one `GET /bridge/users` lists.
 `putMapping` stores the policy the server returns on sign-in or a mapping save.
 If the server omits it, the Bridge keeps its local value. The Accounts card
 labels this value **Last known to the Bridge**. A console edit reaches the card
@@ -132,7 +134,7 @@ id unknown, ends the removal without sending it.
 
 | DELETE outcome | What the Bridge does |
 |---|---|
-| Any `2xx`, or the server's own `404` with code `unknown_account` | Clears the pending removal. The server answers `204` whether or not it knew the account ([the Bridge DELETE](../server/api/reference.md#delete-apiv1bridgeaudibleaccountsaccount)). |
+| Any `2xx`, or a `404` with the code `unknown_account` | Clears the pending removal. The server answers `204` whether or not it knew the account ([the Bridge DELETE](../server/api/reference.md#delete-apiv1bridgeaudibleaccountsaccount)), so the coded `404` is only taken in case one ever does. |
 | Network failure, `401`, `408`, `429`, `5xx`, or a bare `404` (a proxy in front of a restarting server sends one) | Keeps the removal for retry. A refused token still belongs to the same pairing. |
 | Other `4xx`, such as `403` | Logs the refusal and drops the pending removal. The server may still list the account. |
 
@@ -263,18 +265,22 @@ as it becomes an error (the snippet, a license's denial reasons).
 - **Removed:** customer ids (labelled, or `A` plus 10 or more capitals with a
   digit), `amzn1.*` ids, device serials (labelled, 32+ hex, or 40 letters and
   digits), emails and tokens. Credentials go too:
-  - an `Authorization` header's credential, whatever its shape;
+  - an `Authorization` header's credential: its first value after the scheme
+    (a hex run or labelled secret later in it goes by those rules);
   - a `Bearer` or `Basic` credential elsewhere, unless it reads as the words of
-    a title or a path;
-  - a labelled secret (`password`, `token`, and a compound key ending in one,
-    such as `device_private_key`, `csrf_token` or `csrfToken`) when its value is
-    quoted, follows its `:` or `=` with no space, or follows a space outside a
-    title;
+    a title or a path, or the word follows a `/`;
+  - a labelled secret (`password`, `token`, `private_key`, `cookie`, and a
+    compound key ending in one, such as `device_private_key`, `csrf_token` or
+    `csrfToken`) when its value is quoted, follows its `:` or `=` with no
+    space, or follows a space outside a title;
   - every pair of a `Cookie` or `Set-Cookie` header, and a cookie label's whole
     structure (`"website_cookies": [...]`).
-- **Kept:** the ASIN (`B0...` or 10 digits), the human part, and the words of a
-  title or a library path. So `Basic Economics` and `The Password: A Novel` in a
-  path stay, while `password: hunter2` and `Bearer abc123` go (bridge#47).
+- **Kept:** the ASIN (`B0...` or 10 digits), the human part, and a title's or
+  a library path's words where they read as words: letters only, the first
+  word capitalized, a file name last. So `Basic Economics` and
+  `The Password: A Novel` in a path stay, while `password: hunter2` and `Bearer abc123` go (bridge#47). It is a
+  pattern match, not a parser: a title word with a digit after such a label
+  (`The Password: 1984 Edition`) loses that word.
 
 `RedactKnown` and `Credentials.Redact` also remove the account's own customer id
 and serial by value, and `audibleacct`'s `Service` wraps every error it answers
@@ -731,7 +737,7 @@ account's library. The server never talks to Audible and never sees a key.
 | Module | owned by the `audible` module (`ModuleFor`), so it is held while the module is off |
 | Notified | yes, it is **not** quiet. A done or failed one is notified and named by the title (`notifyBridgeJob` reads the title's name) |
 | Dedupe | one open job per account and title (`audibleImportSuffix`: `\|<account>\|<asin>`). A repeat returns the open one |
-| Bridge lane | `download` (`jobs.LaneDownload`, 1 slot by default, shared with `podcast.fetch`). On top of that, one import per account runs at a time (a per-account gate, `Importer.gate`), in the order they came |
+| Bridge lane | `download` (`jobs.LaneDownload`, 1 slot by default, shared with `podcast.fetch` and `librivox.fetch`). On top of that, one import per account runs at a time (a per-account gate, `Importer.gate`), in the order they came |
 | Library | the job row's `library_id` is the account's library at queue time |
 
 **Params.** The server builds them (`catalog.importParams`) from the account and the
