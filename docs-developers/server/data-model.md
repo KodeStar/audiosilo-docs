@@ -2155,7 +2155,8 @@ pushed and which version of the reading place the token last saw. Columns:
 - `token_id` (FK `tokens` `ON DELETE CASCADE`), `library_id` (FK `libraries`
   `ON DELETE CASCADE`) and `rel_path`, the book's path. The primary key is the
   three;
-- `document`, the KOReader document id last pushed or pulled;
+- `document`, the KOReader document id last pushed (or the one pulled, for a row
+  a pull made);
 - `device` and `device_id`, KOReader's own (the id without `koreader:`);
 - `progress`, the XPointer KOReader pushed, verbatim, and `percentage`, which a
   pull echoes while the reading place is still that push;

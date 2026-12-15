@@ -4307,7 +4307,9 @@ So a push made offline on an older place doesn't move the reading place back, an
 once KOReader has pulled the newer place, its next push applies as the
 last write. Without a CFI (an XPointer from another copy of the file, a document
 the converter can't follow), the reading place is left alone. Either way the
-server keeps what the token pushed, as it was sent, for the next pull.
+server keeps what the token pushed, as it was sent. A pull hands that back only
+while the reading place is the version the push stored, so a push that stored
+nothing is never echoed.
 
 ### `GET /kosync/syncs/progress/{document}`
 
