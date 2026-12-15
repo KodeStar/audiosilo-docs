@@ -827,8 +827,8 @@ hand-mirrored from the Bridge's `internal/readalong` mapfile. `ReadalongSpan` is
   `no_ebook`), its current `readalong`, and the `open_job` that a new job would
   be or wait for. A server from 2.8.0 adds `from_narration` (the job writes the ebook
   from the transcript: no real ebook, the library's switch on, the Bridge's
-  `readalong_narration`, and a caller at 2.8.0 or later) and `transcripts` (`{held, until}`, or null when not
-  known), both absent on an older server. `enabled` and `staleTime` (default 0)
+  `readalong_narration`, and a caller at 2.8.0 or later) and `transcripts`
+  (`{held, until}`, or null when not known), both absent on an older server. `enabled` and `staleTime` (default 0)
   serve the [Text tab](player-ui.md#the-text-tab-read-along); the confirmation
   shares its key and reads afresh.
 - **The job** is `readalong.align`, queued with `useQueueBridgeJob` and params
