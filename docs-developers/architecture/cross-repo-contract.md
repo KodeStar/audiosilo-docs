@@ -663,8 +663,9 @@ By what decides their value, the flags are:
   ([seam 15](#15-household-members-profiles-and-kids-mode-stay-client-side)),
   `podcast_opml`, `ebooks` and `readalong` (the reader and read-along maps,
   [seam 18](#18-the-ebook-reader)), `listening_sync` (listening as events,
-  [seam 19](#19-listening-sync-sync-v2)) and `listening_stay` (a Stay that wins,
-  [seam 19](#stay-wins)).
+  [seam 19](#19-listening-sync-sync-v2)), `listening_stay` (a Stay that wins,
+  [seam 19](#stay-wins)) and `kosync` (KOReader sync and its e-reader tokens,
+  [seam 18](#koreader-sync)).
 - **The Bridge's heartbeat:** `bridge` ([seam 16](#16-the-bridge)). The
   `bridge: {version, features}` block beside `capabilities` goes to a signed-in caller
   only (a session or API key of any role, not a demo account). The `bridge` flag
@@ -2349,6 +2350,28 @@ last version it acknowledged (see
 
 Listening sync reuses the rule for listening progress, and persists its other place
 on the row ([seam 19](#19-listening-sync-sync-v2)).
+
+### KOReader sync
+
+From server 2.8.0 (capability `kosync`) KOReader on an e-reader is another writer
+of the same reading place. It talks to the server's
+[`/kosync` routes](../server/api/reference.md#koreader-sync-kosync) with an
+[e-reader token](../server/auth-and-security.md#e-reader-tokens), a credential
+valid there and nowhere else. A push is converted from KOReader's XPointer to a CFI
+and saved by the same conflict rule, as device `koreader:<id>` with the token's
+name. A pull converts the place back. The listening place never moves.
+
+What the player sees, with no change:
+
+- a place KOReader pushed arrives as any other device's, `device_name` the token's
+  name, with an additive `source: "koreader"` on the row and on `other_place`
+  (omitted otherwise);
+- a player's save may not use a `koreader:` device id (`400 device_id is
+  reserved`).
+
+The player's own part, a screen that makes, lists and ends e-reader tokens over
+[`/me/reader-tokens`](../server/api/reference.md#e-reader-tokens) and labels a
+KOReader place, is still to come.
 
 ### The reader document
 

@@ -24,6 +24,7 @@ A few routes deliberately live *outside* the prefix:
 | `GET /healthz` (also served at `GET /api/v1/healthz`) | container and orchestrator healthchecks expect a root-level probe |
 | `GET /setup`, `POST /setup` | the first-run setup page is a browser page, not an API surface, and it is off unless the launcher enables it. The console's first-run flow uses `/api/v1/admin/setup` |
 | `GET /.well-known/apple-app-site-association`, `GET /.well-known/assetlinks.json` | iOS and Android mandate the well-known location |
+| `GET /kosync/users/auth`, `POST /kosync/users/create`, `PUT /kosync/syncs/progress`, `GET /kosync/syncs/progress/{document}` | from 2.8.0, [KOReader sync](reference.md#koreader-sync-kosync): KOReader appends its own paths to the address it is given, and reads its own shapes, not this page's envelope |
 | `/`, `/connect`, `/admin`, `/assets/…`, `/web/…` | the admin console, the connect page and the web player. They are static pages over the API, not part of it (see [Web UI](../web-ui.md)) |
 
 ## Requests
@@ -46,8 +47,8 @@ serializes as JSON `null`, not `[]` (e.g. `{"books": null}`). Treat `null` and
 
 API routes serve uncompressed responses (identity) by default. Reviewed JSON
 reads opt in to gzip at registration. In practice that is every JSON `GET`
-except `/auth/*`, `/bridge/*`, `GET /me/upcoming/calendar` and the health
-check. Media, ebooks, backups, the calendar feed and the OPML export are never
+except `/auth/*`, `/bridge/*`, `GET /me/upcoming/calendar`,
+`GET /me/reader-tokens`, the `/kosync` routes and the health check. Media, ebooks, backups, the calendar feed and the OPML export are never
 compressed. For a client that accepts gzip, a 200-book page shrinks from about
 71 KB to about 10 KB. Browsers and the apps' `fetch` decode it automatically.
 
@@ -80,8 +81,8 @@ To opt in a reviewed JSON read, wrap its handler in `compressJSON` at
 registration, inside any authentication or authorization wrapper. See the book
 list in `internal/api/api.go`.
 
-Keep credential routes, `/auth/*`, `/bridge/*` and Upcoming calendar links
-on identity. Compressing a secret alongside caller-controlled text can reveal
+Keep credential routes, `/auth/*`, `/bridge/*`, Upcoming calendar links and
+e-reader tokens on identity. Compressing a secret alongside caller-controlled text can reveal
 it through response size. Media, file downloads, long polls and handlers that
 flush also keep their original writer. Cover a new identity route's `GET` and
 `HEAD` in `TestCompressExclusions`.
@@ -96,7 +97,9 @@ JSON response would also compress the routes kept on identity on purpose.
 Every route requires a **session bearer token**, except the public set:
 `/server`, `/healthz`, `/auth/redeem`, `/auth/exchange`, `/auth/login`,
 single sign-on's `/auth/oidc/start`, `/auth/oidc/callback` and `/auth/oidc/finish`,
-`/demo/session`, `/bridge/pair`, `/setup`, the well-known files and the static UI.
+`/demo/session`, `/bridge/pair`, `/setup`, `POST /kosync/users/create`, the
+well-known files and the static UI. The other `/kosync` routes take an
+[e-reader token](#e-reader-tokens) and nothing else.
 
 ```
 Authorization: Bearer <session token>
@@ -212,6 +215,23 @@ session can make one, and a user has one at most.
 - Its polls don't bump `last_seen`, and it is never a device.
 
 See [Calendar feed tokens](../auth-and-security.md#calendar-feed-tokens).
+
+### E-reader tokens
+
+From 2.8.0 (capability `kosync`) a person can make **e-reader tokens** for
+KOReader, a token of kind `reader`, with
+[`POST /me/reader-tokens`](reference.md#post-apiv1mereader-tokens). Only a
+session can make, list or end one.
+
+- The server accepts it **only** on the [KOReader sync](reference.md#koreader-sync-kosync)
+  routes, and only as KOReader sends it: the `x-auth-user` and `x-auth-key`
+  headers, the key being the MD5 of the token's secret.
+- Those routes take no other kind. An e-reader token is `401` everywhere else, as
+  a bearer or a `?token=`, and a session or API key is `401` on `/kosync`.
+- A person holds up to 10. Each is listed with its name and `last_seen`, and it is
+  never a device.
+
+See [E-reader tokens](../auth-and-security.md#e-reader-tokens).
 
 ### Media requests: `?token=` for media GETs and the calendar feed only {/* #media-requests-token---media-gets-and-the-calendar-feed-only */}
 
@@ -366,13 +386,14 @@ Failures a person can fix also carry a machine-readable **`code`** next to
 | `backup_too_new` | `400` | `POST /admin/backups/{name}/restore` on a backup made by a newer server |
 | `invalid_target` | `400` | a notification destination the server refuses (`POST`/`PATCH /admin/notifications`); `field` names the field (`kind`, `name`, `url`, `secret`, `events`) |
 | `too_many_targets` | `409` | `POST /admin/notifications` when the server has 20 destinations |
-| `demo_account` | `403` | a demo account on a route it can't use: the self-service routes (password, recovery code, API keys), sharing a collection, `GET /me/share-targets`, `PUT /me/household`, every `/me/household/members` route but the list, [`POST /me/upcoming/calendar`](reference.md#post-apiv1meupcomingcalendar) (before the API-key refusal), and every user route a managed module mounts |
+| `demo_account` | `403` | a demo account on a route it can't use: the self-service routes (password, recovery code, API keys, e-reader tokens), sharing a collection, `GET /me/share-targets`, `PUT /me/household`, every `/me/household/members` route but the list, [`POST /me/upcoming/calendar`](reference.md#post-apiv1meupcomingcalendar) (before the API-key refusal), and every user route a managed module mounts |
 | `kid_account` | `403` | a kid household member on `POST /auth/password`, `POST /auth/tokens`, `POST /auth/pair`, `POST /auth/recovery`, `PUT /me/household`, `PUT /me/collections/{id}/shares`, `GET /me/upcoming`, every `/me/upcoming/*` route (the calendar's three, the feed and the cover) or a user route a managed module mounts (where it is enforced: [Kids](../auth-and-security.md#household-members)) |
 | `kid_account` | `409` | the admin's `POST /admin/users/{id}/authcode` or `POST /admin/authcodes/{id}/rotate` for a kid household member's account (a kid holds no invite; only their owner sets up their devices) |
 | `member_cannot_manage` | `403` | a household member on every `/me/household/members` route but the list (which answers a member `200`, `allowed: false`, `reason: "member"`) |
 | `feature_off` | `403` | adding a household member while `household.members_enabled` is off |
 | `not_allowed` | `403` | adding a household member while the admin turned off the caller's `can_add_members` |
 | `member_limit` | `409` | adding a household member at `household.max_members` |
+| `reader_limit` | `409` | from 2.8.0, [`POST /me/reader-tokens`](reference.md#post-apiv1mereader-tokens) when the caller already holds 10 live e-reader tokens |
 | `member_disabled` | `409` | `POST /me/household/members/{id}/session` or `.../pair` for a member whose account the admin disabled (no token of theirs would work, so none is made) |
 | `invalid_name` | `400` | a household member's name that is empty, over 40 characters, or holds control characters |
 | `invalid_collections` | `400` | a member's `collection_ids` naming a collection that isn't the caller's own |
@@ -722,6 +743,7 @@ therefore never staler than one built fresh, and nothing on the wire changes
     "listening_stay": true,
     "renditions": true,
     "oidc": false,
+    "kosync": true,
     "contributions": false,
     "podcasts": false,
     "audible": false
@@ -814,6 +836,7 @@ Each of these is always `true` on a server that has it.
 |---|---|
 | `ebooks` | the reader: a book's [`ebook`](reference.md#get-apiv1librariesidbooks) field, its bytes at [`GET /libraries/{id}/ebook`](reference.md#get-apiv1librariesidebook) and the reader's place at [`/libraries/{id}/reading-progress`](reference.md#get-apiv1librariesidreading-progress). The player offers Read on the web and in the apps when the flag is `true` and the book has an `ebook`. A downloaded book also offers it while the flag is unknown offline |
 | `readalong` | read-along: a book's [`readalong`](reference.md#get-apiv1librariesiditem) field on `/item` and its map at [`GET /libraries/{id}/readalong`](reference.md#get-apiv1librariesidreadalong). The route exists either way. Whether a book has a map is its `readalong.state`. The player follows the narration with it, in the companion's Text tab and the reader's Follow narration |
+| `kosync` | from 2.8.0, [KOReader sync](reference.md#koreader-sync-kosync) at `/kosync` and the [e-reader tokens](reference.md#e-reader-tokens) at `/me/reader-tokens`. A client gates its e-reader setup on it |
 
 ### Upcoming releases
 
@@ -950,13 +973,13 @@ when to try again.
 | Limiter | Scope | Policy |
 |---|---|---|
 | Address token bucket | Public routes (including `POST /bridge/pair`), all `/auth/*` routes, unproved tokens and demo accounts' API and media requests. Health probes and static files are exempt. | 50 requests/second, burst 200, per IP |
-| Credential token bucket | Other authenticated API requests, including admin routes, once the server verifies the token | 50,000 requests/second, burst 100,000, per session or API key. Reaching this limit also charges the address. |
+| Credential token bucket | Other authenticated API requests, including admin routes, and the [KOReader sync](reference.md#koreader-sync-kosync) routes, once the server verifies the token | 50,000 requests/second, burst 100,000, per session, API key or e-reader token. Reaching this limit also charges the address. |
 | Media token bucket | Library covers and streams, community covers, Upcoming covers and calendar feeds, and podcast discovery artwork | 200 requests/second, burst 2,000, per credential (a cast token has a bucket of its own) |
 | Bridge token bucket | A paired Bridge's `/bridge/*` requests after the server verifies its token | Fixed at 2,000 requests/second, burst 20,000, per Bridge token. Reaching this limit leaves the address bucket alone, and a paired Bridge is still served while its address bucket is empty. |
 | Login lockout | `POST /auth/login` | 10 *failed* attempts per 15 min per IP; a success resets the counter |
 | Redeem lockout | `POST /auth/redeem`, `POST /auth/exchange`, `POST /bridge/pair` (one shared counter) | 10 *failed* attempts per 15 min per IP; a success resets |
 | Demo cap | `POST /demo/session` | at most 5 demo sessions per IP per 15 min, metered at admission (failures count too) |
-| Account mutations | `POST /auth/password`, `POST /auth/recovery`, `/auth/tokens` (create/revoke; listing is not counted) | at most 10 attempts per IP per 15 min, metered at admission |
+| Account mutations | `POST /auth/password`, `POST /auth/recovery`, `/auth/tokens` and `/me/reader-tokens` (create/revoke; listing is not counted) | at most 10 attempts per IP per 15 min, metered at admission |
 
 The address, credential and media buckets' rates are `rate_limit.*` in the server's
 [configuration](../configuration.md#rate-limits-rate_limit). The table shows

@@ -34,14 +34,17 @@ to understand before you change the schema.
   `household_sharing` (see [Lists, ratings and goals](#lists-ratings-and-goals)).
   `cast_grants` is also path-keyed with no FK to `books`, but it belongs to a
   short-lived credential rather than to state (see
-  [Accounts & credentials](#accounts--credentials)).
+  [Accounts & credentials](#accounts--credentials)). So does `kosync_places`, an
+  e-reader token's sync cache (see [KOReader sync](#koreader-sync)).
 
 A third, small group sits beside the index. **`scan_runs`** is the history of
 the scans that built it, and **`community_chapters`** holds each book's last
 community chapter check. They are records of the index, not durable user state.
 `scan_runs` goes with its library and is trimmed to the newest runs.
 `community_chapters` is rebuilt by checking again. It is path-keyed with no FK
-to `books`, so an index rebuild keeps it and a move carries it.
+to `books`, so an index rebuild keeps it and a move carries it. So is
+`ebook_hashes`, KOReader's document id of each file that has been a book's
+ebook, rebuilt by hashing again (see [KOReader sync](#koreader-sync)).
 
 A few tables belong to neither half:
 
@@ -208,8 +211,8 @@ in 0044)* holds opaque bearer tokens. Its columns:
 - `client_app`, `client_version`, `client_platform`, `last_ip` and
   `created_on_token_id`, described after the kinds.
 
-`kind` is `'session'`, `'pairing'`, `'api'`, `'cast'`, `'bridge'`, `'feed'` or
-`'oidc'`:
+`kind` is `'session'`, `'pairing'`, `'api'`, `'cast'`, `'bridge'`, `'feed'`,
+`'oidc'` or `'reader'`:
 
 - `'api'`: a user-minted personal API key. Its label rides in `device_name`.
 - `'cast'` *(0043)*: a cast token, with its `cast_grants` row (below).
@@ -226,6 +229,12 @@ in 0044)* holds opaque bearer tokens. Its columns:
   finished. Single use, `expires_at` 60 seconds on, spent by
   `POST /auth/oidc/finish`. The daily retention job deletes it once it is spent
   or expired, with the pairing tokens.
+- `'reader'` *(2.8.0)*: an [e-reader token](auth-and-security.md#e-reader-tokens)
+  for KOReader sync. `token_hash` is the SHA-256 of the MD5 KOReader sends, and
+  its name rides in `device_name`. At most 10 per user are live; the partial
+  index `idx_tokens_reader_user` *(0103)* on `user_id` over live reader tokens
+  counts and lists them. Its sync places are in
+  [`kosync_places`](#kosync_places).
 
 `client_app`, `client_version` and `client_platform` are the newest valid
 [`X-AudioSilo-Client`](api/index.md#client-identification-x-audiosilo-client)
@@ -1143,7 +1152,12 @@ reader sums.
 
 `catalog.SaveReadingProgress` saves it under Sync v2's rule
 (`catalog.ResolvePlace`; see
-[`PUT /reading-progress`](api/reference.md#the-conflict-rule-sync-v2)). It is
+[`PUT /reading-progress`](api/reference.md#the-conflict-rule-sync-v2)). From
+2.8.0 a KOReader push saves it by the same rule in the same kind of write
+(`catalog.SaveKosyncPush`, through the shared `saveReadingTx`), as device
+`koreader:<KOReader's device id>`. A player's save naming a `koreader:` id is
+refused. Such a row is answered with `source: "koreader"`, which is derived from
+the id and never stored (see [KOReader sync](#koreader-sync)). It is
 separate from `progress` on purpose, and neither moves the other. It is in
 `carryListeningState`, so a move or a join carries it. The newer `updated_at`
 wins, under a version above both. Index `idx_reading_progress_path` on
@@ -2106,6 +2120,61 @@ The calendar feed adds no table. Its secret is a `tokens` row of kind `feed`
 (above, `0060`), and the calendar and the Upcoming covers are read from these
 tables at the request.
 
+### KOReader sync
+
+[KOReader sync](api/reference.md#koreader-sync-kosync) (2.8.0) keeps the place
+itself in [`reading_progress`](#reading_progress). Its credential is a `tokens`
+row of kind `reader` (above). Two tables serve it.
+
+#### `ebook_hashes`
+
+*(0102)* KOReader names a book by a partial MD5 of the EPUB file it opened (its
+"binary" document id, `epubpos.PartialMD5`). This table records that id for each
+file that has been a book's ebook. Columns:
+
+- `library_id` (FK `libraries` `ON DELETE CASCADE`) and `rel_path`, the
+  **book's** path, never the `.epub`'s;
+- `md5`, the document id (index `ebook_hashes_md5`);
+- `sig`, the signature (`catalog.EbookSig`) of the file hashed. The row whose
+  `sig` is the book's ebook's now is the current one;
+- `source`, `ebook` or `transcript` (an EPUB the Bridge made from the
+  narration);
+- `first_seen` and `last_seen`.
+
+The primary key is `(library_id, rel_path, md5)`. A replaced ebook's old rows
+stay, up to the newest 8 a book (`catalog.RecordEbookHash`), so a device holding
+an older copy still finds the book. The table is derived from the files, with no
+FK to `books`: a rebuild keeps it, a move carries a book's rows with it
+(`moveEbookHashes`), and the rows of a path no book is at go 90 days after the
+last full scan saw that book (`catalog.PruneEbookHashes`). The scan fills it
+([KOReader's document ids](scanner.md#koreaders-document-ids)). Only KOReader
+sync reads it, so its writes don't move the content generation.
+
+#### `kosync_places`
+
+*(0103)* An e-reader token's sync cache: per token and book, what KOReader last
+pushed and which version of the reading place the token last saw. Columns:
+
+- `token_id` (FK `tokens` `ON DELETE CASCADE`), `library_id` (FK `libraries`
+  `ON DELETE CASCADE`) and `rel_path`, the book's path. The primary key is the
+  three;
+- `document`, the KOReader document id last pushed or pulled;
+- `device` and `device_id`, KOReader's own (the id without `koreader:`);
+- `progress`, the XPointer KOReader pushed, verbatim, and `percentage`. A pull
+  answers these unchanged while the reading place is still that push, so
+  KOReader never sees its own place converted twice;
+- `wrote_version`, the `reading_progress` version the token's last push stored
+  (`0` when it was not kept), and `seen_version`, the version it last pulled or
+  wrote: its next push's `base_version`;
+- `updated_at`.
+
+It is not durable state. A lost row only means the token's next push has no
+base, so the conflict rule's diverged case keeps the further place. A move never
+carries it. A token's rows are deleted with it: by the trigger
+`kosync_places_token_revoked` when the token is revoked, and by the cascade when
+its row is deleted. Only the kosync routes read it, so its writes don't move the
+content generation.
+
 ### Unknown ASIN reports
 
 *(0068)* This table holds what the opt-in
@@ -2778,6 +2847,8 @@ The migration history so far:
 | 0099 | `match_runs_auto` | Adds `match_runs.auto INTEGER NOT NULL DEFAULT 0`. Existing and admin-started runs have 0. Server-started runs have 1 and a NULL `started_by`. The catalog retains the newest ten runs of each kind separately, and an automatic `ready` run past them while its review holds an unapplied item for a book still not linked to a community work. |
 | 0100 | `invite_exchanges_by_code` | Rebuilds [`invite_exchanges`](#invite_exchanges) keyed on `(code_id, device_hash)`, so a device that redeems the invite again retries its own session instead of claiming another use. Carries over each device's newest record of an invite whose pairing token is not revoked. Keeps `pairing_id`, with a trigger, for a server rolled back to 2.7.x. |
 | 0101 | `readalong_from_narration` | Adds `libraries.readalong_from_narration` (`INTEGER NOT NULL DEFAULT 0`), the books library's switch for a read-along made from the narration. Adds `books.narration_ebook_path`, `narration_ebook_size` and `narration_ebook_sig`, the EPUB a Bridge wrote from the narration, read only while the book has no real ebook. Creates [`bridge_transcripts`](#bridge_transcripts). No backfill: no narration EPUB exists before it, and a book whose attachments signature lists one is read again by the next scan, since the name is new to its signature |
+| 0102 | `ebook_hashes` | [`ebook_hashes`](#ebook_hashes), KOReader's document id of each file that has been a book's ebook (`library_id` `ON DELETE CASCADE`, no FK to `books`, index `ebook_hashes_md5`). No backfill: every book's ebook is due, so the first scan after the upgrade hashes them all, at most 12 KiB read a file |
+| 0103 | `kosync` | [`kosync_places`](#kosync_places), an e-reader token's sync cache (`token_id` and `library_id` `ON DELETE CASCADE`), the trigger `kosync_places_token_revoked`, which deletes a `reader` token's rows when it is revoked, and the partial index `idx_tokens_reader_user` on `tokens(user_id) WHERE kind = 'reader' AND revoked = 0`. No column changes (`kind` is free text). No data moves |
 
 `server_state.progress_feed` identifies the Audible progress feed. A restore renews this ID before
 clients can page it. The separate data-folder mark detects a database restored behind the last

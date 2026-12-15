@@ -51,6 +51,8 @@ internal/metamirror/  metadata mirror mode's local copy
 internal/automatch/   schedules community matches and recording refreshes after indexing
 internal/coverage/    optional daily report of unknown ASINs
 internal/upcoming/    daily series release and missing-volume checks
+internal/kosync/      KOReader sync: a push or pull's book and place
+internal/epubpos/     KOReader XPointer <-> EPUB CFI, KOReader's document id
 internal/diskspace/   free disk space per OS
 internal/api/         HTTP transport
 internal/server/      HTTP(S) server + TLS
@@ -374,6 +376,20 @@ burst of book changes, has been quiet for 30 s, and then hourly. It does no
 image work itself. `api.colorCover`, the cover endpoints' own reading, is handed
 in as its `Colorer`. See
 [The background colour pass](media.md#the-background-colour-pass).
+
+### `internal/kosync` and `internal/epubpos`
+
+These implement [KOReader sync](api/reference.md#koreader-sync-kosync) (2.8.0).
+
+- `epubpos` is pure and imports no internal package. It converts a place between
+  KOReader's XPointer and an EPUB CFI by crengine's and foliate-js's rules, with
+  the fallbacks a pull needs (the start of the spine item, a place at a fraction of
+  the book), and computes KOReader's document id (`PartialMD5`). Its caps answer
+  `ErrTooLarge`, and anything that doesn't resolve `ErrUnresolved`.
+- `kosync` is the `Service` behind the routes. `Push` and `Pull` find the
+  document's book in the caller's access (`catalog.BooksByEbookHash`,
+  `PickKosyncBook`), open its ebook with bounded reads (`OpenEbook`), and save or
+  read the place through `catalog` (`SaveKosyncPush`, `MarkKosyncSeen`).
 
 ### `internal/chapteralign` and `internal/chaptercheck`
 

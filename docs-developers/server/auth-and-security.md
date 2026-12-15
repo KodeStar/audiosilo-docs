@@ -70,13 +70,14 @@ codes/tokens in the response body and store only the hash.
 | Pairing | `auth.KindPairing` | [Pairing tokens](#pairing-tokens) |
 | API key | `auth.KindAPI` | [API keys](#api-keys) |
 
-Four more kinds have narrow jobs:
+Five more kinds have narrow jobs:
 
 | Kind | Constant | Held by |
 |---|---|---|
 | [Cast token](#cast-tokens) | `auth.KindCast` | a Chromecast receiver, handed one by a player |
 | [Bridge token](#bridge-tokens) | `auth.KindBridge` | the paired Bridge |
 | [Calendar feed token](#calendar-feed-tokens) | `auth.KindFeed` | a listener's calendar app |
+| [E-reader token](#e-reader-tokens) | `auth.KindReader` | KOReader on a person's e-reader (from 2.8.0) |
 | [Single sign-on token](#the-finish) | `auth.KindOIDC` | a browser between the provider's callback and `POST /auth/oidc/finish`, for 60 seconds |
 
 ### Session tokens
@@ -182,7 +183,8 @@ Every authenticated request looks its token up by hash. `lookupToken` refuses a
 token that is unknown, revoked or expired, or whose user is disabled.
 
 `Service.tokens` (`auth/tokencache.go`, a `store.GenMap` of at most 4,096
-entries) then holds a valid session, API key or Bridge token's lookup. The entry
+entries) then holds a valid session, API key, Bridge, calendar feed or e-reader
+token's lookup. The entry
 stays valid while the database's
 [content generation](overview.md#internalstore)
 (`store.DB.ContentGeneration`) stays where it was when the row was read.
@@ -425,6 +427,73 @@ never a **device**, because the device lists and sign-outs take only session and
 API-key kinds. The token cache holds it like a session, since every way it ends
 is a content write.
 
+### E-reader tokens
+
+An e-reader token (capability `kosync`, from 2.8.0, `internal/auth/reader.go`) is
+a `tokens` row of kind `reader` (`auth.KindReader`). KOReader signs in to
+[KOReader sync](api/reference.md#koreader-sync-kosync) with the account's
+username and the token's secret. KOReader never sends that secret: it sends the
+MD5 of it as `x-auth-key`, on every request. The token is built so that a leaked
+key syncs that person's reading places and does nothing else:
+
+- **One family of routes, one kind.** Only the `/kosync` routes list
+  `KindReader`, through `requireReaderAuth`, and they list no other kind.
+  - A session, API key, cast, feed or Bridge token is `401` there, as its own
+    secret or as an MD5 of it.
+  - An e-reader token is `401` everywhere else, raw or as its MD5, as a bearer or
+    a media `?token=`.
+
+  `requireReaderAuth` reads `x-auth-user` and `x-auth-key` only, never
+  `Authorization` or `?token=`, and never logs the key.
+- **Stored as a hash of the wire key.** The wire credential, `md5hex(secret)`, is
+  what a request replays, so storing it would store the credential. The row holds
+  `sha256(md5hex(secret))` instead (`hashSecret(ReaderKey(secret))`), and a
+  request is looked up by the SHA-256 of the key it sends, through
+  `ResolveReaderKey` and the [token cache](#the-per-request-lookup-and-its-cache)
+  like any token. A key that isn't 32 lower-case hex characters, or a username that
+  is empty or over 200 bytes, is a `401` before any lookup. The username is
+  otherwise not checked: the token alone names the account, so a username typed
+  differently never locks anyone out.
+- **The secret.** `generateReaderToken` makes 20 characters of lower-case
+  Crockford base32 (no `i`, `l`, `o` or `u`), 100 bits with no separators. The
+  person types it on an e-ink keyboard, and KOReader hashes exactly what was
+  typed, so the server can normalise nothing. It is shown once, by the mint.
+- **Minted only from a session.** `POST /me/reader-tokens` calls
+  `auth.IssueReaderToken(user, session, name)`. All three routes refuse an API key
+  (`denyAPIKey`, plain `403`) and a demo account (`403 demo_account`). The mint
+  reads the session in its own write (`madeOn`, `401` once it is signed out) and
+  records the device it was made on (`created_on_token_id`). A person holds at
+  most 10 live tokens (`auth.MaxReaderTokens`, counted inside the same
+  transaction: `409 reader_limit`). The name is the token's `device_name`.
+- **A kid may hold one.** A kid can make, list and end their own, and the switch
+  to a kid keeps the ones they had (`clearKidCredentials` leaves them). A kid's
+  token reaches exactly the books the kid's session would: a book outside the
+  kid's grants is an unknown document (nothing stored, nothing answered).
+- **What ends it.** It is revoked, never deleted:
+  - by its owner (`DELETE /me/reader-tokens/{id}`, `auth.RevokeReaderToken`);
+  - by the admin's [End API keys](api/reference.md#post-apiv1adminusersidend-keys)
+    (`auth.EndKeys`, with the person's API keys and calendar link);
+  - when it was made on another person's device: with the sign-ins made there, by
+    that person's password change, Sign out everywhere or device revoke with
+    `also_members` (`endSessions`, `revokeDeviceTx`), and by a move into another
+    household (`leaveOwners`).
+
+  Deleting the account cascades. While an account is disabled, `lookupToken`
+  refuses its token. The person's own password change and the admin's Sign out
+  everywhere leave the person's own tokens alone.
+- **Its sync cache goes with it.** Each token keeps a small `kosync_places` row per
+  book (what it last pushed and the reading place's version it last saw). A
+  trigger from migration `0103` deletes a token's rows when it is revoked, and the
+  foreign key's cascade when the row is deleted.
+
+An e-reader token is **touched** like a session (its `last_seen` is the person's
+list's "last used", and counts as their activity), but it is never a **device**:
+the device lists, a device revoke by id and Sign out everywhere take only session
+and API-key kinds. Its requests act as the owner under their own access
+(`readerOf`: the caller's scopes, a kid's own grants, a household member's rule).
+It sees a book's [narration EPUB](#the-narration-epub-and-old-players), since
+KOReader opens nothing but the book's ebook.
+
 ### Resolving a request
 
 `auth.ResolveRequest` validates a presented secret for the kinds a route
@@ -478,6 +547,7 @@ The wrappers live in `internal/api/middleware.go`:
 | `requireMediaAuth` | The same, plus `?token=` as a query parameter | **Only** the media GETs `/meta/cover` (a community cover), `/me/upcoming/cover` (an upcoming release's cover) and `/podcasts/discovery/artwork` (a search result's artwork) |
 | `requireBookMediaAuth` | `requireMediaAuth`, whose one token lookup also accepts a [cast token](#cast-tokens) (`ResolveCastRequest`, then `castOwnBook`) | Only a book's own `/cover` and `/stream` |
 | `requireFeedAuth` | The same sequence, accepting **only** a [calendar feed token](#calendar-feed-tokens), in the header or as `?token=` | Only `GET /me/upcoming/releases.ics` |
+| `requireReaderAuth` | `requireAuth`'s sequence (`limitedBy`), accepting **only** an [e-reader token](#e-reader-tokens), from `x-auth-user` and `x-auth-key`, with KOReader's `401` body | The `/kosync` routes, except the public `POST /kosync/users/create` |
 | `requireAdmin` | `requireAuth` plus a role check | Every `/admin/*` route |
 
 Notes on each:
@@ -1088,8 +1158,8 @@ password, and that the person can neither see nor revoke:
   - a member's session made on any of the person's devices except the kept one
     (`created_on_token_id`, the same rule as the device revoke's
     `also_members`), including a device signed out earlier;
-  - the API keys and the calendar feed link a member made from such a session
-    (the mint records the session's device, below);
+  - the API keys, the e-reader tokens and the calendar feed link a member made
+    from such a session (the mint records the session's device, below);
   - every member's open pairing code.
 
   A member's own paired device stays signed in, with what was made on it.
@@ -1098,6 +1168,9 @@ What stays:
 
 - the person's own **API keys**, which are listed and revoked on their own, in
   the device lists and `/auth/tokens`;
+- the person's own [e-reader tokens](#e-reader-tokens), listed and ended at
+  `/me/reader-tokens`. The admin ends them, with the keys and the calendar link,
+  with End API keys (`POST /admin/users/{id}/end-keys`);
 - the person's own [calendar feed token](#calendar-feed-tokens), which is theirs
   to end;
 - [Bridge tokens](#bridge-tokens), which are the Bridge's;
@@ -1128,8 +1201,8 @@ for a mint that records no device). The session must still be the caller's,
 not revoked, and its account enabled. Otherwise the mint writes nothing and
 the handler answers `401`, as the middleware would (`writeSessionEnded`). The
 rule covers a pairing token from `/auth/pair`, a household member's pairing
-code and session (`sign_in_here` included), an API key, a calendar feed token,
-a cast or editor token and a recovery code.
+code and session (`sign_in_here` included), an API key, an e-reader token, a
+calendar feed token, a cast or editor token and a recovery code.
 
 Pairing and single sign-on run the other way round: they spend a single-use
 token to make a session. `exchangeSession` spends the token and mints the
@@ -1563,7 +1636,9 @@ is **`"2.8.0"`**. The gate passes:
 - `AudioSilo Admin`, with any version or none;
 - `AudioSilo` with version `dev`;
 - a player from `AudioSilo/2.8.0`, a pre-release counting as its base version;
-- a Bridge token, whatever its client, since its jobs read the book's ebook.
+- a Bridge token, whatever its client, since its jobs read the book's ebook;
+- an [e-reader token](#e-reader-tokens), whatever its client: KOReader is a new
+  client, and opening a book's ebook is all it does.
 
 A cast token never passes. Neither does a missing or other client, a watch, or an
 API key with no recognized client. As for podcasts, the client is this request's
@@ -1869,7 +1944,8 @@ any member route (`denyAPIKey`). Create, session and pair take the account
 ### Kids
 
 A kid account holds no password, API key, recovery code, invite or house
-sharing. It can't make a pairing code of its own (`/auth/pair`), and it shares
+sharing. It may hold [e-reader tokens](#e-reader-tokens), which reach only its own
+books. It can't make a pairing code of its own (`/auth/pair`), and it shares
 collections only with its owner (see [Visibility](#visibility)).
 
 **The route wrapper.** One route wrapper, `api.notKid`, answers
@@ -1977,8 +2053,8 @@ create, no member.
 
 Signing the owner's device out leaves those sessions alone unless the owner asks
 `?also_members=1`. That revokes them in the same transaction, restricted to
-`managed_by = caller`, with the API keys and calendar feed links those members
-made from a sign-in there, and audits each member signed out
+`managed_by = caller`, with the API keys, e-reader tokens and calendar feed
+links those members made from a sign-in there, and audits each member signed out
 (`member.device_revoke`).
 
 #### Moving between households
@@ -1987,8 +2063,8 @@ made from a sign-in there, and audits each member signed out
 they don't already have (a first assign, or a move), the person is signed out of
 what someone else set up for them:
 
-- every session and API key whose `created_on_token_id` is a device of anyone
-  but the new owner. Otherwise it would carry the new owner's access to the old
+- every session, API key and e-reader token whose `created_on_token_id` is a
+  device of anyone but the new owner. Otherwise it would carry the new owner's access to the old
   owner's phone;
 - their open unlinked pairing tokens.
 
@@ -2138,7 +2214,8 @@ handler the mux picks, as it does for `web.IsStatic`:
 
 - `mediaAuth` (behind `requireMediaAuth` and `requireBookMediaAuth`) returns a
   `mediaHandler`;
-- `requireAuth` returns an `authHandler`;
+- `requireAuth` returns an `authHandler`, and so does `requireReaderAuth` (the
+  `/kosync` routes);
 - `tokenKeyed` is an `authHandler` whose pattern is outside `/api/v1/auth/`.
 
 For these routes, `rateLimit` only refuses an address whose `ipLimiter` bucket

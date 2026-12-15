@@ -21,6 +21,7 @@ the same treatment as an old player.
 |---|---|---|
 | **Stable** | The player API under `/api/v1`: `GET /server`, sign-in and pairing (`/auth/*`), libraries, books, `/item`, covers, streams, progress, bookmarks and the rest of `/me/*`, the ebook and reading progress, the household and casting routes. `GET /healthz` outside the prefix | The guarantees below hold for all of v1 |
 | **Console-internal** | `/api/v1/admin/*` | Built for the admin console of the same release. A route or field can change in any release |
+| **KOReader sync** | `/kosync/*`, outside the prefix (from 2.8.0) | Built for KOReader's sync client and answered in its shapes, not this page's error envelope. The [API changelog](changelog.md) lists their changes |
 | **Bridge-internal** | `/api/v1/bridge/*` | Built for the Bridge, which negotiates what it can do with the server in its heartbeat. A route or field can change in any release |
 | **Experimental** | A Stable-path route or field the [API reference](reference.md) marks as experimental | Can change or go in any release. No route is marked experimental today |
 

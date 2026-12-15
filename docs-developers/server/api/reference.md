@@ -20,6 +20,9 @@ its owner anywhere a *Session* token does, so an admin's key also satisfies
 *Feed token*: a listener's calendar feed token, accepted only on
 [`GET /me/upcoming/releases.ics`](#get-apiv1meupcomingreleasesics) (header or
 `?token=`), which takes no other credential.
+*E-reader token*: a person's token for KOReader, accepted only on the
+[KOReader sync routes](#koreader-sync-kosync) (`/kosync/*`, from its
+`x-auth-user` and `x-auth-key` headers) and refused everywhere else.
 
 All `/api/v1` bodies and responses are JSON. Timestamps are RFC 3339. Remember
 that empty list fields may serialize as `null`.
@@ -81,7 +84,8 @@ else and gate features on the flags.
     "listening_sync": true,
     "listening_stay": true,
     "renditions": true,
-    "oidc": false
+    "oidc": false,
+    "kosync": true
   },
   "auth": { "methods": ["auth_code", "password"] },
   "renditions": ["watch"],
@@ -194,13 +198,14 @@ All three describe the server's configuration, not the caller's permissions. The
 routes still refuse a demo account or an unrecognized client, and the module's
 routes a kid too.
 
-The reader and read-along, always `true` on a server that has them and absent on
-an older one:
+The reader, read-along and KOReader sync, always `true` on a server that has them
+and absent on an older one:
 
 | Flag | Gates |
 |---|---|
 | `ebooks` | [the reader](#ebooks-and-the-reading-place): a book's `ebook` field, [`GET /libraries/{id}/ebook`](#get-apiv1librariesidebook) and [`GET`](#get-apiv1librariesidreading-progress)/[`PUT /libraries/{id}/reading-progress`](#put-apiv1librariesidreading-progress). A client offers Read only when the book has an `ebook` **and** it is `true` (the player also while it is unknown offline, for a book whose download holds the EPUB; never when `false`) |
 | `readalong` | [read-along](#get-apiv1librariesidreadalong): a book's `readalong` field on [`/item`](#get-apiv1librariesiditem) and [`GET /libraries/{id}/readalong`](#get-apiv1librariesidreadalong). It says the route exists, not that any book has a map: a client also needs the book's `readalong.state` to be `ready` (and its `ebook`). Making a map needs a [Bridge](#the-bridge) whose `features` list `readalong` |
+| `kosync` | from 2.8.0, [KOReader sync](#koreader-sync-kosync): the `/kosync` routes and the [e-reader tokens](#e-reader-tokens) a person makes for them at `/me/reader-tokens`. Nothing syncs until the person makes a token |
 
 Upcoming releases has three flags that follow two settings: `upcoming`,
 `upcoming_calendar` and `upcoming_covers`. All three are `true` while community
@@ -901,7 +906,9 @@ routes:
   link, which would outlive the key;
 - every [household member](#household-members) route. Adding one with
   `sign_in_here`, `…/{id}/session` and `…/{id}/pair` make a member's session or
-  pairing code.
+  pairing code;
+- the [e-reader token](#e-reader-tokens) routes, listing and ending included
+  (from 2.8.0).
 
 So revoking a leaked key cuts off everything it could reach. It can't spawn a key,
 recovery code, pairing token, password or member session that would outlive its own
@@ -975,12 +982,95 @@ immediately. Response: `204 No Content`.
 | `404` | no such API key for this caller (missing, already revoked, another user's, or not an API-key token id) |
 | `429` | account-mutation limit tripped |
 
+## E-reader tokens
+
+*Session only*, capability `kosync`, from 2.8.0. A person's own credentials for
+[KOReader sync](#koreader-sync-kosync): KOReader signs in with the account's
+username and a token's secret. A token works **only** on the `/kosync` routes, and
+those routes take no other credential (see
+[E-reader tokens](../auth-and-security.md#e-reader-tokens) for the rules). The
+player's screen for them is still to come; these routes are its contract.
+
+All three refuse an API key (`403`, plain: a key never makes, lists or ends one)
+and a demo account (`403 demo_account`). A kid may use them: the token then reaches
+only the kid's own books. Making and ending spend the
+[self-service](#self-service-account) limit (10 attempts per IP per 15 minutes,
+`429` with `Retry-After`); listing does not. `kosync_path` is relative
+(`"/kosync"`): the client puts the address it reaches the server at in front of it,
+as KOReader's custom sync server.
+
+### `GET /api/v1/me/reader-tokens`
+
+The caller's live e-reader tokens, newest first, never a secret:
+
+```json
+{
+  "username": "chris",
+  "kosync_path": "/kosync",
+  "readers": [
+    { "id": 41, "name": "Kobo Clara", "created_at": "2026-12-15T10:00:00Z", "last_seen": null }
+  ]
+}
+```
+
+`username` is the one to type into KOReader. `last_seen` is `null` until KOReader
+first signs in with the token, then the time of its newest request (kept as any
+token's `last_seen` is). `readers` is `[]` when there are none.
+
+### `POST /api/v1/me/reader-tokens`
+
+Makes an e-reader token and returns its secret **exactly once**.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `name` | string | yes | the device's name; trimmed, 1 to 100 characters. It is the device name a pushed place shows |
+
+Response `201`, with `Cache-Control: no-store`:
+
+```json
+{
+  "secret": "k7m2q9xd4h8r3ztw6bnc",
+  "username": "chris",
+  "kosync_path": "/kosync",
+  "reader": { "id": 41, "name": "Kobo Clara", "created_at": "2026-12-15T10:00:00Z", "last_seen": null }
+}
+```
+
+`secret` is 20 characters of lower-case Crockford base32 (`0-9` and the letters
+without `i`, `l`, `o` and `u`), with no separators, since it is typed on an e-ink
+keyboard. KOReader sends its MD5 as `x-auth-key`, so the server can't normalise
+what was typed: show it exactly. The server keeps only a hash of that MD5.
+
+| Status | Meaning |
+|---|---|
+| `400` | `invalid request` (not JSON, or a field other than `name`), `name is required`, `name is too long` |
+| `401` | the session was signed out after the request was checked (a password change or Sign out everywhere committed in between) |
+| `403` | the caller authenticates with an API key, or a demo account (`demo_account`) |
+| `409` | `reader_limit`: the caller already holds 10 live e-reader tokens; end one first |
+| `429` | account-mutation limit tripped |
+
+### `DELETE /api/v1/me/reader-tokens/{id}`
+
+Ends one of the caller's own e-reader tokens; it stops working at once, and the
+server forgets what that token last pushed and saw. Response: `204 No Content`.
+
+| Status | Meaning |
+|---|---|
+| `400` | `invalid e-reader token id` |
+| `403` | API key, or a demo account |
+| `404` | `e-reader token not found`: not the caller's live e-reader token (missing, already ended, another person's, or another kind of token) |
+| `429` | account-mutation limit tripped |
+
+An admin ends every one of a person's tokens with
+[End API keys](#post-apiv1adminusersidend-keys).
+
 ## Your devices
 
 *Session.* Capability `my_devices`. The caller's own signed-in devices, the
 player-side counterpart of the admin's
 [`GET /admin/devices`](#get-apiv1admindevices): a device is a live session token
-(a paired phone, a browser) or a personal API key, never a pairing token. These
+(a paired phone, a browser) or a personal API key, never a pairing token or an
+[e-reader token](#e-reader-tokens). These
 routes only ever touch the caller's own tokens, and, with `?also_members=1`, the
 sessions and API keys of the caller's own household members made on the device being
 signed out.
@@ -4022,7 +4112,11 @@ the place as an EPUB CFI; `progression` the same place as a fraction of the book
 `device_id` the client's id of the device that wrote it and `device_name` that
 device's name as the server knows it from the saving token (`""` when unknown).
 `updated_at` is the client's time of the save, stored as fixed-width UTC
-milliseconds. `400` / `403` as `/ebook`; `404` when there is no book at the path
+milliseconds. From 2.8.0 a place a KOReader device pushed through
+[KOReader sync](#koreader-sync-kosync) carries `"source": "koreader"`, its
+`device_id` is `koreader:` and KOReader's own device id, and its `device_name` is
+the e-reader token's name. `source` is omitted for any other place, and an
+[`other_place`](#the-conflict-rule-sync-v2) carries it the same way. `400` / `403` as `/ebook`; `404` when there is no book at the path
 or the book has no ebook.
 
 The place is separate from listening [progress](#get-apiv1librariesidprogress)
@@ -4039,7 +4133,7 @@ resolves to its book), by Sync v2's conflict rule.
 |---|---|---|
 | `cfi` | string | required: starts `epubcfi(`, at most 2048 bytes |
 | `progression` | float | required (absent or `null` is a `400`, never read as 0): 0 to 1 |
-| `device_id` | string | required, non-empty, at most 200 bytes: this device's id (the conflict rule tells devices apart by it) |
+| `device_id` | string | required, non-empty, at most 200 bytes: this device's id (the conflict rule tells devices apart by it). From 2.8.0 an id starting `koreader:` is refused: those are KOReader sync's |
 | `updated_at` | string | required, RFC 3339: when the save was made on the device (send the real time when replaying an offline queue). A time more than five minutes in the future is replaced by server time |
 | `base_version` | int | the stored `version` this device last saw (`0`: it has seen none). Absent: the save never diverges (below). Negative is a `400` |
 | `device_name` | - | accepted and ignored: the name is always the saving token's |
@@ -4089,9 +4183,191 @@ A save records no listening session (reading isn't listening).
 | Status | Meaning |
 |---|---|
 | `200` | the stored row, and `other_place` on a diverged save |
-| `400` | `invalid request` (not JSON, an unknown field), or the reason: `cfi must be an EPUB CFI`, `cfi is too long`, `progression must be from 0 to 1`, `device_id is required`, `device_id is too long`, `base_version must not be negative`, `updated_at must be an RFC3339 time`; plus missing `path` / invalid library id |
+| `400` | `invalid request` (not JSON, an unknown field), or the reason: `cfi must be an EPUB CFI`, `cfi is too long`, `progression must be from 0 to 1`, `device_id is required`, `device_id is too long`, `device_id is reserved` (from 2.8.0, a `koreader:` id), `base_version must not be negative`, `updated_at must be an RFC3339 time`; plus missing `path` / invalid library id |
 | `403` | the book is outside the caller's share scope |
 | `404` | no book at the path, or the book has no ebook (a client drops such a queued save: it can never succeed) |
+
+## KOReader sync (kosync)
+
+Capability `kosync`, from 2.8.0. The server answers the "Progress sync" plugin of
+[KOReader](https://koreader.rocks) as its custom sync server: KOReader is pointed
+at `https://<server>/kosync` (a trailing slash makes no difference) and signs in
+with the account's username and an [e-reader token](#e-reader-tokens). A place
+KOReader pushes becomes the person's [reading place](#get-apiv1librariesidreading-progress)
+in that book, the same row the AudioSilo reader keeps, and a pull hands KOReader
+that row as a place it can open. The listening [progress](#get-apiv1librariesidprogress)
+is never read or written.
+
+The four routes live outside `/api/v1`, where KOReader looks for them, and answer
+in KOReader's own shapes, not the [error envelope](index.md#error-envelope-and-status-conventions):
+
+| Route | Auth | Answer |
+|---|---|---|
+| `GET /kosync/users/auth` | e-reader token | `200 {"authorized":"OK"}` (KOReader's Login) |
+| `POST /kosync/users/create` | *Public* | always `403` (KOReader's Register) |
+| `PUT /kosync/syncs/progress` | e-reader token | `200 {"document","timestamp"}` (a push) |
+| `GET /kosync/syncs/progress/{document}` | e-reader token | `200` the place, or `200 {}` (a pull) |
+
+Every answer is JSON with `Cache-Control: no-store`. KOReader keys a place on a
+**document id**, a partial MD5 of the EPUB file it opened. Only its default
+**binary** matching is supported: the filename method sends a hash of the file's
+name, which names no book here.
+
+### Authentication {/* #kosync-authentication */}
+
+KOReader sends two headers, and the routes read nothing else (never
+`Authorization`, never `?token=`):
+
+| Header | Value |
+|---|---|
+| `x-auth-user` | the username typed into KOReader. Required, 1 to 200 bytes, and **not checked** against the account: the token alone names it, so a username typed differently never locks anyone out |
+| `x-auth-key` | the MD5 of the token's secret as 32 lower-case hex characters (KOReader hashes the password it was given) |
+
+A missing header, an empty or too long username, or a key that isn't 32 lower-case
+hex is a `401` before any lookup. The key is then looked up as an e-reader token
+only: a session, API key, cast, calendar feed or Bridge token is a `401` here,
+whatever its form. An ended token, or one whose account is disabled, is a `401`.
+
+- Every `401` is `{"message":"Unauthorized"}` and carries the
+  `X-AudioSilo-Unauthorized` mark. KOReader shows the message and does not keep
+  the push.
+- A token the server could not check (the database failed) is
+  `503 {"message":"Could not check the token, try again."}`.
+- Rate limits are the authenticated API's: an address whose bucket is empty is
+  refused (`429` in the usual envelope, with `Retry-After`) before the token is
+  checked, a failed sign-in charges the address, and a good token spends its own
+  credential bucket ([rate limiting](index.md#rate-limiting)).
+
+A request acts as the token's owner, under that person's access as their session
+would be (their grants, a kid's own, a household member's rule), checked at
+request time. Unlike a player before 2.8.0, it sees a book's
+[narration EPUB](#ebooks-and-the-reading-place).
+
+### `GET /kosync/users/auth`
+
+*E-reader token.* `200 {"authorized":"OK"}`: the token is good. KOReader calls it
+when the person taps Login.
+
+### `POST /kosync/users/create`
+
+*Public.* No account is made here. The answer is always:
+
+```json
+{ "code": 2002, "message": "Registration is disabled. Make an e-reader token in AudioSilo (You > Reading)." }
+```
+
+with status `403`. KOReader shows the message as it is.
+
+### `PUT /kosync/syncs/progress`
+
+*E-reader token.* KOReader's push of its place in a document. The body is at most
+16 KiB; fields it doesn't name (KOReader's `metadata`) are ignored.
+
+| Field | Type | Notes |
+|---|---|---|
+| `document` | string | required: the document id, 32 hex characters (either case) |
+| `progress` | string | KOReader's place as an XPointer, such as `/body/DocFragment[21]/body/div/p[12]/text().650`; at most 2048 bytes |
+| `percentage` | number | required: 0 to 1 |
+| `device` | string | KOReader's device name; at most 200 bytes |
+| `device_id` | string | required: KOReader's device id, 1 to 190 bytes |
+
+Response `200`, for **every** push that authenticates and is valid, whether or not
+it stored a place:
+
+```json
+{ "document": "ae2666c78baed5346c8084413e9ce345", "timestamp": 1797269366 }
+```
+
+`timestamp` is the server's time in Unix seconds. KOReader keeps any answer but
+`200` and `401` and sends it again for weeks, so a document no book has, or one
+outside the caller's access, is a `200` that stores nothing.
+
+| Status | Meaning |
+|---|---|
+| `200` | the push was taken (stored, or nothing to store) |
+| `400` | `{"message": ...}`: `invalid request` (not JSON, or over 16 KiB), `document must be 32 hex characters`, `progress is too long`, `percentage must be from 0 to 1` (missing too), `device_id must be 1 to 190 bytes`, `device is too long` |
+| `401` | see [Authentication](#kosync-authentication) |
+| `500` | `{"message":"Something went wrong, try again."}`: the push failed on the server (KOReader sends it again) |
+
+**What a push does.** The server finds the document's book ([below](#which-book-a-document-id-names))
+and converts the XPointer to an EPUB CFI in that book's ebook: the exact place,
+else the start of the spine item it is in, else nothing. With a CFI, it saves the
+place through the [conflict rule](#the-conflict-rule-sync-v2) as any reader save:
+
+- `cfi` the converted place, `progression` the push's `percentage`;
+- `device_id` `koreader:` and KOReader's `device_id`, `device_name` the token's name;
+- `updated_at` the server's time, but always after the stored place's (KOReader
+  sends no time);
+- `base_version` the reading place's version this token last saw, from a pull or
+  from its own push that was stored. A token that has seen none sends `0`, so its
+  first push is a diverged save: the **further** place is kept.
+
+So a push made offline on an older place doesn't move the reading place back, and
+once KOReader has pulled the newer place, its next push applies as the
+last write. Without a CFI (an XPointer from another copy of the file, a document
+the converter can't follow), the reading place is left alone. Either way the
+server keeps what the token pushed, as it was sent, for the next pull.
+
+### `GET /kosync/syncs/progress/{document}`
+
+*E-reader token.* KOReader's pull: the person's reading place in the document's
+book, as KOReader reads one:
+
+```json
+{
+  "document": "ae2666c78baed5346c8084413e9ce345",
+  "progress": "/body/DocFragment[16]/body/div/p[6]/text().200",
+  "percentage": 0.4213,
+  "device": "Pixel 8",
+  "device_id": "web-7f3c9a",
+  "timestamp": 1797269366
+}
+```
+
+- `document` is the id as the path sent it.
+- When the reading place is still a push from this person's KOReader (the same
+  KOReader device id and document, and the place is the version that push
+  stored), the answer is that push as KOReader sent it: its `progress`,
+  `percentage` and `device`, and `device_id` without `koreader:`. KOReader then
+  sees its own place, not one converted twice.
+- Otherwise `progress` is the place's CFI converted to an XPointer: the exact
+  place, else the start of its spine item, else the text at its `progression`
+  through the book. `percentage` is the place's `progression`, `device` its
+  `device_name` (`"AudioSilo"` when it has none) and `device_id` its device id
+  (without `koreader:` for a place KOReader pushed).
+- `timestamp` is the place's `updated_at` in Unix seconds.
+
+The answer is never a CFI, an empty `progress` or a percentage alone (KOReader
+would open the book at its start). When there is nothing it can open, it is
+`200 {}`, KOReader's "no progress": no book for the document within the caller's
+access, no reading place, or a place that converts to nothing (an ebook the
+server can't read now). A `404` would show KOReader's generic error.
+
+After it answers a place, the server records that place's version as the one this
+token has seen: its next push's `base_version`.
+
+| Status | Meaning |
+|---|---|
+| `200` | the place, or `{}` |
+| `400` | `{"message":"document must be 32 hex characters"}` |
+| `401` | see [Authentication](#kosync-authentication) |
+| `500` | `{"message":"Something went wrong, try again."}` |
+
+### Which book a document id names
+
+The scan records the document id of each book's ebook (the real one, else the EPUB
+its Bridge made from the narration), and keeps a book's older ids when its ebook is
+replaced, so a device holding an older copy still finds the book (see
+[KOReader's document ids](../scanner.md#koreaders-document-ids)). An older id
+matches only while the book's ebook is still of the same kind: a narration EPUB's
+id stops matching once a real ebook replaces it.
+
+Of the books with the id that the caller's access allows, the server takes the one
+holding the caller's reading place (the newest place first), then a book whose
+current ebook has the id, then the one whose id was seen most recently, then the
+lowest library id and path. With none, a push stores nothing and a pull is `{}`.
+The id samples parts of the file, so an edit elsewhere in it keeps the id: a place
+is always converted against the book's ebook as it is now.
 
 ## Listening state
 
@@ -6234,7 +6510,7 @@ with a specific message on a validation failure: `username_required` (an empty
 
 ### `GET /api/v1/admin/users/{id}`
 
-The top-level `calendar_link` is always present: `active`, and the creation time `created_at` only when there is a link (`{ "active": false }` without one).
+The top-level `calendar_link` is always present: `active`, and the creation time `created_at` only when there is a link (`{ "active": false }` without one). From 2.8.0 so is `reader_tokens`, how many live [e-reader tokens](#e-reader-tokens) the person holds (a count, never a secret), which the console's End API keys button reads.
 
 One account plus everything the console needs to manage it:
 
@@ -6481,9 +6757,11 @@ Audited as `user.sign_out_everywhere` with `signed_out` in the details
 
 ### `POST /api/v1/admin/users/{id}/end-keys`
 
-*Admin.* Ends this person’s active API keys and calendar link together. Their signed-in devices
-keep working. The response is `200 { "api_keys": 2, "calendar_link": true }`. The audit entry
-`user.end_keys` records the same count and boolean. An unknown user returns 404.
+*Admin.* Ends this person’s active API keys, e-reader tokens and calendar link together, in one
+write. Their signed-in devices keep working. The response is
+`200 { "api_keys": 2, "reader_tokens": 1, "calendar_link": true }`, what it ended
+(`reader_tokens` from 2.8.0). The audit entry `user.end_keys` records the same counts and boolean.
+An unknown user returns 404.
 
 ### `DELETE /api/v1/admin/users/{id}/recovery`
 

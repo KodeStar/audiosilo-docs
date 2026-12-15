@@ -1925,7 +1925,8 @@ beside a single-file book), never beside the audio.
 A [read-along map](../bridge/readalong.md) names the ebook it was made from by
 its sha256. So the server hashes the ebook of a book **with a map**, and only
 those, because hashing every EPUB would read whole libraries over a network
-share. `books.ebook_sha256` is the digest, and `ebook_hashed_sig` is the
+share. KOReader's document id is a different, partial hash that every ebook gets
+([below](#koreaders-document-ids)). `books.ebook_sha256` is the digest, and `ebook_hashed_sig` is the
 `ebook_sig` it was computed for. A digest whose sig isn't the row's is stale.
 
 After the walk, the scan's post-pass (`Scanner.hashReadalongEbooks`, or
@@ -1958,6 +1959,45 @@ size and mtime (and name) keeps the old digest until either changes.
 The `.epub` is never audio.
 [`/stream`](api/reference.md#get-apiv1librariesidstream) refuses it and the
 [filesystem view](#the-filesystem-view-browsefs) doesn't list it.
+
+### KOReader's document ids
+
+[KOReader sync](api/reference.md#koreader-sync-kosync) (2.8.0) finds a book by
+KOReader's document id for the EPUB file it opened: KOReader's "binary" partial
+MD5 (`epubpos.PartialMD5`), 1 KiB read at each of 12 fixed offsets, so at most
+12 KiB a file. Reading that little, the server gives **every** ebook an id, unlike
+the read-along digest. They are kept in [`ebook_hashes`](data-model.md#ebook_hashes)
+by the book's path, with the signature of the file hashed.
+
+`Scanner.hashKosyncEbooks` hashes the books `catalog.KosyncEbooksDue` lists: a
+book with an effective ebook (the real one, else its
+[narration EPUB](#the-narration-epub) as `source` `transcript`) and no row for
+that file's signature. It runs:
+
+- as the scan's post-pass, after `hashReadalongEbooks`. After the upgrade every
+  book is due, since `0102` starts empty;
+- after an on-demand index of one book (`indexBook`: `IndexPath`, `IndexMoved`,
+  `ReindexPath`), so a device can sync a new book before the next scan;
+- in `RefreshAttachments`, for a narration EPUB the Bridge just wrote.
+
+Each open and its reads are one `metadata.Bounded` call (`lookTimeout`). The pass
+stops once one is given up on, since on a share that stopped answering the rest
+would each wait out their time too. A book that can't be read now is logged and
+left for the next look.
+
+`catalog.RecordEbookHash` adds or refreshes a row only while a book is indexed at
+the path, and keeps a book's newest 8. A replaced ebook's old ids stay, so a
+device holding an older copy (KOReader keeps the first id it saw) still finds the
+book. A move carries a book's ids (`moveEbookHashes`, dropping any an earlier book
+left at the new path); a join leaves the parts' ids to the prune. After a full
+scan the post-pass marks each present book's current id seen (at most daily), and
+`catalog.PruneEbookHashes` drops the ids of a path no book has been at for 90
+days.
+
+The id samples fixed windows, so an edit outside them keeps it while the text
+changed. KOReader sync therefore converts every place against the book's ebook as
+it is now, and never trusts a stored place.
+
 
 ## Covers
 
