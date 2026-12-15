@@ -262,11 +262,11 @@ It decides:
   under `member_sign_ins`;
 - which tokens `DELETE /me/devices/{id}?also_members=1` revokes;
 - when the admin moves the person into another owner's household, which
-  sessions and API keys were made on someone else's device. Those are revoked
-  with the move (`auth.leaveOwners`).
+  sessions, API keys and e-reader tokens were made on someone else's device.
+  Those are revoked with the move (`auth.leaveOwners`).
 
 The admin console lists live session and API-key tokens as **devices**, never
-pairing, cast, bridge, feed or `oidc` tokens (`auth.ListDevices`). It can revoke one
+pairing, cast, bridge, feed, `oidc` or `reader` tokens (`auth.ListDevices`). It can revoke one
 (`auth.RevokeDevice`).
 
 **`cast_grants`** *(0043)* holds what a **cast token** may read. A cast token

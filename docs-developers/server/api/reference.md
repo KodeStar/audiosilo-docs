@@ -832,11 +832,12 @@ had revokes:
   a member;
 - the caller's recovery code (`has_recovery` turns `false`);
 - the caller's household members' sessions made on the caller's other devices, the
-  API keys and calendar feed links those members made from them, and every
-  member's open pairing code. A member's own paired device stays.
+  API keys, [e-reader tokens](#e-reader-tokens) and calendar feed links those
+  members made from them, and every member's open pairing code. A member's own
+  paired device stays.
 
-The caller's own API keys and [calendar feed token](#the-calendar-feed) and the
-Bridge tokens stay, and
+The caller's own API keys, e-reader tokens and
+[calendar feed token](#the-calendar-feed) and the Bridge tokens stay, and
 a first password ends nothing (see
 [Password changes and Sign out everywhere end sessions](../auth-and-security.md#password-changes-and-sign-out-everywhere-end-sessions)).
 An ended token is refused (`401`) on its very next request, media `?token=` included.
@@ -1072,8 +1073,8 @@ player-side counterpart of the admin's
 (a paired phone, a browser) or a personal API key, never a pairing token or an
 [e-reader token](#e-reader-tokens). These
 routes only ever touch the caller's own tokens, and, with `?also_members=1`, the
-sessions and API keys of the caller's own household members made on the device being
-signed out.
+sessions, API keys and e-reader tokens of the caller's own household members made on
+the device being signed out.
 
 ### `GET /api/v1/me/devices`
 
@@ -1123,8 +1124,8 @@ caller's other devices stay signed in.
 ```
 
 `?also_members=1` (or `true`; any other value is off) also revokes, in the same
-transaction, every session and API key of the caller's own household members whose
-`created_on_token_id` is that device: the "Also sign out Evie and Ellis on that
+transaction, every session, API key and e-reader token (from 2.8.0) of the caller's
+own household members whose `created_on_token_id` is that device: the "Also sign out Evie and Ellis on that
 device" of a lost phone. `members_signed_out` counts the **members** signed out (not
 their tokens): always present, `0` without the parameter. A member's sign-ins made
 anywhere else stay. The parameter is only meaningful on a server with

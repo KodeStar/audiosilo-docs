@@ -475,8 +475,9 @@ key syncs that person's reading places and does nothing else:
     (`auth.EndKeys`, with the person's API keys and calendar link);
   - when it was made on another person's device: with the sign-ins made there, by
     that person's password change, Sign out everywhere or device revoke with
-    `also_members` (`endSessions`, `revokeDeviceTx`), and by a move into another
-    household (`leaveOwners`).
+    `also_members` (`endSessions`, `revokeDeviceTx`), and when the admin assigns
+    the person to another owner's household, a first assign or a move
+    (`leaveOwners`).
 
   Deleting the account cascades. While an account is disabled, `lookupToken`
   refuses its token. The person's own
