@@ -79,6 +79,12 @@ A notice under **Share** says when the address limits who can open it:
   has a certificate browsers trust. The notice says which. They can continue
   past the warning, or you can set a public address with a real certificate.
 
+![The certificate notice for a server with a self-signed certificate](/img/screenshots/admin/invite-certificate-selfsigned.png)
+
+A link that is `https://` at a home-network IP address shows both notices:
+
+![The home network notice and the certificate notice for a link at https://192.168.1.20](/img/screenshots/admin/invite-certificate-address.png)
+
 ## The People page
 
 ![The People page: person cards, with one household grouped into a block](/img/screenshots/admin/people.png)

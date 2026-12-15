@@ -200,7 +200,25 @@ Upcoming's **Check now** with that check's last-check line, and the notice that 
 server tries the report again in about a week.
 
 `admin/health-unknown-asin.png` shows its entry under **ASIN not in the community
-database**. For `admin/library-source-background.png` the script seeds a large
+database**. `admin/health-unknown-asin-other.png` is the same row after the
+script stores an ASIN that is not a B0 one (`0141324523`) as held unknown in
+`unknown_asin_reports` and sets it through the admin API.
+
+The same private server gives the states only a fresh server shows. Its
+metadata service answers `works/match` with no results, so the match dialog on
+the book, with its ASIN reverted to leave only the ISBN, offers **Add it**
+(`admin/book-match-add-it.png`). Its admin still has the password the log
+printed, so the reopened account step (`/admin/setup?step=account`) shows that
+notice (`setup/account-printed.png`). Its marketplace was never chosen, so a
+second browser context in `en-GB` and `Europe/London` sees the Matching card's
+offer (`admin/settings-marketplace-offer.png`). The two invite certificate shots
+(`admin/invite-certificate-selfsigned.png`, `admin/invite-certificate-address.png`)
+rewrite the new invite's answer: its link at `https://audiobooks.example.org:8443`
+with the settings' HTTPS mode answered as `selfsigned`, then at
+`https://192.168.1.20:8443`, since the server itself answers plain HTTP at a
+loopback address.
+
+For `admin/library-source-background.png` the script seeds a large
 library index with SQLite, changes its metadata source in the console and waits
 for the real background update confirmation. The private server and its files
 are removed after the captures.

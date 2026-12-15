@@ -246,6 +246,12 @@ hides the list.
 
 **A Christmas Carol** has an ISBN, but its ASIN is missing from the community database.
 
+**Add it** on a row carries the book's ASIN to the community's Add a book page,
+also an ASIN that doesn't start with **B0**, such as the ISBN-10 that older
+Audible titles use.
+
+![An unknown-ASIN row whose ASIN doesn't start with B0, with Add it](/img/screenshots/admin/health-unknown-asin-other.png)
+
 ### Weak matches
 
 When the best candidate scores under 60%, the community database most likely
