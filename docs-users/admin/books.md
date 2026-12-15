@@ -108,8 +108,8 @@ comparison. If the book changes before you click **Accept**, for example
 through an edit in another tab or by another admin, a match run, or a rescan
 that reads new tags, Accept saves nothing. The dialog says "This book changed
 since the proposal was made. Check the proposal again." and compares the fields
-again, with the ticks starting afresh. Check them and click **Accept** again. The check covers the
-book's details and its match, not its cover.
+again, with the ticks starting afresh. Check them and click **Accept** again.
+The check covers the book's details and its match, not its cover.
 
 When nothing matches closely, **Add it** opens the community's
 [Add a book](../community/meta-site.md#adding-a-missing-book) page with the book

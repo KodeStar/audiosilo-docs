@@ -1279,8 +1279,8 @@ The review dialog:
   failed count. The count is not asked while the runner is known to be working,
   and a `409 match_run_busy` answer (another run started since, server 2.8.0)
   shows the runner's busy line (`errors.matchRunBusy`) instead of the count error
-  and is asked again every 3 seconds (`matchRunBusy`, `useMatchRunPreview`). Apply sends the same body and the confirmation shows the run's
-  `apply_total`. A count of 0 keeps Apply disabled, except on a refresh or automatic run,
+  and is asked again every 3 seconds (`matchRunBusy`, `useMatchRunPreview`).
+  Apply sends the same body and the confirmation shows the run's `apply_total`. A count of 0 keeps Apply disabled, except on a refresh or automatic run,
   where the button reads **Done** and the same apply finishes the run
   (`finishEmpty`).
 
