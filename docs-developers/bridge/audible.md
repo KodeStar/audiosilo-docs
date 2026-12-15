@@ -69,7 +69,14 @@ app's own flow, and the admin pastes back the address where it ends:
    and puts back what it changed, best effort. If it already asked the server
    to map a new account, it records a pending removal and sends the DELETE.
    For an existing account, it restores the earlier sign-in and sends the
-   earlier mapping again if that mapping was on the same server.
+   earlier mapping again if that mapping was on the same server, or was
+   recorded before that server's id was known. If it was on another known
+   server, the Bridge instead owes the paired server a removal of the copy this
+   sign-in put there (`removeUnkept`).
+
+   Once the server has accepted the mapping, the sign-in is kept even if the
+   page goes away before the Bridge stores it: the store write runs on a context
+   the page's request can't cancel, as **Map**'s does (below).
 
 The device is named `"<first name>'s AudioSilo"` in the Amazon account's device
 list (`audible.DeviceName`, decisions 14/16: "AudioSilo", not "Bridge"). The
@@ -85,8 +92,10 @@ made (`"<person> (<STORE>)"`) follows the person when a mapping changes; a typed
 one stays.
 
 **Map** (page `PUT /api/accounts/audible/{id}`) records the new mapping on the
-server first, then locally. The page checks that the library is a books library
-the heartbeat listed and that the person is one `GET /bridge/users` lists.
+server first, then locally. Once the server has accepted it, the local write
+runs on a context the page's request can't cancel, so a page that goes away
+leaves no removal owed to take the account just mapped. The page checks that
+the library is a books library the heartbeat listed and that the person is one `GET /bridge/users` lists.
 `putMapping` stores the policy the server returns on sign-in or a mapping save.
 If the server omits it, the Bridge keeps its local value. The Accounts card
 labels this value **Last known to the Bridge**. A console edit reaches the card
@@ -114,10 +123,19 @@ with no unpair between, keeps the pairing ID and its pending removals. Adding
 the same Audible account again gives it a fresh account ID, so a late DELETE
 can only remove the old entry.
 
+A removal is never sent for an account that is mapped again. An account id
+only stays in use with a removal owed after a sign-in's rollback (above), where
+the account stays mapped on another server. When that account is next mapped
+on the paired server, `putMapping` marks its removal as in flight from before
+the `PUT` until the store write, so it waits for any DELETE already sent. That
+store write (`remapAudible`) ends the owed removal in the same transaction. A
+retry that finds the account mapped on the paired server, or either server's
+id unknown, ends the removal without sending it.
+
 | DELETE outcome | What the Bridge does |
 |---|---|
-| Any `2xx` or `404` | Clears the pending removal. The server answers `204` whether or not it knew the account ([the Bridge DELETE](../server/api/reference.md#delete-apiv1bridgeaudibleaccountsaccount)). |
-| Network failure, `401`, `408`, `429` or `5xx` | Keeps the removal for retry. A refused token still belongs to the same pairing. |
+| Any `2xx`, or a `404` with the code `unknown_account` | Clears the pending removal. The server answers `204` whether or not it knew the account ([the Bridge DELETE](../server/api/reference.md#delete-apiv1bridgeaudibleaccountsaccount)), so the coded `404` is only taken in case one ever does. |
+| Network failure, `401`, `408`, `429`, `5xx`, or a bare `404` (a proxy in front of a restarting server sends one) | Keeps the removal for retry. A refused token still belongs to the same pairing. |
 | Other `4xx`, such as `403` | Logs the refusal and drops the pending removal. The server may still list the account. |
 
 The retry delay starts at one minute and doubles up to one hour. A longer
@@ -192,10 +210,14 @@ How the Bridge keeps track of the profile and handles a denial:
   the old one (as before). Existing accounts keep their old registration until
   the owner signs in again after updating.
 
-The page's `GET /api/accounts/audible` answers `{accounts, marketplaces, policies,
-paired, libraries, users, users_error}`. The Bridge reads the people live from the
-server's `GET /bridge/users`, and the libraries are the heartbeat's books
-libraries. An account whose `server_id` isn't the paired server's is
+The page's `GET /api/accounts/audible` answers `{accounts, marketplaces,
+policies, paired, libraries, users, users_error, audible_module}`. The Bridge
+reads the people live from the server's `GET /bridge/users`, and the libraries
+are the heartbeat's books libraries. `audible_module` is the server's
+`capabilities.audible` from the public `GET /api/v1/server`, read beside the
+people. It is `false` while the console's toggle is off, and `null` when it
+isn't known (unpaired, no answer, an older server). The Accounts card says the
+module is off only on `false` (bridge#158). An account whose `server_id` isn't the paired server's is
 `other_server: true`. The page's Audible writes have a 15-minute write timeout
 (`audibleWriteTimeout`), because each calls Amazon or the server, whose backoff may
 wait minutes.
@@ -242,8 +264,23 @@ as it becomes an error (the snippet, a license's denial reasons).
 
 - **Removed:** customer ids (labelled, or `A` plus 10 or more capitals with a
   digit), `amzn1.*` ids, device serials (labelled, 32+ hex, or 40 letters and
-  digits), emails and tokens.
-- **Kept:** the ASIN (`B0...` or 10 digits) and the human part.
+  digits), emails and tokens. Credentials go too:
+  - an `Authorization` header's credential: its first value after the scheme
+    (a hex run or labelled secret later in it goes by those rules);
+  - a `Bearer` or `Basic` credential elsewhere, unless it reads as the words of
+    a title or a path, or the word follows a `/`;
+  - a labelled secret (`password`, `token`, `private_key`, `cookie`, and a
+    compound key ending in one, such as `device_private_key`, `csrf_token` or
+    `csrfToken`) when its value is quoted, follows its `:` or `=` with no
+    space, or follows a space outside a title;
+  - every pair of a `Cookie` or `Set-Cookie` header, and a cookie label's whole
+    structure (`"website_cookies": [...]`).
+- **Kept:** the ASIN (`B0...` or 10 digits), the human part, and a title's or
+  a library path's words where they read as words: letters only, the first
+  word capitalized, a file name last. So `Basic Economics` and
+  `The Password: A Novel` in a path stay, while `password: hunter2` and `Bearer abc123` go (bridge#47). It is a
+  pattern match, not a parser: a title word with a digit after such a label
+  (`The Password: 1984 Edition`) loses that word.
 
 `RedactKnown` and `Credentials.Redact` also remove the account's own customer id
 and serial by value, and `audibleacct`'s `Service` wraps every error it answers
@@ -700,7 +737,7 @@ account's library. The server never talks to Audible and never sees a key.
 | Module | owned by the `audible` module (`ModuleFor`), so it is held while the module is off |
 | Notified | yes, it is **not** quiet. A done or failed one is notified and named by the title (`notifyBridgeJob` reads the title's name) |
 | Dedupe | one open job per account and title (`audibleImportSuffix`: `\|<account>\|<asin>`). A repeat returns the open one |
-| Bridge lane | `download` (`jobs.LaneDownload`, 1 slot by default, shared with `podcast.fetch`). On top of that, one import per account runs at a time (a per-account gate, `Importer.gate`) |
+| Bridge lane | `download` (`jobs.LaneDownload`, 1 slot by default, shared with `podcast.fetch` and `librivox.fetch`). On top of that, one import per account runs at a time (a per-account gate, `Importer.gate`), in the order they came |
 | Library | the job row's `library_id` is the account's library at queue time |
 
 **Params.** The server builds them (`catalog.importParams`) from the account and the
@@ -793,6 +830,21 @@ A parked job releases its download slot. It reclaims a slot and rechecks the
 mapping before proceeding. A job waiting for the same account releases its own
 slot only while the account holder has none (`Reporter.HoldsSlot`).
 
+**The claim hold.** While a waiter has given its slot back that way, the Bridge
+asks the server for no `audible.import` at all (`Importer.HoldClaims`, the
+runner's `jobs.ClaimHolder`). Otherwise the freed slot would claim the
+account's next import, which would wait at the gate too, until the lane held
+the account's whole queue. The server's claim filters by kind only, so other
+accounts' imports wait as well. The lane's other kinds, such as a LibriVox
+fetch, still claim. The hold lifts when the holder takes a slot again, when the
+waiter goes on or gives up, or after 10 minutes in all (`gateHoldMax`). The
+runner wakes when the last hold lifts. So a holder that stays parked draws at
+most one more import of the queue every 10 minutes (bridge#157).
+
+The waiters take the account's gate in the order they came (a ticket queue,
+`accountGate`). A cancelled waiter leaves its place, and `Importer.Abandon`
+never takes the gate ahead of a waiter.
+
 **Bound to its pairing.** Before each mapping look (before the license and
 before placing, parked waits included), the importer checks that the Bridge still
 holds the pairing it claimed the job under (`jobs.Job.Under` against
@@ -870,7 +922,7 @@ title:
 
 | File | What |
 |---|---|
-| `<account>-<asin>.aaxc.part` | the partial download, and its state file `.aaxc.part.state` (`audible.StatePath`: `{size, etag, last_modified}`, written before the body) |
+| `<account>-<asin>.aaxc.part` | the partial download, and its state file `.aaxc.part.state` (`audible.StatePath`: `{size, etag, last_modified, complete}`, written before the body; `complete` once a download of a known length ended whole) |
 | `<account>-<asin>.ready.m4b.partial` | ffmpeg writes here during decryption. An interrupted decrypt cannot be used for placement. |
 | `<account>-<asin>.ready.m4b` and its `.json` | the completed decrypt, and its record of the server, pairing, title, planned placement, file size and modification time |
 | `<account>-<asin>.placed.json` | the placement marker, written after the install (below) |
@@ -885,7 +937,7 @@ size. The `Range` request carries `If-Range` (a strong ETag, else
 | `200` | replaces the partial |
 | `206` at another offset or for another total | starts again |
 | `416` for another file | starts again |
-| `416` without `Content-Range` | accepts the partial as complete only if its byte count matches a known length |
+| `416` without `Content-Range` | accepts the partial as complete only if its state file records it complete, else starts again |
 | `200` without a length | is held to `ExpectedSize` |
 | a short body | fails with `io.ErrUnexpectedEOF` |
 
@@ -920,25 +972,31 @@ decrypt, and plans the destination again.
 
 Only cancellation, an ended pairing, a success, or `unknown_account`,
 `unknown_title` or `no_rights` (`bookRefused`) removes the stage. A failed
-title nobody backs up again keeps its stage until the start-up sweep below. For
+title nobody backs up again keeps its stage until the daily sweep below. For
 a job that ends before running, `Importer.Abandon` removes the files unless the
 claim was lost or another import holds the account's gate.
 
-**Startup cleanup.** `audiblejob.SweepTmp` calls `transfer.PrivateDir.Sweep` on
-the private temp folder. It keeps partial downloads with their state, completed
-decrypts with their metadata, and placement markers while the corresponding files
-are younger than seven days (`transfer.StagingMaxAge`).
+**Daily cleanup.** The Bridge sweeps at start and then every 24 hours while it
+runs (`sweepAudibleLoop`, `audibleSweepInterval`, bridge#157). Each round,
+`Importer.Sweep` calls `transfer.PrivateDir.Sweep` on the private temp folder. It
+keeps partial downloads with their state, completed decrypts with their
+metadata, and placement markers while the corresponding files are younger than
+seven days (`transfer.StagingMaxAge`), and every file of an import running now
+(its `<account>-<asin>` files, an atomic write's temp included). An import that
+starts during the sweep waits for it to end.
 Everything else in the folder goes, whatever its age: incomplete decrypts, a
 state or metadata file without its audio, and an older Bridge's
 `<account>-<asin>.m4b`. Before expiring old records, it collects the recorded
-destination folders.
+destination folders, adding them to those of earlier rounds.
 
-Once per start, after a books mount passes its writable mapping check,
-`transfer.SweepStaged` looks for library-side placement files. If startup
-records name folders in that library, only files directly in those folders
-qualify. With no recorded folder,
+Once per round, after a books mount passes its writable mapping check,
+`transfer.SweepStaged` looks for library-side placement files. If the recorded
+destination folders include folders in that library, only files directly in
+those folders qualify. With no recorded folder,
 the Bridge walks the library only if a local Audible account maps to it on this
-server.
+server. Since the share is live by then, every open, read, stat and removal the
+sweep makes is bounded by `mapping.LookTimeout`; a share that hangs ends that
+sweep.
 
 Only regular files named `.audiosilo-import-<16 lowercase hex>.part`, modified at
 least seven days ago, qualify. The sweep skips hidden directories, symlinks and
@@ -986,11 +1044,16 @@ files and `transfer.MappingWait.Mapped` to wait for a writable library mapping.
   Running out of space or quota gives `ErrDiskFull`.
 - **Publish.** The importer calls `Reporter.ConfirmLease` immediately before
   `fsutil.InstallNoReplace` publishes the staged file with an exclusive hard
-  link or a no-replace rename. A failed lease check leaves the destination
-  untouched. If a file already occupies the path, matching
+  link or a no-replace rename. `ConfirmLease` asks again after a transient
+  failure ([Confirming before publishing](pairing-and-jobs.md#claims-and-leases)),
+  so one `503` doesn't throw away a copy already staged. A refused or failed
+  lease check leaves the destination untouched. If a file already occupies the path, matching
   bytes give `AlreadyPresent` and a conflict gives `ErrExists`. After a fresh
   install the Bridge attempts to fsync the destination folder before removing
   the private stage. This flush is best effort and is skipped on Windows.
+- **No empty folders left behind.** A failed or cancelled `Place` removes the
+  folders it created that are still empty, innermost first and never
+  recursively, so a folder that gained a file meanwhile stays (bridge#157).
 
 **Why joining an existing book is `exists`.** A backup is a book of its own. The
 server's scan would make a file part of an existing book when it is placed in a
@@ -1012,9 +1075,11 @@ the ASIN.
   The placement marker keeps that decision for retries. If the decision allows enrichment,
   the Bridge rereads the account's rejections after the rescan and skips the
   write if the title is now marked. An older server's `405` reads as no marks.
-  If the re-read fails, the import fails with the book already placed:
-  `unknown_account` when the server no longer has the account, no code for any
-  other failure.
+  If the server no longer has the account, the import fails `unknown_account`
+  with the book already placed. Any other failed re-read (a `429`, a `5xx`, the
+  network) leaves the verdict unknown: the Bridge logs it, writes no ASIN, and the
+  import is done with `enriched: false` (bridge#158). The book is the admin's to
+  match.
 - A new book can take the title's ASIN. For example, if `CD1` was the only
   indexed disc and the rescan returns `CD2`, the Bridge gives `CD2` the ASIN.
   If the rescan instead joins the discs and returns their previously unlisted
@@ -1714,8 +1779,8 @@ Bridge requirement is the `audible` feature. Its flag on `GET /server` is `false
 `audible`. Following the podcasts module:
 
 - the **Bridge's routes are not gated**: the Bridge's page signs in and maps
-  accounts whether or not the console turned the module on (and says the module
-  must be on for polls);
+  accounts whether or not the console turned the module on (and, when the
+  server's capabilities report it off, says it must be on for polls);
 - the **console's routes** (`/admin/audible/titles`, `.../poll`, backup,
   backup-all and the two PATCHes) answer `404 module_off` while it is off;
 - `GET /admin/audible/accounts` and `DELETE /admin/audible/accounts/{account}` are

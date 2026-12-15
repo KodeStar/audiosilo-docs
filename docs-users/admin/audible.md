@@ -154,8 +154,8 @@ the book again. The Bridge never overwrites anything in your library.
 
 To stop a backup, choose **Cancel** in the Bridge's [Jobs](bridge.md#jobs) list.
 This removes the temporary copy. A failed backup keeps its copy in the Bridge's
-data folder until you back the title up again. When it starts, the Bridge also
-clears away copies left over for seven days or more.
+data folder until you back the title up again. When it starts, and once a day
+after that, the Bridge also clears away copies left over for seven days or more.
 
 ### When the server can't match a finished backup
 

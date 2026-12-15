@@ -588,6 +588,12 @@ checks them again after 4 seconds. It makes at most three timed rechecks in
 total during that long poll. This lets it pick up work queued after the empty
 reply. Each dispatcher sends only one `wait=0` claim at a time.
 
+A handler can also hold its own kind out of the claims for a while
+(`jobs.ClaimHolder`: `HoldClaims`, read as each claim is built). Its lane's
+other kinds still claim, and the handler wakes the runner (`Runner.Wake`) when
+the hold lifts. `audible.import` is the one that does: see
+[the claim hold](audible.md#the-job).
+
 Unpairing, pairing again, stopping the Bridge or changing lane capacities
 (including the negotiated reserve) cancels both requests. The dispatcher waits
 for both calls to return before its next long poll. Every job belongs to the
@@ -617,6 +623,15 @@ the loop schedules the next idle report after **10 seconds** (`jobs.DefaultRepor
 After a 429, it waits those 10 seconds or a longer `Retry-After`, up to one minute.
 Progress within the same step waits too. A new step, a park or the final report
 can go through during that wait. Other 4xx responses use the normal keepalive interval.
+
+**Confirming before publishing.** An Audible backup and a podcast episode
+fetch call `Reporter.ConfirmLease` before they publish into a library: one
+running report whose answer says the claim is still held. After a `5xx`, a
+`408`, a `429` the link gave up waiting out, or no answer, it asks again, up
+to 4 asks in all (`confirmTries`). The wait starts at 1 second and doubles, at
+most the report retry interval, and only while the lease lasts. So one `503`
+doesn't throw away work already staged. A refused or failed check publishes
+nothing.
 
 A report carries the `attempt` its claim returned: a report from an earlier claim is
 `409 not_held`, as is one about a job that ended, was cancelled or no longer exists
@@ -978,9 +993,11 @@ the `audible` module too:
 The server sets its priority by who asked (a console Back
 up, a policy or Back up everything; see
 [the priorities](audible.md#on-the-server-queueing-internalaudibleimportsgo-catalogaudible_importgo)).
-It runs in the `download` lane, one import per account at a time. An import
-parked for its library mapping gives up its slot until the mapping is writable
-again (see [The job](audible.md#the-job)).
+It runs in the `download` lane, one import per account at a time, taken in
+the order the imports came. An import parked for its library mapping gives up
+its slot until the mapping is writable again, and while another import of that
+account waits behind it the Bridge holds back its `audible.import` claims
+([the claim hold](audible.md#the-job)).
 
 After a restart the import can resume from a partial download or place a
 completed decrypt. A new claim after a temporary placement failure can reuse
