@@ -747,13 +747,17 @@ path facts through metaserve's `works/match`.
   `match: {work_id, recording_id, asin, isbn, basis}`. The match records the offered
   identifiers even when their fields are unticked.
 - **A stale proposal** (server 2.8.0). `basis` is the proposal's, so the server
-  refuses an accept for a book changed since with `409 book_changed`, writing
-  nothing. The dialog (`changedSince` in `match-dialog.tsx`) then reads the book
+  refuses the accept's edit for a book changed since with `409 book_changed`,
+  writing nothing. The dialog (`changedSince` in `match-dialog.tsx`) then reads the book
   and the proposal again, keeps Accept busy until both arrive, and shows
   `book.match.changedSince`. A proposal with a new `basis` resets the ticks to
-  its plan, so a tick made against the old plan never lands over the other edit;
-  another edition's proposal for the same book keeps them. The cover is not part
-  of the basis (see [the `match` field](api/reference.md#patch-apiv1adminlibrariesidbook)).
+  its plan, so a tick made against the old plan never lands over the other edit.
+  Picking another edition starts a new comparison (`MatchCompare` is keyed by
+  the work and recording), whose ticks start from its own plan. A match accepted
+  alone after a ticked cover is the exception: the cover is already written, so
+  a refusal toasts `book.match.matchFailedCoverTaken` and closes the dialog. The
+  cover is not part of the basis (see
+  [the `match` field](api/reference.md#patch-apiv1adminlibrariesidbook)).
 - **Match to this work.** With nothing ticked, `match_alone` enables recording
   a new work or recording for a book with no ASIN or ISBN from any source. For the
   already recorded match, `records_offered` enables the button when saving would

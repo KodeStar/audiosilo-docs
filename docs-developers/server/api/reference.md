@@ -8418,11 +8418,15 @@ a refresh can fill it if the book later loses it. An unlink ignores them.
 **A stale proposal** (from 2.8.0). `basis` is the
 [proposal's](#get-apiv1adminbooksmatch-proposal) `basis`, sent back as it came.
 The server checks it inside the edit's transaction against the book as it is
-then: every field's value and where it came from, and the recorded match, but
-not the cover. When the book changed since the proposal was made (another tab,
-another admin, a match run's apply, a rescan that read new tags), the whole
-request is refused with `409 book_changed` and nothing is written. The console's
-dialog then reads the book and the proposal again and says so. An absent or
+then: every field's value, where it came from, whether an override holds it and
+the scanned value under it, and the recorded match with its offered
+identifiers, but not the cover. When the book changed since the proposal was
+made (another tab, another admin, a match run's apply, a rescan that read new
+tags), the whole request is refused with `409 book_changed` and nothing is
+written. The console's dialog then reads the book and the proposal again and
+says so, except after a ticked cover it already wrote for a match accepted
+alone: it then says the cover was taken but the match wasn't recorded, and
+closes. An absent or
 empty `basis` (a console tab open across an upgrade) writes as before. The cover
 is left out because the dialog writes a ticked cover before a match accepted
 alone, and that match's own edit must not read the cover as a change; a cover
