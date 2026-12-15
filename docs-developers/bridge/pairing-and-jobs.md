@@ -57,7 +57,7 @@ words a failed pairing:
 |---|---|
 | a wrong, used or expired code (`401`) | the code is wrong, used or expired: make a new one in the console |
 | `404` or `405` | the server doesn't know about a Bridge: update it |
-| `429` with a valid `Retry-After` | the server is limiting pairing requests and the page says when to try again, for example "Try again in 15 minutes." |
+| `429` | the server is limiting pairing requests, and the page says when to try again, for example "Try again in 15 minutes." ([the wording](#on-the-bridges-page)) |
 | another refusal (a `4xx`) | the server refused the pairing, with the server's message |
 | the server's certificate can't be verified (a self-signed one) | pair with the server's `http://` address on the local network (the server also answers plain HTTP on the same port there) |
 | an address that isn't an absolute `http(s)` URL | a `400` on the page's own API |
@@ -663,25 +663,58 @@ The server checks leases whenever a job is claimed, reported on, cancelled or re
 by the console, so a Bridge that died mid-job leaves the job queued again (or
 ended) by the time anyone looks.
 
+#### The lease on the Bridge's clock
+
+The lease expiry is the server's `lease_until` read on the Bridge's clock
+(`link.Job.LeaseExpiry`). The claim and report answers each note their `Date` and
+when the Bridge read them. The Bridge takes the time from one second after that
+`Date` to `lease_until`, and counts it from when it read the answer. The extra
+second is there because `Date` is whole seconds rounded down, so the answer can
+have been made up to a second later. So a Bridge clock ahead of or behind the
+server's keeps the whole lease. A `Date` at most 2 seconds behind the Bridge's
+clock (`link.dateSlack`) means the clocks agree, and `lease_until` is taken as
+sent, as it is for an answer with no `Date`.
+
+Only the newest report's answer sets the lease: `jobs.Reporter.report` numbers
+the reports, and `ConfirmLease` reports beside the keepalive. An older report's
+answer that arrives after a newer one, such as a park's, sets no lease, though
+its cancel and a moved path still count. A running answer with no `lease_until`
+leaves the last lease.
+
 ### When the server returns 429
 
 The server answers a 429 before the request has any effect: its
 [rate limiter](../server/auth-and-security.md#rate-limiting) before the route
 runs, and pairing's wrong-code lockout before the code is read. So the Bridge
 can send it again.
-`link.Backoff.Do` waits the `Retry-After`, read as seconds or an HTTP date
-(`link.APIError.RetryAfter`; `RetryAfterSet` says the header was valid). A
-`Retry-After: 0`, or a date in the past, asks again at once and still counts as
-an attempt. With a missing or invalid header it backs off exponentially with
-jitter, the first wait between 0.5 and 1 second by default.
+`link.Backoff.Do` waits the `Retry-After` (`link.APIError.RetryAfter`;
+`RetryAfterSet` says the header was valid). `timeutil.RetryAfter` is the one
+reader of the header (RFC 9110), for answers from the server, Audible and feeds
+alike. It reads either form:
+
+- **Delay seconds**: ASCII digits only, spaces around them ignored. A sign or a
+  fraction makes the header invalid, and a number too large for any wait
+  saturates.
+- **An HTTP date**: read against the answer's own `Date`, else the Bridge's clock,
+  so a clock skew between the two hosts doesn't change the wait.
+
+Both are capped at a day. A `Retry-After: 0`, or a date in the past, asks again
+at once and still counts as an attempt. Inside a lease, only the first 429 in a
+row asks again at once (the first budget below). With a missing or invalid header
+it backs off exponentially with jitter, the first wait between 0.5 and 1 second
+by default.
 
 The budget depends on the call:
 
 - **A required call in a running job.** `link.WithRetryDeadline` supplies the
-  lease expiry from the claim or latest successful report, minus a 10-second
-  margin (`jobs.leaseMargin`). The call takes that deadline at its first 429.
-  If the requested wait would put the next attempt past it, the call returns the
-  429 immediately.
+  [lease expiry](#the-lease-on-the-bridges-clock) from the claim or the newest
+  report's answer, minus a 10-second margin (`jobs.leaseMargin`). The call takes
+  that deadline at its first 429 and asks until it, so it honours any
+  `Retry-After`, even one over a minute. After the first 429 in a row, a wait under
+  a second (a zero, or a past date) is raised to 1 second (`link.zeroFloor`), so a
+  server that keeps answering zero is never asked in a tight loop. If the requested
+  wait would put the next attempt past the deadline, the call returns the 429
+  immediately.
 - **Any other call** (no known lease, or a deadline already passed at the first
   refusal): three attempts, each wait capped at one minute.
 - **A call a person waits for on the Bridge's page** (`link.Client.Prompt`:
@@ -700,6 +733,31 @@ If a required call still fails with a 429, the runner checks
 the handler's usual error, so the server can schedule another run. For an
 admin-started kind such as `bridge.verify`, the runner reports `needs_attention`
 and asks the admin to cancel and queue the job again when the server is ready.
+
+#### Rescans between tries
+
+The [Audible import](audible.md#backing-up-a-title-audibleimport) and the [LibriVox
+fetch](librivox.md) ask for their rescan up to three times. Between tries they wait
+`link.RescanWait`: 5 seconds times the attempt, or the `Retry-After` of any `5xx`
+when that is longer (a `503 share_not_answering` asks for 30 seconds), at most one
+minute and never past the job's 429 budget above. A rescan that ends in a 429 isn't
+asked again: the link has already spent the job's budget on it.
+
+#### On the Bridge's page
+
+After a 429 the page says when to try again (`app.retryWhen`): the `Retry-After`'s
+wait (rounded up to whole seconds or minutes, "now" for a zero), or "in a minute"
+with no valid header. Pairing [words it](#pairing) as the server limiting pairing
+requests. On the Accounts tab, a 429 on the list of people says the server is
+limiting the Bridge's requests and when to reload the page. A 429 on an account's
+change comes back from the page's own API as a refusal (a `422`) that says "The
+server is limiting the Bridge's requests. Try again in 2 minutes." A removal is no
+refusal: the Bridge forgets the account whatever the server answers, and a 429
+leaves the warning "the server didn't confirm the removal, so the Bridge will try
+again". The Bridge asks the server again later, not before the `Retry-After`. A
+sign-in's finish spends its sign-in whatever the server answers, so its 429 says to
+open the Amazon sign-in again after the wait (`app.finishError`), not to finish the
+same one again.
 
 ### Cancelling
 
