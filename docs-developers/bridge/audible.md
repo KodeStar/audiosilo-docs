@@ -479,7 +479,12 @@ the write.
    one number, against the book's position in the title's series, else the book's
    main series' position. That one counts only when the title names no series
    or the [folder code](#series-positions-in-the-books-listing) confirms it.
-   The comparison needs a single number on each side.
+   The comparison needs a single number on each side. A position is a number
+   only when it is a plain decimal (`source.ParsePosition`: ASCII digits and at
+   most one fraction, such as `3` or `2.5`, spaces around it ignored). A sign, an
+   exponent, hex, underscores, `NaN` or `Inf` is no number, and neither is a range
+   such as `5-6`. The same rule reads Audible's listings and the Bridge's
+   metadata matching.
 3. Then the single best score keeps the match.
 4. A tie for the best keeps none, unless every tied title is the same work
    (`WorkKey`: the folded title, the folded authors in any order and the series
@@ -910,8 +915,9 @@ another pairing may use them. `run`'s cleanup asks `jobs.Job.Under` again.
    mapping check again.
 8. **Rescan** (`POST /bridge/rescan` with the placed file). The link handles
    a 429 within the [job's retry budget](pairing-and-jobs.md#when-the-server-returns-429).
-   The importer makes up to three attempts for other errors. The server answers
-   with the book path. A failure here says the book is placed.
+   The importer makes up to three attempts for other errors, waiting
+   `link.RescanWait` between them (5 seconds times the attempt, or a `5xx`'s
+   longer `Retry-After`, at most a minute). The server answers with the book path. A failure here says the book is placed.
 9. **Enrich** (`PUT /bridge/libraries/{id}/enrichment` with the title's ASIN; see
    [Enrichment after placing](#enrichment-after-placing)).
 
