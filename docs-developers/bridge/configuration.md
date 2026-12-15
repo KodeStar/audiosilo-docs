@@ -228,8 +228,8 @@ backup that is running. See
 
 Backups decrypt with the same ffmpeg the Bridge's other jobs use: the one its
 engine resolved at start, else `tools.ffmpeg_path`
-(`AUDIOSILO_BRIDGE_TOOLS_FFMPEG_PATH`), else ffmpeg on the `PATH`. Every image has
-one (see [ffmpeg and ffprobe](#ffmpeg-and-ffprobe)).
+(`AUDIOSILO_BRIDGE_TOOLS_FFMPEG_PATH`), else ffmpeg on the `PATH`. Every image
+but `agent` has one (see [ffmpeg and ffprobe](#ffmpeg-and-ffprobe)).
 
 Two variables exist **only in a build with the `audiblefake` tag**, for development
 and tests. Release builds and images never carry the tag, so there they do nothing:
@@ -374,7 +374,8 @@ lists for the same build, and re-stamps it with the new tag. Any other cached
 build, a CPU fallback included, is downloaded again. The Bridge downloads the
 speech model into its data folder on first use.
 
-**ffmpeg.** The images carry Debian's ffmpeg and ffprobe. A Bridge run natively
+**ffmpeg.** Every image but `agent` carries its base system's ffmpeg and
+ffprobe (Debian's, and Ubuntu's in `cuda`). A Bridge run natively
 finds or downloads its own (see [ffmpeg and ffprobe](#ffmpeg-and-ffprobe)).
 
 **Worker builds.** `latest`, `latest-slim` and `latest-cuda` (not `agent`) also
@@ -388,12 +389,15 @@ Bridge and its agent image, since they check each other's protocol version.
 
 ## ffmpeg and ffprobe
 
-A Bridge run natively looks for ffmpeg and ffprobe at `tools.ffmpeg_path` and
-`tools.ffprobe_path` (`AUDIOSILO_BRIDGE_TOOLS_FFMPEG_PATH`,
-`AUDIOSILO_BRIDGE_TOOLS_FFPROBE_PATH`), next to its binary, then on the `PATH`.
-Found nowhere, and with `tools.auto_download` on
+A Bridge run natively looks for each tool at its configured path,
+`tools.ffmpeg_path` or `tools.ffprobe_path` (`AUDIOSILO_BRIDGE_TOOLS_FFMPEG_PATH`,
+`AUDIOSILO_BRIDGE_TOOLS_FFPROBE_PATH`). A configured path is the only place it
+looks: one that isn't there is not looked for next to the binary or on the
+`PATH`. With no path configured, it looks next to its binary, then on the
+`PATH`. When either tool is still missing, and `tools.auto_download` is on
 (`AUDIOSILO_BRIDGE_TOOLS_AUTO_DOWNLOAD`, the default), it downloads a build into
-`<data>/tools/` over HTTPS (`internal/toolfetch`):
+`<data>/tools/` over HTTPS (`internal/toolfetch`) and takes the missing one from
+it:
 
 - Linux and Windows: BtbN's `FFmpeg-Builds` master build, one archive for both
   tools.
