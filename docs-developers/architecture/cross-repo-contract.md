@@ -664,7 +664,8 @@ By what decides their value, the flags are:
   `podcast_opml`, `ebooks` and `readalong` (the reader and read-along maps,
   [seam 18](#18-the-ebook-reader)), `listening_sync` (listening as events,
   [seam 19](#19-listening-sync-sync-v2)), `listening_stay` (a Stay that wins,
-  [seam 19](#stay-wins)) and `kosync` (KOReader sync and its e-reader tokens,
+  [seam 19](#stay-wins)), `kosync` (KOReader sync and its e-reader tokens,
+  [seam 18](#koreader-sync)) and `opds` (the OPDS catalog for the same tokens,
   [seam 18](#koreader-sync)).
 - **The Bridge's heartbeat:** `bridge` ([seam 16](#16-the-bridge)). The
   `bridge: {version, features}` block beside `capabilities` goes to a signed-in caller
@@ -2371,9 +2372,17 @@ What the player sees, with no change:
 - a player's save may not use a `koreader:` device id (`400 device_id is
   reserved`).
 
+The same token signs an e-reader app in to the server's
+[OPDS catalog](../server/api/opds.md) (capability `opds`) at `/opds`, as HTTP
+Basic with the secret as the password. The catalog lists the books with an ebook
+the token's owner can reach and serves their EPUBs and covers. It writes nothing,
+and the player reads none of its routes.
+
 The player's own part, a screen that makes, lists and ends e-reader tokens over
-[`/me/reader-tokens`](../server/api/reference.md#e-reader-tokens) and labels a
-KOReader place, is still to come.
+[`/me/reader-tokens`](../server/api/reference.md#e-reader-tokens), shows the sync
+and catalog addresses (`kosync_path` and, when `opds` is on, `opds_path`, each
+after the address the player reaches the server at) and labels a KOReader place,
+is still to come.
 
 ### The reader document
 

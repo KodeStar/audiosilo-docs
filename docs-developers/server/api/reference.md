@@ -20,9 +20,10 @@ its owner anywhere a *Session* token does, so an admin's key also satisfies
 *Feed token*: a listener's calendar feed token, accepted only on
 [`GET /me/upcoming/releases.ics`](#get-apiv1meupcomingreleasesics) (header or
 `?token=`), which takes no other credential.
-*E-reader token*: a person's token for KOReader, accepted only on the
-[KOReader sync routes](#koreader-sync-kosync) (`/kosync/*`, from its
-`x-auth-user` and `x-auth-key` headers) and refused everywhere else.
+*E-reader token*: a person's token for KOReader and other e-reader apps,
+accepted only on the [KOReader sync routes](#koreader-sync-kosync) (`/kosync/*`,
+from its `x-auth-user` and `x-auth-key` headers) and the
+[OPDS catalog](opds.md) (`/opds`, as HTTP Basic), and refused everywhere else.
 
 All `/api/v1` bodies and responses are JSON. Timestamps are RFC 3339. Remember
 that empty list fields may serialize as `null`.
@@ -85,7 +86,8 @@ else and gate features on the flags.
     "listening_stay": true,
     "renditions": true,
     "oidc": false,
-    "kosync": true
+    "kosync": true,
+    "opds": true
   },
   "auth": { "methods": ["auth_code", "password"] },
   "renditions": ["watch"],
@@ -198,14 +200,15 @@ All three describe the server's configuration, not the caller's permissions. The
 routes still refuse a demo account or an unrecognized client, and the module's
 routes a kid too.
 
-The reader, read-along and KOReader sync, always `true` on a server that has them
-and absent on an older one:
+The reader, read-along, KOReader sync and the OPDS catalog, always `true` on a
+server that has them and absent on an older one:
 
 | Flag | Gates |
 |---|---|
 | `ebooks` | [the reader](#ebooks-and-the-reading-place): a book's `ebook` field, [`GET /libraries/{id}/ebook`](#get-apiv1librariesidebook) and [`GET`](#get-apiv1librariesidreading-progress)/[`PUT /libraries/{id}/reading-progress`](#put-apiv1librariesidreading-progress). A client offers Read only when the book has an `ebook` **and** it is `true` (the player also while it is unknown offline, for a book whose download holds the EPUB; never when `false`) |
 | `readalong` | [read-along](#get-apiv1librariesidreadalong): a book's `readalong` field on [`/item`](#get-apiv1librariesiditem) and [`GET /libraries/{id}/readalong`](#get-apiv1librariesidreadalong). It says the route exists, not that any book has a map: a client also needs the book's `readalong.state` to be `ready` (and its `ebook`). Making a map needs a [Bridge](#the-bridge) whose `features` list `readalong` |
 | `kosync` | from 2.8.0, [KOReader sync](#koreader-sync-kosync): the `/kosync` routes and the [e-reader tokens](#e-reader-tokens) a person makes for them at `/me/reader-tokens`. Nothing syncs until the person makes a token |
+| `opds` | from 2.8.0, the [OPDS catalog](opds.md) at `/opds`, which takes the same [e-reader tokens](#e-reader-tokens) as HTTP Basic, and `opds_path` on the `/me/reader-tokens` answers. Nothing is listed until the person makes a token |
 
 Upcoming releases has three flags that follow two settings: `upcoming`,
 `upcoming_calendar` and `upcoming_covers`. All three are `true` while community
@@ -988,9 +991,10 @@ immediately. Response: `204 No Content`.
 ## E-reader tokens
 
 *Session only*, capability `kosync`, from 2.8.0. A person's own credentials for
-[KOReader sync](#koreader-sync-kosync): KOReader signs in with the account's
-username and a token's secret. A token works **only** on the `/kosync` routes, and
-those routes take no other credential (see
+[KOReader sync](#koreader-sync-kosync) and the [OPDS catalog](opds.md)
+(capability `opds`): an app signs in with the account's username and a token's
+secret, and one token serves both. A token works **only** on the `/kosync` and
+`/opds` routes, and those routes take no other credential (see
 [E-reader tokens](../auth-and-security.md#e-reader-tokens) for the rules). The
 player's screen for them is still to come; these routes are its contract.
 
@@ -998,9 +1002,10 @@ All three refuse an API key (`403`, plain: a key never makes, lists or ends one)
 and a demo account (`403 demo_account`). A kid may use them: the token then reaches
 only the kid's own books. Making and ending spend the
 [self-service](#self-service-account) limit (10 attempts per IP per 15 minutes,
-`429` with `Retry-After`); listing does not. `kosync_path` is relative
-(`"/kosync"`): the client puts the address it reaches the server at in front of it,
-as KOReader's custom sync server.
+`429` with `Retry-After`); listing does not. `kosync_path` (`"/kosync"`) and,
+from the `opds` capability, `opds_path` (`"/opds"`) are relative: the client puts
+the address it reaches the server at in front of each, as KOReader's custom sync
+server and as the catalog URL.
 
 ### `GET /api/v1/me/reader-tokens`
 
@@ -1010,14 +1015,16 @@ The caller's live e-reader tokens, newest first, never a secret:
 {
   "username": "chris",
   "kosync_path": "/kosync",
+  "opds_path": "/opds",
   "readers": [
     { "id": 41, "name": "Kobo Clara", "created_at": "2026-12-15T10:00:00Z", "last_seen": null }
   ]
 }
 ```
 
-`username` is the one to type into KOReader. `last_seen` is `null` until KOReader
-first signs in with the token, then the time of its newest request (kept as any
+`username` is the one to type into KOReader, for sync and for the catalog.
+`last_seen` is `null` until an app first signs in with the token, then the time of
+its newest request (kept as any
 token's `last_seen` is). `readers` is `[]` when there are none.
 
 ### `POST /api/v1/me/reader-tokens`
@@ -1035,6 +1042,7 @@ Response `201`, with `Cache-Control: no-store`:
   "secret": "k7m2q9xd4h8r3ztw6bnc",
   "username": "chris",
   "kosync_path": "/kosync",
+  "opds_path": "/opds",
   "reader": { "id": 41, "name": "Kobo Clara", "created_at": "2026-12-15T10:00:00Z", "last_seen": null }
 }
 ```
@@ -4373,6 +4381,13 @@ Of the books with the id that the caller's access allows, the server takes the o
 holding the caller's reading place (the newest place first), then a book whose
 current ebook has the id, then the one whose id was seen most recently, then the
 lowest library id and path. With none, a push stores nothing and a pull is `{}`.
+
+## OPDS catalog
+
+Capability `opds`, from 2.8.0. An OPDS 1.2 catalog of the books with an ebook at
+`/opds`, for an e-reader app to browse and download from, authenticated by an
+[e-reader token](#e-reader-tokens) as HTTP Basic. Its routes, feeds, paging,
+search and downloads have a page of their own: [OPDS catalog](opds.md).
 The id samples parts of the file, so an edit elsewhere in it keeps the id: a place
 is always converted against the book's ebook as it is now.
 

@@ -35,9 +35,17 @@ Additions:
   progress never moves. See [KOReader sync](reference.md#koreader-sync-kosync).
 - **E-reader tokens.** The credential KOReader signs in with, made from a session
   only: `GET` and `POST /me/reader-tokens` and `DELETE /me/reader-tokens/{id}`.
-  A token works on the `/kosync` routes and nowhere else. A person holds up to
-  10, past which the mint is `409 reader_limit`; a demo account is
+  A token works on the `/kosync` and `/opds` routes and nowhere else. A person
+  holds up to 10, past which the mint is `409 reader_limit`; a demo account is
   `403 demo_account`. See [E-reader tokens](reference.md#e-reader-tokens).
+- **The OPDS catalog.** Capability `opds`. An OPDS 1.2 catalog of the books with
+  an ebook at `/opds`, for KOReader and other e-reader apps: navigation and
+  acquisition feeds (`GET /opds`, `GET /opds/new`, `GET /opds/all`, the authors
+  and series), search (`GET /opds/search.xml`, `GET /opds/search`), and
+  `GET /opds/ebook` and `GET /opds/cover`. An app signs in with an e-reader token
+  as HTTP Basic, the secret as the password, and sees what the token's owner can
+  reach. The `GET` and `POST /me/reader-tokens` answers gain `opds_path`
+  (`"/opds"`), relative like `kosync_path`. See [OPDS catalog](opds.md).
 - **Where a reading place came from.** A reading place a KOReader device pushed
   carries `"source": "koreader"` on
   [`/reading-progress`](reference.md#get-apiv1librariesidreading-progress) and
