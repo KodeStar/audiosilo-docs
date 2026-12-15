@@ -2375,8 +2375,9 @@ What the player sees, with no change:
 The same token signs an e-reader app in to the server's
 [OPDS catalog](../server/api/opds.md) (capability `opds`) at `/opds`, as HTTP
 Basic with the secret as the password. The catalog lists the books with an ebook
-the token's owner can reach and serves their EPUBs and covers. It writes nothing,
-and the player reads none of its routes.
+the token's owner can reach and serves their EPUBs and covers. It writes no
+listening or reading state (only the token's `last_seen`, which
+`/me/reader-tokens` shows), and the player reads none of its routes.
 
 The player's own part, a screen that makes, lists and ends e-reader tokens over
 [`/me/reader-tokens`](../server/api/reference.md#e-reader-tokens), shows the sync

@@ -502,8 +502,9 @@ list's "last used", and counts as their activity), but it is never a **device**:
 the device lists, a device revoke by id and Sign out everywhere take only session
 and API-key kinds. Its requests act as the owner under their own access (the
 caller's scopes, a kid's own grants, a household member's rule): `readerOf` on
-`/kosync`, and on `/opds` the owner's `CallerScopes` narrowed by
-`catalog.ebookScope` to the books with an ebook. It sees a book's
+`/kosync`; on `/opds` the feeds read the owner's `CallerScopes` narrowed by
+`catalog.ebookScope` to the books with an ebook, and `/opds/ebook` and
+`/opds/cover` resolve the book through the player's `scopedPath`. It sees a book's
 [narration EPUB](#the-narration-epub-and-old-players), since KOReader opens
 nothing but the book's ebook, and the catalog lists such a book labelled "From
 the narration".
@@ -2151,8 +2152,8 @@ and caps shown below.
 | Bucket | Mechanism | Limit | Applied to |
 |---|---|---|---|
 | `ipLimiter` | Token bucket per IP | `rate_limit.address`, 50 req/s, burst 200 | Public routes, unproved credentials and the other requests listed below |
-| `tokenLimiter` | Token bucket per credential | `rate_limit.token`, 50,000 req/s, burst 100,000 | Authenticated API routes outside `/api/v1/auth/` served by `requireAuth` or `requireAdmin`, including a book's `/ebook`. The key is the session or API key's token row ID. |
-| `mediaLimiter` | Token bucket per credential | `rate_limit.media`, 200 req/s, burst 2,000 | Authenticated reads through `mediaAuth`, including covers, streams, the Upcoming calendar feed and discovery artwork. See [Signed-in requests are limited per credential](#signed-in-requests-are-limited-per-credential). |
+| `tokenLimiter` | Token bucket per credential | `rate_limit.token`, 50,000 req/s, burst 100,000 | Authenticated API routes outside `/api/v1/auth/` served by `requireAuth` or `requireAdmin`, including a book's `/ebook`, and the routes of `requireReaderAuth` (`/kosync`) and `requireOPDSAuth` (`/opds`, except its covers). The key is the credential's token row ID. |
+| `mediaLimiter` | Token bucket per credential | `rate_limit.media`, 200 req/s, burst 2,000 | Authenticated reads through `mediaAuth`, including covers, streams, the Upcoming calendar feed and discovery artwork, and the OPDS catalog's `/opds/cover` (`requireOPDSAuth`). See [Signed-in requests are limited per credential](#signed-in-requests-are-limited-per-credential). |
 | `bridgeLimiter` | Token bucket per Bridge token | Fixed at 2,000 req/s, burst 20,000 (`bridgeRate`, `bridgeBurst`) | After `requireBridge` proves the token, it charges the bucket keyed by that token's row ID. Exhausting it returns `429` without charging the address shared with other clients. A proved Bridge is served even while its address's bucket is empty: `rateLimit` lets a `/bridge/*` request through when `MayBeBridgeToken` (`internal/auth/bridge.go`) says its token may be a Bridge's, and `requireBridge` decides. |
 | `loginLimiter` | Failure lockout per IP (`limiter`) | 10 failures / 15 min | `POST /auth/login` |
 | `redeemLimiter` | Failure lockout per IP | 10 failures / 15 min | `POST /auth/redeem`, `POST /auth/exchange`, and the Bridge's pairing exchange `POST /bridge/pair` (one shared counter). A redeem the database fails to check (`500`, from 2.8.0) charges nothing |

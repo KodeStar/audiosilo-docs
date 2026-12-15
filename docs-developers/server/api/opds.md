@@ -78,6 +78,7 @@ WWW-Authenticate: Basic realm="AudioSilo", charset="UTF-8"
 X-AudioSilo-Unauthorized: unauthorized
 Cache-Control: no-store
 Content-Type: text/plain; charset=utf-8
+X-Content-Type-Options: nosniff
 
 Sign in with an e-reader token made in AudioSilo (You > Reading).
 ```
@@ -178,7 +179,7 @@ Each book is an entry with:
 | `dc:language` | the book's language, when known |
 | `dc:issued` | the year it was published, when known |
 | `category` | one per series the book is in: `scheme="https://audiosilo.app/opds/series"`, `term` the series name, `label` the name and its position (`"Discworld #3"`). The narration label above, when it applies |
-| `summary` | the description as plain text, at most 4,096 bytes |
+| `summary` | the description as plain text, cut at 4,096 bytes (before the narration note above, when it applies) |
 | `link rel="http://opds-spec.org/image"` | `/opds/cover?library=&path=`, the full cover |
 | `link rel="http://opds-spec.org/image/thumbnail"` | the same with `&size=320` |
 | `link rel="http://opds-spec.org/acquisition"` | `/opds/ebook?library=&path=`, type `application/epub+zip`, with the EPUB's `length` in bytes |
@@ -221,9 +222,9 @@ A page of `/opds/all`, abridged and indented for reading:
 ```
 
 The server builds every document with `encoding/xml`, so every value is escaped.
-Control characters in a title, name or description become spaces first, and a
-byte sequence that isn't UTF-8 becomes U+FFFD. The XML declaration is always the
-first line.
+Control characters in a title, name or description become spaces first (a
+description keeps its line breaks), and a byte sequence that isn't UTF-8 becomes
+U+FFFD. The XML declaration is always the first line.
 
 ## Search
 
@@ -262,9 +263,10 @@ is `400 path is too long`.
   [`GET /libraries/{id}/ebook`](reference.md#get-apiv1librariesidebook), with
   that route's Range support and headers. It adds
   `Content-Disposition: attachment` with the file name `<Title> - <Author>.epub`
-  (the title alone without an author). A name with characters outside printable
-  ASCII gets an ASCII `filename` with underscores in their place and the real
-  name as `filename*` (RFC 8187).
+  (the title alone without an author, `ebook` for a book with no title, a `/` or
+  `\` as a hyphen). A name with characters outside printable ASCII gets an ASCII
+  `filename` with underscores in their place and the real name as `filename*`
+  (RFC 8187).
 - **`GET /opds/cover`** serves the cover through the code behind
   [`GET /libraries/{id}/cover`](reference.md#get-apiv1librariesidcover): the
   custom cover, the cover file or the embedded art, with that route's
@@ -273,10 +275,10 @@ is `400 path is too long`.
 
 Both are exempt from the 30 second
 [request timeout](../auth-and-security.md#request-timeout), as the player's
-media is, but the book lookup before the bytes is not. Once the book is found,
-the shared serving code's rarer refusals keep the JSON envelope: the file gone
-since the scan (`404`), `503 share_not_answering` with `Retry-After: 30` for a
-storage fault, and `500`.
+media is. The ebook's book lookup before its bytes is still bounded by it, the
+cover's is not. Once the book is found, the shared serving code's rarer refusals
+keep the JSON envelope: the file gone since the scan (`404`),
+`503 share_not_answering` with `Retry-After: 30` for a storage fault, and `500`.
 
 ## Content types and caching
 
@@ -302,12 +304,14 @@ identity, as on `/kosync`.
 | `400` | `name is required`, `the name is too long` | the author and series books routes |
 | `400` | `the search is too long` | `q` over 4,096 bytes |
 | `400` | `path is too long` | `/opds/ebook` and `/opds/cover` |
-| `401` | the challenge above | no Basic credentials, an empty username, a password that is not an e-reader token's secret, an ended token or a disabled account |
+| `401` | the challenge above | no Basic credentials, an empty username or one over 200 bytes, a password that is not an e-reader token's secret, an ended token or a disabled account |
 | `404` | `library not found` | `?library=` the caller can't reach, a podcasts library, or not a number |
 | `404` | `not found` | `/opds/ebook` and `/opds/cover`, for any book the caller can't download |
 | `429` | the usual envelope, with `Retry-After` | the address's bucket is empty, or the credential's or media bucket ran out |
 | `500` | `could not load the catalog` | a catalog read failed |
+| `500` | `could not write the feed` | a feed could not be encoded |
 | `503` | `Could not check the token, try again.` | the token lookup failed |
+| `503` | `{"error":"request timed out"}` (JSON) | a feed or the search description ran past the 30 second [request timeout](../auth-and-security.md#request-timeout) |
 
 ## The capability and the setup
 
