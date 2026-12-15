@@ -161,11 +161,8 @@ Bridge couldn't clean up a stretch of the transcript, that chapter isn't
 highlighted.
 
 Listeners read it and follow the narration as with any ebook. The player shows
-it from version 2.8.0, on the web and in the apps, and says where it came from:
-the button reads **Read · From the narration**, the book's About card has an
-**Ebook** row that says **Written from the narration**, and the reader's top bar
-starts with **From the narration** (see
-[An ebook written from the narration](../listening/reading-the-ebook.md#an-ebook-written-from-the-narration)).
+it from version 2.8.0, on the web and in the apps, and labels it as
+[written from the narration](../listening/reading-the-ebook.md#an-ebook-written-from-the-narration).
 Older apps don't show it at all.
 
 The console labels it **Ebook · From the narration** on the book's page.

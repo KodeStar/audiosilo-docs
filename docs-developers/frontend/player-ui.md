@@ -447,8 +447,8 @@ The Text tab shows the playing book's ebook following its narration, through a
 - `fromNarration`: the book has no ebook and its read-along can be
   made from the narration. Its read-along estimate (`useReadalongEstimate` with
   `enabled`) is asked only for a loaded book with no ebook that is not a podcast
-  episode, and only by an admin with `mayMakeFromNarration` (`readalong-gating.ts`:
-  `mayMakeReadalong`, and the Bridge lists `readalong_narration`). The player never
+  episode, and only by an admin with
+  [`mayMakeFromNarration`](reader.md#who-sees-it). The player never
   sees the library's Read-along from the narration switch, so it goes by the
   estimate's `from_narration`. The answer stands for a minute (`staleTime`), and the
   tab shows only once it is in, so a Make offer never vanishes.

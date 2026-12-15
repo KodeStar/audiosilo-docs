@@ -829,8 +829,8 @@ hand-mirrored from the Bridge's `internal/readalong` mapfile. `ReadalongSpan` is
   from the transcript: no real ebook, the library's switch on, the Bridge's
   `readalong_narration`) and `transcripts` (`{held, until}`, or null when not
   known), both absent on an older server. `enabled` and `staleTime` (default 0)
-  serve the Text tab, which asks only for a book with no ebook and keeps the answer
-  a minute; the confirmation shares its key and reads afresh.
+  serve the [Text tab](player-ui.md#the-text-tab-read-along); the confirmation
+  shares its key and reads afresh.
 - **The job** is `readalong.align`, queued with `useQueueBridgeJob` and params
   `{}`. Its result on `done` is `ReadalongAlignResult`: the file written,
   `coverage`, `sections`, `spans`, `audio_gaps`, `heal_windows`, `transcribed`
