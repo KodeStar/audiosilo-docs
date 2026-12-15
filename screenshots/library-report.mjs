@@ -2,9 +2,9 @@
 // console's listing limits. Use the same binary in a fresh data directory with
 // a reachable loopback metadata service whose intake is closed and whose
 // works/match finds nothing. The private database also keeps the large-library
-// and 10,000-file fixtures out of other shots, and gives the console states a
-// fresh server shows (STATE_SHOTS): an admin still on the password the log
-// printed, a marketplace never chosen, and the invite notices for an https link.
+// and 10,000-file fixtures out of other shots, and gives a few console states
+// (STATE_SHOTS): an admin still on the password the log printed, a marketplace
+// never chosen, and the invite notices for an https link.
 import {spawn} from 'node:child_process';
 import {constants as fsc} from 'node:fs';
 import {cp, link, mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises';
@@ -15,6 +15,7 @@ import {
   CACHE, DESKTOP_CONTEXT, HOUR, apiClient, around, pathQuery, shoot, showDockerPaths, silence, sleep, sqliteAt, sqlQuote, submitSignIn,
   waitForScans, wanted,
 } from './lib.mjs';
+import {revertCaptureAsin} from './book-edits.mjs';
 
 const carol = 'Charles Dickens/A Christmas Carol';
 const bookPath = `${carol} (ISBN 9780141324524)`;
@@ -23,7 +24,7 @@ const isbn = '9780141324524';
 // An ASIN that is not a B0 one (older Audible titles carry their ISBN-10), for
 // the unknown-ASIN row whose Add it carries that ASIN to the community form.
 const otherASIN = '0141324523';
-// The shots of a fresh server's console states (captureLibraryReport's `states`).
+// The console-state shots (captureLibraryReport's `states`, README.md).
 const STATE_SHOTS = [
   'admin/book-match-add-it.png', 'admin/settings-marketplace-offer.png',
   'admin/invite-certificate-selfsigned.png', 'admin/invite-certificate-address.png', 'setup/account-printed.png',
@@ -215,7 +216,7 @@ async function capturePrivateLibrary(browser, {folders, report, states, backgrou
         await shoot(page, 'admin/health-unknown-asin-other.png', {clip: around([await row.boundingBox()], 6)});
       }
     }
-    if (states) await captureStates(browser, {api, token, origin, password, page, archive, library, data});
+    if (states) await captureStates(browser, {api, token, origin, page, archive});
     if (background) {
       // The real PATCH waits for up to 20 seconds. Seed library index rows
       // directly, as the listening-history fixture does, so this capture need
@@ -260,16 +261,16 @@ async function capturePrivateLibrary(browser, {folders, report, states, backgrou
   }
 }
 
-// The console states of a fresh server (STATE_SHOTS), on the private server
+// The console-state shots (STATE_SHOTS), on the private server
 // capturePrivateLibrary started.
-async function captureStates(browser, {api, token, origin, password, page, archive, library, data}) {
+async function captureStates(browser, {api, token, origin, page, archive}) {
   if (wanted('admin/book-match-add-it.png')) {
     // A book with only an ISBN, which the community database doesn't know: the
     // match dialog finds nothing and offers Add it, which carries the ISBN.
-    // (Its folder name already gives the ISBN; the report's shots set an ASIN.)
+    // (The report's shots set both identifiers: a run without them sets the ISBN.)
     const at = `/admin/libraries/${archive.id}/book${pathQuery(bookPath)}`;
-    await api(token, 'PATCH', at, {set: {isbn}}).catch(() => {});
-    await api(token, 'PATCH', at, {revert: ['asin']}).catch(() => {});
+    await api(token, 'PATCH', at, {set: {isbn}});
+    await revertCaptureAsin(api, token, at);
     const {book} = await api(token, 'GET', at);
     if (book?.asin || book?.isbn !== isbn) throw new Error(`the dialog's book has ${JSON.stringify([book?.asin, book?.isbn])}`);
     await page.goto(`${origin}/admin/library/book?library=${archive.id}&path=${encodeURIComponent(bookPath)}&match=1`);
@@ -281,7 +282,6 @@ async function captureStates(browser, {api, token, origin, password, page, archi
     await page.mouse.move(0, 0);
     await sleep(600);
     await shoot(page, 'admin/book-match-add-it.png', {clip: around([await dialog.boundingBox()], 0)});
-    await page.keyboard.press('Escape');
   }
 
   if (wanted('setup/account-printed.png')) {
@@ -346,10 +346,8 @@ async function captureStates(browser, {api, token, origin, password, page, archi
       });
       const share = await dialog.getByRole('button', {name: 'Share', exact: true}).boundingBox();
       const top = share.y - 20 >= bodyTop ? share.y - 20 : share.y + share.height + 4;
-      const link = await linkField.boundingBox();
-      await shoot(page, file, {clip: {x: box.x, y: top, width: box.width, height: link.y + link.height + 20 - top}});
-      await page.keyboard.press('Escape');
-      await sleep(400);
+      const linkBox = await linkField.boundingBox();
+      await shoot(page, file, {clip: {x: box.x, y: top, width: box.width, height: linkBox.y + linkBox.height + 20 - top}});
     } finally {
       await page.unroute(created);
       if (selfSigned) await page.unroute(settings);
@@ -361,13 +359,14 @@ async function captureStates(browser, {api, token, origin, password, page, archi
   if (wanted('admin/settings-marketplace-offer.png')) {
     // A browser in Britain, on a server whose marketplace was never chosen:
     // Settings offers the United Kingdom store.
-    const context = await browser.newContext({...DESKTOP_CONTEXT, locale: 'en-GB', timezoneId: 'Europe/London'});
+    const context = await browser.newContext({
+      ...DESKTOP_CONTEXT,
+      locale: 'en-GB',
+      timezoneId: 'Europe/London',
+      storageState: await page.context().storageState(), // carries the signed-in session
+    });
     try {
-      await showDockerPaths(context, [[library, '/archive'], [data, '/data']]);
       const p = await context.newPage();
-      await p.goto(origin + '/admin/');
-      await submitSignIn(p, password);
-      await p.locator('h1.display').first().waitFor();
       await p.goto(origin + '/admin/server?topic=metadata');
       const card = p.getByRole('region', {name: 'Matching', exact: true});
       await card.getByText(/^No marketplace chosen yet\. Nearest to you:/).waitFor({timeout: 15000});

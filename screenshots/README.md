@@ -204,7 +204,7 @@ database**. `admin/health-unknown-asin-other.png` is the same row after the
 script stores an ASIN that is not a B0 one (`0141324523`) as held unknown in
 `unknown_asin_reports` and sets it through the admin API.
 
-The same private server gives the states only a fresh server shows. Its
+The same private server also gives a few console states. Its
 metadata service answers `works/match` with no results, so the match dialog on
 the book, with its ASIN reverted to leave only the ISBN, offers **Add it**
 (`admin/book-match-add-it.png`). Its admin still has the password the log
