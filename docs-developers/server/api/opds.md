@@ -58,10 +58,9 @@ Authorization: Basic base64(<username>:<secret>)
 
 - **The password is the token's secret as minted**: 20 characters of lower-case
   Crockford base32, from [`POST /me/reader-tokens`](reference.md#post-apiv1mereader-tokens).
-  A password not of that form is a `401` before any lookup. The server hashes
-  the password as KOReader sync hashes it (`auth.ReaderKey`, its MD5) and looks
-  it up as an e-reader token only (`ResolveReaderKey`), so the same row serves
-  both features.
+  A password not of that form is a `401` before any lookup. How the server
+  stores and checks it is in
+  [E-reader tokens](../auth-and-security.md#e-reader-tokens).
 - **The username is required and not checked.** Any non-empty username up to
   200 bytes works: the token alone names the account, as on `/kosync`.
 - **Nothing else is read.** `requireOPDSAuth` never reads an `Authorization:
@@ -86,12 +85,9 @@ Sign in with an e-reader token made in AudioSilo (You > Reading).
 A token the server could not check (the database failed) is
 `503 Could not check the token, try again.`, in plain text with no challenge.
 
-Rate limits are the authenticated API's ([rate limiting](index.md#rate-limiting)).
-An address whose bucket is empty is refused with `429` and `Retry-After` before
-the token is checked, and a failed sign-in charges the address. The feeds and
-`/opds/ebook` then spend the token's credential bucket. `/opds/cover` spends the
-media bucket instead, because a list loads one thumbnail a book, as the player's
-cover grid does.
+Rate limits are the authenticated API's ([rate limiting](index.md#rate-limiting)),
+except that `/opds/cover` spends the media bucket, not the credential bucket,
+because a list loads one thumbnail a book, as the player's cover grid does.
 
 ## What a feed shows
 
@@ -245,8 +241,6 @@ first line.
 ```
 
 Under `?library={id}` the template is `/opds/search?library={id}&q={searchTerms}`.
-Every feed also carries the template itself as a `search` link, for an app that
-reads no description.
 
 `GET /opds/search?q=` runs the words of `q` through the same full-text index as
 [`GET /search`](reference.md#get-apiv1search) and lists the matching books with
@@ -265,10 +259,8 @@ so an unreachable book looks the same as a missing one. A path over 4,096 bytes
 is `400 path is too long`.
 
 - **`GET /opds/ebook`** serves the EPUB through the code behind
-  [`GET /libraries/{id}/ebook`](reference.md#get-apiv1librariesidebook):
-  `200` or `206` for a Range request, an `ETag` and `Last-Modified`,
-  `Content-Type: application/epub+zip`, `Content-Security-Policy: sandbox;
-  default-src 'none'` and `Cache-Control: private, no-cache`. It adds
+  [`GET /libraries/{id}/ebook`](reference.md#get-apiv1librariesidebook), with
+  that route's Range support and headers. It adds
   `Content-Disposition: attachment` with the file name `<Title> - <Author>.epub`
   (the title alone without an author). A name with characters outside printable
   ASCII gets an ASCII `filename` with underscores in their place and the real
@@ -298,8 +290,7 @@ storage fault, and `500`.
 
 Feeds and the search description carry `Cache-Control: private, no-cache` and
 `Vary: Authorization`, so no shared cache keeps one person's list and an app
-revalidates. They also carry `X-Content-Type-Options: nosniff`. A `401` is
-`Cache-Control: no-store`. No catalog route is opted in to
+revalidates. They also carry `X-Content-Type-Options: nosniff`. No catalog route is opted in to
 [response compression](index.md#response-compression), so every answer is
 identity, as on `/kosync`.
 
@@ -320,11 +311,7 @@ identity, as on `/kosync`.
 
 ## The capability and the setup
 
-`GET /server` lists `opds: true` on a server that has the catalog, and the flag
-is absent on an older one. It is always on: there is no switch, and nothing is
-listed until a person makes an e-reader token.
-[`GET` and `POST /me/reader-tokens`](reference.md#e-reader-tokens) carry
-`opds_path` (`"/opds"`) beside `kosync_path`. It is relative: a client puts the
-address it reaches the server at in front of it and shows the result as the
-catalog URL, with the account's `username` and the token's secret as the
-credentials.
+`GET /server` lists `opds: true` on a server that has the catalog. It has no
+switch. [`GET` and `POST /me/reader-tokens`](reference.md#e-reader-tokens) carry
+`opds_path` beside `kosync_path`, which a client turns into the catalog URL it
+shows.

@@ -4381,6 +4381,8 @@ Of the books with the id that the caller's access allows, the server takes the o
 holding the caller's reading place (the newest place first), then a book whose
 current ebook has the id, then the one whose id was seen most recently, then the
 lowest library id and path. With none, a push stores nothing and a pull is `{}`.
+The id samples parts of the file, so an edit elsewhere in it keeps the id: a place
+is always converted against the book's ebook as it is now.
 
 ## OPDS catalog
 
@@ -4388,8 +4390,6 @@ Capability `opds`, from 2.8.0. An OPDS 1.2 catalog of the books with an ebook at
 `/opds`, for an e-reader app to browse and download from, authenticated by an
 [e-reader token](#e-reader-tokens) as HTTP Basic. Its routes, feeds, paging,
 search and downloads have a page of their own: [OPDS catalog](opds.md).
-The id samples parts of the file, so an edit elsewhere in it keeps the id: a place
-is always converted against the book's ebook as it is now.
 
 ## Listening state
 
