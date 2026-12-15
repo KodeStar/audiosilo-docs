@@ -1576,7 +1576,14 @@ there (`bookDest`, `catalog.BookEbookAt`), so no handler has code of its own. A
 caller that fails the gate gets the book with no `ebook` and no `readalong`, and
 `404` from `/ebook`, `/readalong` and `/reading-progress`, as for a book with no
 ebook. A context with no value counts as visible, for the scanner and background
-jobs. The list cache keys on the answer, so a 2.7 player and a 2.8 player never
+jobs.
+
+The same answer gates a read-along from the narration (`narrationReadalong`). For a
+caller that fails the gate, the read-along estimate answers `from_narration: false`,
+the generate estimate answers `readalong_follows: false`, and queueing
+`readalong.align` for a book with no real ebook is `409 no_ebook`. Such a caller sees
+a book holding a narration EPUB as one with no ebook, so it would otherwise make a
+read-along the book already has. The list cache keys on the answer, so a 2.7 player and a 2.8 player never
 share a cached list.
 
 ## The listener's own state (`/me/*`)

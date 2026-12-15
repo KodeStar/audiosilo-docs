@@ -12341,7 +12341,8 @@ The `409` codes, each sent as `code`:
 - `no_ebook`: `readalong.align` for a book the index holds no real ebook for
   (none, or only a narration EPUB), checked before the queue, unless its
   library's `readalong_from_narration` is on and the Bridge says
-  `readalong_narration`
+  `readalong_narration`, and the caller sees narration EPUBs (a player before
+  2.8.0 is refused)
   ("this book has no ebook to align with its narration").
 
 `library_not_writable`, `cannot_contribute` and the open-job codes are checked
@@ -12422,7 +12423,7 @@ How each figure is worked out is in
 | `has.community_unknown` | `true` when the community couldn't be asked right now, so `has.community` is no answer (never read it as "none"); omitted otherwise |
 | `has.local` | what the book's indexed [`.audiosilo/` files](../../bridge/attachments.md) carry: `characters`, `recaps` and `description`. Every file the book has counts, one the community's own part masks on `/meta` included; `recaps` only with a recap list, never a `recaps.json` holding a whole-book summary alone. A part is generated here **and shown** when `has.local` has it and `has.community` doesn't, the rule the player reads from `/meta` as `work.generated` naming the part while the work carries its list (`work.generated.recaps` alone can mean a generated summary; see [who sees the action](../../bridge/generating.md#who-sees-the-action)) |
 | `earlier` | the books of the same library before this one in its first numbered series (any spelling), with no recap list generated here (a book whose `recaps.json` holds only a summary is listed) and, metadata on, none in the community (a book the community couldn't be asked about is left out): the nearest 10, in reading order, each with its own `asr_hours` and `agent_cost_usd` (costed from its audio). `[]` for none, and with `brief=1` |
-| `readalong_follows` | from 2.8.0: a generate job ending `done` would queue a `readalong.align` from the narration for the book (no real ebook, the library's switch on, a Bridge with `readalong_narration`). Also with `brief=1` |
+| `readalong_follows` | from 2.8.0: a generate job ending `done` would queue a `readalong.align` from the narration for the book (no real ebook, the library's switch on, a Bridge with `readalong_narration`). Always `false` for a caller that [doesn't see narration EPUBs](../auth-and-security.md#the-narration-epub-and-old-players), such as a player before 2.8.0. Also with `brief=1` |
 | `open_job` | the book's open `sidecars.generate` [job](#the-job-object), else the open job of another kind that refuses a generate job now, whose `kind` says so: a queued or working `chapters.detect`, `sidecars.contribute` (not a queued one held while the `contributions` module is off) or `readalong.align` job. Omitted when there is neither |
 
 | Status | Meaning |
@@ -12453,7 +12454,7 @@ With `kind=readalong.align` the answer is the read-along confirmation's:
 | `asr_hours` | one transcription of the book's whole audio at the Bridge's `asr_seconds_per_audio_hour`, as for generate (a loop-repair round and the heal's windows can add to it). Much less when the Bridge still has the book's transcript (a re-align takes minutes); never an agent |
 | `figures`, `writable` | as above |
 | `ebook` | the book's ebook (`{path, size, source?}`), `null` when it has none. With none, or only one with `source: "transcript"`, queueing is `409 no_ebook` unless `from_narration` |
-| `from_narration` | from 2.8.0: the job would write the EPUB from the narration. The book has no real ebook (`ebook` is `null` or carries `source: "transcript"`), its library's switch is on and the Bridge says `readalong_narration` |
+| `from_narration` | from 2.8.0: the job would write the EPUB from the narration. The book has no real ebook (`ebook` is `null` or carries `source: "transcript"`), its library's switch is on and the Bridge says `readalong_narration`. Always `false` for a caller that [doesn't see narration EPUBs](../auth-and-security.md#the-narration-epub-and-old-players), such as a player before 2.8.0 |
 | `transcripts` | from 2.8.0: `{held, until}`, whether the Bridge's last [transcripts report](#put-apiv1bridgetranscripts) keeps the book's transcript past now, and until when (`until` `null` when not held). `null` from a Bridge without `readalong_narration`, which never reports, and when the report can't be read. A hint only: the job's own check at its start decides |
 | `readalong` | the book's map now, as [`Book.readalong`](#get-apiv1librariesiditem); `null` for none |
 | `open_job` | the book's open `readalong.align` job, else the open `sidecars.generate` or `chapters.detect` job it would wait for; omitted when there is none |

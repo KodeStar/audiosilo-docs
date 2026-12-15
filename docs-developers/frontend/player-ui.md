@@ -458,7 +458,7 @@ The Text tab shows the playing book's ebook following its narration, through a
 | Who | The tab shows |
 |---|---|
 | a listener | once the map is in with a sentence to follow. Never while the map is on its way (no tab that vanishes a moment later), and never for an absent map, or a stale one the download keeps no copy of (a downloaded book's kept map still shows, [The ebook reader](reader.md#the-map)) |
-| an admin who may make one | always: a spinner while the map is on its way, and the Make offer where there is none to follow. For a book with no ebook, only once `fromNarration` is true |
+| an admin who may make one | for a book that reads, always. For a book with no ebook, once `fromNarration` is true. Either way, a spinner while the map is on its way, and the Make offer where there is none to follow |
 | anyone | when the map's read failed (`failure`, [The ebook reader](reader.md#the-map)): a notice by its reason, listed under [What `TextPanel` renders](#what-textpanel-renders). Never the Make offer, since a map may well be there and making it again takes hours |
 | nobody, an admin included | while the server's map waits for the network, or its read failed with no network, and the device holds no copy (`offline`). Nothing can be said or made meanwhile |
 
@@ -536,15 +536,18 @@ foot (`followPillRoom`), so the pill never covers the last line.
   stage `readalong_aligning` reads "Lining the text up with the narration".
 - **The confirmation** reads the estimate (`useReadalongEstimate`; fields in
   [State & data](state-and-data.md#read-along-usereadalong-and-usebookreadalong)).
-  It shows the source (the ebook's file name and the audio), "Up to" the
-  transcription (no estimate when the server has no `figures`), no AI agent, and
-  that results appear on this server. The job queues `{}`.
-- **From the narration** (the estimate's `from_narration`): the lead and
-  the source say the Bridge writes the ebook from the transcript. The transcription
-  line is `readalongTranscriptKey`, the console's `readalongDialogView`: the
-  estimate's `transcripts` held is "None: it uses the transcript it kept (until
-  *date*)", not held is "Transcribes again: up to *N*", and unknown (null, or an
-  older server) is "Up to *N*".
+  It shows the source (the ebook's file name and the audio), the transcription, no
+  AI agent, and that results appear on this server. The job queues `{}`.
+- **The transcription line** is `readalongTranscriptKey`, the console's
+  `readalongDialogView`, for every book. The server sends the estimate's
+  `transcripts` whenever its Bridge offers `readalong_narration`, whatever ebook the
+  book has. Held, it reads "None: it uses the transcript it kept (until *date*)",
+  without the date when `until` is missing. Not held, it reads "Transcribes again:
+  up to *N*". Unknown (null, or an older server), it reads "Up to *N*", or "No
+  transcription needed" at 0 hours. With no `figures`, there is no estimate.
+- **From the narration** (`readalongFromNarration`: the estimate's
+  `from_narration`, or a book whose ebook is a narration EPUB): the lead and the
+  source say the Bridge writes the ebook from the transcript.
 - **Held back** (`readalongBlockKey`) on `no_ebook`, on `library_not_writable`, on
   an open generate or detect job, or on the book's own open read-along job
   (`readalong_open`). A book with no ebook, or with a narration EPUB, is held back

@@ -41,11 +41,11 @@ It reads, downloads and follows the narration like any other ebook. The player s
 
 - The button on the book's page reads **Read · From the narration**.
 - The book's [About](book-page.md#about-this-book) card has an **Ebook** row that says **Written from the narration**.
-- The reader's top bar starts with **From the narration**, before the chapter and how far you are.
+- In the reader's top bar, the line under the title starts with **From the narration**, before the chapter and how far you are.
 
 ![A book's page with Read · From the narration beside the download button](/img/screenshots/web-player/book-read-narration.png)
 
-![The reader on an ebook written from the narration, its top bar starting with From the narration](/img/screenshots/web-player/reader-narration.png)
+![The reader on an ebook written from the narration, the line under the title in its top bar starting with From the narration](/img/screenshots/web-player/reader-narration.png)
 
 The text is what the Bridge heard, so it can have mistakes, such as misspelled names.
 
