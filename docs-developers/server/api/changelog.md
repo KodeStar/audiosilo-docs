@@ -26,8 +26,27 @@ Additions:
   it as any ebook. A real `.epub` found later replaces it. No capability flag:
   read `source` where it is present. See
   [Ebooks and the reading place](reference.md#ebooks-and-the-reading-place).
+- **KOReader sync.** Capability `kosync`. KOReader's "Progress sync" can use the
+  server as its custom sync server at `/kosync`: `GET /kosync/users/auth`,
+  `POST /kosync/users/create` (always `402`), `PUT /kosync/syncs/progress` and
+  `GET /kosync/syncs/progress/{document}`, in KOReader's own shapes. A place
+  KOReader pushes becomes the person's reading place in the book, and a pull
+  answers that place, by the same conflict rule as the reader. The listening
+  progress never moves. See [KOReader sync](reference.md#koreader-sync-kosync).
+- **E-reader tokens.** The credential KOReader signs in with, made from a session
+  only: `GET` and `POST /me/reader-tokens` and `DELETE /me/reader-tokens/{id}`.
+  A token works on the `/kosync` routes and nowhere else. A person holds up to
+  10, past which the mint is `409 reader_limit`; a demo account is
+  `403 demo_account`. See [E-reader tokens](reference.md#e-reader-tokens).
+- **Where a reading place came from.** A reading place a KOReader device pushed
+  carries `"source": "koreader"` on
+  [`/reading-progress`](reference.md#get-apiv1librariesidreading-progress) and
+  in `other_place`. It is omitted for any other place.
 
 Changes to existing routes:
+
+- `PUT /libraries/{id}/reading-progress` refuses a `device_id` that starts
+  `koreader:` (`400 device_id is reserved`). Those ids are KOReader sync's.
 
 - **Older players never see an ebook made from the narration.** A client that
   isn't `AudioSilo/2.8.0` or later (or the console, or `AudioSilo/dev`) gets such
