@@ -29,7 +29,7 @@ On a phone it opens the [full player](full-player.md). On a tablet or computer t
 Beside it:
 
 - **Download for offline** keeps the book on this device. See [Listen offline](offline-downloads.md#downloading-a-book).
-- **Read the ebook**, for a book with an EPUB. See [Read the ebook](reading-the-ebook.md).
+- **Read the ebook**, for a book with an EPUB. It reads **Read · From the narration** for an ebook a Bridge [wrote from the narration](reading-the-ebook.md#an-ebook-written-from-the-narration). See [Read the ebook](reading-the-ebook.md).
 - **Up next**: **Play next** or **Add to the end of Up next**. See [Choose what plays next](up-next.md).
 - **The heart** makes it a [favourite](browsing.md#favourites).
 - **Add to collection**. On a phone it's in the **More** menu.
@@ -57,7 +57,7 @@ If neither has one, your server's [Bridge](../admin/generating-characters-and-re
 
 ![An About card with a description generated on the server](/img/screenshots/web-player/book-about-generated.png)
 
-Under the description you'll find the publisher, release date, language and whether it's abridged, when known. Dates follow your region's format, such as *26 Jun 2012*. A book first published on another date also shows **First published**. Then come the book's **Genres** and **Tags**. Tap one to open the [Library](browsing.md#books) filtered to it.
+Under the description you'll find the publisher, release date, language and whether it's abridged, when known. Dates follow your region's format, such as *26 Jun 2012*. A book first published on another date also shows **First published**. A book whose ebook a Bridge [wrote from the narration](reading-the-ebook.md#an-ebook-written-from-the-narration) has an **Ebook** row that says **Written from the narration**. Then come the book's **Genres** and **Tags**. Tap one to open the [Library](browsing.md#books) filtered to it.
 
 When the community database matches the book to a free LibriVox recording, the card ends with **Also free on LibriVox**. It opens that recording's page on librivox.org or archive.org. The link never goes to any other site.
 

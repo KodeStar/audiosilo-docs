@@ -35,7 +35,7 @@ The listener's view is on [Reading the ebook](/users/listening/reading-the-ebook
 | The app's book | `src/reader/ebook-file.native.ts` (`localEbook`: the download's copy, else the cache file; `hasLocalEbook`; `clearEbookCache`; the web's `ebook-file.ts` has the last two), `book-chunks.ts` (`sendInChunks`, `CHUNK_BYTES`), the reader's `reader/src/chunks.js` |
 | The protocol | `src/reader/protocol.ts` (`parseReaderMessage`, `acceptReaderMessage`, `createHostChannel`) |
 | The place | `src/reader/reading-progress.ts` (queue, mirror, `lookupReadingPlace`, `jumpOffer`, `adoptServerPlace`) |
-| Read on the book page | `canRead` (`src/reader/can-read.ts`) in `src/components/book/hero-actions.tsx` |
+| Read on the book page | `canRead` (`src/reader/can-read.ts`) in `src/components/book/hero-actions.tsx`; an ebook written from the narration, `isNarrationEbook` in the same file ([below](#an-ebook-written-from-the-narration)) |
 | The EPUB in downloads | `manifest.ebookUri` (`book.epub`) in `src/downloads/store.ts`; see [Offline & PWA](offline.md#lifecycle) |
 | Text size and reading settings | `src/reader/reader-settings.ts` (per device, not synced: `audiosilo.readerFontScale`, the page colours `audiosilo.readerTheme`, Hide while reading `audiosilo.readerAutoHide`); the theme and size both screens use, `use-reader-appearance.ts` |
 | One session setup (both hosts) | `src/reader/reader-session.ts` (`startReaderSession`), `use-place-gate.ts` (`usePlaceGate`), `page-edge.tsx` (`PageEdges`, `narrowPageEdges`, `FollowPill`) |
@@ -321,7 +321,8 @@ The top bar holds:
 
 - close;
 - the title;
-- the section label and percentage;
+- the section label and percentage, led by "From the narration" for an
+  [ebook written from it](#an-ebook-written-from-the-narration);
 - Play or Pause, while the book is the one in the player (`narration.narrating`);
 - Contents, a `Sheet` of the TOC. The current entry is the first one named as the
   section on screen. It is bold on a muted row with `aria-current="location"`, and
@@ -436,6 +437,29 @@ not. The reader screen applies the same rule.
 
 The hero shows an outline **Read the ebook** button after the download (its own row
 on a phone). It pushes `readerHref(connectionId, libraryId, book.rel_path)`.
+
+### An ebook written from the narration
+
+For a book with no ebook of its own, a Bridge may write one from the transcript
+(`.audiosilo/readalong.epub`). The server sends it as the book's
+`ebook` with `source: 'transcript'` (`BookEbook.source`, omitted for a real ebook).
+It reads, downloads and follows like any ebook. Every label reads one predicate,
+`isNarrationEbook(ebook)` in `can-read.ts` (the console's name):
+
+| Where | What it says |
+|---|---|
+| the hero's Read button (`hero-actions.tsx`) | "Read · From the narration" (`reader.readNarration`); its accessibility label "Read from the narration: an ebook written from the audio" (`reader.readNarrationLabel`) |
+| About (`aboutContent` in `book-details-model.ts`) | an "Ebook" row, "Written from the narration". A real ebook gets no row: Read already says it |
+| the reader's top bar (`ReaderScreen`) | "From the narration · " before the section and percentage (`reader.whereNarration`), or "From the narration" alone before the place is known (`reader.fromNarration`) |
+| both reader frames' titles | "*title*, written from the narration" (`reader.frameTitleNarration`) |
+
+There is no client gate. The server sends such an ebook only to a player at 2.8.0 or
+later (`auth.SeesNarrationEbooks` on `X-AudioSilo-Client`): an older one gets no
+`ebook` and no `readalong` for that book, and a 404 on `/ebook`, `/readalong` and
+`/reading-progress`. Only a release commit bumps `expo.version`, so a build from
+`main` before the release cut sends the old version and doesn't see these ebooks.
+The user's view is in
+[An ebook written from the narration](/users/listening/reading-the-ebook#an-ebook-written-from-the-narration).
 
 ## The reading place
 
@@ -616,6 +640,11 @@ The admin's Make read-along offer lives in the Text tab. The listener's view is 
   server must have `bridge` and `readalong`, and its Bridge must list `readalong` in
   `ServerInfo.bridge.features`. An older server has neither flag, so the answer is
   never.
+- **`mayMakeFromNarration(user, server)`** is `mayMakeReadalong`
+  and the Bridge's `readalong_narration` feature: whether an admin may make a
+  read-along for a book with no ebook, by having the Bridge write the ebook from the
+  narration. Whether the book's library allows it is the server's to say (the
+  estimate's `from_narration`, [Player UI](player-ui.md#the-text-tab-read-along)).
 
 ### The map
 

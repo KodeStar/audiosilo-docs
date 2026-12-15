@@ -651,7 +651,7 @@ Account's signed-in devices and API keys). The pages that read every server list
 | `coverUrl(lib, path, { size, version })` | - | `cover_sizes` for `size` | `GET /libraries/{id}/cover?size=&v=` |
 | `communityCoverUrl(lib, path, coverUrl, { size })` | `useCommunityCover(cid, lib, path)` (a resolver, not a query) | `meta_covers` | `GET /libraries/{id}/meta/cover?path=&url=&size=` (see [Community covers](#community-covers-clientcommunitycoverurl)) |
 | `readalong(lib, path)` | `useReadalong(lib, path, { enabled, generatedAt }, connectionId?)`, behind `useBookReadalong` | `readalong` | `GET /libraries/{id}/readalong` (the map, checked span by span into a `CheckedReadalongMap`; see [Read-along](#read-along-usereadalong-and-usebookreadalong)) |
-| `readalongEstimate(lib, path)` | `useReadalongEstimate(lib, path, connectionId?)` | `bridge` | `GET /admin/bridge/estimate?kind=readalong.align` (`ReadalongEstimate`, admin only) |
+| `readalongEstimate(lib, path)` | `useReadalongEstimate(lib, path, connectionId?, { enabled, staleTime })` | `bridge` | `GET /admin/bridge/estimate?kind=readalong.align` (`ReadalongEstimate`, admin only) |
 | `librivoxSearch(q)` / `librivoxWork(id)` | `useLibrivoxSearch` / `useLibrivoxWork` | `metadata` (the page checks the whole gate; see [Find on LibriVox](library-and-browse.md#find-on-librivox-admin)) | `GET /admin/librivox/search`, `/admin/librivox/work` (admin only) |
 | `librivoxFetch(lib, id)` / `bridgeJob(id)` | `useAddLibrivox` / `useLibrivoxJob` | `metadata` / `bridge` | `POST /admin/librivox/fetch`, `GET /admin/bridge/jobs/{id}` (admin only) |
 
@@ -754,7 +754,7 @@ Cross-server screens ask per connection (`useCapabilitiesAll` and
 | `addresses` | the Account page's At home and away card (`useServerAddresses`) and the native address runner's refresh (`addressesQuery`); see [Connect and home/away addresses](connect-and-addresses.md#home-and-away-addresses) |
 | `household` | Home's Listening in the house row, the book page's In the house card and the sharing switch (`useHousehold`, `useSetHousehold`, `useHouseListening`); see [Listening in the house](listening-in-the-house.md) |
 | `ebooks` | Read the ebook on the book page (`canRead`, [the rule](reader.md#read-on-the-book-page)) and the reader screen's own check; see [The ebook reader](reader.md) |
-| `readalong` | the companion's Text tab, the full-screen reader's Follow narration (`readalongReady`), the admin's Make read-along (`mayMakeReadalong`, with `bridge` and the Bridge's `readalong` feature), the map in downloads (`wantsReadalong`); see [Read-along](reader.md#read-along-following-the-narration) |
+| `readalong` | the companion's Text tab, the full-screen reader's Follow narration (`readalongReady`), the admin's Make read-along (`mayMakeReadalong`, with `bridge` and the Bridge's `readalong` feature; for a book with no ebook, `mayMakeFromNarration` also needs its `readalong_narration` feature, and the estimate's `from_narration` decides), the map in downloads (`wantsReadalong`); see [Read-along](reader.md#read-along-following-the-narration) |
 | `upcoming` | Home's Coming up in your series, the `/upcoming` page and the You hub's Upcoming section (`useUpcomingAll`, `useUpcomingAvailable`; never asked for a kid); see [Upcoming releases](#upcoming-releases) |
 | `upcoming_calendar` | the Add to your calendar card's row for that connection (`calendarConnections`; never a kid's); see [The upcoming calendar](#the-upcoming-calendar) |
 | `upcoming_covers` | an upcoming item's real cover over its ghost (`UpcomingCover`, from the item's own connection, only when `true`, never while unknown); see [Upcoming releases](#upcoming-releases) |
@@ -825,7 +825,12 @@ hand-mirrored from the Bridge's `internal/readalong` mapfile. `ReadalongSpan` is
   the ebook first. `ReadalongEstimate` carries `asr_hours`, `figures`,
   `writable`, the book's `ebook` (null when the job would be refused with 409
   `no_ebook`), its current `readalong`, and the `open_job` that a new job would
-  be or wait for.
+  be or wait for. A server from 2.8.0 adds `from_narration` (the job writes the ebook
+  from the transcript: no real ebook, the library's switch on, the Bridge's
+  `readalong_narration`) and `transcripts` (`{held, until}`, or null when not
+  known), both absent on an older server. `enabled` and `staleTime` (default 0)
+  serve the Text tab, which asks only for a book with no ebook and keeps the answer
+  a minute; the confirmation shares its key and reads afresh.
 - **The job** is `readalong.align`, queued with `useQueueBridgeJob` and params
   `{}`. Its result on `done` is `ReadalongAlignResult`: the file written,
   `coverage`, `sections`, `spans`, `audio_gaps`, `heal_windows`, `transcribed`

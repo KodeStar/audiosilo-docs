@@ -442,14 +442,23 @@ The Text tab shows the playing book's ebook following its narration, through a
 - the book;
 - whether it reads (`canRead`, the server's EPUB or the download's);
 - its map (`useBookReadalong`);
-- whether this person may make one (`mayMakeReadalong`, for a book that reads).
+- whether this person may make one (`mayMakeReadalong`, for a book that reads, or
+  one the Bridge can write from the narration);
+- `fromNarration`: the book has no ebook and its read-along can be
+  made from the narration. Its read-along estimate (`useReadalongEstimate` with
+  `enabled`) is asked only for a loaded book with no ebook that is not a podcast
+  episode, and only by an admin with `mayMakeFromNarration` (`readalong-gating.ts`:
+  `mayMakeReadalong`, and the Bridge lists `readalong_narration`). The player never
+  sees the library's Read-along from the narration switch, so it goes by the
+  estimate's `from_narration`. The answer stands for a minute (`staleTime`), and the
+  tab shows only once it is in, so a Make offer never vanishes.
 
 `textTab` decides whether the tab shows:
 
 | Who | The tab shows |
 |---|---|
 | a listener | once the map is in with a sentence to follow. Never while the map is on its way (no tab that vanishes a moment later), and never for an absent map, or a stale one the download keeps no copy of (a downloaded book's kept map still shows, [The ebook reader](reader.md#the-map)) |
-| an admin who may make one | always: a spinner while the map is on its way, and the Make offer where there is none to follow |
+| an admin who may make one | always: a spinner while the map is on its way, and the Make offer where there is none to follow. For a book with no ebook, only once `fromNarration` is true |
 | anyone | when the map's read failed (`failure`, [The ebook reader](reader.md#the-map)): a notice by its reason, listed under [What `TextPanel` renders](#what-textpanel-renders). Never the Make offer, since a map may well be there and making it again takes hours |
 | nobody, an admin included | while the server's map waits for the network, or its read failed with no network, and the device holds no copy (`offline`). Nothing can be said or made meanwhile |
 
@@ -508,7 +517,9 @@ foot (`followPillRoom`), so the pill never covers the last line.
 
 **The admin's empty state**, when there is no map to follow:
 
-- "No read-along for this book yet" and what a read-along is;
+- "No read-along for this book yet" and what a read-along is (for a book with no
+  ebook, `player.companion.textNarrationHint`: the Bridge can write one from the
+  narration);
 - or, for a stale map, "The read-along is out of date" with why (`textStaleEbook`,
   `textStaleAudio`, by the server's `reason`);
 - then `MakeReadalongOffer` ("Make read-along", or "Make the read-along again").
@@ -528,9 +539,19 @@ foot (`followPillRoom`), so the pill never covers the last line.
   It shows the source (the ebook's file name and the audio), "Up to" the
   transcription (no estimate when the server has no `figures`), no AI agent, and
   that results appear on this server. The job queues `{}`.
+- **From the narration** (the estimate's `from_narration`): the lead and
+  the source say the Bridge writes the ebook from the transcript. The transcription
+  line is `readalongTranscriptKey`, the console's `readalongDialogView`: the
+  estimate's `transcripts` held is "None: it uses the transcript it kept (until
+  *date*)", not held is "Transcribes again: up to *N*", and unknown (null, or an
+  older server) is "Up to *N*".
 - **Held back** (`readalongBlockKey`) on `no_ebook`, on `library_not_writable`, on
   an open generate or detect job, or on the book's own open read-along job
-  (`readalong_open`). A refused queue reads in the app's words
+  (`readalong_open`). A book with no ebook, or with a narration EPUB, is held back
+  unless the estimate says `from_narration`. While the Bridge offers
+  `readalong_narration`, a narration EPUB says so in its own words
+  (`bridge.readalong.narrationOff`: the library's switch is off), and so does the
+  server's 409 `no_ebook` for it. A refused queue reads in the app's words
   (`readalongRefusalKey`). In turn, Generate is held back while a read-along job is
   open (`readalong_open`, "This book's read-along is being made").
 - **Lifetime:** an open confirmation belongs to the book (`useBridgeJobSurface`), so

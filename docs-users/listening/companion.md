@@ -47,7 +47,23 @@ On a phone, the **Text** chip under the player's actions opens it.
 
 The Text tab doesn't save a reading place. For that, use the [ebook reader](reading-the-ebook.md#follow-the-narration), which can follow the narration too.
 
-Text needs your server on version 2.6.0 or later and, on a phone or tablet, the app on 2.6.0 or later. A book without a read-along has no Text tab. Neither does one whose ebook or audio changed since its read-along was made.
+Text needs your server on version 2.6.0 or later and, on a phone or tablet, the app on 2.6.0 or later. A book without a read-along has no Text tab. Neither does one whose ebook or audio changed since its read-along was made. An admin is the exception: the tab offers to make the read-along (see [Make a read-along from the player](../admin/making-read-along.md#from-the-player)).
+
+### A book with no ebook {/* #a-book-with-no-ebook */}
+
+As an admin, you can make a read-along for a book that has no ebook, when its library has
+[Read-along from the narration](../admin/making-read-along.md#read-along-without-an-ebook) turned on.
+The Bridge writes the ebook from the narration, then lines it up. Play the book and open **Text**:
+it says the book has no ebook and offers **Make read-along**.
+
+![The Make read-along confirmation over the Text tab, for a book with no ebook](/img/screenshots/web-player/readalong-narration-dialog.png)
+
+The confirmation says the Bridge writes the ebook from the audio. Under **Transcription**,
+it says **None: it uses the transcript it kept**, with the date the Bridge deletes that
+transcript, or **Transcribes again** with how long that can take.
+
+The tab shows only once the server says the book can have one. It needs the app on
+2.8.0 or later, server 2.8.0 and Bridge 0.8.0 or later. Listeners never see it.
 
 A [downloaded](offline-downloads.md) book keeps its read-along, so Text works offline. It keeps working online too, even once the server's read-along is out of date, as long as it matches the downloaded ebook.
 

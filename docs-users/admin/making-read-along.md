@@ -70,6 +70,10 @@ tap **Make read-along** for the estimate. When it is out of date, the button
 reads **Make the read-along again**. Once you confirm, the tab shows the job's
 progress, then the text.
 
+A book with no ebook has a Text tab for you too, when the Bridge can
+[write its ebook from the narration](#read-along-without-an-ebook) (see
+[A book with no ebook](../listening/companion.md#a-book-with-no-ebook)).
+
 Offline, the confirmation shows an estimate only if it loaded one a few
 minutes before, and **Make read-along** waits until you reconnect.
 
@@ -132,7 +136,12 @@ To turn it on:
 3. Click **Save changes**.
 
 With it on, the Read-along card of a book with no ebook
-offers **Make read-along**. The confirmation says whether the Bridge still keeps
+offers **Make read-along**, and so does the player's
+[Text tab](../listening/companion.md#a-book-with-no-ebook) for an admin.
+
+![The Read-along card of a book with no ebook: no ebook and no read-along yet, with Make read-along](/img/screenshots/admin/book-readalong-narration.png)
+
+The confirmation says whether the Bridge still keeps
 the book's transcript, and until when. If not, it says the Bridge must transcribe the book again, and
 how many hours that can take.
 
@@ -152,8 +161,16 @@ Bridge couldn't clean up a stretch of the transcript, that chapter isn't
 highlighted.
 
 Listeners read it and follow the narration as with any ebook. The player shows
-it from version 2.8.0, on the web and in the apps. Older apps don't show it at
-all. The console labels it **Ebook · From the narration** on the book's page.
+it from version 2.8.0, on the web and in the apps, and says where it came from:
+the button reads **Read · From the narration**, the book's About card has an
+**Ebook** row that says **Written from the narration**, and the reader's top bar
+starts with **From the narration** (see
+[An ebook written from the narration](../listening/reading-the-ebook.md#an-ebook-written-from-the-narration)).
+Older apps don't show it at all.
+
+The console labels it **Ebook · From the narration** on the book's page.
+
+![The top of a book's page in the console with the Ebook · From the narration chip](/img/screenshots/admin/book-hero-narration.png)
 
 The ebook and its read-along stay on your server. The Bridge never shares them
 with the community.
