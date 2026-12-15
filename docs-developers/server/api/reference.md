@@ -4205,7 +4205,7 @@ in KOReader's own shapes, not the [error envelope](index.md#error-envelope-and-s
 | Route | Auth | Answer |
 |---|---|---|
 | `GET /kosync/users/auth` | e-reader token | `200 {"authorized":"OK"}` (KOReader's Login) |
-| `POST /kosync/users/create` | *Public* | always `403` (KOReader's Register) |
+| `POST /kosync/users/create` | *Public* | always `402` (KOReader's Register) |
 | `PUT /kosync/syncs/progress` | e-reader token | `200 {"document","timestamp"}` (a push) |
 | `GET /kosync/syncs/progress/{document}` | e-reader token | `200` the place, or `200 {}` (a pull) |
 
@@ -4257,7 +4257,9 @@ when the person taps Login.
 { "code": 2002, "message": "Registration is disabled. Make an e-reader token in AudioSilo (You > Reading)." }
 ```
 
-with status `403`. KOReader shows the message as it is.
+with status `402`. KOReader shows the message as it is (on this route it reads
+the message only for `201` and `402`; any other status shows "Unknown server
+error").
 
 ### `PUT /kosync/syncs/progress`
 

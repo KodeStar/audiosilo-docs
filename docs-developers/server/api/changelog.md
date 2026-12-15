@@ -28,7 +28,7 @@ Additions:
   [Ebooks and the reading place](reference.md#ebooks-and-the-reading-place).
 - **KOReader sync.** Capability `kosync`. KOReader's "Progress sync" can use the
   server as its custom sync server at `/kosync`: `GET /kosync/users/auth`,
-  `POST /kosync/users/create` (always `403`), `PUT /kosync/syncs/progress` and
+  `POST /kosync/users/create` (always `402`), `PUT /kosync/syncs/progress` and
   `GET /kosync/syncs/progress/{document}`, in KOReader's own shapes. A place
   KOReader pushes becomes the person's reading place in the book, and a pull
   answers that place, by the same conflict rule as the reader. The listening
