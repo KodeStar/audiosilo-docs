@@ -480,12 +480,12 @@ the write.
    one number, against the book's position in the title's series, else the book's
    main series' position. That one counts only when the title names no series
    or the [folder code](#series-positions-in-the-books-listing) confirms it.
-   The comparison needs a single number on each side. A position is a number
-   only when it is a plain decimal (`source.ParsePosition`: ASCII digits with at
-   most one decimal point, such as `3` or `2.5`, spaces around it ignored). A sign, an
-   exponent, hex, underscores, `NaN` or `Inf` is no number, and neither is a range
-   such as `5-6`. The same rule reads Audible's listings and the Bridge's
-   metadata matching.
+   The comparison needs a single number on each side. A position is a number only
+   when it is a plain decimal (`source.ParsePosition`: ASCII digits, then at most
+   one point with digits after it, such as `3` or `2.5`, spaces around it ignored).
+   A sign, an exponent, hex, underscores, `NaN`, `Inf`, `.5` or `3.` is no number,
+   and neither is a range such as `5-6`. The same rule reads Audible's listings and
+   the Bridge's metadata matching.
 3. Then the single best score keeps the match.
 4. A tie for the best keeps none, unless every tied title is the same work
    (`WorkKey`: the folded title, the folded authors in any order and the series

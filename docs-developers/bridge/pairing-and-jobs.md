@@ -677,8 +677,9 @@ sent, as it is for an answer with no `Date`.
 
 Only the newest report's answer sets the lease: `jobs.Reporter.report` numbers
 the reports, and `ConfirmLease` reports beside the keepalive. An older report's
-answer that arrives after a newer one is ignored, such as a park's, which carries
-no lease. A running answer with no `lease_until` leaves the last lease.
+answer that arrives after a newer one, such as a park's, sets no lease, though
+its cancel and a moved path still count. A running answer with no `lease_until`
+leaves the last lease.
 
 ### When the server returns 429
 
@@ -691,8 +692,9 @@ can send it again.
 reader of the header (RFC 9110), for answers from the server, Audible and feeds
 alike. It reads either form:
 
-- **Delay seconds**: ASCII digits only. A sign or a fraction makes the header
-  invalid, and a number too large for any wait saturates.
+- **Delay seconds**: ASCII digits only, spaces around them ignored. A sign or a
+  fraction makes the header invalid, and a number too large for any wait
+  saturates.
 - **An HTTP date**: read against the answer's own `Date`, else the Bridge's clock,
   so a clock skew between the two hosts doesn't change the wait.
 
@@ -744,14 +746,18 @@ asked again: the link has already spent the job's budget on it.
 #### On the Bridge's page
 
 After a 429 the page says when to try again (`app.retryWhen`): the `Retry-After`'s
-wait, or "in a minute" with no valid header. Pairing [words it](#pairing) as the
-server limiting pairing requests. On the Accounts tab, a 429 on the list of people
-says the server is limiting the Bridge's requests and when to reload the page. A
-429 on an account's change or removal comes back from the page's own API as a
-refusal (a `422`) that says "The server is limiting the Bridge's requests. Try
-again in 2 minutes." A sign-in's finish spends its sign-in whatever the server
-answers, so its 429 says to open the Amazon sign-in again after the wait
-(`app.finishError`), not to finish the same one again.
+wait (rounded up to whole seconds or minutes, "now" for a zero), or "in a minute"
+with no valid header. Pairing [words it](#pairing) as the server limiting pairing
+requests. On the Accounts tab, a 429 on the list of people says the server is
+limiting the Bridge's requests and when to reload the page. A 429 on an account's
+change comes back from the page's own API as a refusal (a `422`) that says "The
+server is limiting the Bridge's requests. Try again in 2 minutes." A removal is no
+refusal: the Bridge forgets the account whatever the server answers, and a 429
+leaves the warning "the server didn't confirm the removal, so the Bridge will try
+again". The Bridge asks the server again later, not before the `Retry-After`. A
+sign-in's finish spends its sign-in whatever the server answers, so its 429 says to
+open the Amazon sign-in again after the wait (`app.finishError`), not to finish the
+same one again.
 
 ### Cancelling
 
