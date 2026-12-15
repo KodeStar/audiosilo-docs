@@ -12207,7 +12207,9 @@ The kinds:
   - It is refused for a book the index holds no real ebook for (`no_ebook`,
     checked before the queue). From 2.8.0 such a book (none, or only a narration
     EPUB) is queued instead when its library's `readalong_from_narration` is on
-    and the Bridge's last heartbeat says `readalong_narration`: the Bridge then
+    and the Bridge's last heartbeat says `readalong_narration`, and the caller
+    sees narration EPUBs (not a player before 2.8.0, nor a request with no
+    `X-AudioSilo-Client` header): the Bridge then
     writes the EPUB from the transcript beside the map
     ([from the narration](../../bridge/readalong.md#from-the-narration)).
   - From 2.8.0 a `sidecars.generate` or `chapters.detect` job that ends `done`
