@@ -8757,6 +8757,19 @@ again. A `503` (over metaserve's match budget) or any other `5xx` from
   (`asin` or `isbn`), `narrator` (`full`, `surname` or `none`, sent narrators only)
   and `language` (`same` or `other`, when both are known). `recording_id` is the
   recording an identifier named. At one score an identifier hit comes first.
+- From 2.8.0, with no `language` sent (neither the book, its tag nor its library
+  states one) and nothing typed, a work in another language than the one the
+  book's title clearly is in is left out when it scored on its series listing
+  alone: `reasons.series` `position`, a `reasons.title` under 0.3 and no
+  identifier hit (`otherLanguageListing`). The title's language comes from its
+  function words (`match.TitleLanguage`: two or more of one language and none of
+  another, so "The Sign of the Four" is English and "Die Another Day" says
+  nothing). Such a work is another language's volume at the book's position in a
+  series of the same name: "Der Avalon-Ritus", the second volume of a German
+  "Sherlock Holmes" series, scored 83 for "The Sign of the Four". A work whose
+  language is unknown, or whose title agrees, is kept, and a typed search shows
+  every work. A match run asks for one hit more than it keeps while the rule can
+  apply, so a work left out still leaves a runner-up for the best's lead.
 - On the fallback search an identifier hit scores 100 (with
   `reasons.identifier`) and names the recording it resolved to in
   `recording_id`; a search hit has no `reasons`, and its score weighs
