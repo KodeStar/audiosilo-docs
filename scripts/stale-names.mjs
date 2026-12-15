@@ -45,7 +45,8 @@ const grepMatches = (dir, ref, pattern, ...paths) => gitGrep(dir, ref, ['-hoE', 
 /**
  * Every route the server's mux registers, as a path (methods dropped): each
  * "METHOD /path" literal, and each path constant a pattern joins to a method
- * ("GET "+oidcStartPath). A bare "/api/v1/..." string is not counted: most are
+ * ("GET "+oidcStartPath), with the literal it may join after it
+ * ("GET "+kosyncPath+"/users/auth"). A bare "/api/v1/..." string is not counted: most are
  * prefixes the code compares with, or another service's URLs.
  */
 export function routesFrom(patterns, constants) {
@@ -53,8 +54,8 @@ export function routesFrom(patterns, constants) {
   for (const lit of patterns) {
     const m = lit.match(/^"[A-Z]+ (\/[^"]*)"$/);
     if (m) out.add(m[1]);
-    const c = lit.match(/^"[A-Z]+ "\s*\+\s*(\w+)$/);
-    if (c && constants[c[1]]) out.add(constants[c[1]]);
+    const c = lit.match(/^"[A-Z]+ "\s*\+\s*(\w+)(?:\s*\+\s*"(\/[^"]*)")?$/);
+    if (c && constants[c[1]]) out.add(constants[c[1]] + (c[2] ?? ''));
   }
   return [...out].sort();
 }
@@ -120,7 +121,12 @@ function readServer(server, rev) {
     }),
   );
   const routes = routesFrom(
-    grepMatches(server, ref, '"(GET|POST|PUT|PATCH|DELETE|HEAD) (/[A-Za-z0-9_./{}$-]*"|"[[:space:]]*\\+[[:space:]]*[A-Za-z0-9_]+)', ...goFiles),
+    grepMatches(
+      server,
+      ref,
+      '"(GET|POST|PUT|PATCH|DELETE|HEAD) (/[A-Za-z0-9_./{}$-]*"|"[[:space:]]*\\+[[:space:]]*[A-Za-z0-9_]+([[:space:]]*\\+[[:space:]]*"/[A-Za-z0-9_./{}$-]*")?)',
+      ...goFiles,
+    ),
     constants,
   );
   const configFiles = git(server, 'ls-tree', '--name-only', `${ref}:internal/config`)

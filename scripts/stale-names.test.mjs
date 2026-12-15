@@ -53,10 +53,22 @@ test('routeKnown: a route the server does not have', () => {
 
 test('routesFrom: method patterns and the path constants joined to a method only', () => {
   const routes = routesFrom(
-    ['"GET /api/v1/server"', '"POST /api/v1/libraries/{id}/history"', '"GET "+oidcStartPath', '"HEAD "+p', '"/api/v1/works/"'],
-    {oidcStartPath: '/api/v1/auth/oidc/start'},
+    [
+      '"GET /api/v1/server"',
+      '"POST /api/v1/libraries/{id}/history"',
+      '"GET "+oidcStartPath',
+      '"PUT "+kosyncPath+"/syncs/progress"',
+      '"HEAD "+p',
+      '"/api/v1/works/"',
+    ],
+    {oidcStartPath: '/api/v1/auth/oidc/start', kosyncPath: '/kosync'},
   );
-  assert.deepEqual(routes, ['/api/v1/auth/oidc/start', '/api/v1/libraries/{id}/history', '/api/v1/server']);
+  assert.deepEqual(routes, [
+    '/api/v1/auth/oidc/start',
+    '/api/v1/libraries/{id}/history',
+    '/api/v1/server',
+    '/kosync/syncs/progress',
+  ]);
 });
 
 test('configKeysFrom: yaml tags through the section structs, lists not walked', () => {
