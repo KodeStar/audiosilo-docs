@@ -244,8 +244,10 @@ support separately.
 
 `audible` is true only with its toggle on and an online Bridge offering `audible`.
 It gates the console's [Audible routes](#audible-accounts) and the scheduled polls.
-The Bridge's own Audible routes work either way. Only the console reads it. The
-player has no Audible surface and doesn't mirror it.
+The Bridge's own Audible routes work either way. The console reads it, and so
+does the Bridge's Accounts card, which says the module is off only on an
+explicit `false` (absent counts as unknown). The player has no Audible surface
+and doesn't mirror it.
 
 `oidc` says [single sign-on](#single-sign-on) can run: `auth.oidc.enabled` was on
 at start, the provider config has no problem and `public_url` is set. It is sent

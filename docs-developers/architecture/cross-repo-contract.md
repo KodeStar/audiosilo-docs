@@ -674,8 +674,10 @@ By what decides their value, the flags are:
   module's toggle **and** its Bridge requirement are met, and is sent `false`
   otherwise. The console reads `contributions` to offer contributing. `podcasts`
   needs the `podcast` Bridge feature and gates actions, while reads stay core and
-  players older than 2.2.0 are excluded. Only the console reads `audible`
-  ([seam 16](#audible-accounts)).
+  players older than 2.2.0 are excluded. The console reads `audible`, and so
+  does the Bridge's Accounts card, which takes only an explicit `false` as off
+  (absent or unreadable is unknown), so the server keeps sending `false` while
+  the module is off ([seam 16](#audible-accounts)).
 - **Podcast protocol flags:** `podcast_fetch:true` is an independent protocol flag,
   sent even when the Bridge is offline or the module is off. Older servers omit it
   ([seam 17](#17-podcast-shows-feeds-and-client-visibility)). `podcast_discovery` is
