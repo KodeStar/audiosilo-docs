@@ -44,18 +44,21 @@ const grepMatches = (dir, ref, pattern, ...paths) => gitGrep(dir, ref, ['-hoE', 
 
 /**
  * Every route the server's mux registers, as a path (methods dropped): each
- * "METHOD /path" literal, and each path constant a pattern joins to a method
- * ("GET "+oidcStartPath), with the literal it may join after it
- * ("GET "+kosyncPath+"/users/auth"). A bare "/api/v1/..." string is not counted: most are
- * prefixes the code compares with, or another service's URLs.
+ * "METHOD /path" literal, and each pattern that joins a method to path constants
+ * and literals ("GET "+oidcStartPath, "GET "+kosyncPath+"/users/auth"). A join
+ * naming a constant we don't know is dropped. A bare "/api/v1/..." string is not
+ * counted: most are prefixes the code compares with, or another service's URLs.
  */
 export function routesFrom(patterns, constants) {
   const out = new Set();
   for (const lit of patterns) {
     const m = lit.match(/^"[A-Z]+ (\/[^"]*)"$/);
     if (m) out.add(m[1]);
-    const c = lit.match(/^"[A-Z]+ "\s*\+\s*(\w+)(?:\s*\+\s*"(\/[^"]*)")?$/);
-    if (c && constants[c[1]]) out.add(constants[c[1]] + (c[2] ?? ''));
+    const c = lit.match(/^"[A-Z]+ "((?:\s*\+\s*(?:\w+|"[^"]*"))+)$/);
+    if (!c) continue;
+    const parts = c[1].split('+').slice(1).map((p) => p.trim());
+    const path = parts.map((p) => (p.startsWith('"') ? p.slice(1, -1) : constants[p]));
+    if (path.every((p) => p !== undefined) && path[0].startsWith('/')) out.add(path.join(''));
   }
   return [...out].sort();
 }
@@ -124,7 +127,7 @@ function readServer(server, rev) {
     grepMatches(
       server,
       ref,
-      '"(GET|POST|PUT|PATCH|DELETE|HEAD) (/[A-Za-z0-9_./{}$-]*"|"[[:space:]]*\\+[[:space:]]*[A-Za-z0-9_]+([[:space:]]*\\+[[:space:]]*"/[A-Za-z0-9_./{}$-]*")?)',
+      '"(GET|POST|PUT|PATCH|DELETE|HEAD) (/[A-Za-z0-9_./{}$-]*"|"([[:space:]]*\\+[[:space:]]*([A-Za-z0-9_]+|"[A-Za-z0-9_./{}$-]*"))+)',
       ...goFiles,
     ),
     constants,

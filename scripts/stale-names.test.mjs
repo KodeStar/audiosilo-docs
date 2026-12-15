@@ -58,6 +58,8 @@ test('routesFrom: method patterns and the path constants joined to a method only
       '"POST /api/v1/libraries/{id}/history"',
       '"GET "+oidcStartPath',
       '"PUT "+kosyncPath+"/syncs/progress"',
+      '"GET "+"/v2"+kosyncPath',
+      '"POST "+kosyncPath+unknownPath',
       '"HEAD "+p',
       '"/api/v1/works/"',
     ],
@@ -68,6 +70,7 @@ test('routesFrom: method patterns and the path constants joined to a method only
     '/api/v1/libraries/{id}/history',
     '/api/v1/server',
     '/kosync/syncs/progress',
+    '/v2/kosync',
   ]);
 });
 
