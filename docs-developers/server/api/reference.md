@@ -8774,20 +8774,27 @@ again. A `503` (over metaserve's match budget) or any other `5xx` from
   language is unknown, or whose title agrees, is kept, and a typed search shows
   every work.
 - From 2.8.0, with nothing typed, a book that states a pack of volumes leaves
-  out a single volume of its series (`packVolume`). The book states one by its
-  title or its folder's (`match.PackOf`: a span that is its first number once
-  the series is out, "Dragon Heart 1-3", or a box-set form, "Box Set",
-  "Omnibus", "The Complete Collection" or "The Complete Series"), or by a range
-  series position (books 1-3). A work is left out when metaserve ties it to the
-  book's series (`reasons.series` `position`, `name` or `conflict`) and it has no
-  identifier hit, unless it is itself the same pack: a range position in one of
-  its series, or a title or subtitle stating a pack, with the same span when
-  both name one. metaserve reads a span's first number as the book's volume, so
+  out a single volume of its series (`packVolume`). The book states one by a
+  range series position (books 1-3), or by its title or a folder book's folder
+  name (a file book never reads its folder) through `match.PackOf`: a span that
+  is the first number once the series is out, stands in the title as written,
+  rises from above 0 and has no part word (part, chapter, disc, episode, track,
+  act) before it ("Dragon Heart 1-3", "Books 01 - 03"), or, when the title names
+  no volume number, a box-set form ("Box Set", "Box-Set", "Omnibus", "The
+  Complete Collection"). A work with no identifier hit is left out when
+  metaserve ties it to the book's series (`reasons.series` `position` or
+  `conflict`, or `name` while it holds a single position there), unless it is
+  itself the same pack: a range position in any of its series, its title or its
+  subtitle stating a pack, with the same span when both name one. So a work
+  tied by the series' name alone with no position ("The Mistborn Trilogy") is
+  kept. metaserve reads a span's first number as the book's volume, so
   "Dragon Heart 1-3" at volume 1's length was proposed as "Dragon Heart - Book 1:
   Stone Will" at 91. A work whose details weren't read (a run's runner-up stub)
   is kept.
-- A match run asks for one hit more than it keeps while either rule above can
-  apply, so a work left out still leaves a runner-up for the best's lead.
+- A match run asks for more hits than it keeps while a rule above may leave one
+  out (`askLimit`): one more for the language rule, 6 more for the pack rule,
+  which leaves out every volume ranked above the pack (metaserve answers at
+  most 20). So a work left out still leaves a runner-up for the best's lead.
 - On the fallback search an identifier hit scores 100 (with
   `reasons.identifier`) and names the recording it resolved to in
   `recording_id`; a search hit has no `reasons`, and its score weighs

@@ -164,6 +164,13 @@ set:
 - A tail naming a pack (`: The Complete Collection`, `Omnibus`, `Anthology`) is
   no longer dropped as a genre subtitle, so `Dragon Heart: The Complete
   Collection` stays a box set rather than the bare series name.
+- `PackOf` reports whether a title, once each series is out, states a pack of
+  volumes: a span that is its first number, stands in the title as written,
+  rises from above 0 and has no part word before it (`Dragon Heart 1-3`, not
+  `Parts 1-2`, `10-4` or `Vol. 2 - Dungeon Diving 102`), or a box-set form
+  (`Box Set`, `Box-Set`, `Omnibus`, `The Complete Collection`) when the title
+  names no volume number. The server's match uses it to leave single volumes
+  out of a pack book's candidates.
 
 `BestWith` accepts opt-in `Options` and returns the winning score
 (`ScoreASIN`, 10, for an ASIN match). The zero value uses the same rules as
