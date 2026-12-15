@@ -8,9 +8,10 @@
 #      of them left off the server; capture-web.mjs adds it as a podcast
 #      library for its podcast shots and removes it again), one book's
 #      EPUB (2d, fetched once from Project Gutenberg), another's EPUB with
-#      the read-along map a Bridge made for it (2e) and a second recording of
+#      the read-along map a Bridge made for it (2e), a second recording of
 #      Alice (2f, .cache/recordings; capture-web.mjs copies it into the
-#      library for its pass and removes it again),
+#      library for its pass and removes it again) and The Gift of the Magi
+#      for the narration EPUB's shots (2g, .cache/narration, likewise),
 #   3. starts a demo-mode server (port 8790) serving the frontend's web export,
 #      plus a second --setup instance (port 8791) for the first-run setup shots
 #      (the --setup page and the console's "Set up your server" flow),
@@ -146,7 +147,7 @@ shot_wanted() { # <file>
 }
 
 # Whether SHOTS_ONLY keeps any manifest shot whose <field> is <value>: `capture
-# setup`, `capture bridge`, `readalong true`, `audible true`.
+# setup`, `capture bridge`, `readalong true`, `audible true`, `narration true`.
 manifest_wanted() { # <field> <value>
   (cd "$HERE" && FIELD="$1" VALUE="$2" node --input-type=module -e '
     import {SHOTS} from "./manifest.mjs";
@@ -293,6 +294,27 @@ if [ "${SKIP_SEED:-0}" != "1" ] && manifest_wanted recordings true; then
   MAX_FILES="${MAX_FILES:-3}" bash "$SERVER/scripts/seed-librivox.sh" "$RECORDINGS" \
     alice_wonderland_0711_librivox \
     || echo "  ! the second recording failed to seed: the recordings shots will fail"
+fi
+
+# ── 2g. A book for read-along from the narration (Bridge Phase 3d) ────────
+# LibriVox's The Gift of the Magi, the recording a real Bridge wrote
+# fixtures/gift-of-the-magi.readalong.epub from, for the manifest's `narration: true`
+# shots. Like 2f it is seeded into .cache/narration, never the library: the capture
+# scripts copy it in for their pass and remove it again (lib.mjs, withNarrationBook).
+# A copy a stopped run left in the library is removed first.
+NARRATION="$CACHE/narration"
+rm -rf "$LIBRARY/O. Henry/The Gift of the Magi"
+rmdir "$LIBRARY/O. Henry" 2>/dev/null || true
+if [ "${SKIP_SEED:-0}" != "1" ] && manifest_wanted narration true; then
+  echo "==> seeding The Gift of the Magi into $NARRATION"
+  if bash "$SERVER/scripts/seed-librivox.sh" "$NARRATION" giftofmagi; then
+    # Its MP3's artist tag reads "henry_o": an Audiobookshelf metadata.json names the
+    # author as a listener's library would.
+    printf '{"title": "The Gift of the Magi", "authors": ["O. Henry"]}\n' \
+      > "$NARRATION/O. Henry/The Gift of the Magi/metadata.json"
+  else
+    echo "  ! The Gift of the Magi failed to seed: the narration shots will fail"
+  fi
 fi
 
 # ── 3. Servers ──────────────────────────────────────────────────────────────

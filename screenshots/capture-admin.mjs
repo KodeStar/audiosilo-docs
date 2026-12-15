@@ -66,6 +66,7 @@ import {
   tid,
   waitForScans,
   wanted,
+  withNarrationBook,
   DESKTOP_CONTEXT,
 } from './lib.mjs';
 
@@ -1355,13 +1356,14 @@ const DETECT_SHOTS = ['admin/health-detect-chapters.png', 'admin/detect-chapters
   'admin/book-detect-chapters.png', 'admin/book-chapters-working.png', 'admin/book-chapters-generated.png'];
 const READALONG_SHOTS = ['admin/readalong-dialog.png', 'admin/book-readalong.png'];
 const LIBRIVOX_SHOTS = ['admin/librivox.png'];
+const NARRATION_SHOTS = ['admin/book-readalong-narration.png', 'admin/book-hero-narration.png'];
 // The stand-in's heartbeat. The server keeps a heartbeat it just saved as the
 // current one, so the next GET /server sees it at once.
 const standInHeartbeat = (status) => api(bridgeToken, 'PUT', '/bridge/status', status, BRIDGE_CLIENT);
 await step('settings: bridge', async () => {
   if (!wanted('admin/settings-bridge.png', 'admin/bridge-pair.png', 'admin/bridge-setup.png', 'admin/bridge-jobs-cancelled.png',
     'admin/settings-bridge-paired.png', ...GENERATE_SHOTS, ...STORY_SHOTS, ...DETECT_SHOTS,
-    ...READALONG_SHOTS, ...LIBRIVOX_SHOTS)) return;
+    ...READALONG_SHOTS, ...NARRATION_SHOTS, ...LIBRIVOX_SHOTS)) return;
   const info = await api(null, 'GET', '/server');
   if (!info?.capabilities || !('bridge' in info.capabilities)) throw new Error('this server build has no Bridge');
   try {
@@ -1842,6 +1844,56 @@ await step('bridge: make a read-along', async () => {
     await rm(mapFile, {force: true});
     await rescan().catch(() => {});
   }
+});
+
+// ── Read-along from the narration (Bridge Phase 3d) ─────────────────────────
+// NARRATION_BOOK (The Gift of the Magi, run.sh section 2g) copied into the library for
+// this step (withNarrationBook), the library's switch turned on, and the stand-in offering
+// readalong.align with readalong_narration (so the Bridge's features list it) and
+// reporting that it holds the book's transcript for 20 more days: the book, with no ebook
+// and no read-along, offers Make read-along on its Read-along card. Then it holds the
+// ebook a real Bridge wrote from its narration, and its hero shows the Ebook · From the
+// narration chip. Nothing is queued; the switch, the transcripts report and the
+// heartbeat go back afterwards, and the book leaves the library again.
+await step('bridge: read-along from the narration', async () => {
+  if (!wanted(...NARRATION_SHOTS)) return;
+  if (!bridgeToken || !bridgeStatus) throw new Error('no stand-in Bridge was paired');
+  if (!library?.root) throw new Error('no seeded library');
+  await withNarrationBook(api, token, library, async ({book, withEbook}) => {
+    await api(token, 'PATCH', `/admin/libraries/${library.id}`, {readalong_from_narration: true});
+    await standInHeartbeat({
+      ...bridgeStatus, kinds: [...bridgeStatus.kinds, 'readalong.align'], readalong_narration: true,
+    });
+    await api(bridgeToken, 'PUT', '/bridge/transcripts', {
+      books: [{library_id: book.library_id, path: book.path, until: stamp(Date.now() + 20 * DAY)}],
+    }, BRIDGE_CLIENT);
+    try {
+      const card = page.locator('[aria-labelledby="readalong-title"]');
+      await open(page, bookRoute(book), (p) => p.getByRole('heading', {name: 'Details', exact: true}));
+      await card.getByText(/^No ebook and no read-along yet/).waitFor({timeout: 15000});
+      await card.getByRole('button', {name: 'Make read-along', exact: true}).waitFor({timeout: 15000});
+      await card.scrollIntoViewIfNeeded();
+      await sleep(800);
+      await shoot(page, 'admin/book-readalong-narration.png', {clip: around([await card.boundingBox()])});
+
+      if (wanted('admin/book-hero-narration.png')) {
+        await withEbook(async () => {
+          await open(page, bookRoute(book), (p) => p.getByRole('heading', {name: 'Details', exact: true}));
+          await page.getByText(/From the narration/).first().waitFor({timeout: 15000});
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await sleep(800);
+          const title = await page.getByRole('heading', {level: 1}).first().boundingBox();
+          await shoot(page, 'admin/book-hero-narration.png', {
+            clip: {x: 0, y: 0, width: DESKTOP_CONTEXT.viewport.width, height: Math.min(900, title.y + title.height + 170)},
+          });
+        });
+      }
+    } finally {
+      await api(bridgeToken, 'PUT', '/bridge/transcripts', {books: []}, BRIDGE_CLIENT).catch(() => {});
+      await standInHeartbeat(bridgeStatus).catch(() => {});
+      await api(token, 'PATCH', `/admin/libraries/${library.id}`, {readalong_from_narration: false}).catch(() => {});
+    }
+  });
 });
 
 // ── Add from LibriVox ────────────────────────────────────────────────────────

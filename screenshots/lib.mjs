@@ -1,6 +1,7 @@
 // Shared helpers for the screenshot capture scripts.
 import {spawnSync} from 'node:child_process';
-import {mkdir} from 'node:fs/promises';
+import {copyFile, cp, mkdir, rm, rmdir} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -31,6 +32,59 @@ export const PODCAST_DIRECTORY = (root) => path.join(path.dirname(path.resolve(r
 
 // A content path as the API's `?path=` query.
 export const pathQuery = (relPath) => `?path=${encodeURIComponent(relPath)}`;
+
+// Read-along from the narration (Bridge Phase 3d): fixtures/gift-of-the-magi.readalong.epub
+// is the ebook a real Bridge (audiosilo-bridge 4843882) wrote from the transcript of
+// LibriVox's The Gift of the Magi (archive.org `giftofmagi`), byte for byte. run.sh seeds
+// that recording into NARRATION_DIR (section 2g), never the library: withNarrationBook
+// copies it in for a pass and removes it again, so no other shot shows it.
+export const NARRATION_EPUB = path.join(FIXTURES, 'gift-of-the-magi.readalong.epub');
+export const NARRATION_DIR = path.join(CACHE, 'narration');
+export const NARRATION_BOOK = {author: 'O. Henry', title: 'The Gift of the Magi', path: 'O. Henry/The Gift of the Magi'};
+
+// Runs `fn` while the seeded library (`library`, {id, root}: its id and its folder on disk)
+// holds NARRATION_BOOK with no ebook: copied in from NARRATION_DIR and read by a scan of
+// the library, as admin `token` through `api` (an apiClient). `fn` gets the admin list's
+// book and `withEbook(fn2)`, which runs `fn2` while the book holds the narration EPUB where
+// a Bridge writes it (`.audiosilo/readalong.epub`, read in by a rescan of the book) and
+// removes it again after. Afterwards the book goes and the library is scanned again; a
+// copy a stopped run left behind is replaced first.
+export async function withNarrationBook(api, token, library, fn) {
+  const src = path.join(NARRATION_DIR, NARRATION_BOOK.path);
+  const dest = path.join(library.root, NARRATION_BOOK.path);
+  if (!existsSync(src)) throw new Error(`no ${src}: run.sh seeds it (section 2g)`);
+  const scan = async () => {
+    await api(token, 'POST', `/admin/libraries/${library.id}/scan`);
+    await waitForScans(api, token, 60000);
+  };
+  await rm(dest, {recursive: true, force: true});
+  await cp(src, dest, {recursive: true});
+  try {
+    await scan();
+    const list = await api(token, 'GET', `/admin/books?author=${encodeURIComponent(NARRATION_BOOK.author)}&limit=50`);
+    // The author is metadata.json's (run.sh section 2g).
+    const book = (list?.books ?? []).find((b) => b.path === NARRATION_BOOK.path);
+    if (!book) throw new Error(`the scan did not index ${NARRATION_BOOK.title}`);
+    const file = path.join(dest, '.audiosilo', 'readalong.epub');
+    const rescan = () => api(token, 'POST', `/admin/libraries/${library.id}/book/rescan${pathQuery(book.path)}`);
+    const withEbook = async (fn2) => {
+      await mkdir(path.dirname(file), {recursive: true});
+      await copyFile(NARRATION_EPUB, file);
+      try {
+        await rescan();
+        return await fn2();
+      } finally {
+        await rm(file, {force: true});
+        await rescan().catch(() => {});
+      }
+    };
+    return await fn({book, withEbook});
+  } finally {
+    await rm(dest, {recursive: true, force: true});
+    await rmdir(path.dirname(dest)).catch(() => {}); // the author's folder, once empty
+    await scan().catch(() => {});
+  }
+}
 
 // Every visited tab page (and every page further down a stack) stays mounted but
 // hidden, so a test id or a button name can match several elements: always act on

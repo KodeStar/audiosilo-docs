@@ -406,6 +406,26 @@ EPUB, or put the old EPUB back in `.cache`. The
 captures run after every other web profile, since playing the book makes it the
 demo user's latest; `READALONG_SHOTS` in `capture-web.mjs` says what each one does.
 
+The read-along from the narration shots (Bridge Phase 3d:
+`web-player/book-read-narration.png`, `web-player/reader-narration.png`,
+`web-player/readalong-narration-dialog.png`, `admin/book-readalong-narration.png`,
+`admin/book-hero-narration.png`) need an ebook a Bridge wrote from a narration.
+`fixtures/gift-of-the-magi.readalong.epub` is a real one (14 KB, sha256 `4ce45fbf...`,
+written by Bridge 4843882 from LibriVox's The Gift of the Magi, archive.org
+`giftofmagi`). `run.sh` (section 2g) seeds that recording into `.cache/narration`, never
+the library, when a manifest shot marked `narration: true` is wanted. Each pass copies
+it into the library and scans, then removes it and scans again (`withNarrationBook` in
+`lib.mjs`), so no other shot shows it; the EPUB goes into its `.audiosilo/` folder as
+`readalong.epub` only for the shots that show it. The server shows such an ebook only
+to a player at 2.8.0 or later, so until a release makes the export 2.8.0, the web pass
+sends the player's `X-AudioSilo-Client` as 2.8.0 (a Playwright route,
+`asNarrationPlayer`; the player's service worker leaves API calls to the network). The
+player's dialog is a throwaway admin's (deleted afterwards with its audit and event
+rows), its Bridge and read-along estimate stood in for by routes. The console's step
+uses the stand-in Bridge: the library's Read-along from the narration switch on, a
+heartbeat with `readalong_narration`, and `PUT /bridge/transcripts` holding the book's
+transcript for 20 days; all three go back afterwards.
+
 The web player's browse shots need state the seeded library doesn't carry.
 Before warming the demo session, `capture-web.mjs` signs in as the admin
 (`run.sh` passes `ADMIN_PASSWORD`), sets **series overrides** on four seeded
