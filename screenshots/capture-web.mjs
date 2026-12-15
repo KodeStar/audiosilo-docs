@@ -37,7 +37,6 @@ import {
   LIBRIVOX_QUERY,
   HOUR,
   MIN,
-  NARRATION_BOOK,
   PHONE,
   PODCAST_DIRECTORY,
   addHousehold,
@@ -3376,24 +3375,16 @@ const NARRATION_SHOTS = {
 const NARRATION_PLAYER = '2.8.0';
 const NARRATION_ADMIN = 'sam';
 
-// Send the served player's `X-AudioSilo-Client` as NARRATION_PLAYER on `ctx` when it
-// says an older version. The player's service worker leaves API calls to the network, so
-// every one passes this route.
+// Send the served player's `X-AudioSilo-Client` as NARRATION_PLAYER on `ctx` (the gate is
+// that version or later, so a newer export loses nothing). The player's service worker
+// leaves API calls to the network, so every one passes this route.
 async function asNarrationPlayer(ctx) {
   const origin = new URL(BASE).origin;
-  const min = NARRATION_PLAYER.split('.').map(Number);
-  const older = (v) => {
-    for (let i = 0; i < 3; i++) if (v[i] !== min[i]) return v[i] < min[i];
-    return false;
-  };
   await ctx.route(
     (url) => url.origin === origin && url.pathname.startsWith('/api/'),
-    (route) => {
-      const headers = route.request().headers();
-      const m = /^AudioSilo\/(\d+)\.(\d+)\.(\d+)/.exec(headers['x-audiosilo-client'] ?? '');
-      if (m && older(m.slice(1).map(Number))) headers['x-audiosilo-client'] = `AudioSilo/${NARRATION_PLAYER} (web)`;
-      return route.continue({headers});
-    },
+    (route) => route.continue({
+      headers: {...route.request().headers(), 'x-audiosilo-client': `AudioSilo/${NARRATION_PLAYER} (web)`},
+    }),
   );
 }
 
@@ -3421,7 +3412,7 @@ async function captureNarration() {
   await asAdmin(async (admin) => {
     const [lib] = (await api(admin, 'GET', '/admin/libraries'))?.libraries ?? [];
     if (!lib) throw new Error('no seeded library');
-    await withNarrationBook(api, admin, {id: lib.id, root: LIBRARY_DIR}, async ({withEbook}) => {
+    await withNarrationBook(api, admin, {id: lib.id, root: LIBRARY_DIR}, async ({book, withEbook}) => {
       // A throwaway admin plays the book (the full player opens only on a loaded book),
       // so its place and listening never reach the console's shots: deleted again
       // afterwards, with this pass's audit and event rows.
@@ -3430,20 +3421,21 @@ async function captureNarration() {
         const user = await api(admin, 'POST', '/admin/users', {username: NARRATION_ADMIN, password: HOUSE_PASSWORD, role: 'admin'});
         const ctx = await newCaptureContext();
         try {
-          await step('narration: make read-along dialog', () => narrationDialog(ctx));
+          await step('narration: make read-along dialog', () => narrationDialog(ctx, book));
         } finally {
           await ctx.close();
           await api(admin, 'DELETE', `/admin/users/${user.id}`).catch((e) => console.log(`  ! ${NARRATION_ADMIN} left: ${e.message}`));
           dropFeedRows(marks);
         }
       }
-      if (wanted(NARRATION_SHOTS.book, NARRATION_SHOTS.reader)) await withEbook(narrationEbookShots);
+      if (wanted(NARRATION_SHOTS.book, NARRATION_SHOTS.reader)) await withEbook(() => narrationEbookShots(book));
     });
   });
 }
 
-// The demo session's book page and reader for the book with its narration EPUB.
-async function narrationEbookShots() {
+// The demo session's book page and reader for `book` (the admin list's) with its
+// narration EPUB.
+async function narrationEbookShots(book) {
   console.log('== read-along from the narration (1440x900) ==');
   const ctx = await newCaptureContext({storageState: AUTH});
   await asNarrationPlayer(ctx);
@@ -3451,18 +3443,13 @@ async function narrationEbookShots() {
   try {
     await page.goto(BASE, {waitUntil: 'networkidle', timeout: 45000});
     await sleep(2000);
-    const {cid, token} = await playerSession(page);
-    const {lib, find} = await seededBooks(token);
-    const book = find(NARRATION_BOOK.title);
-    if (!book) throw new Error(`no ${NARRATION_BOOK.title} in the library`);
+    const {cid} = await playerSession(page);
     await step('narration: book page', async () => {
-      await page.goto(bookUrl(lib.id, cid, book.rel_path), {waitUntil: 'networkidle', timeout: 45000});
+      await page.goto(bookUrl(book.library_id, cid, book.path), {waitUntil: 'networkidle', timeout: 45000});
       await tid(page, 'read-action').getByText('Read · From the narration').waitFor({timeout: 15000});
       await firstVisible(page.getByText('Written from the narration', {exact: true})).waitFor({timeout: 15000});
       await imagesLoaded(page, '/cover');
-      await sleep(SETTLE_MS);
-      await page.mouse.move(0, 0);
-      await shoot(page, NARRATION_SHOTS.book);
+      await settleShoot(page, NARRATION_SHOTS.book, SETTLE_MS);
     });
     if (wanted(NARRATION_SHOTS.reader)) {
       await step('narration: reader', async () => {
@@ -3482,19 +3469,17 @@ async function narrationEbookShots() {
   }
 }
 
-// The admin's Make read-along confirmation from the companion's Text tab (see above).
-async function narrationDialog(ctx) {
+// The admin's Make read-along confirmation from the companion's Text tab on `book` (the
+// admin list's; see above).
+async function narrationDialog(ctx, book) {
   const page = await ctx.newPage();
   await page.goto(BASE + 'connect', {waitUntil: 'networkidle', timeout: 45000});
   await probeServer(page, new URL(BASE).origin);
   await signInWithPassword(page, NARRATION_ADMIN, HOUSE_PASSWORD);
   await tid(page, 'ready-screen').waitFor({timeout: 15000});
-  const {cid, token} = await playerSession(page);
-  const {lib, find} = await seededBooks(token);
-  const book = find(NARRATION_BOOK.title);
-  if (!book) throw new Error(`no ${NARRATION_BOOK.title} in the seeded library`);
-  await routeNarrationBridge(ctx, book.rel_path);
-  await page.goto(bookUrl(lib.id, cid, book.rel_path), {waitUntil: 'networkidle', timeout: 45000});
+  const {cid} = await playerSession(page);
+  await routeNarrationBridge(ctx, book.path);
+  await page.goto(bookUrl(book.library_id, cid, book.path), {waitUntil: 'networkidle', timeout: 45000});
   await tid(page, 'book-page').waitFor({timeout: 15000});
   await playThenPause(page);
   await expandPlayer(page);
@@ -3502,9 +3487,7 @@ async function narrationDialog(ctx) {
   await firstVisible(page.getByText(/^This book has no ebook\. The Bridge can write one/)).waitFor({timeout: 15000});
   await tid(page, 'readalong-make').click({timeout: 8000});
   await tid(page, 'readalong-estimate').getByText(/^None: it uses the transcript it kept/).waitFor({timeout: 15000});
-  await sleep(SETTLE_MS);
-  await page.mouse.move(0, 0);
-  await shoot(page, NARRATION_SHOTS.dialog);
+  await settleShoot(page, NARRATION_SHOTS.dialog, SETTLE_MS);
 }
 
 await step('read-along from the narration', captureNarration);
