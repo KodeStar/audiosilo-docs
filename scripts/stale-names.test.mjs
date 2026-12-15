@@ -51,7 +51,7 @@ test('routeKnown: a route the server does not have', () => {
   }
 });
 
-test('routesFrom: method patterns and the path constants joined to a method only', () => {
+test('routesFrom: method patterns, the path constants joined to a method, and a handler map\'s path keys', () => {
   const routes = routesFrom(
     [
       '"GET /api/v1/server"',
@@ -62,14 +62,20 @@ test('routesFrom: method patterns and the path constants joined to a method only
       '"POST "+kosyncPath+unknownPath',
       '"HEAD "+p',
       '"/api/v1/works/"',
+      '\t\topdsPath:                    a.handleOPDSRoot',
+      '\t\topdsPath + "/authors/books": a.handleOPDSAuthorBooks',
+      '\t\tunknownPath + "/x":          a.handleX',
+      '\t\tname:                        a.handleY',
     ],
-    {oidcStartPath: '/api/v1/auth/oidc/start', kosyncPath: '/kosync'},
+    {oidcStartPath: '/api/v1/auth/oidc/start', kosyncPath: '/kosync', opdsPath: '/opds', name: 'ebook'},
   );
   assert.deepEqual(routes, [
     '/api/v1/auth/oidc/start',
     '/api/v1/libraries/{id}/history',
     '/api/v1/server',
     '/kosync/syncs/progress',
+    '/opds',
+    '/opds/authors/books',
     '/v2/kosync',
   ]);
 });
