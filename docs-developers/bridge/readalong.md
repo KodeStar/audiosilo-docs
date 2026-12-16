@@ -619,7 +619,8 @@ book's library; nothing was written."
 2. **Choose each chapter's text.** A chapter whose every touched window healed
    takes its words. A chapter with a window that didn't heal takes its
    `transcripts-repaired/` plain text instead (else its `transcripts-text/`,
-   else its words joined; a `narration.Passage`), split into
+   else its words joined by the narration's own rule, `narration.JoinedText`; a
+   `narration.Passage`), split into
    paragraphs on blank lines, else every 8 sentences. Its sentences have no
    times, so they are map gaps with no highlight, rather than words that repeat.
 3. **Build the EPUB** (`narration.Build`) into `readalong/narration.epub`, with
@@ -641,6 +642,15 @@ clock and no I/O. It takes the title, authors, narrators, language (the
 transcript's, else `und`), chapters, whole-book words and passages, and returns
 the EPUB's bytes and its sentences in document order.
 
+- **Words.** The ASR's pieces are joined into words first (`joinTokens`), so a
+  whisper.cpp transcript (sub-word tokens) reads as prose: a piece with a leading
+  space starts a word, a piece without one joins the word before it ("A" +
+  "udible", "didn" + "'t"), and a piece of closing punctuation joins the word
+  before it even with a space ("Audible ." becomes "Audible."). A pause of 2.0 s
+  or more starts a new word whatever the spacing. The runs either side of a
+  passage are joined apart. The same rule fixes mlx's "eighty -seven" and
+  "LibriVox .org". Kept transcripts store each piece with its leading space, so
+  a Make again on one comes out the same as a fresh transcription.
 - **Sections.** One XHTML file per chapter, each word placed by its start time.
   A chapter with nothing in it is left out. With at most one chapter there is one
   section, titled the book. An untitled chapter is "Part N". The `<h1>` is the
