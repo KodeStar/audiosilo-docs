@@ -66,7 +66,7 @@ Your server has an **OPDS catalog** of every book with an ebook that you can ope
 
 ![KOReader's All ebooks list from the server's catalog: four books, each with its author](/img/screenshots/koreader/opds-catalog.png)
 
-The catalog lists the same books you can read in AudioSilo, including an [ebook written from the narration](reading-the-ebook.md#an-ebook-written-from-the-narration), marked **From the narration**. When you can reach more than one library, each library has its own entry too.
+The catalog lists the same books you can read in AudioSilo, including an [ebook written from the narration](reading-the-ebook.md#an-ebook-written-from-the-narration), marked **From the narration**. When you can reach ebooks in more than one library, each of those libraries has its own entry too.
 
 Other e-reader apps that read OPDS catalogs can use the same address and sign-in.
 
@@ -90,18 +90,20 @@ You can't connect an e-reader from a member's card. A grown-up member connects t
 
 A kid's account can have e-readers too. The e-reader then reaches only the kid's books, in sync and in the catalog. To connect one on a device the kid is signed in on:
 
-1. On the [Household page](household.md), under the kid's name in **On this device**, turn **Kids mode** off.
+1. As yourself (hold **Grown-ups** first if the kid is listening), open the [Household page](household.md). Under the kid's name in **On this device**, turn **Kids mode** off.
 2. On [Who's listening?](profiles.md#whos-listening), choose the kid.
 3. Open their account page, connect the e-reader, and set up KOReader with what it shows.
 4. Switch back to yourself and turn **Kids mode** on again.
 
 The e-reader then shows on the kid's card on your Household page, where you can end it.
 
+An e-reader connected on a device where you signed the kid in goes with that sign-in. It stops syncing if you sign that device out with the kid, or change your password on another device. Connect it again then.
+
 ## Good to know
 
 - **Your listening place never moves by itself.** Reading on the e-reader moves only your reading place in the ebook, never where you are in the audiobook.
 - **Use Login, not Register.** KOReader's **Register** button doesn't make an account on AudioSilo. Make the token on your account page instead.
 - **Open books from KOReader itself.** On Android, open a book from KOReader's file browser or its history, not with another app's **Open with**. Some KOReader versions then sync the book as the one opened before it.
-- **Too many tries.** Connecting and ending e-readers share a limit with password and API key changes: 10 from one network in 15 minutes. After that, wait up to 15 minutes and try again.
+- **Too many tries.** Connecting and ending e-readers share a limit with other account changes, such as your password and API keys: 10 from one network in 15 minutes. After that, wait up to 15 minutes and try again.
 - **Your password and the admin.** Changing your password keeps your e-readers working. The admin can end them all at once from the [admin console](../admin/users-and-invites.md#devices).
 - **Demo accounts** can't connect an e-reader.
