@@ -1005,8 +1005,9 @@ only the kid's own books. Making and ending spend the
 [self-service](#self-service-account) limit (10 attempts per IP per 15 minutes,
 `429` with `Retry-After`); listing does not. `kosync_path` (`"/kosync"`) and,
 from the `opds` capability, `opds_path` (`"/opds"`) are relative: the client puts
-the address it reaches the server at in front of each, as KOReader's custom sync
-server and as the catalog URL.
+the server's address in front of each, as KOReader's custom sync server and as
+the catalog URL (the player uses the server's away address when it has one, else
+the address it reaches the server at).
 
 ### `GET /api/v1/me/reader-tokens`
 

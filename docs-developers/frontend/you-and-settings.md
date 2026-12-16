@@ -327,7 +327,8 @@ event for 30 days.
 The card lists the person's live
 [e-reader tokens](../server/api/reference.md#e-reader-tokens) from
 `GET /me/reader-tokens`. Each row shows the name, `Made {date}`, and
-`Last synced {ago}` or "Not used yet" (`ereaderSeen`). User guide:
+`Last synced {ago}` or "Not used yet" (`ereaderDetail`; a member's row shows
+`ereaderSeen` alone). User guide:
 [KOReader and e-readers](/users/listening/koreader).
 
 - **Connect an e-reader** asks for a name (1 to 100 code points,
