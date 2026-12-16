@@ -73,6 +73,10 @@ The app there starts in kids mode by itself. See [Their devices](household.md#th
 
 The kids screen says to ask a grown-up. Hold **Grown-ups**, choose yourself, open the [Household page](household.md#when-a-member-is-signed-out-on-this-device), and tap **Sign in again** on the child's card.
 
+### E-readers
+
+A kid's account can sync an e-reader with KOReader. The e-reader reaches only the kid's books. A grown-up connects it with kids mode off. See [Kids](koreader.md#kids) on the e-readers page.
+
 ### Links in kids mode
 
 Kids mode never opens a sign-in link or pairing QR code. It asks a grown-up to open the link after leaving kids mode. The link isn't used up.

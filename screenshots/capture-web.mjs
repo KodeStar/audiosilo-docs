@@ -18,7 +18,11 @@
 //      own API (the grown-up member through the add dialog, or the API when only the
 //      Household page shot wants one), driven through the UI for the profiles, Household
 //      page, kids mode and house shots and, through a local https proxy, the Cast shot,
-//      then deleted again.
+//      then deleted again,
+//   4. e-readers: a throwaway owner and their kid member, each with an e-reader token
+//      signed in to KOReader sync once, shot through the same https proxy (the Account
+//      page's E-readers card and its Connect dialog, the kid's member card), then
+//      deleted again.
 import {chromium} from 'playwright';
 import path from 'node:path';
 import http from 'node:http';
@@ -2228,8 +2232,8 @@ async function unprovisionHouse(house) {
 
 // The Household page, by its route (`you?section=household` on a phone). A reload is a
 // launch, and with two people on the device it asks "Who's listening?" first: close it.
-async function openHousehold(page, route = 'household') {
-  await page.goto(BASE + route, {waitUntil: 'networkidle', timeout: 45000});
+async function openHousehold(page, route = 'household', base = BASE) {
+  await page.goto(base + route, {waitUntil: 'networkidle', timeout: 45000});
   const household = tid(page, 'household-page');
   await household.or(tid(page, 'profiles-screen')).waitFor({timeout: 15000});
   if (await tid(page, 'profiles-close').count()) await tid(page, 'profiles-close').click({timeout: 8000});
@@ -3491,6 +3495,125 @@ async function narrationDialog(ctx, book) {
 }
 
 await step('read-along from the narration', captureNarration);
+
+// ── E-readers (KOReader sync and the OPDS catalog, v2.8.0) ─────────────────
+// A throwaway owner (EREADER_OWNER, through the admin API) with a kid household member
+// (Pip, signed in through the member route), each with an e-reader token made through
+// the player's own API and signed in to /kosync once, so its row reads "Last synced".
+// The owner signs in to a fresh browser through the local https proxy at PROXY_HOST, so
+// the dialog's addresses read https://books.example.test/kosync and /opds, not a loopback
+// address. Shots: the Connect an e-reader dialog (a token made from the card), the
+// E-readers card, and Pip's member card on the Household page. Deleting the owner
+// afterwards deletes Pip, their tokens and sessions with them; this pass's audit and
+// event rows go too. Three token writes and one member add spend the account limit
+// (10 per address per 15 minutes).
+const EREADER_SHOTS = {
+  card: 'web-player/account-ereaders.png',
+  made: 'web-player/account-ereader-made.png',
+  member: 'web-player/household-member-ereaders.png',
+};
+const EREADER_OWNER = 'nora';
+const EREADER_KID = 'Pip';
+const TALL_VIEWPORT = {width: 1440, height: 1200};
+
+// Sign `secret` in to KOReader sync once, as KOReader does (its MD5 as x-auth-key), so the
+// token's last_seen moves.
+async function kosyncSignIn(username, secret) {
+  const res = await fetch(new URL('/kosync/users/auth', BASE), {
+    headers: {
+      accept: 'application/vnd.koreader.v1+json',
+      'x-auth-user': username,
+      'x-auth-key': createHash('md5').update(secret).digest('hex'),
+    },
+  });
+  if (!res.ok) throw new Error(`kosync sign-in for ${username}: ${res.status}`);
+}
+
+async function captureEreaders() {
+  if (!wanted(...Object.values(EREADER_SHOTS))) return;
+  await asAdmin(async (admin) => {
+    const marks = feedMarks();
+    const stale = ((await api(admin, 'GET', '/admin/users'))?.users ?? []).filter((u) => u.username === EREADER_OWNER);
+    for (const u of stale) await api(admin, 'DELETE', `/admin/users/${u.id}`).catch(() => {});
+    const made = await api(admin, 'POST', '/admin/users', {username: EREADER_OWNER, password: HOUSE_PASSWORD, role: 'user'});
+    const ownerId = made?.user?.id ?? made?.id;
+    try {
+      const [library] = (await api(admin, 'GET', '/admin/libraries')).libraries;
+      await api(admin, 'POST', '/admin/library-access', {user_id: ownerId, library_id: library.id});
+      const {token: owner} = await api(null, 'POST', '/auth/login', {
+        username: EREADER_OWNER, password: HOUSE_PASSWORD, device_name: `${EREADER_OWNER}'s phone`,
+      });
+      // The owner's Kobo Clara, used once; the card's other row is the one the dialog makes
+      // (or, with no dialog shot wanted, one made here), newer and not used yet.
+      const kobo = await api(owner, 'POST', '/me/reader-tokens', {name: 'Kobo Clara'});
+      await kosyncSignIn(EREADER_OWNER, kobo.secret);
+      if (!wanted(EREADER_SHOTS.made)) await api(owner, 'POST', '/me/reader-tokens', {name: 'Kindle Paperwhite'});
+      let kidId = null;
+      if (wanted(EREADER_SHOTS.member)) {
+        const {member, session} = await api(owner, 'POST', '/me/household/members', {
+          name: EREADER_KID, kind: 'kid', access: 'all', sign_in_here: true,
+        });
+        kidId = member.id;
+        const pip = await api(session.token, 'POST', '/me/reader-tokens', {name: `${EREADER_KID}'s Kobo`});
+        await kosyncSignIn(member.username, pip.secret);
+      }
+      await withHttpsPlayer(PROXY_HOST, async (proxyBrowser, origin) => {
+        const ctx = await newCaptureContext({ignoreHTTPSErrors: true}, proxyBrowser);
+        const page = await ctx.newPage();
+        try {
+          await page.goto(`${origin}/web/connect`, {waitUntil: 'networkidle', timeout: 45000});
+          await probeServer(page, origin);
+          await signInWithPassword(page, EREADER_OWNER, HOUSE_PASSWORD);
+          await tid(page, 'ready-screen').waitFor({timeout: 15000});
+          await firstVisible(page.getByRole('button', {name: 'Start listening'})).click({timeout: 8000});
+          await tid(page, 'top-bar-profile').click({timeout: 15000});
+          await firstVisible(page.getByRole('menuitem', {name: /^Account on /})).click({timeout: 8000});
+          const card = tid(page, 'ereaders-card');
+          await card.getByText('Kobo Clara', {exact: true}).waitFor({timeout: 15000});
+          if (wanted(EREADER_SHOTS.made)) {
+            await step('e-readers: connect dialog', () =>
+              fitted(page, () => page.setViewportSize(TALL_VIEWPORT), async () => {
+                await tid(page, 'ereaders-connect').click({timeout: 8000});
+                await tid(page, 'ereaders-name').fill('Kindle Paperwhite');
+                await tid(page, 'ereaders-connect-confirm').click({timeout: 8000});
+                const dialog = tid(page, 'ereader-made');
+                await dialog.getByText(`${origin}/kosync`).waitFor({timeout: 15000});
+                await sleep(SETTLE_MS);
+                await page.mouse.move(0, 0);
+                await shootElement(page, dialog, EREADER_SHOTS.made, 0);
+                await tid(page, 'ereader-made-done').click({timeout: 8000});
+                await dialog.waitFor({state: 'detached', timeout: 8000});
+              }),
+            );
+          }
+          if (wanted(EREADER_SHOTS.card)) {
+            await step('e-readers: card', async () => {
+              await card.getByText('Kindle Paperwhite', {exact: true}).waitFor({timeout: 15000});
+              await shootElement(page, card, EREADER_SHOTS.card, 16);
+            });
+          }
+          if (kidId) {
+            await step('e-readers: member card', () =>
+              fitted(page, () => page.setViewportSize(TALL_VIEWPORT), async () => {
+                await openHousehold(page, 'household', `${origin}/web/`);
+                const member = tid(page, `member-${kidId}`);
+                await member.getByText(`${EREADER_KID}'s Kobo`, {exact: true}).waitFor({timeout: 15000});
+                await shootElement(page, member, EREADER_SHOTS.member);
+              }),
+            );
+          }
+        } finally {
+          await ctx.close();
+        }
+      });
+    } finally {
+      await api(admin, 'DELETE', `/admin/users/${ownerId}`).catch((e) => console.log(`  ! ${EREADER_OWNER} left: ${e.message}`));
+      dropFeedRows(marks);
+    }
+  });
+}
+
+await step('e-readers', captureEreaders);
 
 await step('demo', async () => {
   const ctx = await browser.newContext({viewport: {width: 1440, height: 900}, deviceScaleFactor: 2, colorScheme: 'dark'});

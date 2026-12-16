@@ -76,6 +76,17 @@ server and sample books, never a debug or test application id, and keep the
 status bar out of the phone crops. The emulator captures a round watch as a square
 with black corners. They show layout only: nothing in them was run on a real watch.
 
+`koreader/*.png` show KOReader 2026.07.1 on an Android emulator (AVD Pixel 9 Pro,
+the workspace's `koreader-spike` set-up), signed in to a scratch server reached
+from the emulator at `10.0.2.2` through its away address, with the account's
+username and a token made on the E-readers card. Take them with `adb -s
+emulator-5554 exec-out screencap -p`, crop off the status bar and everything below
+the menu or dialog (`sips -c <height> 1280 --cropOffset 158 0`), scale to 640px
+wide (`sips --resampleWidth 640`) and pass them through `pngquant` as above.
+`custom.css` caps them at 360px on the KOReader page by their alt text, which
+starts with "KOReader". The token in `login.png` is the scratch server's, gone
+with it.
+
 The `phone-` filename prefix caps a shot at 320px (`custom.css`). Watch shots are
 capped by page, not by name, since most are under Docusaurus's 10 KB limit and
 inlined as data URIs with no filename to match. A `phone-` shot on a watch page

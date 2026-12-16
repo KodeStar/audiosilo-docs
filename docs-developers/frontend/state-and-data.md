@@ -1622,9 +1622,10 @@ guide: [Add to your calendar](/users/listening/upcoming#add-to-your-calendar).
   - `mintUpcomingCalendar()` is the `POST` (201). It replaces the previous link.
     It is refused with `403 kid_account` or `demo_account`, and to an API key.
   - `deleteUpcomingCalendar()` is the `DELETE` (204).
-- **The full URL.** `path` is server-relative. `calendarFeedUrl(path, addresses,
-  baseUrl)` puts it on the server's away address when it has one, since a
-  calendar app may fetch from anywhere. Otherwise it uses the address in use.
+- **The full URL.** `path` is server-relative. `serverLinkUrl(path, addresses,
+  baseUrl)` (`src/lib/server-address.ts`) puts it on the server's away address
+  when it has one, since a calendar app may fetch from anywhere. Otherwise it
+  uses the address in use.
 - **The device's copy is a credential.** The server answers the secret once. This
   device keeps `{url, created_at}` per connection in the **secure store**
   (`calendarLinkKey`: the keychain or keystore, localStorage on the web, like the

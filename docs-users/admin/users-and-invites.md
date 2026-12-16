@@ -138,7 +138,7 @@ added them. Anything you give them here comes on top.
 
 ### Devices
 
-This tab shows whether the person has a calendar link and, when they have any, how many e-reader tokens they hold (the tokens KOReader and other e-reader apps use to sync their reading place and to browse and download the server's ebooks). The **End** button stops all of them at once: their API keys, e-reader tokens and calendar link. Its name says what the person has, such as **End API keys and calendar link** or **End e-reader tokens**. They can keep listening on their signed-in devices.
+This tab shows whether the person has a calendar link and, when they have any, how many e-reader tokens they hold (the tokens KOReader and other e-reader apps use to sync their reading place and to browse and download the server's ebooks). The **End** button stops all of them at once: their API keys, e-reader tokens and calendar link. Its name says what the person has, such as **End API keys and calendar link** or **End e-reader tokens**. They can keep listening on their signed-in devices. See [KOReader and e-readers](../listening/koreader.md).
 
 ![Theo's Devices tab with his API key, active calendar link and the button to end both](/img/screenshots/admin/person-devices.png)
 

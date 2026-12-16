@@ -30,6 +30,10 @@ Both. The server has a **web player** built in at `/web`. It works in any curren
 
 Yes. Each app release on GitHub has an APK. The Play Store app and the APK can't update each other, so pick one. See [Android without Google Play](./listening/mobile-apps.md#android-without-google-play).
 
+### Can I read on my Kobo or Kindle?
+
+Yes, with KOReader, a free reading app for Kobo, PocketBook, jailbroken Kindles and Android. It syncs your reading place with AudioSilo's reader and downloads ebooks from your server. See [KOReader and e-readers](./listening/koreader.md).
+
 ### Does it work offline?
 
 Yes. Download a book and it plays with no connection, in the apps and in the web player over HTTPS. Progress syncs when you're back online. See [Listen offline](./listening/offline-downloads.md).

@@ -38,6 +38,13 @@ Additions:
   A token works on the `/kosync` and `/opds` routes and nowhere else. A person
   holds up to 10, past which the mint is `409 reader_limit`; a demo account is
   `403 demo_account`. See [E-reader tokens](reference.md#e-reader-tokens).
+- **A household member's e-reader tokens.** With capability `kosync`, a
+  household owner lists a member's live e-reader tokens and ends one:
+  [`GET /me/household/members/{id}/reader-tokens`](reference.md#get-apiv1mehouseholdmembersidreader-tokens)
+  (`{"readers": [...]}`, never a secret) and
+  `DELETE /me/household/members/{id}/reader-tokens/{token_id}` (`204`, or `404
+  e-reader token not found`). They answer as the other member routes do, and the
+  end is audited `member.reader_revoke`.
 - **The OPDS catalog.** Capability `opds`. An OPDS 1.2 catalog of the books with
   an ebook at `/opds`, for KOReader and other e-reader apps: navigation and
   acquisition feeds (`GET /opds`, `GET /opds/new`, `GET /opds/all`, the authors

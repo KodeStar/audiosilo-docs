@@ -80,7 +80,7 @@ Cache-Control: no-store
 Content-Type: text/plain; charset=utf-8
 X-Content-Type-Options: nosniff
 
-Sign in with an e-reader token made in AudioSilo (You > Reading).
+Sign in with an e-reader token made in AudioSilo (You > Account > E-readers).
 ```
 
 A token the server could not check (the database failed) is

@@ -1,6 +1,6 @@
 {
   "repo": "KodeStar/audiosilo-server",
-  "ref": "62e9a7770eac5020cd81d72b676c0cbab0359a00",
+  "ref": "963be48dfe6a4dc71ca03ec39e7f7a3fc27ad18e",
   "capabilities": [
     "addresses",
     "admin_ui",
@@ -254,6 +254,8 @@
     "/api/v1/me/household/members/{id}/devices",
     "/api/v1/me/household/members/{id}/devices/{device_id}",
     "/api/v1/me/household/members/{id}/pair",
+    "/api/v1/me/household/members/{id}/reader-tokens",
+    "/api/v1/me/household/members/{id}/reader-tokens/{token_id}",
     "/api/v1/me/household/members/{id}/session",
     "/api/v1/me/listening",
     "/api/v1/me/listening/sync",

@@ -76,6 +76,7 @@ Each person you've added has a card on the Household page. On it you can:
 - change **What they can listen to**;
 - turn **Kids account** on or off;
 - see and sign out [their devices](#their-devices);
+- see and end their [e-readers](koreader.md#a-household-members-e-readers);
 - **Rename** them;
 - **Delete their account**, or **Remove from this device**.
 

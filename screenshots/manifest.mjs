@@ -75,6 +75,9 @@ export const SHOTS = [
   {file: 'web-player/account.png', capture: 'web', title: 'Web player - Account', hint: 'A signed-in listener on HTTPS with saved shared proxy headers, Change headers and Remove headers.'},
   {file: 'web-player/account-password.png', capture: 'web', title: 'Web player - Password changed', hint: 'A listener changes their password and the confirmation counts another device signed out.'},
   {file: 'web-player/account-listening-sync.png', capture: 'web', title: 'Web player - Listening sync card', hint: "the same account page's Listening sync card, clipped, after a reload sent a listen of The Art of War whose length is two minutes off the server's: Last synced just now, Couldn't sync with the book's row (1:02:13 to 1:22:13 style span), This copy of the book is a different length from the server's, and Discard"},
+  {file: 'web-player/account-ereaders.png', capture: 'web', title: 'Web player - E-readers card', hint: "an e-reader owner's account page, the E-readers card clipped: Kindle Paperwhite made today and not used yet, Kobo Clara last synced (its token signed in to /kosync once), each with End"},
+  {file: 'web-player/account-ereader-made.png', capture: 'web', title: 'Web player - Connect an e-reader', hint: 'the dialog after Connect an e-reader named Kindle Paperwhite: Username, Token, Sync server and OPDS catalog with Copy, the three KOReader steps and Shown once'},
+  {file: 'web-player/household-member-ereaders.png', capture: 'web', title: 'Web player - A member\'s e-readers', hint: "the e-reader owner's Household page, their kid Pip's member card with an E-readers row (Pip's Kobo, last synced) and End"},
   {file: 'web-player/book-place-offer.png', capture: 'web', title: 'Web player - Another device\'s place', hint: "the demo listener's Looking-Glass page after a second device of the account (Pixel 8) synced a place well behind it without seeing it: under the actions, On Pixel 8: <chapter, time> · Play from there (the offer is cleared again afterwards)"},
   {file: 'web-player/downloads.png', capture: 'web', title: 'Web player - Downloads', hint: 'Two podcast downloads, one waiting on its server and one offering Retry, and the measured size of a completed download.'},
   {file: 'web-player/connect.png', capture: 'web', title: 'Web player - Connect', hint: 'The served player finds its server and offers sign-in and the mobile app store links.'},
@@ -297,6 +300,12 @@ export const SHOTS = [
   {file: 'watch/phone-downloads-section.png', capture: 'device', title: 'iPhone - On your Apple Watch', hint: 'the Downloads page\'s On your Apple Watch section, cropped: three books On your watch with sizes, one Delivered'},
   {file: 'watch/phone-send-to-watch.png', capture: 'device', title: 'iPhone - Send to watch', hint: 'a book page\'s More sheet on the iPhone, cropped to the sheet: Add to collection, Send to watch, Mark as finished'},
   {file: 'watch/phone-quality-prompt.png', capture: 'device', title: 'iPhone - Watch download quality', hint: 'the quality prompt after Send to watch on an AAC book, cropped to the dialog: the book title, both sizes, Watch copy, Original quality, Cancel'},
+
+  // ── KOReader on an Android emulator, against a scratch server (by hand) ──
+  {file: 'koreader/custom-sync-server.png', capture: 'device', title: 'KOReader - Custom sync server', hint: "Tools > Progress sync with the Custom progress sync server address dialog holding the server's /kosync address, cropped"},
+  {file: 'koreader/login.png', capture: 'device', title: 'KOReader - Login', hint: 'the Register/login to KOReader server dialog filled with the username and the token (Show password on), cropped'},
+  {file: 'koreader/progress-sync-menu.png', capture: 'device', title: 'KOReader - Progress sync menu', hint: 'Tools > Progress sync once logged in: Logout, Automatically keep documents in sync, Push and Pull progress, Document matching method, cropped'},
+  {file: 'koreader/opds-catalog.png', capture: 'device', title: 'KOReader - OPDS catalog', hint: "the server's catalog in KOReader's OPDS browser, All ebooks: four books with their authors, cropped"},
 
   // ── Wear OS watch and the Android phone's side of it (emulator and phone, by hand) ──
   {file: 'wear/watch-set-up.png', capture: 'device', title: 'Wear OS - Set up', hint: 'the watch before it is signed in: Open AudioSilo on your phone and choose Set up your watch, Get AudioSilo on your phone'},

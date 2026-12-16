@@ -48,6 +48,7 @@ const sidebars: SidebarsConfig = {
       label: 'Read and discover',
       items: [
         'listening/reading-the-ebook',
+        'listening/koreader',
         'listening/recaps-and-characters',
         'listening/upcoming',
         'listening/you',
