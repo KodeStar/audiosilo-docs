@@ -767,10 +767,13 @@ path facts through metaserve's `works/match`.
   because the CSP loads no other host's images.
 - **The Cover row.** The proposal's `cover` flag supplies its default tick
   unless the cached cover preview failed. The dialog sends a ticked cover to
-  `PUT …/cover/community` after any field writes. With only the cover ticked,
-  it sends the match after the cover succeeds if `match_alone` or
-  `records_offered` is true. If the cover-only request fails, the
-  dialog stays open.
+  `PUT …/cover/community` after any field writes, with the proposal's
+  `cover_version`, so a cover changed since (another admin's upload) is refused
+  with `409 book_changed`. With only the cover ticked, it sends the match after
+  the cover succeeds if `match_alone` or `records_offered` is true. If the
+  cover-only request fails, the dialog stays open; on a `409` it shows the
+  changed-since message and reads the proposal again. A re-read proposal that
+  sees another cover clears a ticked cover (an unticked one stays unticked).
 
 ##### Listen in player
 
