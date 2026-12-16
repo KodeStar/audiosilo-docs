@@ -129,9 +129,9 @@ Then:
   read shows an error with Retry. End is confirmed ("End Pip's e-reader
   Kobo Clara? KOReader there stops syncing."), toasted, and goes through
   `useRevokeMemberReaderToken`. The owner can't make a token here: a member
-  makes their own on their account page. Deleting a member forgets their list,
-  and a member's sign-ins ending (`invalidateHousehold`) reads it again, since a
-  token made on a device ends with the sign-ins made there.
+  makes their own on their account page. Deleting a member forgets their list.
+  When a member's sign-ins end (`invalidateHousehold`), the list is read again,
+  since a token made on a device ends with that device's sign-ins.
 - "Set up their own device" (`MemberPairing`), and "Sign in on this device" while they
   aren't here;
 - Rename (the server's name and, when they are here, their profile's);

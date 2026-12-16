@@ -3,7 +3,7 @@ title: KOReader and e-readers
 description: "Connect KOReader on a Kobo, Kindle or other e-reader to your server: your reading place syncs with AudioSilo's reader, and the OPDS catalog downloads your ebooks."
 ---
 
-[KOReader](https://koreader.rocks) is a free reading app for e-readers such as Kobo, PocketBook and jailbroken Kindles, and for Android. Connect it to your server and it keeps your reading place in step with AudioSilo's [reader](reading-the-ebook.md). It can also download your server's ebooks from its catalog.
+[KOReader](https://koreader.rocks) is a free reading app for e-readers such as Kobo, PocketBook and jailbroken Kindles, and for Android. Connect it to your server and it keeps your reading place in step with AudioSilo's [reader](reading-the-ebook.md). It can also download ebooks from your server's catalog.
 
 You connect each e-reader once, from your [account page](account.md#opening-it). It needs your server on version 2.8.0 or later and, on a phone or tablet, the app on 2.8.0 or later.
 
@@ -44,7 +44,9 @@ With automatic sync on, KOReader sends your place when you close a book or the e
 
 The place KOReader sends becomes your reading place for the book. The AudioSilo reader [offers it](reading-the-ebook.md#your-place-on-every-device) the next time you read, named after the e-reader.
 
-Leave **Document matching method** on **Binary**, KOReader's default. The server recognizes a book by its file, not by its name. KOReader also accepts your server's own HTTPS certificate, so the default set-up works.
+Leave **Document matching method** on **Binary**, KOReader's default. The server recognizes a book by its file, not by its name.
+
+If your server uses its own HTTPS certificate, KOReader accepts it as it is.
 
 ## Open your books
 
@@ -55,7 +57,7 @@ KOReader syncs a book only when it has the same EPUB file your server has. Get i
 
 ## Browse your books in KOReader {/* #browse-your-books-in-koreader */}
 
-Your server has an **OPDS catalog** of every book with an ebook that you can open. KOReader signs in to it with the same username and token.
+Your server has an **OPDS catalog** of every book with an ebook that you can open.
 
 1. In KOReader's file browser, open the top menu, choose the **Search** tab (the magnifying glass), then **OPDS catalog**.
 2. Add a catalog. Give it a name, enter the **OPDS catalog** address, the **Username**, and the **Token** as the password.
@@ -66,11 +68,11 @@ Your server has an **OPDS catalog** of every book with an ebook that you can ope
 
 The catalog lists the same books you can read in AudioSilo, including an [ebook written from the narration](reading-the-ebook.md#an-ebook-written-from-the-narration), marked **From the narration**. When you can reach more than one library, each library has its own entry too.
 
-Other e-reader apps that read OPDS catalogs can use the same address. Sign in with your username and the token as the password.
+Other e-reader apps that read OPDS catalogs can use the same address and sign-in.
 
 ## End an e-reader
 
-On your account page, under **E-readers**, select **End** beside the e-reader and confirm. KOReader there stops syncing at once, and the catalog stops letting it in. To use it again, connect it again.
+On your account page, under **E-readers**, select **End** beside the e-reader and confirm. That e-reader stops syncing at once and can't open the catalog any more. To use it again, connect it again.
 
 ![The E-readers card: Kindle Paperwhite not used yet, Kobo Clara last synced now, each with End](/img/screenshots/web-player/account-ereaders.png)
 
@@ -100,6 +102,6 @@ The e-reader then shows on the kid's card on your Household page, where you can 
 - **Your listening place never moves by itself.** Reading on the e-reader moves only your reading place in the ebook, never where you are in the audiobook.
 - **Use Login, not Register.** KOReader's **Register** button doesn't make an account on AudioSilo. Make the token on your account page instead.
 - **Open books from KOReader itself.** On Android, open a book from KOReader's file browser or its history, not with another app's **Open with**. Some KOReader versions then sync the book as the one opened before it.
-- **Too many tries.** Connecting and ending e-readers count as account changes, with your password and API keys. Your server allows 10 of these from one network in 15 minutes. After that, wait up to 15 minutes and try again.
-- **Other ways it ends.** Changing your password keeps your e-readers working. The admin can end them all at once from the [admin console](../admin/users-and-invites.md#devices).
+- **Too many tries.** Connecting and ending e-readers share a limit with password and API key changes: 10 from one network in 15 minutes. After that, wait up to 15 minutes and try again.
+- **Your password and the admin.** Changing your password keeps your e-readers working. The admin can end them all at once from the [admin console](../admin/users-and-invites.md#devices).
 - **Demo accounts** can't connect an e-reader.

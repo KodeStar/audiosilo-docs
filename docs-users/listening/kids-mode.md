@@ -75,7 +75,7 @@ The kids screen says to ask a grown-up. Hold **Grown-ups**, choose yourself, ope
 
 ### E-readers
 
-A kid's account can sync an e-reader with KOReader, which reaches only the kid's books. A grown-up connects it with kids mode off. See [Kids](koreader.md#kids) on the e-readers page.
+A kid's account can sync an e-reader with KOReader. The e-reader reaches only the kid's books. A grown-up connects it with kids mode off. See [Kids](koreader.md#kids) on the e-readers page.
 
 ### Links in kids mode
 

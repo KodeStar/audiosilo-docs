@@ -49,7 +49,7 @@ serializes as JSON `null`, not `[]` (e.g. `{"books": null}`). Treat `null` and
 API routes serve uncompressed responses (identity) by default. Reviewed JSON
 reads opt in to gzip at registration. In practice that is every JSON `GET`
 except `/auth/*`, `/bridge/*`, `GET /me/upcoming/calendar`,
-`GET /me/reader-tokens` and a household member's (`GET /me/household/members/{id}/reader-tokens`), the `/kosync` and `/opds` routes and the health check. Media, ebooks, backups, the calendar feed and the OPML export are never
+`GET /me/reader-tokens`, `GET /me/household/members/{id}/reader-tokens`, the `/kosync` and `/opds` routes and the health check. Media, ebooks, backups, the calendar feed and the OPML export are never
 compressed. For a client that accepts gzip, a 200-book page shrinks from about
 71 KB to about 10 KB. Browsers and the apps' `fetch` decode it automatically.
 

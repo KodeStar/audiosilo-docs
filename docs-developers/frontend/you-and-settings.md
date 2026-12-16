@@ -351,9 +351,9 @@ The card lists the person's live
 
 The hooks (`useReaderTokens`, `useCreateReaderToken`, `useRevokeReaderToken`)
 run on the `kosync` capability through `useCapabilityQuery` and
-`useCapabilityMutation`. Every write reads again, on each connection on this
-device to the same server, the person's own list and the member card that
-shows their tokens (`rereadReaderTokens`), so a member signed in here and
+`useCapabilityMutation`. After every write, `rereadReaderTokens` reads again the
+person's own list and the member card that shows their tokens, on each
+connection on this device to the same server, so a member signed in here and
 their owner see each other's changes.
 
 ### Password changes
