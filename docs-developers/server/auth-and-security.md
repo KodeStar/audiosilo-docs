@@ -481,6 +481,10 @@ places and lists and downloads the ebooks they can reach, and does nothing else:
   in none of the catalog's feeds.
 - **What ends it.** It is revoked, never deleted:
   - by its owner (`DELETE /me/reader-tokens/{id}`, `auth.RevokeReaderToken`);
+  - for a household member's, kid or grown-up, by their household owner
+    (`DELETE /me/household/members/{id}/reader-tokens/{token_id}`,
+    `auth.RevokeMemberReaderToken`, audited `member.reader_revoke`), who also
+    lists them (`auth.MemberReaderTokens`) but never makes one;
   - by the admin's [End API keys](api/reference.md#post-apiv1adminusersidend-keys)
     (`auth.EndKeys`, with the person's API keys and calendar link);
   - when it was made on another person's device: with the sign-ins made there, by
@@ -1185,8 +1189,9 @@ What stays:
 - the person's own **API keys**, which are listed and revoked on their own, in
   the device lists and `/auth/tokens`;
 - the person's own [e-reader tokens](#e-reader-tokens), listed and ended at
-  `/me/reader-tokens`. The admin ends them, with the keys and the calendar link,
-  with End API keys (`POST /admin/users/{id}/end-keys`);
+  `/me/reader-tokens`, and for a household member by their owner too. The admin
+  ends them, with the keys and the calendar link, with End API keys
+  (`POST /admin/users/{id}/end-keys`);
 - the person's own [calendar feed token](#calendar-feed-tokens), which is theirs
   to end;
 - [Bridge tokens](#bridge-tokens), which are the Bridge's;
@@ -1968,7 +1973,8 @@ any member route (`denyAPIKey`). Create, session and pair take the account
 
 A kid account holds no password, API key, recovery code, invite or house
 sharing. It may hold [e-reader tokens](#e-reader-tokens), which reach only its own
-books, in KOReader sync and in the OPDS catalog. It can't make a pairing code of its own (`/auth/pair`), and it shares
+books, in KOReader sync and in the OPDS catalog, and which its owner can list and
+end. It can't make a pairing code of its own (`/auth/pair`), and it shares
 collections only with its owner (see [Visibility](#visibility)).
 
 **The route wrapper.** One route wrapper, `api.notKid`, answers

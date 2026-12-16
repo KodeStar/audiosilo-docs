@@ -996,7 +996,8 @@ immediately. Response: `204 No Content`.
 secret, and one token serves both. A token works **only** on the `/kosync` and
 `/opds` routes, and those routes take no other credential (see
 [E-reader tokens](../auth-and-security.md#e-reader-tokens) for the rules). The
-player's screen for them is still to come; these routes are its contract.
+player's card for them is You > Account > E-readers
+([KOReader and e-readers](/users/listening/koreader)).
 
 All three refuse an API key (`403`, plain: a key never makes, lists or ends one)
 and a demo account (`403 demo_account`). A kid may use them: the token then reaches
@@ -1073,7 +1074,9 @@ server forgets what that token last pushed and saw. Response: `204 No Content`.
 | `429` | account-mutation limit tripped |
 
 An admin ends every one of a person's tokens with
-[End API keys](#post-apiv1adminusersidend-keys).
+[End API keys](#post-apiv1adminusersidend-keys). A household owner lists and ends
+a member's with
+[`GET /me/household/members/{id}/reader-tokens`](#get-apiv1mehouseholdmembersidreader-tokens).
 
 ## Your devices
 
@@ -4264,7 +4267,7 @@ when the person taps Login.
 *Public.* No account is made here. The answer is always:
 
 ```json
-{ "code": 2002, "message": "Registration is disabled. Make an e-reader token in AudioSilo (You > Reading)." }
+{ "code": 2002, "message": "Registration is disabled. Make an e-reader token in AudioSilo (You > Account > E-readers)." }
 ```
 
 with status `402`. KOReader shows the message as it is (on this route it reads
@@ -6171,7 +6174,8 @@ current access for `all`, the collections the owner shares with them for
 
 1. Anonymous is `401` (`requireAuth`).
 2. On the `{id}` routes the ids are read first. One that isn't a number is `400`
-   (`invalid member id`, or `invalid device id` for `{device_id}`).
+   (`invalid member id`, `invalid device id` for `{device_id}` or `invalid e-reader
+   token id` for `{token_id}`).
 3. Then `memberOwner`: an API key is `403` (`denyAPIKey`; the list too), a demo
    account `403` `code: "demo_account"`, a member caller `403`
    `code: "member_cannot_manage"`.
@@ -6350,6 +6354,42 @@ found` for anyone but the caller's member, then `404` `device not found` for a d
 that isn't the member's live session or API key; `400` for an id that isn't a number;
 `403` as above. Audited `member.device_revoke` (`device_id`).
 
+### `GET /api/v1/me/household/members/{id}/reader-tokens`
+
+From 2.8.0, with capability `kosync` (no flag of its own). The member's live
+[e-reader tokens](#e-reader-tokens), a kid's and a grown-up's alike, newest first,
+never a secret:
+
+```json
+{
+  "readers": [
+    { "id": 41, "name": "Kobo Clara", "created_at": "2026-12-21T10:00:00Z", "last_seen": "2026-12-22T08:10:00Z" }
+  ]
+}
+```
+
+`readers` is `[]` when there are none. The username and the paths stay on the
+member's own [`GET /me/reader-tokens`](#get-apiv1mereader-tokens): the owner only
+sees and ends the tokens, and never makes one for a member. The member and the
+tokens are read in one snapshot (`auth.MemberReaderTokens`), with ownership
+checked first. Like `GET /me/reader-tokens`, the answer is never compressed. `400`
+`invalid member id`, `403` as above, `404` not the caller's member. No rate
+limit.
+
+### `DELETE /api/v1/me/household/members/{id}/reader-tokens/{token_id}`
+
+Ends one of the member's e-reader tokens, in one transaction
+(`auth.RevokeMemberReaderToken`). It stops working at once, and the server forgets
+what that token last pushed and saw, as when the member ends it. Response `204`.
+
+| Status | Meaning |
+|---|---|
+| `400` | `invalid member id`, `invalid e-reader token id` |
+| `403` | API key; `demo_account`; `member_cannot_manage` |
+| `404` | `member not found`: not the caller's member, whatever token id is sent; then `e-reader token not found`: not that member's live e-reader token (an API key's or a session's id, another person's token, one already ended) |
+
+It spends no rate limit. Audited `member.reader_revoke` (`member`, `token_id`).
+
 ### `PATCH /api/v1/me/household/members/{id}`
 
 Changes a member: any of `name`, `kind`, `access` and `collection_ids` (the same rules
@@ -6386,6 +6426,7 @@ member id`, `403` as above, `404` not the caller's member.
 | `PUT /me/collections/{id}/shares` | yes | `403 kid_account` |
 | `POST /auth/password`, `POST /auth/tokens`, `POST /auth/pair`, `POST /auth/recovery` | yes | `403 kid_account` |
 | `PUT /me/household` | yes | `403 kid_account` (`GET` reads `false`) |
+| `/me/reader-tokens` (their own e-reader tokens) | yes | yes |
 | `/me/household/members/**` | `403 member_cannot_manage` (the list: `200`, `reason: "member"`) | the same |
 | `/admin/**` | `403` (role `user`) | `403` (role `user`) |
 
