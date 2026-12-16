@@ -8939,6 +8939,7 @@ The `200` response is a single JSON object.
 | `cover_url`, `cover` | The recording's cover URL, falling back to the work's, or `""` if neither has one. The boolean is true when the plan would take that cover for a book known to have none. |
 | `match` | True when the work or recording differs from the book's recorded match, including when the book has no recorded match. |
 | `match_alone` | True when `match` is true and the book has neither an ASIN nor an ISBN from any source, including one an earlier community match wrote. The dialog can then record the new match with all fields and the cover unticked. |
+| `cover_version` | From 2.8.0. An opaque string standing for the book's cover as this proposal saw it. Send it back with the [community cover](#put-apiv1adminlibrariesidcovercommunity), which is refused with `409 book_changed` when the cover changed since (another admin's upload, say). |
 | `basis` | From 2.8.0. An opaque string standing for the book as this proposal was planned against it. Send it back as the accept's [`match.basis`](#patch-apiv1adminlibrariesidbook), which is refused with `409 book_changed` when the book changed since. |
 | `records_offered` | Present and true when accepting the same work and recording with nothing ticked would add or change an offered ASIN or ISBN. The server remembers the offer without changing either book field. Reaccepting that recording preserves an earlier offer when the new proposal omits it. |
 
@@ -9666,6 +9667,7 @@ Requires the `metadata` [capability](#get-apiv1server). `?path=` required.
 | Body field | Type | Required | Notes |
 |---|---|---|---|
 | `url` | string | yes | An absolute HTTP or HTTPS URL of at most 2,048 bytes, with no user info (username or password). |
+| `cover_version` | string | no | From 2.8.0. The [proposal's](#get-apiv1adminbooksmatch-proposal) `cover_version`, sent back as it came (opaque). When the book's cover has changed since, the request is refused with `409 book_changed` and nothing is fetched or written. Without it the cover is set whatever the book has now. |
 
 ```json
 { "url": "https://covers.openlibrary.org/b/isbn/9780553418026-L.jpg" }
@@ -9701,6 +9703,7 @@ Response `200`: `{ "status": "cover set", "path": "…" }`.
 | `404` | `code: "metadata_off"` - community metadata is turned off; `library not found`; `code: "book_not_found"` |
 | `413` | `code: "too_large"` - the image is over 16 MiB, or over 40 megapixels |
 | `415` | `code: "unsupported_image"` - not a JPEG, PNG or WebP image |
+| `409` | `code: "book_changed"` (from 2.8.0) - the book's cover changed since the `cover_version` sent; nothing is written |
 | `502` | `code: "cover_unavailable"` - the image couldn't be fetched (an address that isn't public, a timeout, too many redirects or (from 2.7.0) one from `https` down to `http`, an answer other than `200`) |
 
 ### `POST /api/v1/admin/covers`
