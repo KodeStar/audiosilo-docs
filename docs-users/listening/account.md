@@ -27,7 +27,7 @@ Accounts made by invite often have no password. That's fine day to day, but a pa
 
 The confirmation tells you how many of your other devices were signed out. Setting a first password signs nothing out.
 
-**Changing a password signs out your other devices.** This device stays signed in. Every other device needs to sign in again, and so do household members signed in on those devices. The API keys and calendar links those members made there stop working too. Your own [API keys](#personal-api-keys) and [calendar link](upcoming.md#add-to-your-calendar) keep working. If someone else knew your old password, this locks them out.
+**Changing a password signs out your other devices.** This device stays signed in. Every other device needs to sign in again, and so do household members signed in on those devices. The API keys, e-readers and calendar links those members made there stop working too. Your own [API keys](#personal-api-keys), [e-readers](#e-readers) and [calendar link](upcoming.md#add-to-your-calendar) keep working. If someone else knew your old password, this locks them out.
 
 ## Pair another device
 
