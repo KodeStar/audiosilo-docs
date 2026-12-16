@@ -2232,8 +2232,8 @@ async function unprovisionHouse(house) {
 
 // The Household page, by its route (`you?section=household` on a phone). A reload is a
 // launch, and with two people on the device it asks "Who's listening?" first: close it.
-async function openHousehold(page, route = 'household') {
-  await page.goto(BASE + route, {waitUntil: 'networkidle', timeout: 45000});
+async function openHousehold(page, route = 'household', base = BASE) {
+  await page.goto(base + route, {waitUntil: 'networkidle', timeout: 45000});
   const household = tid(page, 'household-page');
   await household.or(tid(page, 'profiles-screen')).waitFor({timeout: 15000});
   if (await tid(page, 'profiles-close').count()) await tid(page, 'profiles-close').click({timeout: 8000});
@@ -3503,9 +3503,10 @@ await step('read-along from the narration', captureNarration);
 // The owner signs in to a fresh browser through the local https proxy at PROXY_HOST, so
 // the dialog's addresses read https://books.example.test/kosync and /opds, not a loopback
 // address. Shots: the Connect an e-reader dialog (a token made from the card), the
-// E-readers card, and Pip's member card on the Household page. The accounts (and Pip
-// with the owner) are deleted again, with this pass's audit and event rows. Four token
-// writes and one member add spend the account limit (10 per address per 15 minutes).
+// E-readers card, and Pip's member card on the Household page. Deleting the owner
+// afterwards deletes Pip, their tokens and sessions with them; this pass's audit and
+// event rows go too. Three token writes and one member add spend the account limit
+// (10 per address per 15 minutes).
 const EREADER_SHOTS = {
   card: 'web-player/account-ereaders.png',
   made: 'web-player/account-ereader-made.png',
@@ -3513,6 +3514,7 @@ const EREADER_SHOTS = {
 };
 const EREADER_OWNER = 'nora';
 const EREADER_KID = 'Pip';
+const TALL_VIEWPORT = {width: 1440, height: 1200};
 
 // Sign `secret` in to KOReader sync once, as KOReader does (its MD5 as x-auth-key), so the
 // token's last_seen moves.
@@ -3569,9 +3571,8 @@ async function captureEreaders() {
           const card = tid(page, 'ereaders-card');
           await card.getByText('Kobo Clara', {exact: true}).waitFor({timeout: 15000});
           if (wanted(EREADER_SHOTS.made)) {
-            await step('e-readers: connect dialog', async () => {
-              await page.setViewportSize({width: 1440, height: 1200});
-              try {
+            await step('e-readers: connect dialog', () =>
+              fitted(page, () => page.setViewportSize(TALL_VIEWPORT), async () => {
                 await tid(page, 'ereaders-connect').click({timeout: 8000});
                 await tid(page, 'ereaders-name').fill('Kindle Paperwhite');
                 await tid(page, 'ereaders-connect-confirm').click({timeout: 8000});
@@ -3582,10 +3583,8 @@ async function captureEreaders() {
                 await shootElement(page, dialog, EREADER_SHOTS.made, 0);
                 await tid(page, 'ereader-made-done').click({timeout: 8000});
                 await dialog.waitFor({state: 'detached', timeout: 8000});
-              } finally {
-                await page.setViewportSize({width: 1440, height: 900});
-              }
-            });
+              }),
+            );
           }
           if (wanted(EREADER_SHOTS.card)) {
             await step('e-readers: card', async () => {
@@ -3593,28 +3592,21 @@ async function captureEreaders() {
               await shootElement(page, card, EREADER_SHOTS.card, 16);
             });
           }
-          if (wanted(EREADER_SHOTS.member) && kidId) {
-            await step('e-readers: member card', async () => {
-              await page.setViewportSize({width: 1440, height: 1200});
-              try {
-                await page.goto(`${origin}/web/household`, {waitUntil: 'networkidle', timeout: 45000});
-                const household = tid(page, 'household-page');
-                await household.or(tid(page, 'profiles-screen')).waitFor({timeout: 15000});
-                if (await tid(page, 'profiles-close').count()) await tid(page, 'profiles-close').click({timeout: 8000});
+          if (kidId) {
+            await step('e-readers: member card', () =>
+              fitted(page, () => page.setViewportSize(TALL_VIEWPORT), async () => {
+                await openHousehold(page, 'household', `${origin}/web/`);
                 const member = tid(page, `member-${kidId}`);
                 await member.getByText(`${EREADER_KID}'s Kobo`, {exact: true}).waitFor({timeout: 15000});
                 await shootElement(page, member, EREADER_SHOTS.member);
-              } finally {
-                await page.setViewportSize({width: 1440, height: 900});
-              }
-            });
+              }),
+            );
           }
         } finally {
           await ctx.close();
         }
       });
     } finally {
-      // Deleting the owner deletes Pip, their tokens and sessions with them.
       await api(admin, 'DELETE', `/admin/users/${ownerId}`).catch((e) => console.log(`  ! ${EREADER_OWNER} left: ${e.message}`));
       dropFeedRows(marks);
     }
