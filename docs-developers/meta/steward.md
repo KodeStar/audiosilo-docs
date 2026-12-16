@@ -432,8 +432,12 @@ key or a collision stays blocked until that is settled.
   it for a person, since merging two entries is prose, and lists it in `/status`
   and in the blocked pull requests' comment. The other renames still go in.
 - **Unknown keys** are never touched.
-- **A chain** (a survivor that is itself retired) takes the one hop the log
-  names. The next data release names the next hop.
+- **A chain** (a survivor that is itself retired) is followed to its end. When
+  a newer data release retires a survivor the open re-key itself adds, its own
+  `keys` log names that hop: the steward records it and rebuilds the re-key from
+  `main` straight to the live slug, so the blocked pull requests are not left
+  waiting for a person. A hop back to a slug already passed (a loop) leaves that
+  pair as it was.
 - One pull request carries at most half the smaller of
   `SYNC_STEWARD_MAX_ENTRIES` and `SYNC_STEWARD_MERGE_MAX_ENTRIES` renames,
   because a rename is two entries. The rest go in the next pull request once
@@ -448,7 +452,10 @@ key or a collision stays blocked until that is settled.
   commit status, or a conflict the steward cannot turn into a rebuild. A `keys`
   failure that is `main`'s waits on `main` as described in
   [When `keys` fails because of `main`](#when-keys-fails-because-of-main). A
-  rebuild from `main` (next item) still proceeds.
+  `keys` failure on the re-key itself waits, with no comment, for a rebuild that
+  is already due (a new chain hop, or a retry after a failure outside the
+  build); while a failed build sits in its backoff, it waits for a person as
+  above. A rebuild from `main` (next item) still proceeds.
 - **It is idempotent.** The steward leaves alone an open re-key pull request
   that already carries the renames due, and rebuilds the branch from `main` for
   a different set. The pull request closes itself when `main` no longer holds
