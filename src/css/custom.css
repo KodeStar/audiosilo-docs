@@ -480,6 +480,12 @@ article[class*='searchResultItem_'] > h2 > a {
   max-width: 220px;
 }
 
+/* KOReader's screens, from a phone-shaped emulator. By their alt text, which starts with
+   KOReader: a built image's src keeps only its file name, and one under 10 KB is inlined. */
+.docs-doc-id-listening\/koreader .markdown img[alt^='KOReader'] {
+  max-width: 360px;
+}
+
 /* 8. Buttons + cards. "One pink thing per view": primary buttons are ink. */
 .button--primary {
   --ifm-button-background-color: var(--primary);

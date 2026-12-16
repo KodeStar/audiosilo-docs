@@ -285,6 +285,7 @@ Each block is gated on its capability, so an older server shows less, quietly:
 | At home and away | `AccountAddresses` | `addresses`; with a network, also after a `/server` check that failed unrefused (below) |
 | Signed-in devices: sessions only, this device first (`signedInSessions`), with app, platform, last seen and a glyph (see [Signed-in devices](#signed-in-devices)) | `DevicesSection` | `my_devices` |
 | Listening sync: how many listens wait to reach this server, when this device last synced, and the "Couldn't sync" list (see [Listening sync](#listening-sync)) | `ListeningSyncCard`, `useListeningSync` (`src/playback/use-listening-sync.ts`) | `listening_sync`, or anything still waiting or listed (a server rolled back keeps showing what it left) |
+| E-readers: the person's e-reader tokens for KOReader sync and the OPDS catalog: list, connect one in a dialog, show its setup once, end with a confirm (see [E-readers](#e-readers)) | `EreadersCard`, `useEreadersManager`, `EreaderMadeDialog` | `kosync` and not a demo account (`ereadersShown`); a kid's account keeps it |
 | Personal API keys: list, create in a dialog, reveal once, revoke with a confirm | `ApiKeysSection`, `useApiKeysManager`, `ApiKeyCreatedModal` | `api_keys` (a notice when it's `false`); hidden for a demo or kid's account |
 | Sign out of the server | `useSignOut`, `SignOutConfirm` | - |
 
@@ -320,6 +321,40 @@ else "Everything you listened to is on `{server}`.") and when this device last s
 The "Couldn't sync" list shows each rejected event as "Book · 1:02:13 to 1:40:00" or
 "Book · Marked finished", with its reason in words and **Discard**. The list keeps an
 event for 30 days.
+
+### E-readers
+
+The card lists the person's live
+[e-reader tokens](../server/api/reference.md#e-reader-tokens) from
+`GET /me/reader-tokens`. Each row shows the name, `Made {date}`, and
+`Last synced {ago}` or "Not used yet" (`ereaderSeen`). User guide:
+[KOReader and e-readers](/users/listening/koreader).
+
+- **Connect an e-reader** asks for a name (1 to 100 code points,
+  `validEreaderName`) and posts it. `useEreadersManager` holds the state, and a
+  ref guards a second submit before `isPending` re-renders. A `409
+  reader_limit` reads "You have 10 e-readers connected. End one first.", and
+  the account limiter's `429` reads "Too many tries" (`ereaderErrorKind`). The
+  player never shows the server's words.
+- **`EreaderMadeDialog`** shows the username, the token, the sync server and,
+  with `opds`, the OPDS catalog, each with Copy, then KOReader's three steps
+  and "Shown once". `ereaderUrls` puts `kosync_path` and `opds_path` on
+  `serverLinkUrl` (`src/lib/server-address.ts`, shared with the calendar
+  link): the connection's away address, else the one this device uses now.
+- **The secret is never stored.** It lives in the manager's state until the
+  dialog closes, never in the secure store or the query cache. The manager resets
+  the create mutation once the answer is in its state, and the mutation's
+  `gcTime: 0` drops it from the mutation cache. It is shown in plain monospace,
+  never grouped, since KOReader takes it typed exactly.
+- **End** is confirmed, takes the row off at once and reads the list again. An
+  End answered `404` was already ended and says nothing.
+
+The hooks (`useReaderTokens`, `useCreateReaderToken`, `useRevokeReaderToken`)
+run on the `kosync` capability through `useCapabilityQuery` and
+`useCapabilityMutation`. Every write reads again, on each connection on this
+device to the same server, the person's own list and the member card that
+shows their tokens (`rereadReaderTokens`), so a member signed in here and
+their owner see each other's changes.
 
 ### Password changes
 
@@ -382,7 +417,8 @@ shows.
 - A kid's account gets a Password card with no button ("A kid's account has no
   password. Adam signs it in on a new device."). It gets no Pair another device card,
   because the server refuses a kid's pairing (`403 kid_account`) and the owner sets up
-  its devices from the Household page. It gets no API keys section.
+  its devices from the Household page. It gets no API keys section, but keeps
+  [E-readers](#e-readers): a kid's tokens reach only the kid's books.
 - A grown-up member's Password card names who set the account up.
 
 The page hands the password card and the sign-out confirmation its connection, so they

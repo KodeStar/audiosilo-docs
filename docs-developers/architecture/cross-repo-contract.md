@@ -2379,11 +2379,17 @@ the token's owner can reach and serves their EPUBs and covers. It writes no
 listening or reading state (only the token's `last_seen`, which
 `/me/reader-tokens` shows), and the player reads none of its routes.
 
-The player's own part, a screen that makes, lists and ends e-reader tokens over
-[`/me/reader-tokens`](../server/api/reference.md#e-reader-tokens), shows the sync
-and catalog addresses (`kosync_path` and, when `opds` is on, `opds_path`, each
-after the address the player reaches the server at) and labels a KOReader place,
-is still to come.
+The player's own part is the Account page's E-readers card
+([You and Settings](../frontend/you-and-settings.md#e-readers)), gated on `kosync`
+and not shown to a demo account. It makes, lists and ends e-reader tokens over
+[`/me/reader-tokens`](../server/api/reference.md#e-reader-tokens) and shows the sync
+and catalog addresses: `kosync_path` and, when `opds` is on, `opds_path`, each
+after the server's away address, else the address the player reaches it at
+(`serverLinkUrl`). A household owner lists and ends a member's tokens on the
+member's card, over
+[`/me/household/members/{id}/reader-tokens`](../server/api/reference.md#get-apiv1mehouseholdmembersidreader-tokens),
+gated on `kosync`; the member routes need no flag of their own. Labelling a
+KOReader place by its `source` is still to come.
 
 ### The reader document
 

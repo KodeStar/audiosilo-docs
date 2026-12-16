@@ -1,6 +1,6 @@
 ---
 title: Manage your account
-description: "Set a password, pair another device, sign out a lost phone, check listening sync and sign out, for each server you use."
+description: "Set a password, pair another device, sign out a lost phone, check listening sync, connect an e-reader and sign out, for each server you use."
 ---
 
 Each server you use has its own **account page**. There you set your password, pair another device, see your signed-in devices, and sign out.
@@ -81,6 +81,10 @@ The **Listening sync** card shows whether what you heard on this device has reac
 
 Anything the server turned down is listed under **Couldn't sync**, with the reason. Usually the downloaded copy is a different edition from the server's, or the listen is over 90 days old. Your place on the server isn't affected. **Discard** removes one from the list.
 
+## E-readers
+
+The **E-readers** card connects KOReader on a Kobo, Kindle or other e-reader to this server, so your reading place syncs. It lists each e-reader with when it last synced, and **End** stops one. See [KOReader and e-readers](koreader.md).
+
 ## Personal API keys
 
 API keys let dashboards and tools reach your server for you, such as a Home Assistant tile. See [Create API keys](api-keys.md).
@@ -99,7 +103,7 @@ Signing out deletes this server's downloads on this device. Your books, progress
 
 ## A kids account
 
-A kids account from someone's [household](household.md) has a simpler page. It has no password, no **Pair another device** and no API keys. The grown-up who manages it sets up its devices from their [Household page](household.md#their-devices).
+A kids account from someone's [household](household.md) has a simpler page. It has no password, no **Pair another device** and no API keys. It does have [E-readers](koreader.md#kids). The grown-up who manages it sets up its devices from their [Household page](household.md#their-devices).
 
 ## Server version
 

@@ -114,6 +114,8 @@ Your reading place is separate from your listening place. Reading doesn't move w
 
 If another device read further, a message offers that place, such as *"On Pixel 8 you were at 60%. Jump there?"* **Jump** goes there. **Stay** keeps your page.
 
+KOReader on an e-reader can share this place too. See [KOReader and e-readers](koreader.md).
+
 ## Reading offline
 
 [Download the book](offline-downloads.md) to read it with no connection. The download saves the ebook beside the audio, and the reader opens it from the device.

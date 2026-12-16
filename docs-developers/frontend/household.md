@@ -121,6 +121,17 @@ Then:
     the only list that marks `current`.
   - Signing that one out marks their connection `needsReconnect` at once with
     `markNeedsReconnect`.
+- their e-readers (`MemberReaders`, `src/components/household/member-readers.tsx`),
+  under their devices, from
+  [`GET /me/household/members/{id}/reader-tokens`](../server/api/reference.md#get-apiv1mehouseholdmembersidreader-tokens)
+  (`useMemberReaderTokens`). The row shows only with `kosync` and once the list
+  has a token, since the member object carries no count; a list it could not
+  read shows an error with Retry. End is confirmed ("End Pip's e-reader
+  Kobo Clara? KOReader there stops syncing."), toasted, and goes through
+  `useRevokeMemberReaderToken`. The owner can't make a token here: a member
+  makes their own on their account page. Deleting a member forgets their list,
+  and a member's sign-ins ending (`invalidateHousehold`) reads it again, since a
+  token made on a device ends with the sign-ins made there.
 - "Set up their own device" (`MemberPairing`), and "Sign in on this device" while they
   aren't here;
 - Rename (the server's name and, when they are here, their profile's);
@@ -204,9 +215,11 @@ this device, else the owner's username. The player's `managed_by` carries no typ
 ## Testing
 
 - In `src/components/household/`: `household-page.test.tsx`, `members-section.test.tsx`,
-  `member-card.test.tsx`, `household-model.test.ts` and `use-sign-in-here.test.ts`.
+  `member-card.test.tsx` (the E-readers row too), `household-model.test.ts` and
+  `use-sign-in-here.test.ts`.
 - `add-member-here.test.ts` in `src/components/connect/`.
-- The member hooks in `src/api/hooks-members.test.tsx`.
+- The member hooks in `src/api/hooks-members.test.tsx`, the e-reader hooks in
+  `src/api/hooks-ereaders.test.tsx`.
 - The page's routes in `src/components/shell/route-tree-household.test.tsx` and
   `route-tree-household-cold.test.tsx`.
 - `src/api/provider.test.tsx` (read again on a new token).
