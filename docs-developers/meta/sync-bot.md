@@ -298,15 +298,13 @@ SKU group again and searches the stores still missing. A cycle checks at most
 400 recordings and makes at most 1,200 searches, preorders and the nearest release
 dates first. The rest wait, still due, for a later cycle.
 
-A store that did not answer (its quick search, its retry and, with the
-[Audible fallback](#when-libexs-search-does-not-answer) on, Audible too) is not
-counted as a store without the book. When the check sent anything, a search to
-libex or one Audible was asked, the recording waits 6 hours before its next
-check, so a store outage does not spend every cycle's budget on the same
-recordings. A check that sent nothing is due again next cycle: every store it
-was due to search was on hold, or its searches were left to Audible and Audible
-was never asked (its budget spent or its breaker open), or the mirror did not
-answer.
+A store that gave no answer to its quick search, its retry or Audible is not
+counted as a store without the book. If the check sent any search, to libex or to Audible, the recording
+waits 6 hours before its next check, so a store outage does not spend every
+cycle's budget on the same recordings. A check that sent nothing is due again
+next cycle. That happens when every store it was due to search was on hold,
+when its searches were left to Audible and Audible was never asked, or when the
+mirror did not answer.
 
 A copy the follow-up finds is attached straight to its recording, and so is a
 new row whose SKU group already has a catalogued member. The copies get a run of
@@ -328,9 +326,9 @@ judge the copy against one recording, so
 such a refusal is memoized with that recording and holds only against it. A UK
 abridged copy refused against the unabridged US recording is sent again as soon
 as an abridged US recording is catalogued and its follow-up finds the copy. The
-row checks hold against every recording: `ai-narrator`,
+codes about the row itself hold against every recording: `ai-narrator`,
 `credit-platform-account`, `credit-cast-placeholder`, `malformed-asin`,
-`unmapped-region` and `unmapped-language`. So an earlier selector refusal under
+`unmapped-region` and `unmapped-language`, so an earlier selector refusal under
 one of them keeps the copy out too. A memo entry from before the service kept
 the recording holds against every recording until it expires.
 
@@ -359,29 +357,28 @@ libex keeps a mirror (`/db/...`) and fetches what the mirror lacks from Audible
 while the request waits. When libex cannot reach Audible, that live fetch
 answers only after about 30 seconds, with a 503. So the service gives a live
 book record or series listing 5 seconds to start answering, and a chapter list
-up to 40 seconds. An answer that starts in time is read to its end, within the
-30 seconds every libex request has, so a large series listing that takes longer
-to arrive is still an answer. No answer in time is treated as libex saying it
-cannot reach Audible:
+up to 40 seconds. An answer that starts in time is read to the end, up to the
+30 seconds every libex request has, so a large series listing that arrives
+slowly still counts. No answer in time is treated as libex saying it cannot
+reach Audible:
 
-- it does not ask again. The second such timeout of one kind of lookup in a
-  row holds that kind for 5 minutes, and any answer of that kind starts the
-  count over, so one slow answer from a working libex holds nothing. libex's
-  own 503 holds the kind at once;
+- it does not ask again. Two such timeouts in a row of one kind of lookup hold
+  that kind for 5 minutes, and any answer of that kind starts the count over,
+  so one slow answer from a working libex holds nothing;
 - with `SYNC_AUDIBLE_FALLBACK` on, a book record or series listing goes to
   Audible's own catalogue at once, and so does every one asked during the hold;
 - a chapter list has no Audible fallback, so it gets the longer wait: a slow
   answer from a working libex still arrives. When none comes, the book is
   written without chapters.
 
-Any other failure of a live book record or series listing is treated the same
-way after one request, and holds its kind at once: any 5xx, a 408, or a
-connection refused or dropped. Those skip the 5xx retries (5, 15, 45 seconds
-and on, about five and a half minutes a lookup) and go straight to the Audible
-fallback. A live chapter list with such a failure is not retried either, but
-holds nothing: the new book is not written that cycle, its series waits for
-the next one, and the book ships without a chapter list only if that lookup
-fails too. The mirror and the feeds keep the retries. A 429 and the other 4xx
+libex's own 503, and any other failure of a live book record or series
+listing, is treated the same way after one request and holds its kind at once:
+any 5xx, a 408, or a connection refused or dropped. Those skip the 5xx retries
+(5, 15, 45 seconds and on, about five and a half minutes a lookup) and go
+straight to the Audible fallback. A live chapter list that fails this way is not
+retried either, and holds nothing. The new book is not written that cycle and
+waits with its series for the next one, and it ships without a chapter list
+only if its chapter list fails again then. The mirror and the feeds keep the retries. A 429 and the other 4xx
 answers keep their own handling.
 
 When Audible cannot answer either, the series stays queued for a later cycle
@@ -411,19 +408,17 @@ for as long as libex's `Retry-After` asks, at most an hour.
 - **How the service asks.** In the retry pass at the end of discovery, it
   searches the store's own Audible marketplace by the production's title and
   first author. A store on hold sends libex nothing, so its searches go to
-  Audible alone. Such a search still holds a place in the cycle's own search
-  limit (1,000 searches for new books, 1,200 for the follow-up) until Audible
-  is asked, as a libex retry waiting for the pass does. So in an outage a new
-  book whose searches the limit cannot cover waits, with its series, for a
-  later cycle, as it would on a healthy day, instead of being written with
-  fewer stores.
+  Audible alone. Like a libex retry waiting for the pass, such a search counts
+  against the cycle's search limit (1,000 searches for new books, 1,200 for the
+  follow-up) until Audible is asked. In an outage, a new book whose searches do
+  not fit waits with its series for a later cycle, as on a healthy day, instead
+  of being written with fewer stores.
 - **What counts as a copy.** The service keeps a hit only when Audible states
   the production's own SKU group, in the store asked. That is the same rule a
   libex search follows, however loose Audible's title search is. An answer with
   no product of that group is the store answering without the book, so the
   follow-up's backoff applies to it as usual. The rows go through
-  `metaimport libex` like every other, stamped `libex-import`, and the cycle
-  record counts them in `audible_rows`.
+  `metaimport libex` like every other, stamped `libex-import`.
 - **Its own budget.** A cycle asks Audible at most 1,200 searches
   (`SYNC_AUDIBLE_SEARCH_BUDGET`). This limit is separate from the follow-up's
   1,200 searches and from the 300 record and series requests the rest of the
@@ -438,16 +433,15 @@ for as long as libex's `Retry-After` asks, at most an hour.
   row that got no answer, the store's next search is an inline try, which
   waits up to 60 seconds instead of 5. A store libex has not seen yet is slow
   on a healthy day, not dead, and this wait tells the two apart.
-  - If the try answers (copies, a 404 or a bad answer), the store is alive:
-    slow, not dead. A bad answer counts, since libex can send a 408 only after
-    its own long wait. The store's searches go on as before, and its retries
-    in the retry pass wait up to 60 seconds too, as the try did. Two of those
-    retries in a row that answer only after 30 seconds hold the store for the
-    rest of the pass, so a libex that answers everything slowly cannot stretch
-    the pass to hours; its remaining retries go to Audible. An alive store is
-    checked inline again after twice as many of its searches in a row go
-    unanswered: 6, then 12, and so on. So a store libex starts hanging on later
-    in the cycle still goes dead.
+  - If the try answers (copies, a 404 or a bad answer), the store is alive. A
+    bad answer counts, since libex can send a 408 only after its own long wait.
+    The store's searches go on as before, and its retries in the retry pass
+    wait up to 60 seconds too. Once two of those retries in a row answer only
+    after 30 seconds, the store's remaining retries in the pass go to Audible,
+    so a libex that answers everything slowly cannot stretch the pass to hours.
+  - An alive store gets another inline try after twice as many unanswered
+    searches in a row (6, then 12, and so on), so a store libex starts hanging
+    on later in the cycle still goes dead.
   - If it times out, meets a server fault, or libex says it cannot reach
     Audible, the store is dead for the rest of the cycle. The service then asks
     libex nothing more about it, and sends its searches straight to Audible.
@@ -458,11 +452,11 @@ for as long as libex's `Retry-After` asks, at most an hour.
     held store's, and the try waits for the hold to end.
 
   Before an inline try, an answer (copies or a 404) starts the count over, and
-  neither a 429 nor a bad answer counts toward it. A rate limit is libex's
-  whole stream's, not one store's: five searches in a row that libex
-  rate-limits, of any stores and the retry pass's included, make every store
-  dead for the rest of the cycle, since each 429 costs a minute's wait. Any
-  other outcome of a search sent to libex starts that count over.
+  neither a 429 nor a bad answer counts toward it. A 429 limits all of libex,
+  not one store. Five rate-limited searches in a row, across all stores and the
+  retry pass, make every store dead for the rest of the cycle, since each 429
+  costs a minute's wait. Any other result of a search sent to libex starts the
+  429 count over.
 - **Only while Audible can be asked.** Once the Audible breaker is open, a
   search left to Audible alone could only fail. From then on held stores fail
   at once, no store gets an inline try, no store is dead (libex is asked about
@@ -475,7 +469,7 @@ mark even when the cycle then fails, and keeps it until a later cycle's
 searches are answered. A cycle that makes no region search at all leaves it
 standing, since it says nothing about whether the searches answer now. The mark
 lives in memory, so a restart clears it. The cycle record counts the searches
-Audible answered (see `GET /status`), and the cycle log has a line for the
+Audible answered and the rows written from its answers (see `GET /status`), and the cycle log has a line for the
 Audible part of the retry pass.
 
 ## The reported-ASIN lane
@@ -1092,8 +1086,8 @@ evidence. What happens to those rows depends on the evidence:
   run attached are released instead: a flag that ends in excluding the whole
   pull request is about no row in particular, and the follow-up finds those
   copies again. A pull request that carried nothing but such copies is refused
-  whole, since its flag can only have been about them, and released they would
-  meet the same flag the next cycle. The exclusion comment counts the copies
+  whole, since its flag can only have been about them, and released copies
+  would meet the same flag the next cycle. The exclusion comment counts the copies
   it releases.
 - For a failed check, the rows are released instead. A check that outlives a
   re-run and every attempt is almost always systemic, not about those rows.
@@ -1380,7 +1374,8 @@ that exits non-zero discards the cycle's tree and fails the cycle. For the next
 7 days the copies then go through the selector the same way. The service saves
 that hold in its state, with the pin it was set under, so a restart on the same
 pin keeps it. A start on another pin drops it, since a new pin is usually the
-fix for the run that failed, and the log says which it did.
+fix for the run that failed. The log says whether it kept or dropped the
+hold.
 
 The LibriVox lane depends on it the same way. It runs only when the pinned
 `metaimport librivox import --help` lists `--skipped` and `--worklist`, and
