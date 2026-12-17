@@ -449,7 +449,11 @@ key or a collision stays blocked until that is settled.
   fix would delete prose already on `main`. The pull request waits for a person
   on any of these, with one comment per head and cause and a line in `/status`:
   an ai-verify flag, a required check still red after its one re-run, a failed
-  commit status, or a conflict the steward cannot turn into a rebuild. A `keys`
+  commit status, a conflict the steward cannot turn into a rebuild, or a rebuild
+  from `main` that has failed its last three tries in a row (about an hour) for a
+  reason that is not the build's own, say a fork's pull request on the branch name
+  (an outage /healthz reports, or the heavy-tool lock, does not count). The steward
+  keeps retrying that rebuild every 30 minutes and says so in its one comment. A `keys`
   failure that is `main`'s waits on `main` as described in
   [When `keys` fails because of `main`](#when-keys-fails-because-of-main). A
   `keys` failure on the re-key itself waits, with no comment, for a rebuild that

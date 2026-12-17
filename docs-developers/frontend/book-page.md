@@ -157,6 +157,11 @@ Answering acknowledges the row's version and notes the place, so it isn't offere
 again. Nor is a place whose toast timed out
 (`settledOffers`), and the line never repeats a held offer
 ([the throttles](playback.md#offering-another-devices-place-sync-v2)). Nothing shows on a server without the flag.
+While this book is loaded and paused, the page reads the book's progress row again
+each time it opens (`useBookProgress(..., { reread: true })`, staleTime 0): this
+device's own sync answer has just written that cached row, so without the re-read a
+newer place saved on another device would not be offered for 30 seconds. A playing book
+and a book that is not loaded keep the cached row.
 
 **A reading place further on.** When there is no such offer, the same place under the
 actions can offer to play from where the listener read
