@@ -135,7 +135,7 @@ The line shows when all of these are true:
 
 Your listening place never moves by itself. Reading moves only your reading place until you tap **Listen from there**. If another device has a different listening place, the page offers that place instead (see [Listening on more than one device](playback.md#listening-on-more-than-one-device)).
 
-It needs your server on version 2.8.0 or later and, on a phone or tablet, the app on 2.8.0 or later.
+In a browser, it needs your server on version 2.8.0 or later. On a phone or tablet, it needs the app on 2.8.0 or later and your server on 2.6.0 or later, or 2.8.0 for an e-reader's place.
 
 ## Reading offline
 

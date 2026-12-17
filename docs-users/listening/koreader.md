@@ -44,7 +44,7 @@ With automatic sync on, KOReader sends your place when you close a book or the e
 
 The place KOReader sends becomes your reading place for the book. The AudioSilo reader [offers it](reading-the-ebook.md#your-place-on-every-device) the next time you read, named after the e-reader.
 
-When the e-reader is further on than your listening, the book's page offers to play from there. See [Listen from where you read](reading-the-ebook.md#listen-from-where-you-read).
+For a book with a read-along, when the e-reader is further on than your listening, the book's page offers to play from there. See [Listen from where you read](reading-the-ebook.md#listen-from-where-you-read).
 
 Leave **Document matching method** on **Binary**, KOReader's default. The server recognizes a book by its file, not by its name.
 
