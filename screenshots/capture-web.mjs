@@ -3615,6 +3615,82 @@ async function captureEreaders() {
 
 await step('e-readers', captureEreaders);
 
+// ── Listen from where you read (v2.8.0): the book page's offer ──────────────
+// A throwaway listener (EREADER_OWNER again, made after the e-readers pass deleted it)
+// listens to The Call of the Wild for five minutes (a PUT of the place), then their
+// Kobo Clara pushes a KOReader place in chapter III, as KOReader does: the document id is
+// the ebook's partial MD5 the scan recorded (ebook_hashes), the place an XPointer at the
+// paragraph "There is an ecstasy that marks the summit of life", which the server
+// converts to the CFI the read-along map places 26 minutes into chapter 3. The book page
+// then offers "Your e-reader (Kobo Clara) is further: ... Listen from there". Deleting
+// the listener afterwards deletes the places and the token with them.
+const LISTEN_FROM_READING_SHOT = 'web-player/book-listen-from-reading.png';
+// Chapter III of Gutenberg's #215 EPUB is its fifth spine item (DocFragment[5]); the
+// paragraph is the 34th <p> of its <div>, after the <h2>.
+const KOREADER_PLACE = '/body/DocFragment[5]/body/div/p[34]/text().1';
+
+async function captureListenFromReading() {
+  if (!wanted(LISTEN_FROM_READING_SHOT)) return;
+  await asAdmin(async (admin) => {
+    const marks = feedMarks();
+    const stale = ((await api(admin, 'GET', '/admin/users'))?.users ?? []).filter((u) => u.username === EREADER_OWNER);
+    for (const u of stale) await api(admin, 'DELETE', `/admin/users/${u.id}`).catch(() => {});
+    const made = await api(admin, 'POST', '/admin/users', {username: EREADER_OWNER, password: HOUSE_PASSWORD, role: 'user'});
+    const ownerId = made?.user?.id ?? made?.id;
+    try {
+      const [library] = (await api(admin, 'GET', '/admin/libraries')).libraries;
+      await api(admin, 'POST', '/admin/library-access', {user_id: ownerId, library_id: library.id});
+      const {token: owner} = await api(null, 'POST', '/auth/login', {
+        username: EREADER_OWNER, password: HOUSE_PASSWORD, device_name: `${EREADER_OWNER}'s phone`,
+      });
+      const {lib, find} = await seededBooks(owner);
+      const book = find('Call of the Wild');
+      if (!book) throw new Error('no Call of the Wild in the seeded library');
+      const [row] = sqlite(
+        `SELECT md5 FROM ebook_hashes WHERE library_id = ${lib.id} AND rel_path = ${sqlQuote(book.rel_path)} ORDER BY last_seen DESC LIMIT 1`,
+      ).trim().split('\n');
+      if (!/^[0-9a-f]{32}$/.test(row ?? '')) throw new Error(`no KOReader document id for ${book.rel_path}`);
+      await api(owner, 'PUT', `/libraries/${lib.id}/progress${pathQuery(book.rel_path)}`, {position: 300, duration: book.duration, playback_speed: 1});
+      const kobo = await api(owner, 'POST', '/me/reader-tokens', {name: 'Kobo Clara'});
+      // The reading place must be the newer of the two.
+      await sleep(1100);
+      const res = await fetch(new URL('/kosync/syncs/progress', BASE), {
+        method: 'PUT',
+        headers: {
+          accept: 'application/vnd.koreader.v1+json',
+          'content-type': 'application/json',
+          'x-auth-user': EREADER_OWNER,
+          'x-auth-key': createHash('md5').update(kobo.secret).digest('hex'),
+        },
+        body: JSON.stringify({document: row, progress: KOREADER_PLACE, percentage: 0.3313, device: 'Kobo', device_id: 'shots-kobo-clara'}),
+      });
+      if (!res.ok) throw new Error(`KOReader push: ${res.status}`);
+      const {reading_progress: reading} = await api(owner, 'GET', `/libraries/${lib.id}/reading-progress${pathQuery(book.rel_path)}`);
+      if (reading?.source !== 'koreader') throw new Error(`the push left no KOReader reading place: ${JSON.stringify(reading)}`);
+      const ctx = await newCaptureContext();
+      const page = await ctx.newPage();
+      try {
+        await page.goto(`${BASE}connect`, {waitUntil: 'networkidle', timeout: 45000});
+        await probeServer(page, new URL(BASE).origin);
+        await signInWithPassword(page, EREADER_OWNER, HOUSE_PASSWORD);
+        await tid(page, 'ready-screen').waitFor({timeout: 15000});
+        const {cid} = await playerSession(page);
+        await page.goto(bookUrl(lib.id, cid, book.rel_path), {waitUntil: 'networkidle', timeout: 45000});
+        await tid(page, 'book-page').waitFor({timeout: 15000});
+        await tid(page, 'listen-from-reading').waitFor({timeout: 30000});
+        await settleShoot(page, LISTEN_FROM_READING_SHOT, SETTLE_MS);
+      } finally {
+        await ctx.close();
+      }
+    } finally {
+      await api(admin, 'DELETE', `/admin/users/${ownerId}`).catch((e) => console.log(`  ! ${EREADER_OWNER} left: ${e.message}`));
+      dropFeedRows(marks);
+    }
+  });
+}
+
+await step('listen from where you read', captureListenFromReading);
+
 await step('demo', async () => {
   const ctx = await browser.newContext({viewport: {width: 1440, height: 900}, deviceScaleFactor: 2, colorScheme: 'dark'});
   const page = await ctx.newPage();
