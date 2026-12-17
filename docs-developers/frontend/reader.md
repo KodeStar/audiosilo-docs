@@ -555,7 +555,8 @@ only when no row was ever seen.
   Jump (`goto {cfi}`) and Stay. `device_name` is the server's; when it is empty the
   card says "On another device". The reader does not read `other_place`.
 - **The offer's label** follows the kept row's `source` (`JumpOffer.source`,
-  `offerLabel` in `reader-screen.tsx`). A place KOReader pushed (`source: 'koreader'`)
+  set by `jumpOffer` in `reading-progress.ts`, read by `offerLabel` in
+  `reader-screen.tsx`). A place KOReader pushed (`source: 'koreader'`)
   reads `On your e-reader ({device}) you were at {percent}%. Jump there?`
   (`reader.offer.ereader`), or `On your e-reader you were at ...`
   (`reader.offer.ereaderUnnamed`) when `device_name` is empty. A row with no `source`,

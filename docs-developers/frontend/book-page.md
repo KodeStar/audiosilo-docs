@@ -218,7 +218,8 @@ until the map-free ones hold:
    by this device's reader (`onReadingSaved`) cancels a read of the row in flight and
    puts the save's answer in the cache, so a slower, older answer can't replace it.
 5. `readingNewer`: the row's `updated_at` is after the listening place's (the newer of
-   the place's own stamp and its server row's), or there is no listening place.
+   the place's own stamp and its server row's), or there is no listening place, or the
+   place has no stamp (a loaded book with no saved place, read from `here`).
 
 Only then does `useReadalong` fetch the map. No test of the row's `progression`
 against the share of the audio heard comes first. Front and back matter, and a
