@@ -23,9 +23,9 @@ It serves no public traffic. It talks only to:
 - libexdb.com;
 - api.github.com;
 - Audible's public catalog API (`api.audible.*`), only when libex says it cannot
-  reach Audible, a live libex lookup does not start to answer within 5 seconds, or
-  libex's store search does not answer, and not at all with
-  `SYNC_AUDIBLE_FALLBACK=off`;
+  reach Audible, a live libex book or series lookup fails or does not start to
+  answer within 5 seconds, or libex's store search does not answer, and not at
+  all with `SYNC_AUDIBLE_FALLBACK=off`;
 - metaserve's intake queue, with
   [the reported-ASIN lane](#the-reported-asin-lane) enabled;
 - librivox.org's API, for [the LibriVox lane](#the-librivox-lane), unless
@@ -299,12 +299,13 @@ SKU group again and searches the stores still missing. A cycle checks at most
 dates first. The rest wait, still due, for a later cycle.
 
 A store that gave no answer to its quick search, its retry or Audible is not
-counted as a store without the book. If the check sent any search, to libex or to Audible, the recording
-waits 6 hours before its next check, so a store outage does not spend every
-cycle's budget on the same recordings. A check that sent nothing is due again
-next cycle. That happens when every store it was due to search was on hold,
-when its searches were left to Audible and Audible was never asked, or when the
-mirror did not answer.
+counted as a store without the book. When a check has such a store and sent
+any search, to libex or to Audible, or another store answered it, the
+recording waits 6 hours before its next check, so a store outage does not spend
+every cycle's budget on the same recordings. A check that sent nothing is due
+again next cycle. That happens when every store it was due to search was on
+hold and its searches were not left to Audible, when they were left to Audible
+and Audible was never asked, or when the mirror did not answer.
 
 A copy the follow-up finds is attached straight to its recording, and so is a
 new row whose SKU group already has a catalogued member. The copies get a run of
@@ -375,11 +376,14 @@ libex's own 503, and any other failure of a live book record or series
 listing, is treated the same way after one request and holds its kind at once:
 any 5xx, a 408, or a connection refused or dropped. Those skip the 5xx retries
 (5, 15, 45 seconds and on, about five and a half minutes a lookup) and go
-straight to the Audible fallback. A live chapter list that fails this way is not
-retried either, and holds nothing. The new book is not written that cycle and
-waits with its series for the next one, and it ships without a chapter list
-only if its chapter list fails again then. The mirror and the feeds keep the retries. A 429 and the other 4xx
-answers keep their own handling.
+straight to the Audible fallback. libex's own 503 on a chapter list holds
+chapter lists the same way, and the book is written without chapters. Any other
+of those failures of a live chapter list (another 5xx, a 408, or a connection
+refused or dropped) is not retried either, and holds nothing. The new book is
+not written that cycle and waits with its series, and it ships without a
+chapter list only if its chapter list fails again in a later cycle. A copy of a
+book already written ships without it at once. The mirror and the feeds keep
+the retries. A 429 and the other 4xx answers keep their own handling.
 
 When Audible cannot answer either, the series stays queued for a later cycle
 and spends none of its attempts. The mirror, the feeds and the store searches
@@ -398,19 +402,19 @@ marketplace: the service sends libex no search of that store for 5 minutes, or
 for as long as libex's `Retry-After` asks, at most an hour.
 
 - **What sends a search to Audible.** No answer from libex, which means a
-  timeout, a server fault, libex saying it cannot reach Audible, or a store on
-  hold. A 404 is an answer (the store does not sell the book). A search libex
-  rejects is an answer no retry changes, and fails that store alone. Neither
-  goes to Audible. A bad answer (a body that does not decode, a validation
-  error `detail`, or a 408) may differ next time, so the search is asked again
-  once in the retry pass, and goes to Audible when that answer is bad too. A
-  bad answer holds no store.
+  timeout, a server fault, a dropped connection, a 429, libex saying it cannot
+  reach Audible, or a store on hold. A 404 is an answer (the store does not
+  sell the book). A search libex rejects is an answer no retry changes, and
+  fails that store alone. Neither goes to Audible. A bad answer (a body that
+  does not decode, a validation error `detail`, or a 408) may differ next time,
+  so the search is asked again once in the retry pass, and goes to Audible when
+  that answer is bad too. A bad answer holds no store.
 - **How the service asks.** In the retry pass at the end of discovery, it
   searches the store's own Audible marketplace by the production's title and
   first author. A store on hold sends libex nothing, so its searches go to
   Audible alone. Like a libex retry waiting for the pass, such a search counts
   against the cycle's search limit (1,000 searches for new books, 1,200 for the
-  follow-up) until Audible is asked. In an outage, a new book whose searches do
+  follow-up) until the retry pass. In an outage, a new book whose searches do
   not fit waits with its series for a later cycle, as on a healthy day, instead
   of being written with fewer stores.
 - **What counts as a copy.** The service keeps a hit only when Audible states
@@ -469,8 +473,8 @@ mark even when the cycle then fails, and keeps it until a later cycle's
 searches are answered. A cycle that makes no region search at all leaves it
 standing, since it says nothing about whether the searches answer now. The mark
 lives in memory, so a restart clears it. The cycle record counts the searches
-Audible answered and the rows written from its answers (see `GET /status`), and the cycle log has a line for the
-Audible part of the retry pass.
+Audible answered and the rows written from its answers (see `GET /status`),
+and the cycle log has a line for the Audible part of the retry pass.
 
 ## The reported-ASIN lane
 
@@ -1087,8 +1091,8 @@ evidence. What happens to those rows depends on the evidence:
   pull request is about no row in particular, and the follow-up finds those
   copies again. A pull request that carried nothing but such copies is refused
   whole, since its flag can only have been about them, and released copies
-  would meet the same flag the next cycle. The exclusion comment counts the copies
-  it releases.
+  would meet the same flag the next cycle. The exclusion comment counts the
+  copies it releases.
 - For a failed check, the rows are released instead. A check that outlives a
   re-run and every attempt is almost always systemic, not about those rows.
 
@@ -1245,7 +1249,7 @@ config surface is exactly this table. Only `GITHUB_TOKEN` is required.
 | `SYNC_REGIONS` | all 11 | `us uk ca au de fr es it jp in br`, exactly the meta schema's region enum. |
 | `SYNC_DRY_RUN` | off | Do everything except push and open a pull request. Leaves the diff in the clone and prints the pull request body. |
 | `LIBEX_BASE` | `https://libexdb.com` | For tests and local fakes. |
-| `SYNC_AUDIBLE_FALLBACK` | on | Ask Audible's public catalog API for a book record or series listing that libex says it cannot give right now or does not start to give within 5 seconds, and for a region search libex does not answer. `off` keeps the service to libex alone. |
+| `SYNC_AUDIBLE_FALLBACK` | on | Ask Audible's public catalog API for a book record or series listing that libex says it cannot give right now, fails to give (a 5xx, a 408 or a dropped connection) or does not start to give within 5 seconds, and for a region search libex does not answer. `off` keeps the service to libex alone. |
 | `SYNC_AUDIBLE_SEARCH_BUDGET` | `1200` | Region searches a cycle may ask Audible's catalogue [when libex's search does not answer](#when-libexs-search-does-not-answer), apart from the 300 record and series requests. `0` asks none, which turns the search fallback off. Only with `SYNC_AUDIBLE_FALLBACK` on. |
 | `SYNC_TOOLS_DIR` | `/app/bin` | Where `metaimport`, `metafmt` and `metacheck` live. Empty means resolve on `PATH`. |
 | `SYNC_INTAKE_URL` | - | metaserve's address, for [the reported-ASIN lane](#the-reported-asin-lane). The lane runs only with this and the token both set. https, or plain http to a loopback host only. |
