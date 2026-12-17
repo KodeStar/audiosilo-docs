@@ -114,7 +114,28 @@ Your reading place is separate from your listening place. Reading doesn't move w
 
 If another device read further, a message offers that place, such as *"On Pixel 8 you were at 60%. Jump there?"* **Jump** goes there. **Stay** keeps your page.
 
-KOReader on an e-reader can share this place too. See [KOReader and e-readers](koreader.md).
+KOReader on an e-reader can share this place too. See [KOReader and e-readers](koreader.md). A place from an e-reader is offered by its name, such as *"On your e-reader (Kobo Clara) you were at 62%. Jump there?"*
+
+## Listen from where you read {/* #listen-from-where-you-read */}
+
+When you've read further in the ebook than you've listened, the book's page offers to play the audiobook from where you stopped reading. A line under the buttons shows the chapter and time, such as *"Your e-reader (Kobo Clara) is further: Chapter 3, 11:33"*. Tap **Listen from there** to play from that sentence.
+
+![A book's page with the line Your e-reader (Kobo Clara) is further: Chapter 3, 11:33 and Listen from there under the buttons](/img/screenshots/web-player/book-listen-from-reading.png)
+
+The line names where you read:
+
+- **An e-reader** with KOReader: *"Your e-reader (Kobo Clara) is further"*.
+- **The AudioSilo reader** on any of your devices: *"You read further on Pixel 8"*.
+
+The line shows when all of these are true:
+
+- The book has a [read-along](#follow-the-narration), which matches each sentence of the ebook to its time in the narration.
+- You read after you last listened, and your reading place is more than half a minute further on in the narration.
+- The book isn't playing, and you haven't finished it.
+
+Your listening place never moves by itself. Reading moves only your reading place until you tap **Listen from there**. If another device has a different listening place, the page offers that place instead (see [Listening on more than one device](playback.md#listening-on-more-than-one-device)).
+
+It needs your server on version 2.8.0 or later and, on a phone or tablet, the app on 2.8.0 or later.
 
 ## Reading offline
 
