@@ -26,6 +26,7 @@ Everything else works with the server alone.
 
 - [Read the ebook](listening/reading-the-ebook.md): read a book's EPUB, with your place kept on every device.
 - [Follow the narration](listening/reading-the-ebook.md#follow-the-narration) in the ebook, sentence by sentence, once an admin [makes a read-along](admin/making-read-along.md). **(Bridge)**
+- [Listen from where you read](listening/reading-the-ebook.md#listen-from-where-you-read): the book's page offers to play from the sentence you read up to, on another device or an e-reader. **(Bridge)**
 - [KOReader and e-readers](listening/koreader.md): sync your reading place with KOReader on a Kobo, Kindle or other e-reader, and download ebooks from your server's catalog.
 - [Read along without an ebook](admin/making-read-along.md#read-along-without-an-ebook): the Bridge writes an ebook from the narration for a book with none. **(Bridge)**
 - [Recaps and characters](listening/recaps-and-characters.md): catch up without spoilers past where you are.

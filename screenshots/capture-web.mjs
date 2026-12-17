@@ -3516,33 +3516,48 @@ const EREADER_OWNER = 'nora';
 const EREADER_KID = 'Pip';
 const TALL_VIEWPORT = {width: 1440, height: 1200};
 
-// Sign `secret` in to KOReader sync once, as KOReader does (its MD5 as x-auth-key), so the
-// token's last_seen moves.
+// KOReader sync's headers for `secret`, as KOReader sends them (its MD5 as x-auth-key).
+function kosyncHeaders(username, secret) {
+  return {
+    accept: 'application/vnd.koreader.v1+json',
+    'x-auth-user': username,
+    'x-auth-key': createHash('md5').update(secret).digest('hex'),
+  };
+}
+
+// Sign `secret` in to KOReader sync once, as KOReader does, so the token's last_seen moves.
 async function kosyncSignIn(username, secret) {
-  const res = await fetch(new URL('/kosync/users/auth', BASE), {
-    headers: {
-      accept: 'application/vnd.koreader.v1+json',
-      'x-auth-user': username,
-      'x-auth-key': createHash('md5').update(secret).digest('hex'),
-    },
-  });
+  const res = await fetch(new URL('/kosync/users/auth', BASE), {headers: kosyncHeaders(username, secret)});
   if (!res.ok) throw new Error(`kosync sign-in for ${username}: ${res.status}`);
+}
+
+// Make EREADER_OWNER afresh (a leftover from a failed run removed first) with access to the
+// first library, sign them in, and run fn(token). Deleting the owner afterwards deletes
+// their household members, tokens, places and sessions with them; the pass's audit and
+// event rows go too.
+async function withEreaderOwner(admin, fn) {
+  const marks = feedMarks();
+  const stale = ((await api(admin, 'GET', '/admin/users'))?.users ?? []).filter((u) => u.username === EREADER_OWNER);
+  for (const u of stale) await api(admin, 'DELETE', `/admin/users/${u.id}`).catch(() => {});
+  const made = await api(admin, 'POST', '/admin/users', {username: EREADER_OWNER, password: HOUSE_PASSWORD, role: 'user'});
+  const ownerId = made?.user?.id ?? made?.id;
+  try {
+    const [library] = (await api(admin, 'GET', '/admin/libraries')).libraries;
+    await api(admin, 'POST', '/admin/library-access', {user_id: ownerId, library_id: library.id});
+    const {token} = await api(null, 'POST', '/auth/login', {
+      username: EREADER_OWNER, password: HOUSE_PASSWORD, device_name: `${EREADER_OWNER}'s phone`,
+    });
+    await fn(token);
+  } finally {
+    await api(admin, 'DELETE', `/admin/users/${ownerId}`).catch((e) => console.log(`  ! ${EREADER_OWNER} left: ${e.message}`));
+    dropFeedRows(marks);
+  }
 }
 
 async function captureEreaders() {
   if (!wanted(...Object.values(EREADER_SHOTS))) return;
-  await asAdmin(async (admin) => {
-    const marks = feedMarks();
-    const stale = ((await api(admin, 'GET', '/admin/users'))?.users ?? []).filter((u) => u.username === EREADER_OWNER);
-    for (const u of stale) await api(admin, 'DELETE', `/admin/users/${u.id}`).catch(() => {});
-    const made = await api(admin, 'POST', '/admin/users', {username: EREADER_OWNER, password: HOUSE_PASSWORD, role: 'user'});
-    const ownerId = made?.user?.id ?? made?.id;
-    try {
-      const [library] = (await api(admin, 'GET', '/admin/libraries')).libraries;
-      await api(admin, 'POST', '/admin/library-access', {user_id: ownerId, library_id: library.id});
-      const {token: owner} = await api(null, 'POST', '/auth/login', {
-        username: EREADER_OWNER, password: HOUSE_PASSWORD, device_name: `${EREADER_OWNER}'s phone`,
-      });
+  await asAdmin((admin) =>
+    withEreaderOwner(admin, async (owner) => {
       // The owner's Kobo Clara, used once; the card's other row is the one the dialog makes
       // (or, with no dialog shot wanted, one made here), newer and not used yet.
       const kobo = await api(owner, 'POST', '/me/reader-tokens', {name: 'Kobo Clara'});
@@ -3606,14 +3621,69 @@ async function captureEreaders() {
           await ctx.close();
         }
       });
-    } finally {
-      await api(admin, 'DELETE', `/admin/users/${ownerId}`).catch((e) => console.log(`  ! ${EREADER_OWNER} left: ${e.message}`));
-      dropFeedRows(marks);
-    }
-  });
+    }),
+  );
 }
 
 await step('e-readers', captureEreaders);
+
+// ── Listen from where you read (v2.8.0): the book page's offer ──────────────
+// A throwaway listener (EREADER_OWNER again, made after the e-readers pass deleted it)
+// listens to The Call of the Wild for five minutes (a PUT of the place), then their
+// Kobo Clara pushes a KOReader place in chapter III, as KOReader does: the document id is
+// the ebook's partial MD5 the scan recorded (ebook_hashes), the place an XPointer at the
+// paragraph "There is an ecstasy that marks the summit of life", which the server
+// converts to the CFI the read-along map places 26 minutes into chapter 3. The book page
+// then offers "Your e-reader (Kobo Clara) is further: ... Listen from there". Deleting
+// the listener afterwards deletes the places and the token with them.
+const LISTEN_FROM_READING_SHOT = 'web-player/book-listen-from-reading.png';
+// Chapter III of Gutenberg's #215 EPUB is its fifth spine item (DocFragment[5]); the
+// paragraph is the 34th <p> of its <div>, after the <h2>.
+const KOREADER_PLACE = '/body/DocFragment[5]/body/div/p[34]/text().1';
+
+async function captureListenFromReading() {
+  if (!wanted(LISTEN_FROM_READING_SHOT)) return;
+  await asAdmin((admin) =>
+    withEreaderOwner(admin, async (owner) => {
+      const {lib, find} = await seededBooks(owner);
+      const book = find('Call of the Wild');
+      if (!book) throw new Error('no Call of the Wild in the seeded library');
+      const docId = sqlite(
+        `SELECT md5 FROM ebook_hashes WHERE library_id = ${lib.id} AND rel_path = ${sqlQuote(book.rel_path)} ORDER BY last_seen DESC LIMIT 1`,
+      ).trim();
+      if (!/^[0-9a-f]{32}$/.test(docId)) throw new Error(`no KOReader document id for ${book.rel_path}`);
+      await api(owner, 'PUT', `/libraries/${lib.id}/progress${pathQuery(book.rel_path)}`, {position: 300, duration: book.duration, playback_speed: 1});
+      const kobo = await api(owner, 'POST', '/me/reader-tokens', {name: 'Kobo Clara'});
+      // The reading place must be the newer of the two.
+      await sleep(1100);
+      const res = await fetch(new URL('/kosync/syncs/progress', BASE), {
+        method: 'PUT',
+        headers: {...kosyncHeaders(EREADER_OWNER, kobo.secret), 'content-type': 'application/json'},
+        body: JSON.stringify({document: docId, progress: KOREADER_PLACE, percentage: 0.3313, device: 'Kobo', device_id: 'shots-kobo-clara'}),
+      });
+      if (!res.ok) throw new Error(`KOReader push: ${res.status}`);
+      const {reading_progress: reading} = await api(owner, 'GET', `/libraries/${lib.id}/reading-progress${pathQuery(book.rel_path)}`);
+      if (reading?.source !== 'koreader') throw new Error(`the push left no KOReader reading place: ${JSON.stringify(reading)}`);
+      const ctx = await newCaptureContext();
+      const page = await ctx.newPage();
+      try {
+        await page.goto(`${BASE}connect`, {waitUntil: 'networkidle', timeout: 45000});
+        await probeServer(page, new URL(BASE).origin);
+        await signInWithPassword(page, EREADER_OWNER, HOUSE_PASSWORD);
+        await tid(page, 'ready-screen').waitFor({timeout: 15000});
+        const {cid} = await playerSession(page);
+        await page.goto(bookUrl(lib.id, cid, book.rel_path), {waitUntil: 'networkidle', timeout: 45000});
+        await tid(page, 'book-page').waitFor({timeout: 15000});
+        await tid(page, 'listen-from-reading').waitFor({timeout: 30000});
+        await settleShoot(page, LISTEN_FROM_READING_SHOT, SETTLE_MS);
+      } finally {
+        await ctx.close();
+      }
+    }),
+  );
+}
+
+await step('listen from where you read', captureListenFromReading);
 
 await step('demo', async () => {
   const ctx = await browser.newContext({viewport: {width: 1440, height: 900}, deviceScaleFactor: 2, colorScheme: 'dark'});

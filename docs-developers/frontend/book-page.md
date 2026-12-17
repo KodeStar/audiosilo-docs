@@ -24,6 +24,9 @@ only draw. The user-facing tour is [A book's page](/users/listening/book-page).
 | `book-about.tsx` | `BookAbout`: the About card, its genre and tag chips, and `openLabelBooks` |
 | `book-aside.tsx` | `BookAside`: `BookAbout`, Other versions (`BookVersions`), Other recordings in your library (`OtherRecordings`), Your listening |
 | `other-recordings.tsx` | `OtherRecordings`: the card of the item's `other_recordings` (server#241), each a `RecordingRow` |
+| `place-offer-line.tsx` | `PlaceOfferLine`: the footer's one place offer, another device's listening place or a reading place further on ([below](#listen-from-where-you-read)) |
+| `listening-offer.tsx` | `ListeningOfferLine`, `useListeningOffer` and the shared `OfferLine`: another device's listening place |
+| `listen-from-reading.tsx` | `ListenFromReadingLine`, `useListenFromReading`, and the pure `readingNewer` and `listenFromReadingOffer`: Listen from where you read |
 | `book-skeleton.tsx` | The loading layout |
 
 `book-page.tsx` holds four pieces:
@@ -155,6 +158,11 @@ again. Nor is a place whose toast timed out
 (`settledOffers`), and the line never repeats a held offer
 ([the throttles](playback.md#offering-another-devices-place-sync-v2)). Nothing shows on a server without the flag.
 
+**A reading place further on.** When there is no such offer, the same place under the
+actions can offer to play from where the listener read
+([Listen from where you read](#listen-from-where-you-read)). `PlaceOfferLine`
+(`place-offer-line.tsx`) shows one line or the other.
+
 `HeroActions` lays the row out after the primary:
 
 | Control | Gate | Notes |
@@ -172,8 +180,80 @@ rest stay on **one** row. Add to collection moves into the menu, so the download
 (`flex-1`) takes the room the icon buttons leave, enough for its word on a phone. The
 download control gets `short`: "Download", and just "Cancel" while it runs, with its
 words ending in "..." rather than wrapping. The menu opens as a sheet. The footer holds
-`DownloadProgress`, `GenerateStatus`, `GenerateCovered` (only while `covered`) and
-`TranscodeNote`.
+`DownloadProgress`, `PlaceOfferLine`, `GenerateStatus`, `GenerateCovered` (only while
+`covered`) and `TranscodeNote`.
+
+### Listen from where you read {/* #listen-from-where-you-read */}
+
+The book page offers to play from the sentence the listener's reading place is at. The
+place can be another device's, an e-reader's through KOReader sync, or this device's.
+The offer is client-only. It reads the server's reading row and the book's read-along
+map, and adds nothing to the wire. It only offers. The listening place moves only when
+a press plays there. The user's view is
+[Listen from where you read](/users/listening/reading-the-ebook#listen-from-where-you-read).
+
+**One line, another device's listening place first.** `PlaceOfferLine` takes the place
+Resume plays from (`progress`, from `useBookProgress`), `here` (`resumePosition`),
+whether the book is playing, and the chapters. It asks `useListeningOffer` first. While that hook has an
+offer, answered or not, or is still working one out (`undefined` while it reads this
+device's id and mirror), `ListeningOfferLine` wins and the reading offer asks nothing.
+Otherwise it shows `ListenFromReadingLine` when `useListenFromReading` has an offer.
+Either press plays from the place through `onPlay`, which `book-page.tsx` wires to
+`play({ at: { position } })`, so listening sync records a `jump` span. `PlaceOfferLine`
+holds the pressed keys of both lines for the page's life. A line unmounts while the book
+plays, and an offer that comes back unchanged before its row is read again stays
+answered.
+
+**The gates** (`useListenFromReading`), in the order they are asked. Nothing is fetched
+until the map-free ones hold:
+
+1. The place Resume plays from is known (`progress` is not `undefined`).
+2. `readalongReady(readalong, book, canRead(ebooks, book))`: the server serves maps,
+   the book's map is `ready`, and the book reads (see
+   [Who sees it](reader.md#who-sees-it)).
+3. No listening offer from another device (`otherOffer`), the book is not playing, and
+   it is not finished.
+4. The server's reading row, from `useServerReadingProgress` (`qk.readingProgress`,
+   30 s fresh). It is the server's row alone, never this device's queued places. A save
+   by this device's reader (`onReadingSaved`) cancels a read of the row in flight and
+   puts the save's answer in the cache, so a slower, older answer can't replace it.
+5. `readingNewer`: the row's `updated_at` is after the listening place's (the newer of
+   the place's own stamp and its server row's), or there is no listening place, or the
+   place has no stamp (a loaded book with no saved place, read from `here`).
+
+Only then does `useReadalong` fetch the map. No test of the row's `progression`
+against the share of the audio heard comes first. Front and back matter, and a
+recording of part of the book, skew one against the other, so a place further on in
+the narration can read as behind. The map's time alone decides.
+
+**The time.** `timeAtCfi` (see
+[A reading place in the narration](reader.md#a-reading-place-in-the-narration-timeatcfi))
+gives the start of the sentence at the reading CFI. `listenFromReadingOffer` (pure)
+offers it only when it is more than `MOVE_THRESHOLD_S` (30 s) past where Resume plays
+from. An undefined time (a place before the first sentence or a CFI that names no
+place) offers nothing.
+
+**`placedTimes`.** The times found are kept in a module-level map by connection,
+library, path, the map's `generated_at` and the CFI, the last 64 (the oldest goes
+first). A place already placed needs no map again, so a reading place behind the
+listening place is read off the map once, and a later visit to the page while the same
+row stands asks only for the row.
+
+**The line.** `ListenFromReadingLine` draws the shared `OfferLine`
+(`listen-from-reading`) with the place as `describePlace(chapters, position, { bare: true })`.
+The label follows the row's `source` and `device_name`:
+
+| Row | Label |
+|---|---|
+| `source: 'koreader'`, a name | `Your e-reader ({device}) is further: {place}` (`book.readingOffer.ereader`) |
+| `source: 'koreader'`, no name | `Your e-reader is further: {place}` (`book.readingOffer.ereaderUnnamed`) |
+| no `source`, a name | `You read further on {device}: {place}` (`book.readingOffer.device`) |
+| no `source`, no name | `You read further: {place}` (`book.readingOffer.unknown`) |
+
+The action is **Listen from there** (`book.readingOffer.listen`), with the accessibility
+label `Listen from {place}` (`book.readingOffer.listenLabel`). A press hides the line at
+once. Playing makes the listening place the newer, which closes the offer, so no
+answer is saved.
 
 ### Generating characters and recaps
 

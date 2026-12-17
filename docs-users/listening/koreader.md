@@ -29,7 +29,7 @@ To sync your place, open any book in KOReader, then:
 
 1. Open the top menu, choose the **Tools** tab (the wrench and screwdriver), then **Progress sync**.
 2. Choose **Custom sync server** and enter the **Sync server** address, such as `https://books.example.com/kosync`, then **OK**. A slash at the end makes no difference.
-3. Choose **Register / Login**. Enter the **Username**, and the **Token** as the password, then choose **Login**.
+3. Choose **Register / Login**, enter the **Username** and the **Token** (KOReader calls it the password), then choose **Login**.
 4. Turn on **Automatically keep documents in sync**. KOReader leaves it off at first.
 
 ![KOReader's Custom progress sync server address dialog with the server's /kosync address](/img/screenshots/koreader/custom-sync-server.png)
@@ -43,6 +43,8 @@ KOReader says *Logged in to KOReader server*. Your account page then shows when 
 With automatic sync on, KOReader sends your place when you close a book or the e-reader sleeps, and fetches the latest place when you open a book. If you read further on another device, KOReader asks whether to go there. **Push progress from this device now** and **Pull progress from other devices now** sync at once.
 
 The place KOReader sends becomes your reading place for the book. The AudioSilo reader [offers it](reading-the-ebook.md#your-place-on-every-device) the next time you read, named after the e-reader.
+
+For a book with a read-along, when the e-reader is further on than your listening, the book's page offers to play from there. See [Listen from where you read](reading-the-ebook.md#listen-from-where-you-read).
 
 Leave **Document matching method** on **Binary**, KOReader's default. The server recognizes a book by its file, not by its name.
 

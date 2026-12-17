@@ -1,6 +1,6 @@
 ---
 title: The ebook reader
-description: "The player's EPUB reader (src/reader/, the /read route): the reader document built from vendored foliate-js in a web and an app variant, the sandboxed web host, the apps' WebView host and its chunked transfer, the EPUB cache and the EPUB in downloads, the message protocol, the reading-place queue with Sync v2's base_version, the Jump there offer, Read on the book page, immersive mode and Reading settings; read-along: the map, its messages both ways, following the narration and the full-screen reader's Follow narration."
+description: "The player's EPUB reader (src/reader/, the /read route): the reader document built from vendored foliate-js in a web and an app variant, the sandboxed web host, the apps' WebView host and its chunked transfer, the EPUB cache and the EPUB in downloads, the message protocol, the reading-place queue with Sync v2's base_version, the Jump there offer (named for an e-reader), Read on the book page, immersive mode and Reading settings; read-along: the map, a reading place's time in the narration (timeAtCfi), its messages both ways, following the narration and the full-screen reader's Follow narration."
 ---
 
 A book whose folder holds its EPUB gets **Read the ebook** on its page. The reader
@@ -39,7 +39,7 @@ The listener's view is on [Reading the ebook](/users/listening/reading-the-ebook
 | The EPUB in downloads | `manifest.ebookUri` (`book.epub`) in `src/downloads/store.ts`; see [Offline & PWA](offline.md#lifecycle) |
 | Text size and reading settings | `src/reader/reader-settings.ts` (per device, not synced: `audiosilo.readerFontScale`, the page colours `audiosilo.readerTheme`, Hide while reading `audiosilo.readerAutoHide`); the theme and size both screens use, `use-reader-appearance.ts` |
 | One session setup (both hosts) | `src/reader/reader-session.ts` (`startReaderSession`), `use-place-gate.ts` (`usePlaceGate`), `page-edge.tsx` (`PageEdges`, `narrowPageEdges`, `FollowPill`) |
-| Read-along | the reader's `reader/src/readalong.js` (the core); `src/reader/readalong-map.ts` (`parseReadalongMap`, `readerMapOf`, `cfiAt`), `readalong-gating.ts`, `use-book-readalong.ts`, `narration.ts`, `use-reader-readalong.ts`; the Text tab in `src/components/player/companion/` ([Player UI](player-ui.md#the-text-tab-read-along)); the map in downloads in `src/downloads/readalong-file.ts` ([Offline](offline.md#the-read-along-map-in-downloads)) |
+| Read-along | the reader's `reader/src/readalong.js` (the core); `src/reader/readalong-map.ts` (`parseReadalongMap`, `readerMapOf`, `cfiAt`, `timeAtCfi`), `cfi-order.ts` (`cfiPoint`, `compareCfi`, `pointWithin`), `readalong-gating.ts`, `use-book-readalong.ts`, `narration.ts`, `use-reader-readalong.ts`; the Text tab in `src/components/player/companion/` ([Player UI](player-ui.md#the-text-tab-read-along)); the map in downloads in `src/downloads/readalong-file.ts` ([Offline](offline.md#the-read-along-map-in-downloads)) |
 
 ## The reader document
 
@@ -554,6 +554,13 @@ only when no row was ever seen.
   a non-blocking card says `On {device} you were at {percent}%. Jump there?` with
   Jump (`goto {cfi}`) and Stay. `device_name` is the server's; when it is empty the
   card says "On another device". The reader does not read `other_place`.
+- **The offer's label** follows the kept row's `source` (`JumpOffer.source`,
+  set by `jumpOffer` in `reading-progress.ts`, read by `offerLabel` in
+  `reader-screen.tsx`). A place KOReader pushed (`source: 'koreader'`)
+  reads `On your e-reader ({device}) you were at {percent}%. Jump there?`
+  (`reader.offer.ereader`), or `On your e-reader you were at ...`
+  (`reader.offer.ereaderUnnamed`) when `device_name` is empty. A row with no `source`,
+  from an older server too, gets the generic label.
 
 ### Where it opens
 
@@ -728,6 +735,37 @@ rule, where a size unknown on either side fits. The download's own copy then sta
 in. With no copy, the failure is `ebookChanged`, and the surface says "The
 read-along is for a different edition of the ebook" and asks the listener to remove
 the download and download the book again.
+
+### A reading place in the narration (`timeAtCfi`)
+
+The book page's [Listen from where you read](book-page.md#listen-from-where-you-read)
+reads a map without the reader. `timeAtCfi(map, cfi)` in `readalong-map.ts` is the
+`start` (whole-book seconds) of the last sentence whose CFI is at or before the reading
+place. It is `cfiAt`'s way back. It returns undefined for a CFI that names no place, a
+place before the first sentence, or a map with no sentence.
+
+Both sides are foliate-js CFIs with offsets in UTF-16 units. The server converts
+KOReader's XPointers to that form (see
+[`internal/kosync` and `internal/epubpos`](../server/overview.md#internalkosync-and-internalepubpos)),
+so the order needs no book. `cfi-order.ts`, pure and tested, reads a CFI as three parts:
+
+- **`cfiPoint(cfi)`** returns the spine step's path (before `!`), the steps inside the
+  spine item and the character offset, or null for a CFI the reader never writes (no
+  `epubcfi(`, a second indirection, a step that is no number, a temporal or spatial
+  offset). A range `epubcfi(P,/S1,/S2)` is its start, `P` then `S1`. An id assertion
+  (`[ch01]`, with `^` escaping inside it) and a side bias (`;s=a`) are read past. A
+  text step (odd) with no offset is at `:0`.
+- **`compareCfi(a, b)`** orders two points by the spine path, then the inner path,
+  then the offset. A list that is the start of the other comes first, and an element's
+  start (no offset) comes before any of its text.
+- **`pointWithin(outer, inner)`** says whether a point is inside the element another
+  names.
+
+`timeAtCfi` sorts the map's spans by `compareCfi` once per map, kept in a `WeakMap` by
+the map object (a stable sort, so two sentences at one place keep the map's order),
+then binary-searches the reading place. A place at an element's start, such as
+KOReader's page at a chapter's start (`epubcfi(/6/42!/4/2)`), is at the first sentence
+inside that element (`pointWithin`), not the sentence before it.
 
 ### The read-along messages
 
