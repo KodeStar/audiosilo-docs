@@ -192,9 +192,9 @@ map, and adds nothing to the wire. It only offers. The listening place moves onl
 a press plays there. The user's view is
 [Listen from where you read](/users/listening/reading-the-ebook#listen-from-where-you-read).
 
-**One line, another device's listening place first.** `PlaceOfferLine` takes the place Resume plays from
-(`progress`, from `useBookProgress`), `here` (`resumePosition`), whether the book is
-playing, and the chapters. It asks `useListeningOffer` first. While that hook has an
+**One line, another device's listening place first.** `PlaceOfferLine` takes the place
+Resume plays from (`progress`, from `useBookProgress`), `here` (`resumePosition`),
+whether the book is playing, and the chapters. It asks `useListeningOffer` first. While that hook has an
 offer, answered or not, or is still working one out (`undefined` while it reads this
 device's id and mirror), `ListeningOfferLine` wins and the reading offer asks nothing.
 Otherwise it shows `ListenFromReadingLine` when `useListenFromReading` has an offer.
@@ -211,7 +211,8 @@ until the map-free ones hold:
 2. `readalongReady(readalong, book, canRead(ebooks, book))`: the server serves maps,
    the book's map is `ready`, and the book reads (see
    [Who sees it](reader.md#who-sees-it)).
-3. No listening offer from another device (`otherOffer`), the book is not playing, and it is not finished.
+3. No listening offer from another device (`otherOffer`), the book is not playing, and
+   it is not finished.
 4. The server's reading row, from `useServerReadingProgress` (`qk.readingProgress`,
    30 s fresh). It is the server's row alone, never this device's queued places. A save
    by this device's reader (`onReadingSaved`) cancels a read of the row in flight and
@@ -228,8 +229,8 @@ the narration can read as behind. The map's time alone decides.
 [A reading place in the narration](reader.md#a-reading-place-in-the-narration-timeatcfi))
 gives the start of the sentence at the reading CFI. `listenFromReadingOffer` (pure)
 offers it only when it is more than `MOVE_THRESHOLD_S` (30 s) past where Resume plays
-from. It never offers a place behind, nor one within 30 s. An undefined time (a place before the first
-sentence or a CFI that names no place) offers nothing.
+from. An undefined time (a place before the first sentence or a CFI that names no
+place) offers nothing.
 
 **`placedTimes`.** The times found are kept in a module-level map by connection,
 library, path, the map's `generated_at` and the CFI, the last 64 (the oldest goes
