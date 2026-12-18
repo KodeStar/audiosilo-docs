@@ -831,9 +831,12 @@ OPML codes (`opml_rate_limited`, `opml_busy`, `opml_limit`, `invalid_opml`,
   because the server fetches uncached images a few at a time, and answers
   `429`/`503`. So a failed load asks the same URL once with a `GET`
   (`probeDiscoveryArtwork`; the route answers `HEAD` with `405`) and reads the
-  answer (`probeArtwork` in `artwork-retry.ts`). The image then mounts again with
-  the same URL (`artworkRetryDelay`, four tries in all, then the placeholder):
-  - at once when the probe got the image;
+  answer (`probeArtwork` in `artwork-retry.ts`). When the probe got the image, it
+  shows at once from the probe's answer, a `data:` URI, so the image is fetched
+  once, not twice (each fetch counts against the person's
+  [search artwork limit](../server/auth-and-security.md#rate-limiting)).
+  Otherwise the image mounts again with the same URL (`artworkRetryDelay`, four
+  tries in all, then the placeholder):
   - never after a refusal no wait mends, such as a `404` (an expired id);
   - after the `Retry-After` of a `429`/`503` when that is longer than the
     schedule's wait (at most 60 s);

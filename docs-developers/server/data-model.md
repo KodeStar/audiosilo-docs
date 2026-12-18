@@ -1954,7 +1954,7 @@ show id. The current tables:
 | `podcast_feed_hashes` | Current and previous URL hashes, keyed `(library_id, sha256, show_path)`. Cascades with its indexed show. |
 | `podcast_episodes` | A rebuildable one-to-one row for `books.id`, with cascade. It holds the library and show path; the episode id and GUID; the publication; season, episode, type and explicit; the feed duration; the file's `present`; the generation; the removed time; and the duration source. 0054 adds `sha256`, `timeline_changed`, `fetch_json` and `feed_sig`. 0073 adds `indexed_at` (described after the table). |
 | `podcast_follows` | Durable `(user_id, library_id, show_path)`, the created time and the followed `show_id`. There is no FK to the show or `books`, so pruning keeps it, but a different show at the same path does not inherit private access. |
-| `podcast_feed_state` | Server-owned `(library_id, show_path, show_id)` validators; the last check, success and status; the error code and text; `secret_missing`; the failure count; the next poll. Not written to disk per poll. 0076 adds the failing-feed run (described after the table). |
+| `podcast_feed_state` | Server-owned `(library_id, show_path, show_id)` validators; the last check, success and status; the error code and text; `secret_missing`; the failure count; the next poll. Not written to disk per poll. 0076 adds the failing-feed run and 0105 the last check's new-episode count (both described after the table). |
 | `podcast_policies` | Durable `(library_id, show_path, show_id)` policy: `mode` (`keep`, `on_demand`, `archive`), `keep` (1..1000), `days` (0..365), `updated_at`. No override means Keep 3, days 7. |
 | `podcast_fetch_state` | Server-owned `(library_id, rel_path, show_id)` summary: a nullable `last_job_id`, failures, the next attempt, and a safe error code and text. Separate from poll status, with no FK to jobs or the episode index. |
 | `podcast_folded` | `job_id` primary key and the fold time `at`. Makes ended-job follow and status effects idempotent. |
@@ -1981,6 +1981,14 @@ code `podcast_feed_failing` was last raised with, `''` while none was. A later
 more when it differs. The migration gives each announced feed the code of its
 last failed check, and marks every feed sitting at `gone` announced with
 `gone`, so a feed that ended before the upgrade is not told again.
+
+`podcast_feed_state.last_new_episodes` *(0105, `INTEGER`, `NULL` by default)*
+is how many episodes the feed's last successful `podcast.poll` added, the
+Bridge's `new_episodes`, read as
+[`status.new_episodes`](api/reference.md#podcast-read-routes). A `304` stores
+`0`, a failed poll keeps the value, and a poll with no count or a negative one
+stores `NULL`. A `podcast.subscribe` stores `NULL`: it is no check of the
+followed feed. A show's move copies it.
 
 `podcast_shows.feed_read_at` *(0086, `TEXT NOT NULL DEFAULT ''`)* is when the
 server began reading the `feed.json` the show's index was folded from, UTC to
@@ -2862,6 +2870,7 @@ The migration history so far:
 | 0102 | `ebook_hashes` | [`ebook_hashes`](#ebook_hashes), KOReader's document id of each file that has been a book's ebook (`library_id` `ON DELETE CASCADE`, no FK to `books`, index `ebook_hashes_md5`). No backfill: every book's ebook is due, so the first scan after the upgrade hashes them all, at most 12 KiB read a file |
 | 0103 | `kosync` | [`kosync_places`](#kosync_places), an e-reader token's sync cache (`token_id` and `library_id` `ON DELETE CASCADE`), the trigger `kosync_places_token_revoked`, which deletes a `reader` token's rows when it is revoked, and the partial index `idx_tokens_reader_user` on `tokens(user_id) WHERE kind = 'reader' AND revoked = 0`. No column changes (`kind` is free text). No data moves |
 | 0104 | `upcoming_held` | [`upcoming_held`](#upcoming-releases), the works a book holds by its title or series number (`library_id` `ON DELETE CASCADE`, no FK to `books`, index `idx_upcoming_held_work`). Derived: empty after the upgrade, the next upcoming run fills it. No data moves |
+| 0105 | `podcast_new_episodes` | Adds `podcast_feed_state.last_new_episodes` (`INTEGER`, `NULL` by default), how many episodes a feed's last successful check added (see [Podcasts](#podcasts)). No backfill: `NULL` until a feed's next check |
 
 `server_state.progress_feed` identifies the Audible progress feed. A restore renews this ID before
 clients can page it. The separate data-folder mark detects a database restored behind the last

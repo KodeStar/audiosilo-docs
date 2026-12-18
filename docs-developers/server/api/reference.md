@@ -1721,7 +1721,7 @@ A **Show**:
   "latest_published": "2026-10-19T21:00:00Z", "cover_version": "9f2c1a",
   "following": true, "retention": {"mode":"keep","keep":3,"days":7},
   "status": {"last_checked": null, "last_success": null, "next_check": null, "error": null,
-             "secret_missing": false}
+             "secret_missing": false, "new_episodes": null}
 }
 ```
 
@@ -1733,6 +1733,13 @@ the current or previous normalized URL hash. Unknown times and
 holds a private show's feed address (`feed_secret_missing`), and stays `true`
 until a check succeeds, whatever later checks fail with. Following the show
 again by its address restores it. Older servers leave the field out.
+`status.new_episodes` (from 2.8.0) is how many episodes the last successful
+check added to the show, as the Bridge counted them: `0` when the feed was
+unchanged (`304`). A failed check keeps the last count, and moving the show
+keeps it too. It is `null` until a check reports one, and again after the show
+is followed by its address anew (that is no check of the feed). Older servers
+leave it out. It can be ahead of `episode_count` for a moment, while the server
+indexes what the Bridge wrote.
 Artwork is `GET /api/v1/libraries/{id}/cover?path=<show>[&size=160|320|640]` (`96` too from 2.5.1);
 episode covers use the same show artwork. Artwork on a share that stopped answering
 is `503 share_not_answering` (from 2.7.0), as for a book's cover.

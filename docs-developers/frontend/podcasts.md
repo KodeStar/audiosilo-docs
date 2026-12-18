@@ -543,8 +543,10 @@ already added stay. Try again to add the rest."
 (`importRowKey`). The name is the list's own (`outlineEntries`: the outline's
 `title`, else its `text`), with any web address in it redacted as the server
 redacts a follow's title (`feed-redact.ts`, read as the file is read, so Try again
-sends the redacted name too). A name that is only an address gives way to the
-show's folder, else the row's redacted address. The state is one of:
+sends the redacted name too), and cut at 1,000 UTF-8 bytes on a character
+boundary, the server's limit (`truncateUtf8` in `src/lib/utf8.ts`). A name that
+is only an address gives way to the show's folder, else the row's redacted
+address. The state is one of:
 Following, Already following, Being added, In the list twice, No usable feed
 address, Waiting for the next batch, Can't be added right now, Couldn't add, or
 Cancelled.
@@ -614,11 +616,21 @@ moves, then reads the show's episodes again. It stops waiting after two minutes
 page closes.
 
 A caption beside the button says what the check found once it ended: `{{count}}
-new episodes` (the show's `episode_count` now, less its count when the check was
-asked) or "No new episodes". A failed check has no caption, since the show page's
-own line says it failed. Otherwise, while no check runs, it reads
-`Checked {{when}}`, the relative time of `last_checked`. A retention prune in the
-same poll can make the count read low; it never reads below "No new episodes".
+new episodes` or "No new episodes". The count is the larger of the show's
+[`status.new_episodes`](../server/api/reference.md#podcast-read-routes) (from
+2.8.0) and its gain (the show's `episode_count` now, less its count when the check
+was asked). On an older server, or while the server has no count (`null`), it is
+the gain. A failed check has no caption, since the show page's own line says it
+failed. Otherwise, while no check runs, it reads `Checked {{when}}`, the relative
+time of `last_checked`. A retention prune in the same poll can make the gain read
+low; it never reads below "No new episodes".
+
+The server indexes what the check wrote a little later, held back by its scan's
+rate limit. While the gain is below `new_episodes`, the button reads the show
+list and its episodes every 3 s. It stops when the episodes arrive, when the
+show's `latest_published` changes (a feed at the Bridge's episode cap, whose
+count never rises), or after `CHECK_WAIT_MS`. A tick never cancels a read still
+running (`cancelRefetch: false`), so a slow read lands.
 
 Refusals read through `checkErrorKey`, such as "Checked less than a minute ago.
 Try again shortly." for `checked_recently`.
