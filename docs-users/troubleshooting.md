@@ -155,11 +155,11 @@ If the message names a sign-in proxy instead, your AudioSilo sign-in is fine. Se
 
 ### The top bar says a server "isn't answering"
 
-The player can't reach that server. This can happen while the server starts after an upgrade, or when the server is down behind a reverse proxy or Cloudflare. Leave the player open and its lists will refresh by themselves when the server is ready.
+The player can't reach that server. This can happen while the server starts after an upgrade, or when the server is down behind Cloudflare or a reverse proxy that reports it as down or timed out (an error 502 or 504, as nginx and Caddy do). Leave the player open and its lists will refresh by themselves when the server is ready.
 
 Meanwhile:
 
-- A page you open says the server **isn't answering**, with no **Retry**. It loads again by itself once the server answers.
+- A book, folder or episode page, or the player, says the server **isn't answering**, with no **Retry**. It loads again by itself once the server answers. Other pages, such as the Library's sections, keep their **Retry**.
 - A book or folder the player saw before shows its last copy, with **This is the last copy we had**.
 - Your listening waits on this device and is sent once the server answers. Downloaded books keep playing.
 - In a browser that has opened the web player over HTTPS before, reloading still opens the player, not the proxy's error page. See [Downloads in a web browser](./listening/offline-downloads.md#downloads-in-a-web-browser).

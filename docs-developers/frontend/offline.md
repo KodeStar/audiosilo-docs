@@ -1860,7 +1860,7 @@ once.
 | Works offline | How |
 |---|---|
 | Launching the installed PWA, or revisiting routes | network-first navigation falling back to the cached shell |
-| Reloading while the server is down behind a proxy | the same fallback ([Serving requests](#serving-requests)); the app then marks the server down and its pages say it isn't answering |
+| Reloading while the server is down behind a proxy | the same fallback ([Serving requests](#serving-requests)); the app then marks the server down: the top bar says it isn't answering, and so do the book, folder, episode and player pages (`useServerAway`, [Offline states](state-and-data.md#offline-states-srcliboffline-statets)) |
 | Opening a page never opened online | the [installed build](#installing-the-offline-build) includes the route's chunks |
 | The app's JS, CSS, fonts and icons | the installed scripts and CSS, plus fonts and icons the worker has cached |
 | A language other than English | The installer fetches the selected catalog. The worker caches others on first use online. Choosing an uncached language offline shows English. |
