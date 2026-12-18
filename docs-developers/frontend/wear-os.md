@@ -584,8 +584,8 @@ npm run test:wear    # wear-core's JUnit suites (JDK 17 or later); skips, and pa
 ```
 
 `TimelineTest` reads the same `timeline-ties.json` vectors as the Swift and phone
-tests ([Apple Watch tests](apple-watch.md#tests)), its `steps`, `skips` and `playsOn`
-cases included. `WatchScreenTest` ports the Swift
+tests ([Apple Watch tests](apple-watch.md#tests)), its `playsOn` cases included.
+`WatchScreenTest` ports the Swift
 `WatchScreenTests` cases for the Continue status, chapter heading and chapter controls.
 
 After `npx expo prebuild -p android`, from `android/`:

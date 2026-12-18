@@ -39,9 +39,7 @@ The sleep sheet arms and reads the store in two places:
   ("This chapter") uses the chapter's own label (`chapterSleepLabel`), and the
   others use `afterChapters`. The playing file picks the first row among chapters
   that share a start. In a book whose files share a start, the rows keep only the
-  ends the timer can stop at (`endsReachableFrom`, below), so a chapter of unknown
-  length gets no row
-  ([Speed and sleep sheets](player-ui.md#speed-and-sleep-sheets)).
+  ends the timer can reach ([An end it can reach](#an-end-it-can-reach)).
 - The "End of chapter" tile shows the countdown of `chapterTimerTarget`. The store
   exports it so the tile and the timer it starts compute one target.
 
@@ -210,20 +208,6 @@ away. It uses `nextChapterEnd` in `book-queue.ts`, which scans for the nearest
 qualifying end rather than the first qualifying array element, because chapter
 offsets are not guaranteed to ascend.
 
-**An end it can reach.** The timer stops at a whole-book position, so in a book
-whose files share a start (a file the server holds at duration 0) an end is only
-one it can stop at when whole-book seconds tell it from the playing place
-(`chapterTimerTarget` passes the playing file, fe#462).
-`endsReachableFrom(offsets, trackIndex)` keeps a chapter with a length of its own,
-in the playing file or in a later file with every length up to it known; the end of
-the book counts only when `bookEndReachable` says so. Any other end lies inside a
-file of unknown length on the timeline, and the timer would stop mid-file. With no
-end left, the tile is hidden, and a shake or Keep listening arms the 15-minute
-duration timer (`FALLBACK_MINUTES`).
-The tile, a shake's retarget and the "Or stop after" rows all read this one rule
-([The tie rule](playback.md#the-tie-rule)). A book with no shared start is
-unchanged.
-
 In the `ending` phase the current chapter's end *is* the boundary being stopped at.
 It fails the 30 s test, so the re-arm lands on the **next** chapter. For a timer
 armed at the start of playback, the current chapter usually qualifies.
@@ -231,6 +215,18 @@ armed at the start of playback, the current chapter usually qualifies.
 `MIN_CHAPTER_SECONDS` is deliberately its **own** constant, not an alias of
 `FADE_SECONDS`. The two share a value but are unrelated. While they were tied
 together, retuning the fade silently changed what "one more chapter" retargets.
+
+#### An end it can reach
+
+The timer stops at a whole-book position. In a book whose files share a start (a
+file the server holds at duration 0), it can stop at an end only when whole-book
+seconds place that end after the playing place, so `chapterTimerTarget` passes the
+playing file (fe#462). The tie rule's `endsReachableFrom` and `bookEndReachable`
+([The tie rule](playback.md#the-tie-rule)) keep those ends. Any other end lies
+inside a file of unknown length on the timeline, and the timer would stop mid-file.
+With no end left, the tile is hidden, and a shake or Keep listening arms the
+15-minute duration timer (`FALLBACK_MINUTES`). The tile, a shake's retarget and the
+"Or stop after" rows all read this one rule.
 
 ### Who asked decides the fallback
 

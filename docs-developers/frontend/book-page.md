@@ -466,8 +466,8 @@ chapters have the same shape either way.
   ([the transport](player-ui.md#rings-the-transport-and-titles)). Before the book loads, the keys step from
   the saved place by `stepJump` (`book-page-model.ts`). Where the book's files share
   a start (`fileStartsOf`), it steps in file order from the saved file and the
-  seconds into it, through the player's own `stepInFileOrder`, and a chapter that
-  maps to no file stands where a seek to its start lands
+  seconds into it, through the player's own `stepInFileOrder`. A chapter that maps
+  to no file stands where a seek to its start lands
   ([The tie rule](playback.md#the-tie-rule)). Otherwise it uses whole-book seconds
   (`nextSegmentStart` and `previousSegmentStart`). The saved file counts only while
   the place shown is the saved one, not a live place a loading book moved on to.

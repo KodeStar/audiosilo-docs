@@ -237,15 +237,14 @@ vectors ([Tests](#tests)):
   chapter's file path and in-file start. `Timeline.resumePlace` resolves those to a
   queue index and seconds. For a scrub given only book seconds, it prefers the
   playing file among tied files.
-- A skip goes by play order (`Timeline.skipPlace`) and never crosses a file of
-  unknown length. Forward, it stays in that file. Back, it stops at the start of the
-  file after it.
+- A skip goes by play order (`Timeline.skipPlace`), as the phone's
+  [skips](playback.md#the-tie-rule) do.
 - A move behind in play order is `moved_back` (`SpanRecorder.move` with `behind`,
   `Timeline.placeBehind`), so a step into a later file that shares a start is a
   `jump`.
-- The End of chapter sleep timer (`SleepTimer.arm`, on both watches) still reads
-  whole-book seconds. The phone's rule for ends it can reach is not ported, so in such
-  a book it can stop partway through a file.
+- The End of chapter sleep timer (`SleepTimer.arm`, on both watches) reads
+  whole-book seconds. The phone's rule for reachable ends is not ported, so in a book
+  whose files share a start the watch's timer can stop partway through a file.
 
 **Starting to play** (`Playback/WatchAudioEngine.swift`):
 
@@ -352,17 +351,16 @@ before its start, when the place is:
 Either way a cut opens the next span where the player is. A `keep` that finds such a skip cuts
 too, so a span offline (cut only after `MAX_SPAN`) goes on counting what is heard after it.
 
-**Play running on past a file of unknown length** is the phone's
-[run-on rule](playback.md#listening-spans-sync-v2) (fe#463). The engine hands every tick
+**Play running on past a file of unknown length** follows the phone's
+[run-on rule](playback.md#listening-spans-sync-v2). The engine hands every tick
 while playing to `SpanRecorder.playsOn`. When play has gone on from the open span into a
-later file whose whole-book seconds are behind the span's end (`Timeline.playsOnBehind`;
-`PlayingBook.timeline` carries the play order), the span ends at the earlier file's last
-tick and the next opens in the new file as a `jump`. A span opened after one closed there
-(a cut first, a Wear stall) is a `jump` too, until the next load (`prepareStart`). On the
-Apple Watch this waits while `AVQueuePlayer` passes a file it skipped as failed, whose
-failure ends the span. As a `continue`, the server's `resume_behind` would refuse every
-span in that file until the listener moved, and the server's place would stay at the end
-of the earlier file.
+later file whose whole-book seconds are behind the span's end (`Timeline.playsOnBehind`,
+with the play order from `PlayingBook.timeline`), the span ends at the earlier file's last
+tick and the next opens in the new file as a `jump`. When the earlier span closed some
+other way first (a 15 s cut, a Wear stall), the span that opens in the later file is a
+`jump` too, until the next load (`prepareStart`). On the Apple Watch, `AVQueuePlayer`
+can pass a file it skipped as failed, and that failure ends the span, so the check waits
+until the player is past that file.
 
 **Jump.** When the listener accepts another device's place for the loaded book, `SpanRecorder.move`
 closes the old span using the version acknowledged before the Jump, then acknowledges the offered
@@ -379,13 +377,13 @@ request, a single-event retry's and the background upload's too, and sends a que
 `stay` as a `jump` while it is off. As on the phone, a `stay` refused alone with a
 `400` (a server rolled back under a stale cached `listening_stay`) goes once more as a
 `jump`, and the server's `/server` is asked again once (`Outbox.onStayRefused`, the
-phone's `sendOneByOne`, fe#463). A batch's events are still sent in order. A v2.6.0
-server's `rejected` `invalid` inside a 200 still moves the `stay` to the couldn't-sync
+phone's `sendOneByOne`). A batch's events are sent in order. A v2.6.0
+server's `rejected` `invalid` inside a 200 moves the `stay` to the couldn't-sync
 list.
 
 **Offers** (`Core/AckAndOffer.swift`) follow the phone's
 [throttles](playback.md#offering-another-devices-place-sync-v2), its held-listen
-repeat included (fe#463):
+repeat included:
 
 - `AckRules.heldListens` names the books where an answer kept the stored row over a
   listen from here: `diverged` with `kept: "stored"`, or `not_applied` with
@@ -399,14 +397,15 @@ repeat included (fe#463):
   (`LocalMoves.askingPlay`), so the same play's held span does not offer it again.
 - After Stay, a move made while the offer showed is the Stay's (`OfferThrottle.stayed`),
   so only a later one offers the place again.
-- The offer is a sheet with no timeout. One swiped away unanswered (`AppModel.ignore`)
-  has its key noted in `BookAck.ignored` (`ignoreOffer`, nothing acknowledged), apart
-  from the `answered` keys of Jump and Stay. An ignored key is not offered again except
-  by a held listen's new play or move; an answered one never is. `ignored` is an
-  additive field of `acks.json`. A file from an older build, whose closed offers sit in
-  `answered`, decodes unchanged.
+- The offer is a sheet with no timeout. When the listener swipes it away unanswered
+  (`AppModel.ignore`), `ignoreOffer` notes its key in `BookAck.ignored` and
+  acknowledges nothing. Jump and Stay note theirs in `answered`. Only a held listen's
+  new play or move offers an ignored key again. An answered key is never offered
+  again.
 
-None of this changes the phone-watch messages.
+`ignored` is an additive field of `acks.json`. A file from an older build, whose closed
+offers sit in `answered`, decodes unchanged. None of this adds to the phone-watch
+messages.
 
 ### How the watches check an address
 
@@ -589,11 +588,8 @@ npm run test:watch    # swift test on watch-core/; skips, and passes, without sw
 or the script change, since the Linux `ci` job has no Swift toolchain.
 `TimelineTests`, the phone's Jest tests and Wear's JUnit tests all read
 `watch-core/Tests/WatchCoreTests/Fixtures/timeline-ties.json`, the
-[tie rule's](playback.md#the-tie-rule) shared cases. They check which file and
-chapter a place selects, ties with a zero-length marker, the file and seconds
-reached by Previous and Next (`steps`, a chapter with no file included) and by a skip
-(`skips`). The watches also run its `playsOn` cases (`Timeline.playsOnBehind`). A
-new tie case goes there, so the phone and both watches run it.
+[tie rule's shared vectors](playback.md#the-tie-rule). The watches also run its
+`playsOn` cases (`Timeline.playsOnBehind`).
 
 The other Swift tests carry the TS test vectors too. They cover the rest of the
 timeline, spans, the outbox, acks and offers, addresses, message decoding and encoding, the rendition plan, held books, the `remove` decision, `StatePublication`,

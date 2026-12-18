@@ -645,12 +645,11 @@ content with its own scroller. Children mount only while the sheet is open.
 - **Sleep** is `sleep-sheet-model.ts`: the presets (`SLEEP_MINUTES`), the notice
   (`sleepNotice`) and the "Or stop after" rows (`stopAfterRows`). The playing file
   identifies the current chapter when starts tie. In a book whose files share a
-  start, the rows keep only the ends `endsReachableFrom` allows for the playing file
-  ([The tie rule](playback.md#the-tie-rule)). A chapter of unknown length has no end
-  to stop at, and the end of a chapter past a file of unknown length could fall
-  inside the playing file on the whole-book timeline. With no end left, the list is
-  hidden. The End of chapter tile gets its own target from `chapterTimerTarget` in
-  `src/playback/sleep-timer.ts`, by the same rule, and is hidden when it has none.
+  start, the rows keep only the ends the timer can reach from the playing file
+  ([An end it can reach](sleep-timer.md#an-end-it-can-reach)). With no end left, the
+  list is hidden. The End of chapter tile gets its own target from
+  `chapterTimerTarget` in `src/playback/sleep-timer.ts`, by the same rule, and is
+  hidden when it has none.
 
 Picking a timer records a touch (`noteInteraction`) and closes the sheet. The sleep
 readouts (`useSleepPill`, `useSleepCountdown`) read the phase, the countdown and the
