@@ -658,10 +658,22 @@ The identity rules:
 
 - **People.** A person slug is the identity. Name variants merge, and there are no
   numbered duplicates.
+- **Collective credits.** A credit that states a collective or an unknown
+  author is rewritten to one shared record in every spelling the table lists,
+  whatever its language. The whole credit must match a listed spelling, so a
+  named ensemble keeps its own record, and a spelling not yet listed
+  ("Unbekannt", "Desconocido") is not folded. A cast ("Full
+  Cast", "Ensemble Cast", "Elenco") becomes Full Cast; several unnamed
+  contributors ("Various Authors", "Diverse", "Multiple Narrators", "Various
+  Readers", "Multiple Readers") become Various; a deliberately unnamed author
+  ("Anónimo", "Anonyme") becomes Anonymous; and an unknown one ("N.N.", "Auteur
+  inconnu", "Unknown Author") becomes Unknown. The table is
+  `internal/creditvocab`. `model.IsGenericCredit`, which the AudioSilo server's
+  matcher asks, reads the same table.
 - **Works.** A work is (title slug + author set), with per-volume disambiguation
   so distinct series volumes never merge. Before a row creates a work, its
   normalized identity (see
-  [the data model](./data-model.md#translations-and-reading-orders)) is also
+  [the data model](./data-model.md#when-one-book-is-catalogued-twice)) is also
   checked against the catalogue and the run so far. A match is skipped as
   `identity-duplicate` rather than minted beside it.
 - **Title decoration.** A trailing `(Unabridged)` or `(Abridged)` marker is

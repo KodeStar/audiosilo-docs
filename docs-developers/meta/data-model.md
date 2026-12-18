@@ -489,6 +489,24 @@ a dash in the name never matches a title's colon. So "The Tournament at Gorlan:
 Ranger’s Apprentice - The Early Years, Book 1" is read against the series
 "Ranger's Apprentice: The Early Years" exactly as its straight twin would be.
 
+**A numbered series head.** Stripping the series name also drops a number that
+follows it, so the number is read as the volume the title states: "The OP MC 2:
+The God of Winning" states volume 2 of The OP MC, and "Hell Divers V: Captives"
+volume 5 of Hell Divers. Two titles that state different volumes are not one
+book, so the importer's and the intake bot's create guards match a row that
+states a volume only against a work at that volume.
+
+- The number is one to three digits, or a roman numeral of one letter (I, V or
+  X). A longer numeral ("Hell Divers II: Ghosts") stays in the identity key, so
+  that sequel keys apart from volume 1 already.
+- A roman letter is read only after a series name of at least two significant
+  words. After one word it is as often part of a name as a volume: "Striker V:
+  In Memory" is book 3 of Striker.
+- Nothing is read when the rest of the title says the number is not one volume:
+  a second number continuing a range ("Sternkreuzer Proxima 13 - 15"), numbered
+  divisions of its own ("Multiple Love 2: Books 4-6"), or the series named again
+  with another number ("Z-Risen 1: Outbreak and Z-Risen 2: Outcasts").
+
 **Extra keys.** `W-DUP` alone then groups works on two **extra keys** beside the
 identity, so the census and the create guards are untouched by them:
 
