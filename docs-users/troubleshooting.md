@@ -149,13 +149,20 @@ If your email matches an account but the sign-in still waits, the provider may n
 
 ### I was signed out, or a "Reconnect" bar appeared
 
-Tap **Reconnect** to sign in again. The address is already filled in. An admin may have signed this device out, your password may have changed, or the server may have been rebuilt.
+Tap **Reconnect** to sign in again. The address is already filled in. An admin may have signed this device out, your password may have changed, or the server may have been rebuilt. Listening that waited on this device is sent as soon as you're signed in.
 
 If the message names a sign-in proxy instead, your AudioSilo sign-in is fine. See [Behind a sign-in proxy](./getting-started/remote-access.md#behind-a-sign-in-proxy).
 
 ### The top bar says a server "isn't answering"
 
-The player can't reach that server. This can happen while the server starts after an upgrade. Leave the player open and its lists will refresh by themselves when the server is ready.
+The player can't reach that server. This can happen while the server starts after an upgrade, or when the server is down behind a reverse proxy or Cloudflare. Leave the player open and its lists will refresh by themselves when the server is ready.
+
+Meanwhile:
+
+- A page you open says the server **isn't answering**, with no **Retry**. It loads again by itself once the server answers.
+- A book or folder the player saw before shows its last copy, with **This is the last copy we had**.
+- Your listening waits on this device and is sent once the server answers. Downloaded books keep playing.
+- Reloading the web player still opens the player, not the proxy's error page, in a browser that has opened it over HTTPS before.
 
 Books from your other servers keep working. If the message stays, see [I can't reach the server at all](#i-cant-reach-the-server-at-all).
 
@@ -170,6 +177,8 @@ Search says the same when none of your servers answer. If your device has a netw
 ### A bookmark, note or rating won't save
 
 These are stored on your server, so saving one needs a connection to it. Check the connection, then add it again. [With no connection](./listening/offline-downloads.md#with-no-connection) says what the apps do with one made offline.
+
+If a rating, a listening goal or a book action says **The server is starting. Try again in a moment.**, the server is still starting, for example after an upgrade. Wait a moment and try again.
 
 ### The app can't connect, but the browser can
 

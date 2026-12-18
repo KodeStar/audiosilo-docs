@@ -54,7 +54,10 @@ paints at once and then refreshes.
 
 ### The first signed-in screen {/* #the-first-screens-answers-asked-as-the-gate-opens */}
 
-`AuthGate` waits for the router to select the first signed-in destination.
+`AuthGate` renders `StartupGate` (`src/components/shell/startup-gate{,.web}.tsx`)
+around the shell. On the web it waits for the router to select the first
+signed-in destination; on native it passes straight through. It alone reads the
+route, so `AuthGate` and the shell under it never render again per navigation.
 Connect, demo and profile selection keep Home from mounting underneath them.
 A direct link to the player or reader starts only the shared shell queries.
 

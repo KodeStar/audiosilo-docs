@@ -222,6 +222,7 @@ Favourites belong to your account, so they follow you to every device. If a chan
 
 - **Older servers.** Authors, Series, Narrators, Collections, Up next, This week, Next in your series, **Mark as not finished**, Listening in the house and the Cast button need a recent server. On an older one they don't appear. Ask whoever runs your server to update it.
 - **A server that doesn't answer.** The Library and Folders say so, with **Retry**. If your sign-in ended, they offer **Reconnect** instead. Your other servers keep working.
+- **A server that stays down.** Once the player knows a server isn't answering, its book and folder pages say so and keep the last copy they had. They load again by themselves when it's back. See [A server "isn't answering"](../troubleshooting.md#the-top-bar-says-a-server-isnt-answering).
 - **More than one server.** The Library stays on the library you chose, even while its server loads or doesn't answer. It never shows another server's books in its place. To browse another server meanwhile, choose one of its libraries in the picker. While the Library waits for a server's libraries, the picker names that server. If your sign-in there has ended, the page offers **Reconnect** instead.
 - **No connection.** Pages show **You're offline** and load again by themselves. See [With no connection](offline-downloads.md#with-no-connection).
 - **Sharing a collection** isn't offered on a demo account.

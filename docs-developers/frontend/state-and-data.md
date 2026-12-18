@@ -439,6 +439,26 @@ A page whose failure is `LoadFailedNote` (book, episode, folder) hands it the hi
 as `offline`, so the sign-in state still comes first. A new screen with a skeleton
 does the same.
 
+**A server that isn't answering** while the device has a network is no "Could not
+load" either. `useServerAway(cid, error)` (`src/lib/server-away.ts`) is true when
+reachability marks the server down and the failure is no answer of its own (none at
+all, the start gate, a gateway's 502 or 504: `isServerAwayError`). `LoadFailedNote`
+then shows `ServerAwayState` (`src/components/layout/server-away.tsx`): "&lt;server&gt;
+isn't answering" and "This page loads again once the server answers", with no Retry,
+because `onReconnect` reads the server's queries again. The book, folder, player and
+episode pages hand it their `error`.
+
+- The book page shows the book as a list this device kept names it (`listedBook`:
+  Home's rows, Up next, a library page; the startup cache keeps some across a
+  reload) in `KeptBook` (cover, title, author), and the hint becomes "This is the
+  last copy we had" (`common.serverAway.keptPage`).
+- A folder read before keeps its listing under `ServerAwayLine`
+  (`common.serverAway.kept`). Folders are not in the startup cache, so a reload has
+  no copy.
+- It applies only once reachability marks the server down, so a single failed read
+  whose check found the server up keeps its Retry. The server's own answers (a
+  refusal, a 404, a 500) keep their states.
+
 **The surface** is `<OfflineState hint>`
 (`src/components/layout/offline-state.tsx`): the offline icon, the title
 `common.offlineTitle` and the caller's hint.
@@ -488,10 +508,11 @@ failed server and no sign-in state, offline is the page's own state.
 
 `src/api/startup-cache.ts` restores saved answers before the first screen
 renders. To keep a small first-screen answer, declare its query options with
-`declareRead` in `src/api/startup-reads.ts` and set `meta.startup`. For stored
-keys and manually seeded queries without options, `startupMeta` recognises only
-the exact keys those declarations produce, so a `meta.startup` query declared
-anywhere else is saved but never restored.
+`declareRead` in `src/api/startup-reads.ts` and set `meta.startup`. A query is
+kept by its key: `startupMeta` recognises the exact keys those declarations
+produce, whichever reader set the query's options last (a reader of the same key
+without the mark, or a seeded or restored query with no options yet). A
+`meta.startup` query declared anywhere else is saved but never restored.
 
 - **What is kept.** The cache keeps answers used by [the first signed-in
   screen](web-build.md#the-first-screens-answers-asked-as-the-gate-opens),
@@ -631,14 +652,19 @@ check:
 
 `ServerRefusal` (`src/components/layout/server-refusal-state.tsx`) then shows
 **Reconnect** (`SignInAgainState`) when the connection `needsReconnect`, whether
-or not a proxy refused too, and otherwise the proxy notice naming the server,
-with no Retry. `useCapabilitiesAllRead` lists refused connections in `refusals`
+or not a proxy refused too, and otherwise the proxy notice naming the server. Its
+Retry asks the connection's `/server` again and refetches the connection's failed
+reads on screen (`retryRefused`), since a list the proxy refused while `/server`
+got through is never asked again by `/server` answering. `useCapabilitiesAllRead` lists refused connections in `refusals`
 and the other failures in `retryable`; a page's **Retry** asks only the failed or
 paused checks with no refusal and no saved answer. The single-server reads take
 it through `serverRefusalState` (Up next, Collections, You > Stats and Year, and
 Account's signed-in devices and API keys). The pages that read every server list
 `refusals` through `ServerRefusals`: Search, Upcoming, the Journal's
-`ServerNotes` and the Household page's sharing switches.
+`ServerNotes` and the Household page's sharing switches. Upcoming and the Journal
+also name a list of their own that was refused (`refusedRead`: the server's 401
+for a revoked token, or a proxy's refusal) as a refusal, never as a server that
+didn't answer, and draw no "couldn't load" card when every failure is one.
 
 | Client method | Hook | Capability | Endpoint |
 |---|---|---|---|
@@ -2275,8 +2301,9 @@ See [the place readers](playback.md#what-a-kill-leaves-behind).
 - **`bookPlace(server, cid, lib, path)`** (`progress-sync.ts`) is the resume lookup's
   pick of the server's row and this device's own records (the mirror and the offline
   queue), with the file place a resume plays. `fetchBookProgress` answers with it, so
-  the `qk.progress` cache holds it. Offline (no server answer) it is this device's
-  records alone.
+  the `qk.progress` cache holds it. With no answer from the API (`isServerAnswer`
+  false: offline, the start gate's 503, a gateway's 502, 504 or 520 to 524) it is
+  this device's records alone.
 - **This device's record keeps the server's row beside it.** A local record reads as
   version 0 and carries none of the row's fields, so when it is the pick, the row goes
   with it (`PlacedProgress.server`, read through `serverRowOf`). The book's dates,
@@ -2394,11 +2421,20 @@ sync layer can wait for the server it needs.
 - **`noteFailure(cid, e)`** is how every request path reports a failure: the
   query cache, `loadInitialProgress`, `fetchBookProgress`'s mirror fallback, the
   progress saves (`saveProgress` and `flushGroup`, which keep the save queued)
-  and the listening span (`endHistory`).
+  and the listening span (`endHistory`). A connection's client also calls it for
+  any request that gets the start gate's or a gateway's answer (its `onApiAway`
+  callback, `connection-clients.ts`), so a write alone, such as a rating at the
+  start gate, shows the server offline as a read does.
   - It only asks for a check (`checkReachability`).
-  - It asks only for no answer, on a connection not already marked down. No
-    answer is `isUnreachableError`: a `TimeoutError`, or a `TypeError` (the
-    client's `NetworkError`, or a browser's "Failed to fetch").
+  - It asks only for no answer from the API, on a connection not already marked
+    down. That is `isNoAnswerError`: `isUnreachableError` (a `TimeoutError`, or a
+    `TypeError`: the client's `NetworkError`, or a browser's "Failed to fetch"),
+    the start gate's 503 `server_starting`, or a gateway's answer for a server
+    behind it that is down (a proxy's 502 or 504, Cloudflare's 520 to 524, whose
+    body is not the server's own error envelope). The server's own JSON 502 or 504
+    (the metadata service or a podcast directory down) is an answer
+    (`isServerAnswer`), so a server down behind a proxy shows offline and one with
+    a dead upstream does not.
   - A capability gate or a cancel says nothing.
 
   So one slow or broken read never marks a healthy server down, and a read
@@ -2410,13 +2446,15 @@ sync layer can wait for the server it needs.
   as does the query cache when a previously unreachable server answers `/server`.
 - **`noteAnswer(cid)`** counts an answer without changing the state. Every
   connection's `ApiClient` gets it as its `onAnswer` callback, called whenever a
-  fetch resolves, whatever the status. That covers the provider's clients and the
+  fetch resolves, whatever the status, except no answer from the API: a 503 or a
+  gateway status waits for its body, and the start gate's, a gateway's page or a
+  body that never arrived is not counted. That covers the provider's clients and the
   ones `resolveClient` builds for the save loop, the car and the downloads. So a
   check that timed out on a slow but healthy server sees that another request was
   answered meanwhile, and leaves the server up.
 - **`checkReachability(cid)`** asks `GET /server`, one check per connection at a
-  time. A valid response or an `ApiError` counts as reachable. A network failure
-  counts as unreachable. An `UnexpectedServerAnswerError` leaves the state alone.
+  time. A valid response or the server's own `ApiError` counts as reachable. No
+  answer from the API (`isNoAnswerError`) counts as unreachable. An `UnexpectedServerAnswerError` leaves the state alone.
   - It records nothing once stale: when the connection was removed or moved to
     another address while it waited, or (for no answer) when another request was
     answered meanwhile.
@@ -2427,7 +2465,9 @@ sync layer can wait for the server it needs.
     address runner left home as the network went) asks the new address at once.
 - **The probe loop.** While offline, a 20 s probe loop runs `checkReachability`
   on each offline connection until it answers. It reaches them through the client
-  map that `ApiProvider` registers with `setReachabilityClients`.
+  map that `ApiProvider` registers with `setReachabilityClients`. It skips a
+  connection flagged `server-reset`: another server answers at its address, which
+  says nothing of it, and only signing in again replaces the connection.
 - **`firstOffline(connections, online)`** names the first connection that is not
   answering. The top bar's server line and Home's servers pill show
   "&lt;server&gt; isn't answering" for it (`shell.notAnswering`) rather than a

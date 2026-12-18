@@ -274,7 +274,9 @@ explains why. `NativeAppShell` renders:
 - `AuthGate` (`src/components/shell/auth-gate.tsx`), which shows a spinner while
   `loading` and renders `<Redirect href="/connect" />` while `unauthenticated`.
   It also backfills `has_password` and `has_recovery` on sessions persisted
-  before those flags existed.
+  before those flags existed. Once open it renders `StartupGate`, which passes
+  straight through on native; the web's waits a moment for the first screen's
+  answers ([The first signed-in screen](web-build.md#the-first-screens-answers-asked-as-the-gate-opens)).
 - **`NativeTabs`**, with one trigger per destination (SF Symbols on iOS,
   Material Symbols on Android). On iOS 26 the mini player is the tab bar's
   `BottomAccessory`.

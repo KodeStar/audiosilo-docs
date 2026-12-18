@@ -808,10 +808,23 @@ one runs makes it go round once more. It sends chunks of 200 events and sets
 - on each closed span or cut;
 - when the server comes back;
 - when the app comes to the front, after the address check;
+- when the connection is signed in again (`onSignedInAgain` in
+  `connection-clients.ts`: a new token, or its reconnect flag cleared), so events a
+  session revoked during an outage kept waiting go at once;
 - after a sync that left more.
 
-`listening-sync.ts` drives the launch, server-back and foreground triggers. The root
-layout and the car's headless task start it.
+`listening-sync.ts` drives the launch, server-back, foreground and signed-in-again
+triggers. The root layout and the car's headless task start it. The bookmark outbox
+uses the same `onSignedInAgain`.
+
+**While the server is marked down** (`isReachable` false: a check got no answer,
+the network, the start gate's 503, or a gateway's 502, 504 or 520 to 524 for the
+server behind it), a flush sends nothing, whatever started it. The events wait for
+`onReconnect` and are never sent into the gateway's error. Each held flush has the
+server checked instead (`recheckReachability`, `/server` only), because the probe's
+timer stops while the OS holds the app's JS in the background. A sign-out's or a
+removal's last chance (`lastChance`) still tries them. What is sent, and in which
+order, does not change.
 
 A queued span whose `start` is `stay` goes as a `jump` while the connection's
 `/server` doesn't say `listening_stay` (`eventsForServer`, on every send path: the
@@ -839,7 +852,8 @@ Each answer is handled like this:
   query cache ask `/server` again. The server took the events, so the cached answer
   is older than the server.
 - A network error, `401`, `403` or `5xx` keeps everything for the next trigger. A
-  network error also notes the failure for reachability.
+  network error, the start gate's 503 or a gateway's answer for the server down also
+  notes the failure for reachability, so the next flushes wait for it.
 - For `413` or `too_many_events`, the next chunk size is half the number of
   events actually sent, rounded down. If the request carried one event, that
   event goes on the couldn't-sync list as `too_large`.
@@ -1020,7 +1034,9 @@ restart. Otherwise one of three things happens.
   answer, a timeout, or a proxy's 502, 504 or Cloudflare's 520 to 524) resolves
   `unreachable` too, with the same toast and **Retry**. The server's own 503 is an
   answer, so the edit fails and its toast says the server is busy (`failureTitle`,
-  `isServerBusyError`).
+  `isServerBusyError`). The start gate's 503 is no answer, so this edit reads it as
+  away; a book action, a rating and a listening goal toast "The server is starting"
+  for it instead (`failureTitle`, `common.serverStarting`).
 
   After an edit that went through, `unrecordFinish` puts the mirror back here too.
   The edit's answer only reaches the query caches, and the finished record would
@@ -1743,10 +1759,13 @@ because the browser cannot use that response for an offline navigation.
 
 The worker fills `audiosilo-shell-build-<id>` with at most four file transfers
 at a time. It queues the selected non-English catalog first, then startup files,
-fonts, route and other deferred chunks, and finally `reader.html`. Fonts and the
-reader are optional. The worker reuses available fonts and carries a cached
-reader forward if the server cannot supply a fresh copy. Chrome can keep the
-compiled code for scripts cached during install.
+fonts, route and other deferred chunks, and finally the files every build serves
+under the same names (`UNHASHED_FILES`: `reader.html`, the install manifest, the
+favicon and the manifest's icons). Fonts and those files are optional. Each build
+fetches its own copy of these files as it installs and carries the
+last build's copy forward when the server cannot supply one, so an offline start
+after an update keeps the reader and the icons. The worker reuses available fonts.
+Chrome can keep the compiled code for scripts cached during install.
 
 The worker writes the root last, once all required files are in the cache. The
 install fails when the root is refused, or when a required transfer or the root
@@ -1765,6 +1784,9 @@ install or because another worker deleted the cache, the player worker runs
 On activation, `retireBuilds` leaves cleanup to the newer worker if one is
 already installing. Otherwise it deletes older build caches and keeps only
 immutable files from the previous build, so an open tab can still load its chunks.
+Once the new build is complete, the kept cache also drops the files the new build
+holds itself (a pre-manifest worker may have copied them there), so another
+language's catalog stays.
 For the legacy `audiosilo-shell-v1` cache, this clears stale pages, one-time
 URLs and the old build record. Downloads stay in `audiosilo-media-v1` (the
 [console's worker](../server/web-ui.md#the-service-worker) leaves it alone).
@@ -1774,12 +1796,23 @@ URLs and the old build record. Downloads stay in `audiosilo-media-v1` (the
 - **Pages.** Navigation tries the network first. If the fetch throws, the worker
   tries the cached page, then the cached root, then returns 503. The
   [reader document](reader.md#the-reader-document) falls back only to its own
-  cached copy. Online, an app page from a different build can render without
+  cached copy.
+  - A gateway's answer for a server that is away counts as no answer too
+    (`SERVER_AWAY`: a proxy's 502 or 504, Cloudflare's 520 to 524, the same list
+    as `src/api/client.ts`). The cached page or the shell boots, and the app says
+    the server isn't answering
+    ([Reachability](state-and-data.md#reachability-srcapireachabilityts)). With
+    no cached copy (a first visit) the gateway's own page shows.
+  - A 503 passes through. The server's start gate answers a page with its own
+    "starting" page, which reloads itself into the build the server serves once
+    the gate opens; a cached shell may be the build before an upgrade. The
+    server's own 404 and 500 pass through as well. Online, an app page from a different build can render without
   replacing the offline shell. A page with a one-time `token` or `flow` is never
   cached ([why](connect-and-addresses.md#single-sign-on)).
 - **Assets.** The worker serves content-hashed build files and fonts cache-first.
   Other same-origin scripts, styles, images and the PWA manifest use
-  stale-while-revalidate. Token-bearing asset URLs, API calls and server-streamed
+  stale-while-revalidate (the manifest and its icons are already in the build's
+  cache from the install). Token-bearing asset URLs, API calls and server-streamed
   audio go straight to the network.
 - **Downloaded media.** For a Range request to `/_offline/`, the worker slices
   the cached Blob and returns 206 with `Content-Range`, or 416 for an
@@ -1815,13 +1848,16 @@ only offline media and leaves app pages to the dev server for hot reloading.
 When the worker this registration starts installing fails and the active worker
 is a pre-manifest one (its URL has a `build` parameter), the page sends that
 worker a `precache` message, so its offline shell takes the new build's chunks
-rather than a mix.
+rather than a mix. The page also watches `updatefound`, so an install the browser's
+own update check starts in a long-open tab is handled the same way, each install
+once.
 
 ### What offline actually covers on web
 
 | Works offline | How |
 |---|---|
 | Launching the installed PWA, or revisiting routes | network-first navigation falling back to the cached shell |
+| Reloading while the server is down behind a proxy (502, 504, 520 to 524) | the same fallback; the app then marks the server down and its pages say it isn't answering |
 | Opening a page never opened online | the [installed build](#installing-the-offline-build) includes the route's chunks |
 | The app's JS, CSS, fonts and icons | the installed scripts and CSS, plus fonts and icons the worker has cached |
 | A language other than English | The installer fetches the selected catalog. The worker caches others on first use online. Choosing an uncached language offline shows English. |

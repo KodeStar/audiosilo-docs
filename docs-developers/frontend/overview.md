@@ -54,10 +54,11 @@ src/downloads/      offline downloads: native/web engines, registry store, the
                     playback, not inside it)
 src/components/     ui/ (the Stacks primitives - Text, Icon, Button, Card, Input,
                     Dialog, Select, Tabs, Toast, Sheet... see Styling), shell/ (tab
-                    destinations, auth gate, phone header + tab bar, top bar, sub-nav,
+                    destinations, auth gate + the web's startup gate, phone header +
+                    tab bar, top bar, sub-nav,
                     docked player, accessory player, sub-nav slot), layout/
-                    (reconnect + offline banners, ContentScope, the At home and away
-                    card), player/,
+                    (reconnect + offline banners, the server-away states,
+                    ContentScope, the At home and away card), player/,
                     library/ (covers, shelves, grids, the Library modes, the
                     collection/person/series route screens), series/ (bookcase,
                     person pages), book/ (the book page), annotations/

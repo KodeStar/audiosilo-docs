@@ -106,7 +106,7 @@ The app stores the headers as securely as your sign-in. To change them, use the 
 
 If the player blames the proxy when you try an invite link, QR code or typed code, check your proxy sign-in. In the browser, sign in to the proxy again. In the app, check **Proxy headers** for that address, then [retry the invite](../listening/connecting.md#if-the-connection-drops-during-invite-sign-in).
 
-If the proxy turns the player away after you've signed in, you stay signed in to AudioSilo. For the web player, sign in to the proxy in the same browser, then select the banner to reload. In the iOS or Android app, tap the banner to check your **Proxy headers** in **Account**.
+If the proxy turns the player away after you've signed in, you stay signed in to AudioSilo. For the web player, sign in to the proxy in the same browser, then select the banner to reload. In the iOS or Android app, tap the banner to check your **Proxy headers** in **Account**. A page the proxy turned away says so. Once the proxy lets the device in again, select **Retry** there.
 
 If the player can't tell whether your AudioSilo sign-in has ended, the banner offers full accounts a separate **Sign in again** button. This opens the password step if you have a password, or the pairing code otherwise. When the player knows your AudioSilo sign-in has ended, it offers **Reconnect**.
 

@@ -293,7 +293,10 @@ When the `/server` check pauses or fails with no saved flags, Account still
 renders Signed-in devices and an eligible account's Personal API keys, each with
 the rows it already has or its offline state. A refused check shows the
 connection's [sign-in or proxy notice](state-and-data.md#capability-gated-reads-player-redesign-phase-1a)
-in their place. Create and Revoke still need `api_keys === true`. With a network,
+in their place. A list read that fails otherwise shows its sentence with Retry
+(`CardLoadError`, `src/components/account/card-load-error.tsx`: Signed-in devices,
+E-readers and Personal API keys).
+Create and Revoke still need `api_keys === true`. With a network,
 an unrefused failure also shows At home and away, so the saved addresses help
 diagnose a server that won't answer; offline, only a kept `addresses: true` does.
 
