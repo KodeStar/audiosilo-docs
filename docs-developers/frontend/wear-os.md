@@ -128,10 +128,9 @@ network) runs `BookDownload`:
    A `.part` and an `.etag` sit beside the file, so every run is idempotent. A 416 starts that
    file again from 0.
 
-A book removed meanwhile stops asking the server (fe#413). The run reads the index again after
-the item, after the chapters, before the prepare and after each wait between rendition polls, and
-ends as `Gone` once the book's record is not there. So a Remove during a slow `/item` or a long
-prepare sends no further `/item`, `/chapters` or `/renditions` request for that book.
+A book removed during its download stops asking the server (fe#413). The run reads the index
+again after `/item`, after `/chapters`, before the prepare and after each wait between rendition
+polls, and ends as `Gone`, with no further request for that book, once its record is not there.
 
 A success the watch can't decode (another build's format, a proxy's page) fails the book with "Your
 server sent something this watch can't read." (`RenditionPlan.UNREADABLE`, the Apple Watch's
@@ -588,9 +587,9 @@ sweep moves it, and `PairPruneBootReceiver` sets it again after a reboot or an a
 the phone's module). Each send needs a nonempty `sent_at`. A `pair` needs a nonblank
 `server_id` and `pairing_token`, a user ID and a readable `expires_at`. A `book` or `remove`
 needs a nonblank `server_id` and `path`, a user ID and a library ID. Numeric IDs must be
-whole JSON numbers in JavaScript's safe integer range. The watch refuses a string of digits
-(`PhoneMessages.int` and `PhoneMessages.id`, fe#412), as the Apple Watch does. The phone's JSON codec takes 32 levels of nested
-objects and arrays, the root counted: a deeper message is refused before the put, and a deeper
+whole JSON numbers in JavaScript's safe integer range, and the watch refuses a string of digits
+([The message contract](apple-watch.md#the-message-contract)). The phone's JSON codec takes 32
+levels of nested objects and arrays, the root counted: a deeper message is refused before the put, and a deeper
 item read back is no message.
 
 ## The phone in Downloads

@@ -722,7 +722,7 @@ Where the rule is applied:
 | Play running on past a file of unknown length | `playsOnBehind` ([Listening spans](#listening-spans-sync-v2)) | `Timeline.playsOnBehind`, `SpanRecorder.playsOn` ([Apple Watch](apple-watch.md#playing-and-syncing)) |
 | A chapter's length on screen | the chapter scrubber (a chapter of no length shows 1 s, a known limit) | `NowPlayingTimes.of` with `offsets` ([Apple Watch](apple-watch.md#playing-and-syncing)) |
 | Sleep timer End of chapter | `endsReachableFrom`, `bookEndReachable` ([An end it can reach](sleep-timer.md#an-end-it-can-reach)) | `SleepTimer.arm` over the timeline and the playing file, `Timeline.endsReachable`, `Timeline.bookEndReachable` ([Apple Watch](apple-watch.md#playing-and-syncing)) |
-| A saved place read as the book's end | `queueEndsBook`, by whole-book seconds | `Timeline.atEnd`, never in a file of unknown length (`Resume.plan`, [Apple Watch](apple-watch.md#playing-and-syncing)) |
+| A saved place read as the book's end | `queueEndsBook`, by whole-book seconds ([Ending a book](end-of-book.md#ending-a-book)) | `Timeline.atEnd`, never in a file of unknown length (`Resume.plan`, [Apple Watch](apple-watch.md#playing-and-syncing)) |
 
 **The shared vectors.** `watch-core/Tests/WatchCoreTests/Fixtures/timeline-ties.json`
 is the rule's single list of cases. The phone's `book-queue.test.ts`, watch-core's
