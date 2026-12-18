@@ -127,7 +127,8 @@ Nothing is left red or flagged, and nothing is closed unmerged:
 
    On audiosilo-meta, a FIX over an `ai-verify` flag may instead
    [confirm the flag](#confirming-a-flag) when every flagged item is right as
-   it stands.
+   it stands, or [retitle the work](#retitling-an-intake-work) when the flag is
+   about a retailer-decorated title on an intake pull request.
 
 ### Confirming a flag
 
@@ -191,6 +192,35 @@ The bounds on it:
   fix waits up to 2 hours for the records, then runs without the option to
   confirm. When every request fails for another reason (the mirror down, a
   rate limit), it runs without the option at once.
+
+### Retitling an intake work
+
+A fix may not rewrite a work's title, because the work's slug was composed from
+it. So when `ai-verify` flags an intake work whose title carries a retailer's
+decoration ("Scramble For The Skies: The 2nd Space Race | Namrata Goswami"),
+the steward changes the title where the slug comes from: the issue's form.
+
+1. **When it is offered.** Only on audiosilo-meta, on a FIX over an `ai-verify`
+   flag whose comment the steward could read, on a pull request from
+   `intake/issue-<N>` labelled `bot-intake` that adds exactly one work and
+   changes nothing else. Issue #N must be open, labelled `data:add-work`, and
+   have one Title field equal to the work's title as the pull request records
+   it. An issue is retitled once at most.
+2. **The agent names the clean title.** It writes the work and the new title to
+   a file. The service accepts only a cut: the new title is the start of the
+   old one, and what was removed begins at a separator (` | `, ` - `, `: `,
+   `, ` or a closing parenthetical). Anything else refuses the retitle, and the
+   attempt counts as a failed fix.
+3. **The steward edits the issue.** It reads the pull request and the issue
+   again, posts one comment on the issue saying what changes and why, then
+   edits only the form's Title (and the issue's title when it is
+   `[work] <old title>`). It pushes nothing.
+4. **The intake workflow recomposes the branch** from the edited issue, with
+   the clean title and slug, and `ai-verify` judges the new head as usual. Until
+   the recompose lands, or an hour passes, a fix over the old flag waits. The
+   recompose starts again from `main`, dropping any earlier change on the
+   branch, so the agent retitles alone and anything else is fixed on the new
+   head.
 
 ### Splitting an oversize pull request
 
