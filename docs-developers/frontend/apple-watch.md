@@ -359,8 +359,8 @@ with the play order from `PlayingBook.timeline`), the span ends at the earlier f
 tick and the next opens in the new file as a `jump`. When the earlier span closed some
 other way first (a 15 s cut, a Wear stall), the span that opens in the later file is a
 `jump` too, until the next load (`prepareStart`). On the Apple Watch, `AVQueuePlayer`
-can pass a file it skipped as failed, and that failure ends the span, so the check waits
-until the player is past that file.
+can skip a failed file before its failure arrives. Nobody heard that file, so the check
+does not run once the player is past a failed file, and the failure ends the span instead.
 
 **Jump.** When the listener accepts another device's place for the loaded book, `SpanRecorder.move`
 closes the old span using the version acknowledged before the Jump, then acknowledges the offered
