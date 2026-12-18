@@ -447,9 +447,13 @@ tagged title has no label.
   number its label doesn't hold (`Mars Nation: The Complete Trilogy` at 1) stays
   a pack.
 - **A pack never claims a series-named opener** (`packOnOpener`): a pack named
-  with no pack word, or a series' name with a count or box form (`Iron Vale:
-  Books One to Three`, `Skyward Saga`), can't match a book titled just the
-  series name, unless that book's title is such a form too.
+  with no pack word never matches a book whose title it only adds count or box
+  words to (`The Expanse 3-Book Bundle` on `The Expanse`), and a series' name
+  with a count or box form (`Iron Vale: Books One to Three`, `Skyward Saga` in
+  the series `Skyward`) can't match a book titled just the series name, unless
+  that book's title is such a form too. A title that is its own series' bare
+  name (`Skyward Saga` in the series `Skyward Saga`) is that series' volume, no
+  pack. Such a pack tries the packs by name instead.
 - **Audible lists a single book.** A match by words excludes listed ranges.
   When Audible's title has no collection label, the Audible title `Four` can
   still match the book `Four: A Divergent Collection` when that book wins on
@@ -464,14 +468,16 @@ The poll handles such a claim in one of three ways (`importjob.NewClaim`,
 `OwnVolume`):
 
 - **The library's own volume.** `BookMatcher.OwnVolume` looks for the book in
-  the title's series at the title's position (at 1 for a title that is its
-  series' name), by one of its authors, that is no other volume and holds the
-  title (`TitleAgrees`). When there is one, the claim moves there
+  the title's series at the title's position (at 1 for a title with no position
+  that is its series' name), by one of its authors, that is no other volume and
+  holds the title (`TitleAgrees`), or, for a title that is just its series'
+  name (`Road to Craft`), is the series-named opener. When there is one, the
+  claim moves there
   (`Claim.Moved`). A moved claim gives way to a title that claimed that book
   directly, and never writes an ASIN.
 - **A title the book holds.** `TitleAgrees` keeps a claim when the title's bare
   words end the book's title or folder name, even when the numbers disagree (a
-  store numbers the series its own way: `Footwizard` at 12 on
+  store numbers the series its own way: `Footwizard` at 42 on
   `042 - Spellmonger - Book 013 - Footwizard`). A number or `Book`, `Vol` or
   `Part` right after the words is another volume. The claim is shown matched,
   without an ASIN.
