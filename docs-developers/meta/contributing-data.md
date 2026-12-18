@@ -658,6 +658,15 @@ The identity rules:
 
 - **People.** A person slug is the identity. Name variants merge, and there are no
   numbered duplicates.
+- **Collective credits.** A credit that names no one person is rewritten to one
+  shared record, whatever language or spelling it arrives in. A cast ("Full
+  Cast", "Ensemble Cast", "Elenco") becomes Full Cast; several unnamed
+  contributors ("Various Authors", "Diverse", "Multiple Narrators", "Various
+  Readers", "Multiple Readers") become Various; a deliberately unnamed author
+  ("Anónimo", "Anonyme") becomes Anonymous; and an unknown one ("N.N.", "Auteur
+  inconnu", "Unknown Author") becomes Unknown. The table is
+  `internal/creditvocab`. `model.IsGenericCredit`, which the AudioSilo server's
+  matcher asks, reads the same table.
 - **Works.** A work is (title slug + author set), with per-volume disambiguation
   so distinct series volumes never merge. Before a row creates a work, its
   normalized identity (see
