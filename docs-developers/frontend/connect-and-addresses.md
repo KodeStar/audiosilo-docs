@@ -559,8 +559,8 @@ marks it online and refetches its queries through `onReconnect`
 Any other answer that names no server is no answer as well: the rate limit's 429 on
 `/server`, or a proxy's 502 for a server that is down. The phone moves to its away
 address then, even from a proven home. A home at its start gate at launch is never
-proven, so it too is left for away until the next home check (`HOME_RECHECK_MS`)
-finds it ready.
+proven, so the phone leaves it for away as well until the next home check
+(`HOME_RECHECK_MS`) finds it ready.
 
 The connection client also checks each successful `/server` read before using
 its flags (`acceptsServerAnswer`, `src/api/connection-clients.ts`). It takes the

@@ -809,17 +809,17 @@ one runs makes it go round once more. It sends chunks of 200 events and sets
 - when the server comes back;
 - when the app comes to the front, after the address check;
 - when the connection is signed in again (`onSignedInAgain` in
-  `connection-clients.ts`: a new token, or its reconnect flag cleared), so events a
-  session revoked during an outage kept waiting go at once;
+  `connection-clients.ts`: a new token, or its reconnect flag cleared), so events
+  held while the session was revoked go at once;
 - after a sync that left more.
 
 `listening-sync.ts` drives the launch, server-back, foreground and signed-in-again
 triggers. The root layout and the car's headless task start it. The bookmark outbox
 uses the same `onSignedInAgain`.
 
-**While the server is marked down** (`isReachable` false: a check got no answer,
-the network, the start gate's 503, or a gateway's 502, 504 or 520 to 524 for the
-server behind it), a flush sends nothing, whatever started it. The events wait for
+**While the server is marked down** (`isReachable` false: a check got
+[no answer from the API](state-and-data.md#reachability-srcapireachabilityts)), a
+flush sends nothing, whatever started it. The events wait for
 `onReconnect` and are never sent into the gateway's error. Each held flush has the
 server checked instead (`recheckReachability`, `/server` only), because the probe's
 timer stops while the OS holds the app's JS in the background. A sign-out's or a
@@ -852,8 +852,9 @@ Each answer is handled like this:
   query cache ask `/server` again. The server took the events, so the cached answer
   is older than the server.
 - A network error, `401`, `403` or `5xx` keeps everything for the next trigger. A
-  network error, the start gate's 503 or a gateway's answer for the server down also
-  notes the failure for reachability, so the next flushes wait for it.
+  network error, the start gate's 503 or a gateway's answer for the server down (no
+  answer from the API) also notes the failure for reachability, so the next flushes
+  wait for it.
 - For `413` or `too_many_events`, the next chunk size is half the number of
   events actually sent, rounded down. If the request carried one event, that
   event goes on the couldn't-sync list as `too_large`.
@@ -1031,7 +1032,7 @@ restart. Otherwise one of three things happens.
   goes back where it was in the outbox, ahead of the events appended after it, such
   as a later unfinish and restart. Put back at the end, it would finish the book
   again over them. An edit that found the server away (`isServerAwayError`: no
-  answer, a timeout, or a proxy's 502, 504 or Cloudflare's 520 to 524) resolves
+  answer from the API, or the server's own 502 or 504) resolves
   `unreachable` too, with the same toast and **Retry**. The server's own 503 is an
   answer, so the edit fails and its toast says the server is busy (`failureTitle`,
   `isServerBusyError`). The start gate's 503 is no answer, so this edit reads it as
@@ -1762,10 +1763,10 @@ at a time. It queues the selected non-English catalog first, then startup files,
 fonts, route and other deferred chunks, and finally the files every build serves
 under the same names (`UNHASHED_FILES`: `reader.html`, the install manifest, the
 favicon and the manifest's icons). Fonts and those files are optional. Each build
-fetches its own copy of these files as it installs and carries the
-last build's copy forward when the server cannot supply one, so an offline start
-after an update keeps the reader and the icons. The worker reuses available fonts.
-Chrome can keep the compiled code for scripts cached during install.
+fetches its own copy of those files and carries the last build's copy forward when
+the server cannot supply one, so an offline start after an update keeps the reader
+and the icons. The worker reuses available fonts. Chrome can keep the compiled code
+for scripts cached during install.
 
 The worker writes the root last, once all required files are in the cache. The
 install fails when the root is refused, or when a required transfer or the root
@@ -1785,8 +1786,8 @@ On activation, `retireBuilds` leaves cleanup to the newer worker if one is
 already installing. Otherwise it deletes older build caches and keeps only
 immutable files from the previous build, so an open tab can still load its chunks.
 Once the new build is complete, the kept cache also drops the files the new build
-holds itself (a pre-manifest worker may have copied them there), so another
-language's catalog stays.
+holds itself (a pre-manifest worker may have copied them there). A file only the kept
+cache holds, such as another language's catalog, stays.
 For the legacy `audiosilo-shell-v1` cache, this clears stale pages, one-time
 URLs and the old build record. Downloads stay in `audiosilo-media-v1` (the
 [console's worker](../server/web-ui.md#the-service-worker) leaves it alone).
@@ -1806,7 +1807,9 @@ URLs and the old build record. Downloads stay in `audiosilo-media-v1` (the
   - A 503 passes through. The server's start gate answers a page with its own
     "starting" page, which reloads itself into the build the server serves once
     the gate opens; a cached shell may be the build before an upgrade. The
-    server's own 404 and 500 pass through as well. Online, an app page from a different build can render without
+    server's own 404 and 500 pass through as well.
+
+  Online, an app page from a different build can render without
   replacing the offline shell. A page with a one-time `token` or `flow` is never
   cached ([why](connect-and-addresses.md#single-sign-on)).
 - **Assets.** The worker serves content-hashed build files and fonts cache-first.
@@ -1857,7 +1860,7 @@ once.
 | Works offline | How |
 |---|---|
 | Launching the installed PWA, or revisiting routes | network-first navigation falling back to the cached shell |
-| Reloading while the server is down behind a proxy (502, 504, 520 to 524) | the same fallback; the app then marks the server down and its pages say it isn't answering |
+| Reloading while the server is down behind a proxy | the same fallback ([Serving requests](#serving-requests)); the app then marks the server down and its pages say it isn't answering |
 | Opening a page never opened online | the [installed build](#installing-the-offline-build) includes the route's chunks |
 | The app's JS, CSS, fonts and icons | the installed scripts and CSS, plus fonts and icons the worker has cached |
 | A language other than English | The installer fetches the selected catalog. The worker caches others on first use online. Choosing an uncached language offline shows English. |
