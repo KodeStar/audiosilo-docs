@@ -200,22 +200,24 @@ it. So when `ai-verify` flags an intake work whose title carries a retailer's
 decoration ("Scramble For The Skies: The 2nd Space Race | Namrata Goswami"),
 the steward changes the title where the slug comes from: the issue's form.
 
-1. **When it is offered.** Only on audiosilo-meta, on a FIX over an `ai-verify`
-   flag whose comment the steward could read, on a pull request from
-   `intake/issue-<N>` labelled `bot-intake` that adds exactly one work and
-   changes nothing else. Issue #N must be open, labelled `data:add-work`, and
-   have one Title field equal to the work's title as the pull request records
-   it. An issue is retitled once at most.
-2. **The agent names the clean title.** It writes the work and the new title to
+It is offered only on audiosilo-meta, on a FIX over an `ai-verify` flag whose
+comment the steward could read. The pull request must come from
+`intake/issue-<N>`, be labelled `bot-intake`, and add exactly one work and
+change nothing else. Issue #N must be open, labelled `data:add-work`, and have
+one Title field equal to the work's title as the pull request records it. An
+issue is retitled once at most.
+
+1. **The agent names the clean title.** It writes the work and the new title to
    a file. The service accepts only a cut: the new title is the start of the
    old one, and what was removed begins at a separator (` | `, ` - `, `: `,
-   `, ` or a closing parenthetical). Anything else refuses the retitle, and the
-   attempt counts as a failed fix.
-3. **The steward edits the issue.** It reads the pull request and the issue
+   `, ` or a closing parenthetical). Anything else is refused and counts as a
+   failed fix.
+2. **The steward edits the issue.** It reads the pull request and the issue
    again, posts one comment on the issue saying what changes and why, then
    edits only the form's Title (and the issue's title when it is
    `[work] <old title>`). It pushes nothing.
-4. **The intake workflow recomposes the branch** from the edited issue, with
+3. **[The intake workflow](./contributing-data.md#intake-automation-issue-form-to-bot-pull-request)
+   recomposes the branch** from the edited issue, with
    the clean title and slug, and `ai-verify` judges the new head as usual. Until
    the recompose lands, or an hour passes, a fix over the old flag waits. The
    recompose starts again from `main`, dropping any earlier change on the
@@ -530,16 +532,18 @@ handles their Dependabot pull requests, through a gate of its own:
   only on a safe verdict.
 - **Red CI** is re-run once, then `@dependabot recreate`, then listed as stuck.
 
-**Behind or conflicting.** A branch that is behind or conflicts gets
-`@dependabot rebase`. A conflict gets it once per head, and a conflict that
-outlives it (the head unmoved 30 minutes later, or still conflicting after the
-rebase) gets `@dependabot recreate`. Dependabot drops a request now and then,
-so a branch only behind whose head has not moved an hour after its rebase was
-asked gets a second `@dependabot rebase`. Still unmoved an hour after that, it
-gets `@dependabot recreate`, and then it is listed as stuck. A pull request
-gets one recreate at most: when one was already spent on red CI or a conflict,
-a branch still behind after its second rebase is listed as stuck, and so is a
-head Dependabot leaves where it was after the recreate.
+**Behind or conflicting.**
+
+- A **conflict** gets `@dependabot rebase` once per head. One that outlives it
+  (the head unmoved 30 minutes later, or still conflicting after the rebase)
+  gets `@dependabot recreate`.
+- A branch **only behind** gets `@dependabot rebase`. Dependabot drops a request
+  now and then, so a head unmoved an hour after the ask gets a second
+  `@dependabot rebase`, and one unmoved an hour after that gets
+  `@dependabot recreate`.
+- **One recreate per pull request.** Where a step above would ask for a second,
+  the pull request is listed as stuck instead, and so is a head Dependabot
+  leaves where it was after the recreate.
 
 One exception, in the data and community repositories only (the maintainer's
 decision of 2026-11-24): a head that is ready except for being behind merges as
@@ -575,6 +579,10 @@ lists anything else (engineering issues) on the report and never comments on it.
 | `already-present` | The steward checks the claim against the tree mechanically (the slugs or ASINs it names must exist), then closes the issue as completed with the evidence. |
 | `declined` | A comment with the reason, the `steward:declined` label, closed as not planned. |
 | `need-info` | One specific question and the `steward:needs-info` label. The issue is triaged again only when someone other than the steward replies. |
+
+The steward also edits a data issue to
+[retitle an intake work](#retitling-an-intake-work): the form's Title and the
+issue's title, with a comment saying why.
 
 A steward-authored change may add, modify or remove at most
 `SYNC_STEWARD_MAX_ENTRIES` (default 25) catalogue entries. An issue asking for
