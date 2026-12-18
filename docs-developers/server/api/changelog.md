@@ -57,6 +57,8 @@ Additions:
   carries `"source": "koreader"` on
   [`/reading-progress`](reference.md#get-apiv1librariesidreading-progress) and
   in `other_place`. It is omitted for any other place.
+- **How many episodes a check found.** `status.new_episodes` on a podcast show:
+  how many episodes the last successful check added, `null` before one. See [Podcast read routes](reference.md#podcast-read-routes).
 
 Changes to existing routes:
 
