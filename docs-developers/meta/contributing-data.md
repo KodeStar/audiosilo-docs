@@ -69,7 +69,7 @@ machine-readable verdict the workflow branches on:
 | `ok` | valid new or changed records produced, including a mirror-seed takeover (described later in this section) | opens a PR on branch `intake/issue-<n>` |
 | `duplicate` | everything already exists (requires at least one skip) | labels and comments, no PR |
 | `needs-human` | ambiguous. Examples are an import that produced and deduped nothing, or a submission that disagrees with a mirror-seeded record | labels and comments for maintainer attention |
-| `invalid` | the submission fails the schema or validation | labels and comments with the errors |
+| `invalid` | the submission fails the schema or validation. So does an Add a work or Add a recording form with an ASIN that libex lists as something other than a book (`SinglePartBook` or `MultiPartBook`), such as a podcast episode. A listing that states no type, or a lookup that fails, is not refused | labels and comments with the errors |
 
 The bot's pull-request body lists the files it changed as they stand in the
 working tree after every step has run. That includes the libex fill, which can
@@ -165,6 +165,14 @@ Seven behaviors are worth knowing:
   The decoration is kept when the cleaned title is a work this submission is not a
   second record of (a stated volume, a collection). A title that cleans to nothing
   that names a book, or to a fragment, is `needs-human`.
+
+  Before any of that, a store page title's trailing author comes off: a title
+  ending in ` | ` and the name of one of the submitted authors
+  ("Scramble For The Skies: The 2nd Space Race | Namrata Goswami") is composed
+  without it (`titlerule.StripAuthorSuffix`), and the verdict notes it. A name
+  matches the same name in other case or spacing, or the same person slug. Any
+  other pipe stays, since some titles hold one ("Virtues of the Sons | Sins of
+  the Fathers").
 - **Envelope sniffing.** For an import, `metaissue` sniffs a self-identifying
   `audiosilo-books` envelope and routes it to that importer, whatever the form's
   export-type dropdown says. The file is trusted over the form. If you are building
