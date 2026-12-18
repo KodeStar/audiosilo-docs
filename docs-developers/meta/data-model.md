@@ -493,8 +493,8 @@ Ranger’s Apprentice - The Early Years, Book 1" is read against the series
 follows it, so the number is read as the volume the title states: "The OP MC 2:
 The God of Winning" states volume 2 of The OP MC, and "Hell Divers V: Captives"
 volume 5 of Hell Divers. Two titles that state different volumes are not one
-book, and the importer's and intake bot's create guards take a row stating a
-volume as a duplicate only of a work the catalogue places at that volume.
+book, so the importer's and the intake bot's create guards match a row that
+states a volume only against a work at that volume.
 
 - The number is one to three digits, or a roman numeral of one letter (I, V or
   X). A longer numeral ("Hell Divers II: Ghosts") stays in the identity key, so

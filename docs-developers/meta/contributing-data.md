@@ -670,7 +670,7 @@ The identity rules:
 - **Works.** A work is (title slug + author set), with per-volume disambiguation
   so distinct series volumes never merge. Before a row creates a work, its
   normalized identity (see
-  [the data model](./data-model.md#translations-and-reading-orders)) is also
+  [the data model](./data-model.md#when-one-book-is-catalogued-twice)) is also
   checked against the catalogue and the run so far. A match is skipped as
   `identity-duplicate` rather than minted beside it.
 - **Title decoration.** A trailing `(Unabridged)` or `(Abridged)` marker is

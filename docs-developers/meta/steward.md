@@ -424,12 +424,11 @@ The steward then re-keys `main` itself, mechanically, never with an agent:
 
 A body the secret check refuses is the build's own failure, like a failed
 `metacheck`: nothing is pushed, an open re-key pull request keeps its head and
-body, and the build waits out its backoff. Retrying the same body sooner would
-only be refused again. Once a rebuild's push has landed on the open re-key pull
-request, that build is done, whatever fails after it: a body edit GitHub refuses
-is only logged, and the same build is never pushed again. The one exception is a
-first build whose pull request fails to open. The next build pushes the branch
-again so that the pull request can open.
+body, and the build waits out its backoff. Once a rebuild's push has landed on
+the open re-key pull request, that build is done, whatever fails after it: a
+body edit GitHub refuses is only logged, and the same build is never pushed
+again. The one exception: when a first build's pull request fails to open, the
+next build pushes the branch again.
 
 From there the pull request merges through the community gate like any other
 data pull request, except that no fix agent ever touches it.
