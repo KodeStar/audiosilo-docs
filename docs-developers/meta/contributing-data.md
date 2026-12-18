@@ -88,7 +88,7 @@ import's messages come in this order:
    release date);
 3. every other per-row warning.
 
-Eight behaviors are worth knowing:
+These behaviors are worth knowing:
 
 - **Mirror-seeded records are taken over by ASIN.** An Add a work or Add a
   recording submission may name, by ASIN, a recording that was seeded from a bulk
