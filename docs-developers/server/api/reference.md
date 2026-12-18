@@ -1736,10 +1736,10 @@ again by its address restores it. Older servers leave the field out.
 `status.new_episodes` (from 2.8.0) is how many episodes the last successful
 check added to the show, as the Bridge counted them: `0` when the feed was
 unchanged (`304`). A failed check or a move keeps the last count. It is `null`
-until a check reports one, and again after the show is followed anew by its
-address. Older servers
-leave it out. It can be ahead of `episode_count` for a moment, while the server
-indexes what the Bridge wrote.
+until a check reports one, and again once a follow by the show's address
+succeeds. Older servers leave it out. The episodes it counts can take a moment
+to reach `episode_count` and the episode list, while the server indexes what the
+Bridge wrote.
 Artwork is `GET /api/v1/libraries/{id}/cover?path=<show>[&size=160|320|640]` (`96` too from 2.5.1);
 episode covers use the same show artwork. Artwork on a share that stopped answering
 is `503 share_not_answering` (from 2.7.0), as for a book's cover.
