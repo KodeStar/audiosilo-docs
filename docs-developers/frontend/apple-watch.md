@@ -242,9 +242,17 @@ vectors ([Tests](#tests)):
 - A move behind in play order is `moved_back` (`SpanRecorder.move` with `behind`,
   `Timeline.placeBehind`), so a step into a later file that shares a start is a
   `jump`.
-- The End of chapter sleep timer (`SleepTimer.arm`, on both watches) reads
-  whole-book seconds. The phone's rule for reachable ends is not ported, so in a book
-  whose files share a start the watch's timer can stop partway through a file.
+- The End of chapter sleep timer (`SleepTimer.arm`, on both watches) follows the
+  phone's [`chapterTimerTarget`](sleep-timer.md#an-end-it-can-reach) with the book's
+  end allowed. It takes the timeline and the playing file, and stops only at an end
+  `Timeline.endsReachable(from:)` keeps: in a book whose files share a start, the end
+  of a chapter with a length of its own, in the playing file or in a later one with
+  every length up to it known. A chapter of unknown length gives no target. The book's
+  end counts only when `Timeline.bookEndReachable(from:)` allows it. With no end
+  left, the timer is the 15-minute duration (`FALLBACK_MINUTES`). The playing file and
+  its seconds come from one reading (`located(b)` on the Apple Watch, `where()`, else
+  `locate(position)`, on Wear): just past a file of unknown length, the last tick's
+  seconds belong to the file before.
 
 **Starting to play** (`Playback/WatchAudioEngine.swift`):
 
@@ -322,6 +330,22 @@ start from, as any row is. When the watch takes its own unfinished row, that row
 becomes its place (`LocalPlace.fromRow`, dated by the span's end when it has one), so
 the place stays even if the next play saves none. Both Cores run the shared vectors in
 `watch-core/Tests/WatchCoreTests/Fixtures/resume-own-row.json`.
+
+**The book's end.** A place at the end (or a finished row taken) starts the book again
+from 0, with an `unfinish` and a `restart` span. `Resume.plan` takes the timeline and asks
+`Timeline.atEnd(position:file:filePos:)`, which reads the place where it will resume
+(`resumePlace`):
+
+- A place in a file of the book is the end only when every file from that one to the
+  last has a known length. Inside a file the server holds at 0 s, the whole-book place
+  is the file's offset plus the seconds into it, so it runs past the next file's start
+  and the book's total while still in that file. Such a place resumes in its file
+  (fe#660).
+- A place with no file (a server row) goes by whole-book seconds, except past the total
+  when `Timeline.locate` puts it in a file of unknown length. Only such a file plays on
+  there, so the place resumes in it.
+
+The shared `resume` cases in `timeline-ties.json` say which places restart.
 
 **Spans** follow the phone's rules
 ([Listening spans](playback.md#listening-spans-sync-v2)), except that the watch cuts every 15 s
@@ -589,7 +613,8 @@ or the script change, since the Linux `ci` job has no Swift toolchain.
 `TimelineTests`, the phone's Jest tests and Wear's JUnit tests all read
 `watch-core/Tests/WatchCoreTests/Fixtures/timeline-ties.json`, the
 [tie rule's shared vectors](playback.md#the-tie-rule). The watches also run its
-`playsOn` cases (`Timeline.playsOnBehind`).
+`playsOn` cases (`Timeline.playsOnBehind`), its `resume` cases (`Timeline.atEnd`) and its
+`sleep` cases (`SleepTimer.arm`).
 
 The other Swift tests carry the TS test vectors too. They cover the rest of the
 timeline, spans, the outbox, acks and offers, addresses, message decoding and encoding, the rendition plan, held books, the `remove` decision, `StatePublication`,
@@ -644,7 +669,11 @@ The phone and both watches use `v: 1`. They ignore unknown message types and new
 and every field added since is optional both ways, so an older build leaves out what it doesn't
 know. Keep the three definitions in step, with tests on each: `src/watch/watch-model.ts`,
 `Core/PhoneMessages.swift` and wear-core's `PhoneMessages.kt`. Every message from the phone
-carries `sent_at`, its RFC 3339 send time. WatchConnectivity takes plain property lists only, so
+carries `sent_at`, its RFC 3339 send time. A user or library id and `v` are numbers only: both
+watches refuse a string of digits (`PhoneMessages.int`, and Wear's `PhoneMessages.id`, fe#412), as
+`watch-model.ts` does. No shipped phone build has sent string ids. The phone's Jest tests and both
+watches' tests read the shared `numeric_ids` cases in
+`watch-core/Tests/WatchCoreTests/Fixtures/phone-messages.json`. WatchConnectivity takes plain property lists only, so
 an empty address map is `{}`, never a null, and the native side rejects the rest. Wear OS carries
 the same fields as [JSON in the Data Layer](wear-os.md#the-data-layer-contract).
 

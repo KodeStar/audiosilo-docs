@@ -721,7 +721,8 @@ Where the rule is applied:
 | `moved_back` | `movesBack`, by `placeBehind` | `SpanRecorder.move` with `behind` (`Timeline.placeBehind`) |
 | Play running on past a file of unknown length | `playsOnBehind` ([Listening spans](#listening-spans-sync-v2)) | `Timeline.playsOnBehind`, `SpanRecorder.playsOn` ([Apple Watch](apple-watch.md#playing-and-syncing)) |
 | A chapter's length on screen | the chapter scrubber (a chapter of no length shows 1 s, a known limit) | `NowPlayingTimes.of` with `offsets` ([Apple Watch](apple-watch.md#playing-and-syncing)) |
-| Sleep timer End of chapter | `endsReachableFrom`, `bookEndReachable` ([An end it can reach](sleep-timer.md#an-end-it-can-reach)) | Not ported. `SleepTimer.arm` reads whole-book seconds. |
+| Sleep timer End of chapter | `endsReachableFrom`, `bookEndReachable` ([An end it can reach](sleep-timer.md#an-end-it-can-reach)) | `SleepTimer.arm` over the timeline and the playing file, `Timeline.endsReachable`, `Timeline.bookEndReachable` ([Apple Watch](apple-watch.md#playing-and-syncing)) |
+| A saved place read as the book's end | `queueEndsBook`, by whole-book seconds | `Timeline.atEnd`, never in a file of unknown length (`Resume.plan`, [Apple Watch](apple-watch.md#playing-and-syncing)) |
 
 **The shared vectors.** `watch-core/Tests/WatchCoreTests/Fixtures/timeline-ties.json`
 is the rule's single list of cases. The phone's `book-queue.test.ts`, watch-core's
@@ -729,7 +730,11 @@ is the rule's single list of cases. The phone's `book-queue.test.ts`, watch-core
 names a place and the file and chapter it selects. Some cases add `steps` (where
 Previous and Next land, a chapter with no file as marker file -1) or `skips`. The
 watches also read the `playsOn` cases. The phone's `playsOnBehind` is private to
-`store.ts` and has its own tests. A new case goes in this file, so all three run it.
+`store.ts` and has its own tests. The `sleep` cases say where End of chapter stops when
+armed at a file place (null for the 15-minute duration): `sleep-timer.test.ts` and both
+watches run them. The `resume` cases say whether a saved place restarts the book on the
+watches (`Timeline.atEnd`); `book-queue.test.ts` checks only that the phone lands on the
+same file place. A new case goes in this file, so all three run it.
 
 ## The player store (`store.ts`)
 
