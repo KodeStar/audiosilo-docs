@@ -304,10 +304,10 @@ A store often lists a book later than the others, and a search can fail. So
 each cycle also runs the **region follow-up**. It takes the catalogued
 recordings that are released in the last 60 days, not released yet, or added in
 the last 30 days, and still lack a configured store. Those are the recordings of
-the works a series lists, and the
-[reported-ASIN lane's standalones](#its-pull-request-and-its-records). For each
-one it reads the SKU group again and searches the stores still missing. A cycle checks at most
-400 recordings and makes at most 1,200 searches, preorders and the nearest release
+the works a series lists, and the [reported-ASIN lane's
+standalones](#its-pull-request-and-its-records). For each one it reads the SKU
+group again and searches the stores still missing. A cycle checks at most 400
+recordings and makes at most 1,200 searches, preorders and the nearest release
 dates first. The rest wait, still due, for a later cycle.
 
 A store that gave no answer to its quick search, its retry or Audible is not
@@ -397,9 +397,10 @@ chapter list only if its chapter list fails again in a later cycle. A copy of a
 book already written ships without it at once. The mirror and the feeds keep
 the retries. A 429 and the other 4xx answers keep their own handling.
 
-All of this is series completion's. A reported-ASIN lane row whose chapter list
-does not arrive, for any of these reasons, is never written without it: it
-waits for a later turn
+Writing a book without its chapters after these failures is series
+completion's rule. A reported-ASIN lane row whose chapter list does not arrive,
+for any of these reasons, is never written without it: it waits for a later
+turn
 ([A row waits for its chapter list](#a-row-waits-for-its-chapter-list)).
 
 When Audible cannot answer either, the series stays queued for a later cycle
@@ -525,8 +526,9 @@ To turn the lane off, unset either key and restart.
 
 The lane takes a turn only when it is due. It is not due:
 
-- in the first cycle after one of its own pull requests, however long that pull
-  request stayed open, because that cycle belongs to series completion;
+- in the first cycle after a lane pull request, its own or the LibriVox lane's,
+  however long that pull request stayed open, because that cycle belongs to
+  series completion ([Sharing the one slot](#sharing-the-one-slot));
 - while it is paused;
 - within 48 hours of its last pull request.
 
@@ -618,10 +620,10 @@ an answer, and the row ships without it, as a series completion row does.
 
 Only a turn whose chapter lookups all ran settles a book's mark, and only for
 the rows it asked. A turn that fails or is stopped before then, a shutdown
-included, leaves the books' marks as they were. The marks of step 2's lookups
-(an ASIN no store answered, or one that is no book) are set or cleared as each
-lookup answers. `last_cycle.intake.chapters_waiting` counts
-the rows a turn held back.
+included, leaves the books' marks as they were. Step 2 sets or clears the other
+marks as each lookup answers: it marks an ASIN no store answered, and clears the
+mark of one whose answer is not a book. `last_cycle.intake.chapters_waiting`
+counts the rows a turn held back.
 
 ### What it takes, and what it refuses
 
@@ -1012,14 +1014,14 @@ The issue lists:
 6. the count of projects still being recorded, folded away at the end. Those need
    nothing from a person.
 
-**Possible duplicate works.** `ai-verify` never flags a lane pull request for the
-`metacheck` advisories it introduces, since a flag would close it with no
+**Possible duplicate works.** `ai-verify` never flags a lane pull request for
+the `metacheck` advisories it introduces, since a flag would close it with no
 resolver. It lists them in its verdict comment instead, and the pull request
 then merges. So when the watch tick finds a lane pull request merged, whether
 the service or a person merged it, the lane reads the newest verdict comment
-from a trusted author and copies the lines of the two classes that say two works may be
-one book, `identity-equal-works` and `normalized-duplicate-works`, to the issue.
-A person then merges the two works, or records a reviewed rejection in
+from a trusted author and copies the lines of the two classes that say two works
+may be one book, `identity-equal-works` and `normalized-duplicate-works`, to the
+issue. A person then merges the two works, or records a reviewed rejection in
 `internal/audit/reviewed.json` when they are different books. The lane cannot
 tell when that is done, so each line stays 30 days, and the issue holds at most
 the newest 50. `/status` counts them as `advisories`.
