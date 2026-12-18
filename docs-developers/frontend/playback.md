@@ -670,8 +670,10 @@ Other queue math that lives here:
   `chapterAt` for the playing file. It scales the time until each end by the
   playback rate. The End of chapter tile and a shake use `nextChapterEnd`, which
   scans for the nearest qualifying end in whole-book seconds. Both functions
-  calculate chapter ends with `chapterEndPosition`. Where files share an offset,
-  both keep only the ends `endsReachableFrom` allows ([The tie rule](#the-tie-rule)).
+  calculate chapter ends with `chapterEndPosition`. `chapterCountdowns` itself keeps
+  every end. Where files share an offset, the sheet's rows (`stopAfterRows`) and the
+  tile's and a shake's target (`chapterTimerTarget`, through `nextChapterEnd`) keep
+  only the ends `endsReachableFrom` allows ([The tie rule](#the-tie-rule)).
 
 `total` is the largest of the book's reported duration, the summed file durations
 and the furthest chapter end. Metadata with `duration: 0` then degrades instead of
@@ -683,8 +685,9 @@ A file the server holds at duration 0 (one it could not measure) shares its
 whole-book start with the next file, and plays on past that start. Whole-book
 seconds then no longer say which of two places comes first. Every surface settles
 such a tie by one rule (fe#348). **A tie goes to the first equal offset, in
-file order.** File order is the book's natural file order (the server's
-`library.sortFileOrder`). In a book with no shared offsets, whole-book seconds
+file order.** File order is the order the loaded queue plays its files in, the
+server's natural order (`library.sortFileOrder`) unless a partial download plays
+another. In a book with no shared offsets, whole-book seconds
 order every place.
 
 - **Order.** `placeBehind(offsets, place, mark)` says how far a file place is
@@ -1358,8 +1361,9 @@ A span's life:
   every span after it until the place caught up. The store keeps the book's last
   span end (`lastSpanEnd`), so a span that opens after a buffer or a pause there is
   a `jump` too. A start (`switchBook`) or
-  another tab's place taken (`adoptTabPlace`) clears it, and that place opens as a
-  `resume`.
+  another tab's place taken (`adoptTabPlace`) clears it, so the span there opens
+  with its own start (a `resume`, or the start's `jump` or `restart`), never as play
+  gone on.
 - **Offline**, the tick leaves the span open until it is an hour long
   (`MAX_SPAN_MS`), so a day offline is a handful of events. Offline means the
   server is marked unreachable
