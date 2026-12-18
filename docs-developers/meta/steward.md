@@ -415,9 +415,21 @@ The steward then re-keys `main` itself, mechanically, never with an agent:
 3. It runs `metafmt --write` and `metacheck --profile community`.
 4. It checks that the change adds exactly the survivors, removes exactly the
    retired keys and modifies nothing.
-5. It opens `[steward] re-key retired work slugs`, labelled `data`, `bot-intake`
-   and `bot-steward`. The body lists each old key, its survivor, the data release
-   and any collision.
+5. It composes the pull request body, which lists each old key, its survivor,
+   the data release and any collision, and runs it through the same secret check
+   as every text bound for GitHub. All of this happens before anything is
+   pushed.
+6. It pushes the branch and opens `[steward] re-key retired work slugs`,
+   labelled `data`, `bot-intake` and `bot-steward`.
+
+A body the secret check refuses is the build's own failure, like a failed
+`metacheck`: nothing is pushed, an open re-key pull request keeps its head and
+body, and the build waits out its backoff. Retrying the same body sooner would
+only be refused again. Once a rebuild's push has landed on the open re-key pull
+request, that build is done, whatever fails after it: a body edit GitHub refuses
+is only logged, and the same build is never pushed again. The one exception is a
+first build whose pull request fails to open. The next build pushes the branch
+again so that the pull request can open.
 
 From there the pull request merges through the community gate like any other
 data pull request, except that no fix agent ever touches it.

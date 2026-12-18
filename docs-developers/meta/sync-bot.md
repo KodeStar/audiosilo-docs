@@ -98,7 +98,8 @@ instead, and nothing in it widens these rules.
   discarded. The series those rows came from stay queued, and a later cycle
   expands them again. A reported-ASIN lane pull request has its own,
   tighter cap ([its limits](#its-limits)).
-- **One pull request at a time**, every lane's included. A cycle that finds one
+- **One pull request at a time**, every lane's included
+  ([Sharing the one slot](#sharing-the-one-slot)). A cycle that finds one
   still open stops before it touches libex, LibriVox or the intake queue. A
   pull request GitHub opened without the service hearing back is found again
   (see [A pull request opened without an answer](#a-pull-request-opened-without-an-answer)).
@@ -166,8 +167,10 @@ overwrites a recorded value.
 The lanes take their turns after the open-pull-request and parked checks and the
 clone's refresh, and before discovery: the reported-ASIN lane
 ([A turn](#a-turn)), then the LibriVox lane
-([its turn](#its-turn-and-the-one-slot)). Each runs on its own record of the
-cycle and touches nothing in the series queue.
+([its turn](#its-turn)). Each runs on its own record of the
+cycle and touches nothing in the series queue. How the lanes and series
+completion take turns at the one pull request is
+[Sharing the one slot](#sharing-the-one-slot).
 
 A few properties of the completion pass are worth knowing.
 
@@ -212,12 +215,19 @@ A few properties of the completion pass are worth knowing.
   run works on a copy and moves neither. The cycle log carries one line per feed
   saying what its walk did (pages, rows, completed or resuming). `GET /status`
   reports the queue length and each feed's cursor.
-- **Two budgets bound the rest of a cycle.** A cycle expands at most 400 queued
+- **Budgets bound the rest of a cycle.** A cycle expands at most 400 queued
   series, and what does not fit stays queued. It makes at most 1,500 chapter
   lookups. Rows past the chapter budget still ship, without chapters, because a
   book arriving matters more than its chapter list. No later cycle looks them
   up again. Once catalogued, a row gets a chapter list only if a later series
   listing carries one for enrichment to fill in.
+
+  The chapter lookups also have 30 minutes a cycle. Once that time is spent, a
+  new book that needs a lookup waits with its series for a later cycle,
+  spending none of its attempts, and a news ASIN the series listing does not
+  carry is not fetched either, since its book would only wait. Another store's
+  copy of a book the cycle already started is still written beside that book,
+  taking its chapter list when the runtimes match.
 - **A feed row is imported even when the series listing lags it.** The queue
   entry carries the news ASINs the feed showed. The service fetches on its own
   any of them the series listing does not carry yet, and imports it with the
@@ -293,7 +303,9 @@ later.
 A store often lists a book later than the others, and a search can fail. So
 each cycle also runs the **region follow-up**. It takes the catalogued
 recordings that are released in the last 60 days, not released yet, or added in
-the last 30 days, and still lack a configured store. For each one it reads the
+the last 30 days, and still lack a configured store. Those are the recordings of
+the works a series lists, and the
+[reported-ASIN lane's standalones](#its-pull-request-and-its-records). For each one it reads the
 SKU group again and searches the stores still missing. A cycle checks at most
 400 recordings and makes at most 1,200 searches, preorders and the nearest release
 dates first. The rest wait, still due, for a later cycle.
@@ -544,16 +556,44 @@ these steps:
    with the time it first went unanswered, and later turns ask it after every
    other candidate, so three such ASINs can't hold the head of the queue while
    libex is down. One still unanswered after three days is held off for 7 days
-   like any other lookup with no answer. Any other outcome clears the mark.
+   like any other lookup with no answer. Any other outcome clears the mark, for
+   a book only once its chapter list has answered too (step 3).
 3. **Select and import** with completion's own tools: the same allow-list
    projection, `metaimport libex-select --reported --attach-editions`, the lane's
-   own cap, the create import with `--existing-series-only` and `--intake`,
+   own cap, the chapter lists of the rows the cap kept
+   ([never shipped without one](#a-row-waits-for-its-chapter-list)), the create
+   import with `--existing-series-only` and `--intake`,
    `metafmt`, `metacheck` and the no-new-series check. There is no `--enrich`
    pass. The lane passes `--intake` only when the pinned `metaimport libex
    --help` lists it, and a pin without it stamps the lane's records with the
    bare ASIN, as the feeds' are. When the listing can't be read, the turn fails
    before the import and charges no row, so the lane never writes bare-ASIN
    records on a pin that could have stamped them `intake:<ASIN>`.
+
+#### A row waits for its chapter list
+
+The lane never ships a book without its chapter list for want of an answer. A
+chapter lookup that did not answer takes its row back out of the tranche: a 5xx,
+a 408 or a network failure, libex saying it cannot reach Audible, or a live list
+that does not arrive within its wait. The row is not memoized, and the pull
+request opens with the rest. A turn left with no row falls through as one that
+found nothing. The cycle log names the rows that wait.
+
+A waiting row is marked with the time it first went unanswered, like an ASIN no
+store answers (step 2), and later turns ask it after the rest of the queue. One
+whose chapter list has still not arrived after three days is held off for 7
+days, never shipped without. The post-release refresh re-reads only a recording
+catalogued from a preorder listing, so a released book imported without its
+chapter list would never get one.
+
+A chapter list libex does not hold (a 404), or one the chapter checks refuse, is
+an answer, and the row ships without it, as a series completion row does.
+
+The marks move only on a turn whose chapter lookups all ran, and only for the
+rows it asked. A turn that fails or is stopped before or during them (a
+shutdown included) neither counts toward the three days nor restarts them, and a
+row the cap left out keeps its mark. `last_cycle.intake.chapters_waiting` counts
+the rows a turn held back.
 
 A turn that sits out, finds nothing, or fails before a pull request exists falls
 through to the LibriVox lane's turn and series completion in the same cycle.
@@ -641,33 +681,49 @@ request or it is later closed or recycled.
 The queue's `count` only orders the work and is never evidence for a record
 ([it is unverified](./api.md#get-apiv1intakeunknown-asins)).
 
-### Sharing the one slot
+### Its pull request and its records
 
 A lane pull request is a `sync/` branch with the usual `data`, `bot-intake` and
 `bot-sync` labels plus `sync:intake`. So [the merge gate](#the-merge-gate) and
 [the escalation ladder](#the-escalation-ladder) apply unchanged, and `ai-verify`
-reads it as a sync-bot pull request.
+reads it as a sync-bot pull request. How it shares the one open pull request with
+series completion and the LibriVox lane is
+[Sharing the one slot](#sharing-the-one-slot).
 
 Its body is the lane's rationale and the complete list of its ASINs, attached
-ones included, with no counts and no queue dates. A merge starts series
-completion at once.
+ones included, with no counts and no queue dates.
 
 Its records carry the same typed `libex-import` provenance as the feeds'
 records, but with the ref `intake:<ASIN>` where the feeds write the bare ASIN.
 The lane's create import passes `metaimport libex --intake` (create mode only),
 on the retry and a founding re-run too. So one query over `sources[].ref`
 separates a lane run's records from the feeds'. The refresh rules read the ASIN
-back from either form, so a lane record gets its post-release refresh like a
-feed record. The body says the records carry `intake:<ASIN>` only when the
-import that stood was stamped. On a pin that predates the flag only the ASIN
+back from either form. The body says the records carry `intake:<ASIN>` only when
+the import that stood was stamped. On a pin that predates the flag only the ASIN
 lists tell them apart.
+
+**The lane's records are revisited** like a series member's. A recording whose
+sources carry an `intake:<ASIN>` stamp is a candidate of the
+[region follow-up](#every-stores-copy-of-a-book) and of the post-release
+refresh, under the same windows, even when no series lists its work:
+
+- The follow-up looks for the other stores' copies of a lane standalone only on
+  a pin whose import lists `--copies-of`, since a standalone has no series
+  position for the selector to attach a copy at. On an older pin it stays due
+  and unasked, with one log line. The last cycle's `follow_up_standalones`
+  counts the standalones the follow-up checked.
+- The post-release refresh re-reads a lane recording catalogued from a preorder
+  listing once it is out, as it does a feed record.
+- A standalone with no lane stamp (a hand edit, another source) is not
+  collected.
 
 A later completion run whose enrichment or post-release refresh changes a lane
 record adds the feed's own bare-ASIN stamp beside `intake:<ASIN>`. That stamp
 records what the feed changed, so it stays. Series completion never passes
 `--intake`.
 
-The lane stays out of the systemic stop:
+The lane stays out of the systemic stop
+([Sharing the one slot](#sharing-the-one-slot) has the rules both lanes share):
 
 - **An exclusion pauses the lane for 7 days** instead of counting toward the stop
   after repeated exclusions. So a poisoned queue costs the lane its turns and
@@ -706,16 +762,15 @@ projects to hand it, and whether what came back stays inside the invariant.
 lane alone. Whatever the lane has learned stays in the state file for when it is
 back.
 
-### Its turn, and the one slot
+### Its turn
 
 The lane takes its turn after the reported-ASIN lane and before discovery, on its
 own record of the cycle, so nothing it does charges a queued series. It sits out,
 reading nothing:
 
 - in the first cycle after a lane pull request, its own or the reported-ASIN
-  lane's, because that cycle belongs to series completion. The lane owes that
-  cycle from just before its push, so one whose pull request GitHub refused
-  owes it too;
+  lane's, because that cycle belongs to series completion
+  ([Sharing the one slot](#sharing-the-one-slot));
 - once it has read LibriVox that UTC day. The day is stamped when the turn
   starts reading, so a read that fails also waits for tomorrow;
 - for a day after an [exclusion](#what-happens-to-its-pull-request);
@@ -732,7 +787,8 @@ A turn then runs these steps:
    item and cover. On most days that is one request. On its first run and every
    30 days after, the turn also runs [the census](#the-window-and-the-census),
    unless it is a [retry run](#the-pending-list), which leaves the census for the
-   next turn.
+   next turn. An ordinary turn also runs
+   [the progress check](#the-progress-check).
 2. **Filter.** The turn leaves out every project the catalogue holds, every one
    still being recorded (no runtime and no archive.org item yet) and every one on
    [the pending list](#the-pending-list) that is not due.
@@ -765,14 +821,18 @@ What a turn leaves behind:
 | A gate, or a pin without the flags | sits out, nothing read | nothing |
 | The window could not be read | sits out, one log line | the day's read |
 | Nothing to import | falls through, tree untouched | the holds, and the cursor if the window settled |
-| The import, `metafmt`, `metacheck`, the founded-series check or the invariant fails | discards the tree, falls through | every candidate held as `failed` |
+| The import, `metafmt`, `metacheck`, the founded-series check or the invariant fails | discards the tree, falls through | every candidate held as `failed`, and a retry of one project counts [a lone failure](#the-pending-list) |
 | The import landed nothing | falls through | the holds, and the cursor if the window settled |
 | The pull request opens | the cycle ends | the yield to series completion |
-| GitHub refuses the pull request | deletes the branch, falls through | the yield to series completion; the import's holds; the tree's projects held as `failed` |
+| GitHub refuses the pull request, or the push fails | deletes the branch on a refusal, falls through | the import's holds; the tree's projects held as `failed`, with no lone failure counted |
 | A dry run with a diff | the cycle ends, the tree left in the clone | nothing |
 
 Falling through means series completion runs in the same cycle, as after the
-reported-ASIN lane.
+reported-ASIN lane. Before it does, the clone is brought back to main and the
+catalogue read again, except when the clone is already on main at the turn's
+base with nothing else in its tree (the import landed nothing, or its tree was
+discarded). Reading it again would read the same, so the cycle keeps the index
+it has and logs `the clone is back at <sha>, so the catalogue is not read again`.
 
 ### The window and the census
 
@@ -812,8 +872,8 @@ out because LibriVox fills it only in its extended answer, and an extended page 
 lists that the catalogue lacks and the pending list does not hold is then:
 
 - held as `in-progress` when it has no runtime, the census's only test. It is
-  never read by id: it is imported when a window lists it complete, or when a
-  later census sees a runtime;
+  imported when a window lists it complete, when a later census sees a runtime,
+  or when [the progress check](#the-progress-check) reads it complete;
 - otherwise read by id (`?id=<n>&extended=1`) and imported.
 
 The census's finds are not the only by-id reads. A project on
@@ -824,6 +884,25 @@ census find past either bound waits as `deferred`, and a due pending project pas
 them stays as it is, due next turn. A by-id read that fails ends the turn's reads
 and holds that project as `unread`. A census that fails is tried again the next
 turn, and the window's turn goes on.
+
+#### The progress check
+
+The census reads only each project's runtime, so a project LibriVox lists with
+no runtime but with its archive.org item reads to the census as still being
+recorded. The progress check closes that gap. On every ordinary turn (not a
+retry run) it reads by id, extended, up to 20 projects held as `in-progress`:
+
+- fewer when the window's projects leave less room under the per-pull-request
+  cap, since a project found complete past the cap would only be read again;
+- only projects neither read nor first held in the last 7 days, the least
+  recently read first, and never one the window read this turn.
+
+A project now complete is a candidate of the turn. One still being recorded
+keeps its hold, and one LibriVox no longer lists is held as `unlanded`. A read
+that fails ends the check for the turn and holds nothing new. The cycle log
+says `librivox: progress check: read N projects held in progress by id; M
+complete now`. With a few hundred projects held in progress, each is read within
+a few weeks; with few, each is read weekly.
 
 ### The pending list
 
@@ -839,19 +918,42 @@ next census.
 | `worklist:<reason>` | the import's `--worklist` row: a match it will not decide alone | every 7 days |
 | `refused:<code>` | the import's `--skipped` row | every 30 days |
 | `unlanded` | handed to the import and not landed, with no reason given; or LibriVox lists no such id | every 30 days |
-| `deferred` | past the cap or the by-id budget, or put back by a recycled, closed or excluded pull request | the next turn |
-| `failed` | its turn's import, `metacheck` or invariant failed; its tree's pull request did not open; or a required check closed its pull request [the second time in a row, or closed a retry](#what-happens-to-its-pull-request) | after 7 days, in halves |
+| `deferred` | past the cap or the by-id budget, or put back by a recycled, closed or excluded pull request that was not a retry | the next turn |
+| `failed` | its turn's import, `metacheck` or invariant failed; its tree's pull request did not open; a required check closed its pull request [the second time in a row, or closed a retry](#what-happens-to-its-pull-request); or put back by a recycled, closed or excluded retry pull request | after 7 days, in halves; put back by a retry, at once |
+| `failed-alone` | it failed alone in a retry run 3 times | never: held for a person on [the worklist issue](#the-worklist-issue) |
 | `unread` | its by-id read failed | after 7 days |
 | `excluded` | behind a work an `ai-verify` finding named | once more after 30 days; excluded a second time, it is held for a person |
 
 **A failed run is never retried whole.** When `failed` projects are due, that
-day's turn is a retry run. It imports only the first half of them, or the one
-alone when only one is due, read from the window or by id. The window's other
-projects wait for the next turn, which reads the same window again, because a
-retry pull request's merge leaves the cursor where it is. So one bad project among
-200 is alone after a few halvings a week apart, and the good ones land on the days
-between. A project that still fails alone stays `failed` and is retried alone
-weekly.
+day's turn is a retry run. It imports only the first half of them, the longest
+due first, or the one alone when only one is due, read from the window or by id.
+The window's other projects wait for the next turn, which reads the same window
+again, because a retry pull request's merge leaves the cursor where it is. So one
+bad project among 200 is alone after a few halvings a week apart, and the good
+ones land on the days between.
+
+- **A retry put back stays in the halving.** A retry pull request that is
+  recycled, closed by hand or abandoned, or the projects an exclusion of it did
+  not name, go back as `failed` and due at once rather than `deferred`, so a
+  suspect project never rejoins a full window's batch. They are due from the
+  moment they go back, so they wait behind the projects due before them.
+- **After a clean half, the rest go whole.** A retry pull request's merge shows
+  its half was sound, so the next retry takes the remaining failed projects
+  whole (`/status` shows `retry_whole`), and halves again only if that fails. A
+  break on main that held 200 projects back lands them in two retries rather
+  than nine. Projects that already failed as part of a retry run stay in the
+  halving, whatever merged since, and so does any later, unrelated failed set.
+- **A project that fails alone 3 times goes to a person.** A lone failure is a
+  retry of that one project whose import, `metacheck` or invariant failed, or
+  whose retry pull request a required check closed. The third, counted whatever
+  held the project in between, holds it as `failed-alone`. It is listed on the
+  worklist issue and no longer retried, so its data stops drawing a public pull
+  request, a CI run and a close comment every week. A pull request that never
+  opened is not the project's fault and counts nothing, and neither does a
+  failure shared with other projects. The cycle log says `librivox: 1 project is
+  held for a person on the worklist issue after failing alone 3 times, and no
+  longer retried: <id>`. Like every hold, it leaves the list once the catalogue
+  holds the project.
 
 ### The invariant
 
@@ -896,8 +998,25 @@ The issue lists:
    the importer will not stamp that person without a judgement;
 2. the other [worklist reasons](./contributing-data.md#the-worklist);
 3. the excluded projects, a twice-excluded one marked as held;
-4. the count of projects still being recorded, folded away at the end. Those need
+4. under "Failed alone", the projects that
+   [failed alone 3 times](#the-pending-list). A person imports one by hand
+   (`metaimport librivox import --ids <id>`) to see what breaks, then fixes the
+   data or the importer;
+5. under "Possible duplicate works", the duplicate-work advisories of merged
+   lane pull requests (below);
+6. the count of projects still being recorded, folded away at the end. Those need
    nothing from a person.
+
+**Possible duplicate works.** `ai-verify` never flags a lane pull request for the
+`metacheck` advisories it introduces, since a flag would close it with no
+resolver. It lists them in its verdict comment instead, and the pull request
+then merges. So when the service merges a lane pull request, the lane reads the newest verdict comment from a
+trusted author and copies the lines of the two classes that say two works may be
+one book, `identity-equal-works` and `normalized-duplicate-works`, to the issue.
+A person then merges the two works, or records a reviewed rejection in
+`internal/audit/reviewed.json` when they are different books. The lane cannot
+tell when that is done, so each line stays 30 days, and the issue holds at most
+the newest 50. `/status` counts them as `advisories`.
 
 It lists at most 200 rows and says how many more there are, with fewer when the
 body would pass GitHub's size limit. It is rewritten only when its content
@@ -930,7 +1049,8 @@ lane, and the evidence goes straight to its end:
 - **An `ai-verify` flag** closes the pull request unmerged and labels it
   `sync:auto-excluded`. The projects behind the works the finding names are
   excluded, or all of its projects when it names none. The rest go back on the
-  list as `deferred`, and the lane rests a day. The exclusion counts in
+  list as `deferred` (a retry's as `failed`, due at once), and the lane rests a
+  day. The exclusion counts in
   `/status`'s `excluded` but not toward completion's circuit breaker.
 - **A required check that fails again after its one re-run** closes the pull
   request too, with nothing excluded, no label and no rest day. `/status` counts
@@ -942,19 +1062,24 @@ lane, and the evidence goes straight to its end:
     window coming back every day with the cursor stuck;
   - a retry pull request that a check closes holds its projects as `failed` at
     once, whatever the count, and does not add to it, so a later window pull
-    request does not inherit the retry's strike.
+    request does not inherit the retry's strike. A retry of one project that a
+    check closes counts a lone failure, and the third holds the project for a
+    person ([the pending list](#the-pending-list)).
 
   Any LibriVox lane merge resets the count. A reported-ASIN lane merge does
   not.
 - **A recycle** (no `ai-verify` verdict on the head, or main moved out from
   under it), a close by hand and an abandoned park put every project back as
   `deferred` and leave the cursor alone. The next run
-  reads the same window again. A recycle does not count toward the recycle
-  throttle.
+  reads the same window again. A retry pull request's projects go back as
+  `failed` and due at once instead, with no lone failure counted, so they stay
+  in the halving. A recycle does not count toward the recycle throttle.
 - **A merge**, by the watch tick or by hand, moves the cursor to the midnight
   UTC of the day its window was read (a retry run's leaves it where it is) and
-  ends the run of check closes. It also lets series completion's cycle start at
-  once.
+  ends the run of check closes. A retry's merge makes the next retry take the
+  rest whole. A merge by the watch tick also copies the duplicate-work
+  advisories to [the worklist issue](#the-worklist-issue). Either merge lets
+  series completion's cycle start at once.
 
 ### The LibriVox lane's limits
 
@@ -963,9 +1088,50 @@ lane, and the evidence goes straight to its end:
 | Projects per pull request | 200 | `SYNC_LIBRIVOX_MAX_PROJECTS` (a higher value is clamped, with one startup warning) |
 | Reads of LibriVox | one turn a UTC day | none |
 | Projects read by id per turn | 50 | none |
+| Projects held in progress read by id per turn ([the progress check](#the-progress-check)) | 20, each at most weekly | none |
 | The census | every 30 days, about 45 requests | none |
+| Duplicate-work advisories on the worklist issue | 50, each for 30 days | none |
 
 Its state is the `librivox` block of [`GET /status`](#operating-it).
+
+## Sharing the one slot
+
+Series completion, [the reported-ASIN lane](#the-reported-asin-lane) and
+[the LibriVox lane](#the-librivox-lane) share one open pull request. A cycle that
+finds one open, whichever opened it, stops before it reads anything. Otherwise
+the reported-ASIN lane takes its turn first, then the LibriVox lane, then series
+completion, and the first to open a pull request ends the cycle. A lane that
+sits out, finds nothing or fails falls through to the next in the same cycle.
+
+| | Reported-ASIN lane | LibriVox lane |
+|---|---|---|
+| Branch | `sync/<day>` | `sync/librivox-<day>` |
+| Labels | `data`, `bot-intake`, `bot-sync`, `sync:intake` | `data`, `bot-intake`, `bot-sync`, `sync:librivox` |
+| How often | one pull request per 48 hours at most | one read of LibriVox per UTC day |
+| An `ai-verify` flag | [the resolver](#the-resolver), held to the lane's bound; with `SYNC_AGENT=none`, excluded | excluded at once, no resolver |
+| After an exclusion | the lane pauses 7 days | the lane rests a day |
+
+**The cycle after a lane pull request is series completion's.** Once a lane
+pull request opens, neither lane takes a turn in the next cycle, however long
+that pull request stays open, so series completion always gets its cycle. The
+lane owes it from just before the push. It is taken back when the push fails or
+GitHub refuses the pull request, since then no pull request exists. It is kept
+when GitHub did not answer, since the pull request may have opened
+([A pull request opened without an answer](#a-pull-request-opened-without-an-answer)).
+The reported-ASIN lane's 48 hours stay spent either way.
+
+**A lane merge starts series completion at once**, whether the watch tick or a
+person merged it, rather than waiting for the next interval.
+
+**The lanes stay out of the systemic stop.** A lane pull request's exclusion
+does not count toward [the circuit breaker](#the-escalation-ladder), and a merge
+of one neither clears nor adds to series completion's run of exclusions. A
+lane pull request's `ai-verify` infrastructure recycle does not count toward the
+recycle throttle. So a poisoned queue or a bad LibriVox project costs its own
+lane turns and never stalls series completion. What each lane does with the
+rows or projects of a pull request that leaves unmerged is in its own section:
+[the reported-ASIN lane](#its-pull-request-and-its-records) and
+[the LibriVox lane](#what-happens-to-its-pull-request).
 
 ## The merge gate
 
@@ -1217,8 +1383,10 @@ to `127.0.0.1`. That binding is what makes the missing auth safe, since
 - `librivox`, [the LibriVox lane](#the-librivox-lane): `on`, its `cursor` and
   `last_census` (shown there only, never under the feed cursors), `last_run`,
   `rest_until`, the `pending` list counted by reason, `check_closes` (lane pull
-  requests a required check closed in a row), the worklist `issue` and
-  `max_projects`, the per-pull-request cap in force.
+  requests a required check closed in a row), `retry_whole` (the next retry
+  takes the failed projects whole), `advisories` (the duplicate-work advisories
+  on the worklist issue), the worklist `issue` and `max_projects`, the
+  per-pull-request cap in force.
   `last_cycle.librivox` is its last turn.
 
 Configuration is environment variables only. One struct reads them all, so the
@@ -1327,7 +1495,7 @@ last.
   the work at their position. It also makes the import refuse a row
   at an occupied position that is not another edition of the work there.
 - `--existing-series-only` separately forbids founding a series.
-- `--intake`, passed by [the reported-ASIN lane](#sharing-the-one-slot) alone,
+- `--intake`, passed by [the reported-ASIN lane](#its-pull-request-and-its-records) alone,
   stamps each record the run writes with the ref `intake:<ASIN>` instead of the
   bare ASIN. The importer refuses it outside a create run.
 - `--skipped <path>` lists every row the import refused for a reason that has a
@@ -1362,7 +1530,7 @@ core tree (works, people, series, `redirects.json`), while the tools default to
 The pinned commit is the `META_REF` build argument in the service's Dockerfile.
 `metasync version`, `GET /status` and the footer of every series-completion pull
 request report it. So "which importer produced this data" is always answerable
-for those pull requests. A [reported-ASIN lane](#sharing-the-one-slot) pull
+for those pull requests. A [reported-ASIN lane](#its-pull-request-and-its-records) pull
 request's body carries no footer and does not name the pin, and neither does a
 [LibriVox lane](#the-librivox-lane) pull request's.
 
