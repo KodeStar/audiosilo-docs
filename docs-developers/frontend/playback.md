@@ -722,7 +722,7 @@ Where the rule is applied:
 | Play running on past a file of unknown length | `playsOnBehind` ([Listening spans](#listening-spans-sync-v2)) | `Timeline.playsOnBehind`, `SpanRecorder.playsOn` ([Apple Watch](apple-watch.md#playing-and-syncing)) |
 | A chapter's length on screen | the chapter scrubber (a chapter of no length shows 1 s, a known limit) | `NowPlayingTimes.of` with `offsets` ([Apple Watch](apple-watch.md#playing-and-syncing)) |
 | Sleep timer End of chapter | `endsReachableFrom`, `bookEndReachable` ([An end it can reach](sleep-timer.md#an-end-it-can-reach)) | `SleepTimer.arm` over the timeline and the playing file, `Timeline.endsReachable`, `Timeline.bookEndReachable` ([Apple Watch](apple-watch.md#playing-and-syncing)) |
-| A saved place read as the book's end | `queueEndsBook`, by whole-book seconds ([Ending a book](end-of-book.md#ending-a-book)) | `Timeline.atEnd`, never in a file of unknown length (`Resume.plan`, [Apple Watch](apple-watch.md#playing-and-syncing)) |
+| A saved place read as the book's end | `queueEndsBook` ([Ending a book](end-of-book.md#ending-a-book)), by whole-book seconds, so a pause inside a file of unknown length past the total still reads as the end (fe#663, open) | `Timeline.atEnd` (`Resume.plan`, [Apple Watch](apple-watch.md#playing-and-syncing)): never for a place saved in a file of unknown length. A place with no file goes by whole-book seconds, unless it is past the total in a file of unknown length |
 
 **The shared vectors.** `watch-core/Tests/WatchCoreTests/Fixtures/timeline-ties.json`
 is the rule's single list of cases. The phone's `book-queue.test.ts`, watch-core's
@@ -733,8 +733,10 @@ watches also read the `playsOn` cases. The phone's `playsOnBehind` is private to
 `store.ts` and has its own tests. The `sleep` cases say where End of chapter stops when
 armed at a file place (null for the 15-minute duration): `sleep-timer.test.ts` and both
 watches run them. The `resume` cases say whether a saved place restarts the book on the
-watches (`Timeline.atEnd`); `book-queue.test.ts` checks only that the phone lands on the
-same file place. A new case goes in this file, so all three run it.
+watches (`Timeline.atEnd`). `book-queue.test.ts` checks only that `filePlaceIn` maps each
+file place the watches resume at to that same file place. It does not check whether the
+phone reads the place as the book's end, which `queueEndsBook` does by whole-book seconds
+(fe#663). A new case goes in this file, so every test that reads its kind of case runs it.
 
 ## The player store (`store.ts`)
 
