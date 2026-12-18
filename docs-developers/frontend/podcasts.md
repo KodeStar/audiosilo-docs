@@ -625,10 +625,11 @@ time of `last_checked`. A retention prune in the same poll can make the gain rea
 low; it never reads below "No new episodes".
 
 The server indexes the new episodes a little later, since its scan is rate
-limited. While the gain is below `new_episodes`, the button keeps reading the
-show list and its episodes every `CHECK_POLL_MS`. It stops when the episodes
-arrive, when the show's `latest_published` changes (a feed at the Bridge's
-episode cap, whose count never rises), or after `CHECK_WAIT_MS`. A tick never cancels a read still
+limited. After a check that did not fail, while the gain is below
+`new_episodes`, the button keeps reading the show list and its episodes every
+`CHECK_POLL_MS`. It stops when the episodes arrive, when the show's
+`latest_published` changes (a feed at the Bridge's episode cap, whose count
+never rises), or after `CHECK_WAIT_MS`. A tick never cancels a read still
 running (`cancelRefetch: false`), so a slow read lands.
 
 Refusals read through `checkErrorKey`, such as "Checked less than a minute ago.

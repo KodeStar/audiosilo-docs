@@ -832,8 +832,8 @@ OPML codes (`opml_rate_limited`, `opml_busy`, `opml_limit`, `invalid_opml`,
   `429`/`503`. So a failed load asks the same URL once with a `GET`
   (`probeDiscoveryArtwork`; the route answers `HEAD` with `405`) and reads the
   answer (`probeArtwork` in `artwork-retry.ts`). When the probe got the image, it
-  shows at once from the probe's answer (a `data:` URI), so it is fetched once,
-  not twice (each fetch counts against the person's
+  shows at once from the probe's answer (a `data:` URI), so the image is not
+  asked for a second time (each fetch counts against the person's
   [search artwork limit](../server/auth-and-security.md#rate-limiting)).
   Otherwise the image mounts again with the same URL (`artworkRetryDelay`, four
   tries in all, then the placeholder):
