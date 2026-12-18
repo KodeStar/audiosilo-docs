@@ -501,9 +501,15 @@ handles their Dependabot pull requests, through a gate of its own:
 - **Red CI** is re-run once, then `@dependabot recreate`, then listed as stuck.
 
 **Behind or conflicting.** A branch that is behind or conflicts gets
-`@dependabot rebase` once per head, and a conflict that outlives it gets
-`@dependabot recreate`. A branch still only behind 30 minutes after its rebase
-was asked is listed as stuck.
+`@dependabot rebase`. A conflict gets it once per head, and a conflict that
+outlives it (the head unmoved 30 minutes later, or still conflicting after the
+rebase) gets `@dependabot recreate`. Dependabot drops a request now and then,
+so a branch only behind whose head has not moved an hour after its rebase was
+asked gets a second `@dependabot rebase`. Still unmoved an hour after that, it
+gets `@dependabot recreate`, and then it is listed as stuck. A pull request
+gets one recreate at most: when one was already spent on red CI or a conflict,
+a branch still behind after its second rebase is listed as stuck, and so is a
+head Dependabot leaves where it was after the recreate.
 
 One exception, in the data and community repositories only (the maintainer's
 decision of 2026-11-24): a head that is ready except for being behind merges as
