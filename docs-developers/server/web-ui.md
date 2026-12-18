@@ -1864,7 +1864,13 @@ one), state, and on this server. The legal line sits under the filters.
 
 - `PlannedNote` (`plannedLine` over the title's `planned`) is in warning tone
   when the place is taken or the plan failed. It adds a note when the
-  account's template changed since. While a destination is set, it reads "Your
+  account's template changed since.
+- When the plan names `series_elsewhere`, the note warns that the series is
+  already in those folders. With the automatic placement, `PutThere` offers
+  **Put it there**, or one **Put it in &lt;folder&gt;** per folder, which sets
+  the title's destination to the folder plus the plan's book folder and file
+  (`elsewhereDest`). A template's plan gets the warning only. See
+  [A series under another author folder](../bridge/audible.md#a-series-under-another-author-folder). While a destination is set, it reads "Your
   destination is checked when the backup starts".
 - `ReasonNote` says why it isn't here. `contested` names the other titles and
   links the book through `bookRoute`. A machine code reads as a sentence

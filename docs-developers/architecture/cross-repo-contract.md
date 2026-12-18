@@ -1721,6 +1721,11 @@ PUT now sets `policy` on create only. See
   (`{library_id, path, with: [{asin, title}]}` or null).
 - `audible.poll`'s params gain `template` (omitempty).
 - Server migration `0065`, Bridge migration `0010` (the device profile).
+- From server 2.8.0, `planned` also carries `series_elsewhere` (omitempty): at
+  most 5 library-relative series folders that hold the title's series under
+  author folders the plan didn't join. The console warns and offers each as the
+  destination. An older server's strict decoder refuses it with `400`, and the
+  Bridge sends the call again without it (bridge#67).
 
 **Server 2.6.0 and its accompanying new Bridge release must be deployed together for
 Audible.** Server 2.5.1 and Bridge 0.5.0 predate this wire format.
