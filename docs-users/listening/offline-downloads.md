@@ -120,7 +120,7 @@ A book you haven't downloaded keeps the community details the app has already lo
 
 ## Downloads in a web browser {/* #downloads-in-a-web-browser */}
 
-Before you go offline, open the web player once over **HTTPS** in the language you want to use. Your browser saves the player's pages during that visit. You can then reopen it offline, even on a page you've never visited.
+Before you go offline, open the web player once over **HTTPS** in the language you want to use. Your browser saves the player's pages during that visit. You can then reopen it offline, even on a page you've never visited. The saved pages also open when your server is down behind Cloudflare or a reverse proxy that answers with an error 502 or 504, as nginx and Caddy do.
 
 Download each book or episode you want to play. Pages can show [details you've already loaded](#with-no-connection). If you choose a language the browser hasn't saved, the player shows English until you can load that language online.
 

@@ -149,13 +149,21 @@ If your email matches an account but the sign-in still waits, the provider may n
 
 ### I was signed out, or a "Reconnect" bar appeared
 
-Tap **Reconnect** to sign in again. The address is already filled in. An admin may have signed this device out, your password may have changed, or the server may have been rebuilt.
+Tap **Reconnect** to sign in again. The address is already filled in. An admin may have signed this device out, your password may have changed, or the server may have been rebuilt. Listening that waited on this device is sent as soon as you're signed in.
 
 If the message names a sign-in proxy instead, your AudioSilo sign-in is fine. See [Behind a sign-in proxy](./getting-started/remote-access.md#behind-a-sign-in-proxy).
 
 ### The top bar says a server "isn't answering"
 
-The player can't reach that server. This can happen while the server starts after an upgrade. Leave the player open and its lists will refresh by themselves when the server is ready.
+The player can't reach that server. This can happen while the server starts after an upgrade, or when the server is down behind Cloudflare or a reverse proxy that reports it as down or timed out (an error 502 or 504, as nginx and Caddy do). Leave the player open and its lists will refresh by themselves when the server is ready.
+
+Meanwhile:
+
+- A book, folder or episode page, or the player, says the server **isn't answering**, with no **Retry**. It loads again by itself once the server answers. Other pages, such as the Library's sections, keep their **Retry**.
+- A book or folder the player saw before shows its last copy, with **This is the last copy we had**.
+- Your listening waits on this device and is sent once the server answers. Downloaded books keep playing.
+- In a browser that has opened the web player over HTTPS before, reloading still opens the player, not the proxy's error page. See [Downloads in a web browser](./listening/offline-downloads.md#downloads-in-a-web-browser).
+- If a rating, a listening goal or a book action says **The server is starting. Try again in a moment.**, the server is still starting. Wait a moment and try again.
 
 Books from your other servers keep working. If the message stays, see [I can't reach the server at all](#i-cant-reach-the-server-at-all).
 

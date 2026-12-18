@@ -89,7 +89,7 @@ The **E-readers** card connects KOReader on a Kobo, Kindle or other e-reader to 
 
 API keys let dashboards and tools reach your server for you, such as a Home Assistant tile. See [Create API keys](api-keys.md).
 
-Offline, the section still shows the keys the player has already loaded, or **You're offline** if it hasn't loaded them. **Create API key** and **Revoke** appear only once the player knows this server offers keys.
+Offline, the section still shows the keys the player has already loaded, or **You're offline** if it hasn't loaded them. If the keys can't load while you're online, **Retry** asks again. **Create API key** and **Revoke** appear only once the player knows this server offers keys.
 
 ## Signing out
 

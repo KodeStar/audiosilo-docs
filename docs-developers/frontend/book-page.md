@@ -34,8 +34,12 @@ only draw. The user-facing tour is [A book's page](/users/listening/book-page).
 - `BookScreen` wraps the page in `ContentScope`, so it reads the route's own
   `?connection=`.
 - `useCanonicalBookPath` handles a route given a track file or disc folder inside a
-  book, which `/item` resolves to the book. Before the page renders, it moves the route
-  to the book's own `rel_path`. It uses `setParams`, so it adds no history entry, and it
+  book, which `/item` resolves to the book, and the book's own path spelled another
+  way (`..`, a leading, doubled or trailing slash), whose crumbs would show those odd
+  segments. Before the page renders, it moves the route to the book's own `rel_path`.
+  It moves only to the route's cleaned path (`cleanRelPath` in `src/lib/paths.ts`) or
+  a folder above it, so one move is always the last. Any other difference (NFC or
+  NFD) stays. It uses `setParams`, so it adds no history entry, and it
   seeds the book path's item query. The page asks for progress, plays and casts by the
   book path only.
 - `useRefreshPendingListing` handles a book opened from a browse row flagged

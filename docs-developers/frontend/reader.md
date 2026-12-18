@@ -592,8 +592,11 @@ a spinner. Opening at the server's row adopts its version.
 one exception to "never a guessed start". It opens at the start of the book when
 both of these hold:
 
-- The lookup's request got no answer from the server. Any answer, an error status
-  included, still fails the lookup, and so does having no client for the connection.
+- The lookup's request got
+  [no answer from the API](state-and-data.md#reachability-srcapireachabilityts)
+  (`isServerAnswer` false: the start gate's 503 and a gateway's answer count as
+  none). The server's own answer, an error status included, still fails the lookup,
+  and so does having no client for the connection.
 - `hasLocalEbook` finds the EPUB. In the app that is the download's copy or the
   cache file for the current `ebook.size`. On the web it is only a download, and
   only when its Cache API copy is still there (`engine.fileExists`), since the
