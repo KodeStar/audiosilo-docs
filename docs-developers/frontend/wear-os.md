@@ -176,8 +176,9 @@ events wait, and when a network comes up. In the background `SyncWorker.expedite
 unique work `sync` (`APPEND_OR_REPLACE`, `CONNECTED`, `RUN_AS_NON_EXPEDITED` out of quota), with the 15 min
 `sync-periodic` backstop while events wait.
 
-**One expedited run per ask** (`ExpediteGate` in `SyncSchedule.kt`). An expedite goes after any
-run already going, once per run: a run still waiting to start sends everything when it does.
+**One expedited run per ask** (`ExpediteGate` in `SyncSchedule.kt`). An expedite is appended behind
+any run already going, unless an expedited run still waits to start: that run sends every event
+when it starts.
 
 - Each ask has an id, carried in its run's input data. Only that ask's run opens the gate again,
   as it starts. The backstop's run carries no id, and a retry of a run that already started is
@@ -189,10 +190,12 @@ run already going, once per run: a run still waiting to start sends everything w
   asks for that replacement at once, up to `MAX_REPLACEMENTS` (3) in a row
   (`SyncSchedule.replaceFailed`). A run that keeps throwing then waits for the next trigger or the
   backstop. The backstop's own failure leaves the gate alone.
-- A run with no id (the backstop's, or an expedited run an older build enqueued) lets go of a
-  waiting ask whose run will never start (`ExpediteGate.lost`), when
-  `getWorkInfosForUniqueWork("sync")` shows no run still to finish. Its enqueue was dropped, or a
-  run before it failed with no word to the gate, and it would hold every expedite back.
+- A run with no id lets go of a waiting ask whose run will never start (`ExpediteGate.lost`),
+  when `getWorkInfosForUniqueWork("sync")` shows no run still to finish. Its enqueue was dropped,
+  or a run before it failed with no word to the gate, and it would hold every expedite back. In
+  practice that run is the backstop's (`sync-periodic`). An expedited run an older build enqueued
+  carries no id either, but it sits in the `sync` chain itself and is still running when it
+  looks, so it never finds the chain finished.
 - WorkManager's `Result.retry()` is not used for a throw: behind a run that keeps throwing, the
   expedites would wait out its backoff.
 
@@ -613,8 +616,8 @@ npm run test:wear    # wear-core's JUnit suites (JDK 17 or later); skips, and pa
 `TimelineTest` reads the same `timeline-ties.json` vectors as the Swift and phone
 tests ([Apple Watch tests](apple-watch.md#tests)), its `playsOn`, `resume` and `sleep`
 cases included. `SyncScheduleTest` covers the expedite gate, the lost ask and the replacement
-after a throw. `BookDownloadTest` removes a book during each of its server reads and rendition
-waits.
+after a throw. `BookDownloadTest` removes a book during its item, chapters and place reads,
+and during a wait between rendition polls.
 `WatchScreenTest` ports the Swift
 `WatchScreenTests` cases for the Continue status, chapter heading and chapter controls.
 
