@@ -1107,7 +1107,11 @@ Series completion, [the reported-ASIN lane](#the-reported-asin-lane) and
 finds one open, whichever opened it, stops before it reads anything. Otherwise
 the reported-ASIN lane takes its turn first, then the LibriVox lane, then series
 completion, and the first to open a pull request ends the cycle. A lane that
-sits out, finds nothing or fails falls through to the next in the same cycle.
+sits out, finds nothing or fails before a pull request exists falls through to
+the next in the same cycle. Two cases end the cycle as an error instead: a clone
+that will not sync back to main after a turn that touched it, and a request to
+open the pull request that may have landed, or that GitHub refused while the
+branch could not be deleted.
 
 | | Reported-ASIN lane | LibriVox lane |
 |---|---|---|
