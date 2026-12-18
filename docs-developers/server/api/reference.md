@@ -13548,6 +13548,10 @@ The checks run in this order: an invalid account ID (`404`), then `limit`
   - `state` `new`, `joins`, `exists` or `error`;
   - `siblings` 0 to 100000;
   - `template` (the template the plan used) at most 500 bytes;
+  - `series_elsewhere` (optional, omitted when empty, from 2.8.0) at most 5
+    clean library-relative folders: where the series already is, under author
+    folders the plan didn't join
+    ([A series under another author folder](../../bridge/audible.md#a-series-under-another-author-folder));
   - `conflict` `file`, `book`, `audio` or `""`, or for `error` the reason (cleaned
     and bounded).
 

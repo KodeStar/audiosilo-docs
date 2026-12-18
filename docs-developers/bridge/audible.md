@@ -375,7 +375,8 @@ template change plans by the new one. A claimed poll runs as claimed.
 8. **backfills ASINs** (`PUT /bridge/libraries/{id}/enrichment`) for matched
    books that lack one. The poll skips preorders, books that
    [several titles claimed](#contested-books) and matches that fail the
-   [ASIN checks for an existing book](#asin-checks-for-an-existing-book).
+   [ASIN checks for an existing book](#asin-checks-for-an-existing-book), and
+   claims [moved to the title's own volume](#a-match-on-another-volume).
 
    `asin_set` and a moved book are skipped, and other failures counted. The PUTs
    are paced (see [Enrichment pacing](#enrichment-pacing)).
@@ -434,11 +435,55 @@ tagged title has no label.
     (the same folded pack label, and alike under
     [`importjob.Twins`](#asin-checks-for-an-existing-book)) are no tie. The
     first in the listing keeps the match.
+- **Series pack words** (`seriesPack`, bridge#162). Besides the shared labels
+  (`packWord`: `Box Set`, `Omnibus`, `Collection`, `Books 1-3`), a title or
+  label reads as a pack when it says `Complete Series` or `Complete Collection`,
+  or `Duology` or `Trilogy`. A trilogy word beside one volume's number
+  (`oneVolume`: `Book 1`, `Book One`, `#1`, `Grisha Trilogy 1`) names that volume,
+  not a pack. On a library book (`marksPack`) and on a title in its own series
+  (`recordPack`) these words mark no pack when the label also holds the series
+  position, or when they are only part of the name of the book's series
+  (`Otherlife Awakenings: The Selfless Hero Trilogy`). A box set filed at a
+  number its label doesn't hold (`Mars Nation: The Complete Trilogy` at 1) stays
+  a pack.
+- **A pack never claims a series-named opener** (`packOnOpener`): a pack named
+  with no pack word never matches a book whose title it only adds count or box
+  words to (`The Expanse 3-Book Bundle` on `The Expanse`), and a series' name
+  with a count or box form (`Iron Vale: Books One to Three`, `Skyward Saga` in
+  the series `Skyward`) can't match a book titled just the series name, unless
+  that book's title is such a form too. A title that is its own series' bare
+  name (`Skyward Saga` in the series `Skyward Saga`) is that series' volume, no
+  pack. Such a pack tries the packs by name instead.
 - **Audible lists a single book.** A match by words excludes listed ranges.
   When Audible's title has no collection label, the Audible title `Four` can
   still match the book `Four: A Divergent Collection` when that book wins on
   score, then on listing order. An opener titled just the series name never
   matches this way.
+
+#### A match on another volume
+
+A match by words can land on another volume of the title's series, such as the
+bare opener title `Road to Craft` on the folder `Road to Craft 3` (bridge#162).
+The poll handles such a claim in one of three ways (`importjob.NewClaim`,
+`OwnVolume`):
+
+- **The library's own volume.** `BookMatcher.OwnVolume` looks for the book in
+  the title's series at the title's position (at 1 for a title with no position
+  that is its series' name), by one of its authors, that is no other volume and
+  holds the title (`TitleAgrees`), or, for a title that is just its series'
+  name (`Road to Craft`), is the series-named opener. When there is one, the
+  claim moves there
+  (`Claim.Moved`). A moved claim gives way to a title that claimed that book
+  directly, and never writes an ASIN.
+- **A title the book holds.** `TitleAgrees` keeps a claim when the title's bare
+  words end the book's title or folder name, even when the numbers disagree (a
+  store numbers the series its own way: `Footwizard` at 42 on
+  `042 - Spellmonger - Book 013 - Footwizard`). A number or `Book`, `Vol` or
+  `Part` right after the words is another volume. The claim is shown matched,
+  without an ASIN.
+- **Otherwise** (`Claim.Other`) the title goes out unmatched, with no reason, so
+  the console shows it **Not here** and Back up everything takes it (the library
+  has volume 2 but not volume 1, for example).
 
 #### ASIN checks for an existing book
 
@@ -546,6 +591,37 @@ console's override is checked when the backup starts):
   run only when the library is mapped at the Bridge's mount, through a per-poll
   directory cache; otherwise the books listing alone decides (a listed book's
   folder is `exists`/`book`).
+- `series_elsewhere` (omitted when empty, bridge#67): the series folders of
+  [A series under another author folder](#a-series-under-another-author-folder),
+  library-relative (`"Pen Name/Iron Vale"`), sorted, at most 5
+  (`importjob.MaxSeriesElsewhere`). It is sent on `error` plans too.
+
+#### A series under another author folder
+
+`importjob.Planner.anchor` finds the books a plan goes beside. It first takes
+the siblings by author and series. When there are none, it looks the series up
+alone, under the same series normalization (`match.NormalizeSeries`; a name
+with letters `match.Normalize` drops, non-Latin or accented, is compared whole
+with `match.Fold`).
+
+- **One author folder, a shared credit.** When exactly one author folder holds
+  the series, and some of its books share an author with any of the title's
+  credits (a co-author that Audible credits first), the plan joins those books:
+  `kind` `series_existing`. The plan's author, which a template's `{Author}`
+  uses too, is the folder's name when it is one of the title's credits, else the
+  first credit those books share.
+- **Anything else** (several author folders, or one with no author in common: a
+  pen name, or another author's series of the same name) is never merged. The
+  plan is made as before, and the folders go in `series_elsewhere` for the
+  admin to decide. The folder the plan goes into is left out of the list.
+
+Books at the library's root have no author folder and count for neither. The
+same anchor feeds the backup's own destination, so a backup lands where the
+plan said.
+
+A server older than the field decodes the titles PUT strictly and refuses it
+with `400`. The poll then sends that call again without `series_elsewhere`, and
+the rest of the poll's calls without it too.
 
 ### Release dates
 
@@ -870,17 +946,21 @@ another pairing may use them. `run`'s cleanup asks `jobs.Job.Under` again.
    Bridge's, mapped on the paired server) and the library (the account's, mapped
    and writable). An empty books library can qualify through the
    [library marker check](mappings.md#podcast-libraries-the-marker).
-2. **The title.** `Manager.Title` reads `GET /1.0/library/{asin}`, signed. On
-   `ErrNotInLibrary` it takes a [remembered preorder](#preorders)'s record
-   instead. A preorder fails `not_released`, and an unavailable reason fails
-   `no_rights`.
+2. **The title.** `readTitle` asks `Manager.Title`, which reads
+   `GET /1.0/library/{asin}`, signed. On `ErrNotInLibrary` it takes a
+   [remembered preorder](#preorders)'s record instead
+   (`Manager.RememberedPreorder`). A preorder fails `not_released`, and an
+   unavailable reason fails `no_rights`.
 3. **The destination** (`audiblejob.Destination`). **All of this happens before
    the license and the download.**
    - An explicit `dest_path` takes precedence over the template and Auto.
    - Else the template (`placement.ModeTemplate`).
-   - Else Auto: `importjob.Plan` over the paged books listing. It follows the
-     series siblings' folder and code convention, else an existing author folder's
-     spelling, else `Author/Title`. An empty author folder is dropped.
+   - Else Auto: `importjob.Planner.Plan` over the paged books listing. It follows
+     the series siblings' folder and code convention (siblings found by the
+     series alone included, see
+     [A series under another author folder](#a-series-under-another-author-folder)),
+     else an existing author folder's spelling, else `Author/Title`. An empty
+     author folder is dropped.
 
    Auto and the template name the book by Audible's title cleaned of its series
    by the shared [`match.CleanTitle`](../server/overview.md#matching-titles-and-series),
@@ -1846,6 +1926,14 @@ title shows `PlannedNote`
   folder ("a new author folder" with the automatic placement, "a new folder" with
   a template) or a new series (`series_new`), where the Bridge most likely missed
   an author or series the library holds under another spelling;
+- a warning when the plan has `series_elsewhere` (after `exists` and `error`,
+  before the others): "the series is already in &lt;folder&gt;". With the
+  automatic placement, `PutThere` adds **Put it there** (one folder) or one
+  **Put it in &lt;folder&gt;** per folder. Each sets the title's `dest_path`
+  (`useBackups().putThere`, the title PATCH) to the folder plus the plan's own
+  book folder and file (`elsewhereDest`), not the bare series folder, which a
+  scan would read as a book. A template's plan gets the warning only, since
+  its path may not show where the series folder ends;
 - a note when the plan's template isn't the account's now;
 - "Your destination is checked when the backup starts" instead, while a
   `dest_path` is set.

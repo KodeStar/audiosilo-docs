@@ -105,6 +105,20 @@ backup would go to a place with a warning.
 | **Unavailable** | Audible won't let it be downloaded, such as a podcast; the row says why |
 | **No longer in the library** | it was in the account before but isn't now |
 
+### When the series is already in another folder {/* #when-the-series-is-already-in-another-folder */}
+
+Sometimes the series is already in your library under another author folder,
+and the Bridge doesn't put the backup there. This happens with a pen name, with
+another author's series of the same name, or when the series is in several
+author folders. The title then warns: "Will go to `<path>`, but the series is
+already in `<folder>`: put it there if it's the same series".
+
+**Put it there** sets the title's [destination](#choosing-a-destination) to that
+folder, with the same book folder and file name as planned. When the series is
+in several folders, each has its own button, **Put it in `<folder>`**. With a
+placement template, the title only warns: choose **Destination...** yourself.
+**Needs a look** lists these titles too.
+
 ## How titles are matched {/* #how-titles-are-matched */}
 
 At each check, the Bridge matches each title to a book in the account's library,
@@ -117,13 +131,25 @@ except a title marked [**Not this book**](#not-this-book):
 
 A box set matches a book that holds the same volumes, so `Iron Vale: Books 4-6`
 can match the book [numbered](books.md#numbering-an-omnibus-or-box-set) `4-6`.
-A title that Audible calls a Collection, Box Set or Omnibus never matches a
-single book of the same name by its title.
+A title that Audible calls a Collection, Box Set, Omnibus, Complete Series,
+Duology or Trilogy never matches a single book of the same name by its title,
+nor a first book titled just the series name. A trilogy word next to one
+volume's number, as in *Shadow and Bone (The Grisha Trilogy, Book 1)*, names
+that volume, not a box set.
+
+A title that only matches a book holding **another volume** of its series
+counts as not on this server: it shows **Not here**, and
+[Back up everything](#back-up-everything) takes it. So if you have book 2 of a
+series but not book 1, book 1 is offered for backup. When your library holds the
+title's own volume too, the title matches that book instead. When the store
+numbers the series differently, and the book's title or folder name ends with
+the title's words, the title stays matched to that book.
 
 When a book matched by title has no ASIN yet, the Bridge gives it the title's
 ASIN, so later checks match it exactly. It leaves the ASIN off when it can't be
 sure the book is that title: a book several titles matched, a preorder, two
-identical copies, or a book that holds other volumes.
+identical copies, a book that holds other volumes, or a book numbered
+differently from the title or matched only by its place in the series.
 
 ### Contested titles
 
@@ -293,9 +319,14 @@ account already had, use [Back up everything](#back-up-everything).
 
 By default, a backup goes **beside the series' other books**, named like the books
 already there. A book of a new series goes in `Author/Series/`, and a book in no
-series in `Author/Title/`. When a check finds several titles of a new series, the
-Bridge places them together. A title with nothing usable in its name gets its
-Audible identifier as the folder name.
+series in `Author/Title/`. When a check finds several titles of a new series,
+the Bridge places them together. A title with nothing usable in its name gets
+its Audible identifier as the folder name.
+
+When the series is only under another author's folder, the backup still goes
+beside it if those books share an author with the title, such as a co-author
+that Audible credits first. Otherwise the title
+[warns](#when-the-series-is-already-in-another-folder) and you choose.
 
 To choose yourself, set a **Placement template** in **Account settings...**, for
 example:

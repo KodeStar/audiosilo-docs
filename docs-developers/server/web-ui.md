@@ -1866,6 +1866,11 @@ one), state, and on this server. The legal line sits under the filters.
   when the place is taken or the plan failed. It adds a note when the
   account's template changed since. While a destination is set, it reads "Your
   destination is checked when the backup starts".
+- When the plan names `series_elsewhere`, the note warns that the series is
+  already in those folders, and with the automatic placement `PutThere` offers
+  each folder as the destination (`elsewhereDest`). See
+  [A series under another author folder](../bridge/audible.md#a-series-under-another-author-folder)
+  and [the console](../bridge/audible.md#the-console).
 - `ReasonNote` says why it isn't here. `contested` names the other titles and
   links the book through `bookRoute`. A machine code reads as a sentence
   (`reasonKey`).
