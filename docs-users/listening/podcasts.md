@@ -39,7 +39,7 @@ Tap **Follow** on a show's page. Tap it again to unfollow.
 
 Following a show puts its new episodes on your Home and tells the server to keep fetching them. Everyone who follows a show shares the same downloaded episodes.
 
-Your server checks the shows people follow by itself. To look now, tap **Check for new episodes** on the show's page. When the check is done, the line beside the button says how many new episodes it found, or **No new episodes**. New episodes can take a moment more to appear in the list; the page shows them when they arrive, with no reload. Before you check, that line says when your server last checked the show.
+Your server checks the shows people follow by itself. To look now, tap **Check for new episodes** on the show's page. When the check is done, the line beside the button says how many new episodes it found, or **No new episodes**. New episodes can take a moment longer to appear in the list. They show up without a reload. Before you check, that line says when your server last checked the show.
 
 ## Adding shows {/* #adding-shows */}
 
