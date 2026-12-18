@@ -26,11 +26,11 @@ The Upcoming page lists everything in three groups:
 A book on your server counts as yours even before it is matched to the community database:
 
 - **By its title**, when the title names a book of the series. For example, "Diary of a Wimpy Kid: Hard Luck (Book 8)" counts as **Hard Luck**, book 8, so Hard Luck isn't listed as missing. The series name can come after the title too: "Hard Luck - Diary of a Wimpy Kid, Book 8" counts as Hard Luck, book 8, as well. A different number never matches: "Primal Hunter 15" isn't book 16.
-- **By its series number**, when it is filed as book 8 of the series.
+- **By its series number**, when it is book 8 of the series in your library.
 
-Your copy can be in any library you can see: a copy in one library keeps that book off the list for the same series in another. Only books you can see count: when someone else holds a book in a library you can't open, it is still listed for you.
+Your copy can be in any library you can see. A copy in one library keeps that book off the list for the same series in your other libraries. A copy in a library you can't open doesn't count, so the book is still listed for you.
 
-A series that isn't matched at all in one library can use the match of the same series in another library, but only when the books in both share an author. So a different series that happens to have the same name doesn't hide anything.
+A series that isn't matched at all in one library can use the match of the same series in another library, but only when the books in both share an author. So a different series that happens to have the same name doesn't hide books from your list.
 
 Series numbers count only when your books number the series the way the community database does. When a matched book of the series is filed at a different number, numbers count for nothing in that series, and only titles do. A series with no numbered books counts titles only too.
 

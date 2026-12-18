@@ -5865,7 +5865,7 @@ stores them in `upcoming_held` ([data model](../data-model.md#upcoming-releases)
 so a copy held that way in one library drops the item from the same series in another
 library the caller can see. Four guards:
 
-- a range held only by several books together is no one book's;
+- a range that only several books cover together is held by none of them;
 - a book placed by its series number alone holds nothing on a series whose local
   books number it otherwise: a book of a known work filed at another number, or no
   known work filed at a number at all (`numberedAlike`);

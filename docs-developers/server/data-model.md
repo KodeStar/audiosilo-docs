@@ -1724,11 +1724,12 @@ Its keys:
   `last_success_at`, `last_error`, `failures` (failed runs since the last
   success, for the hourly retries), `next_run_at`, `series` and `items`. The
   console reads it as `metadata.upcoming_status` on `GET /admin/settings`.
-- `upcoming_pending`: the books (`library_id` and path) whose work the upcoming
-  job's first step alone found new or changed, waiting for the next full run's
-  series step, so a restart in between keeps them (`catalog.UpcomingPending`). A
-  full run takes them only once it has read this list, so a failed read leaves
-  them for a later run (server#522).
+- `upcoming_pending`: the books (`library_id` and path) whose work a run of the
+  upcoming job's first step alone (`resolveOnly`, while the job is off) found new
+  or changed. They wait for the next full run's series step, and a restart in
+  between keeps them (`catalog.UpcomingPending`). A full run takes them only once
+  it has read this list, so a failed read leaves them for a later run
+  (server#522).
 - `unknown_asin_report`: the [unknown-ASIN report](#unknown-asin-reports)'s
   run status (`catalog.UnknownASINReport`). It holds:
   - `state`: `ok`, `not_offered` or `failed`, absent before the first run;
