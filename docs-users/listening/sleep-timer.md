@@ -17,7 +17,7 @@ Pick one of these to start the timer:
 
 The times are real time at your current speed.
 
-If your server doesn't know how long one of the book's files is (see [Good to know](playback.md#good-to-know)), the timer can't always tell where a chapter ends. It then offers only the chapter ends it can find, so it never stops partway through a chapter. If it finds none, **End of chapter** and the **Or stop after** list don't show. Pick a number of minutes instead.
+If your server doesn't know how long one of the book's files is (see [Good to know](playback.md#good-to-know)), the timer can't always tell where a chapter ends. It then offers only the chapter ends it can find, so it never stops partway through a chapter. If it finds none, **End of chapter** and the **Or stop after** list don't show. Pick a number of minutes instead. On an Apple Watch or a Wear OS watch, **End of chapter** follows the same rule, and with no chapter end to find it sets a 15-minute timer.
 
 ## While a timer runs
 

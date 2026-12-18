@@ -226,7 +226,10 @@ playing file (fe#462). The tie rule's `endsReachableFrom` and `bookEndReachable`
 inside a file of unknown length on the timeline, and the timer would stop mid-file.
 With no end left, the tile is hidden, and a shake or Keep listening arms the
 15-minute duration timer (`FALLBACK_MINUTES`). The tile, a shake's retarget and the
-"Or stop after" rows all read this one rule.
+"Or stop after" rows all read this one rule. Both watches' End of chapter
+(`SleepTimer.arm`) follows it too, with the book's end allowed
+([Apple Watch](apple-watch.md#playing-and-syncing)), and runs the same `sleep` cases of
+the [shared vectors](playback.md#the-tie-rule).
 
 ### Who asked decides the fallback
 

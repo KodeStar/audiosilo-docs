@@ -128,6 +128,10 @@ network) runs `BookDownload`:
    A `.part` and an `.etag` sit beside the file, so every run is idempotent. A 416 starts that
    file again from 0.
 
+A book removed during its download stops asking the server (fe#413). The run reads the index
+again after `/item`, after `/chapters`, before the prepare and after each wait between rendition
+polls, and ends as `Gone`, with no further request for that book, once its record is not there.
+
 A success the watch can't decode (another build's format, a proxy's page) fails the book with "Your
 server sent something this watch can't read." (`RenditionPlan.UNREADABLE`, the Apple Watch's
 words). It is no wait on the connection, and Try again asks afresh.
@@ -172,6 +176,29 @@ events wait, and when a network comes up. In the background `SyncWorker.expedite
 unique work `sync` (`APPEND_OR_REPLACE`, `CONNECTED`, `RUN_AS_NON_EXPEDITED` out of quota), with the 15 min
 `sync-periodic` backstop while events wait.
 
+**One expedited run per ask** (`ExpediteGate` in `SyncSchedule.kt`). An expedite is appended behind
+any run already going, unless an expedited run still waits to start: that run sends every event
+when it starts.
+
+- Each ask has an id, carried in its run's input data. Only that ask's run opens the gate again,
+  as it starts. The backstop's run carries no id, and a retry of a run that already started is
+  not the waiting ask's, so neither lets a second run be appended behind the one still waiting
+  (fe#411).
+- A run that throws fails every run appended after it, even one appended before WorkManager
+  records the failure. So after an expedited run throws, the next ask starts a new chain
+  (`REPLACE`), never appends to the failed one (fe#414). While events wait, `AppModel.syncRunFailed`
+  asks for that replacement at once, up to `MAX_REPLACEMENTS` (3) in a row
+  (`SyncSchedule.replaceFailed`). A run that keeps throwing then waits for the next trigger or the
+  backstop. The backstop's own failure leaves the gate alone.
+- A run with no id lets go of a waiting ask whose run will never start (`ExpediteGate.lost`),
+  when `getWorkInfosForUniqueWork("sync")` shows no run still to finish. Its enqueue was dropped,
+  or a run before it failed with no word to the gate, and it would hold every expedite back. In
+  practice that run is the backstop's (`sync-periodic`). An expedited run an older build enqueued
+  carries no id either, but it sits in the `sync` chain itself and is still running when it
+  looks, so it never finds the chain finished.
+- WorkManager's `Result.retry()` is not used for a throw: behind a run that keeps throwing, the
+  expedites would wait out its backoff.
+
 **Differs from the Apple Watch:** the worker builds the body when it runs, so each attempt sends
 a fresh `sent_at` and needs no `clock_offset`. The worker runs the `server_id` probe itself, so
 the home address is allowed in the background too. With no address proven it counts a failed
@@ -199,6 +226,8 @@ Chapters that share a start follow the Apple Watch's rules, which are the phone'
 ([Playing and syncing](apple-watch.md#playing-and-syncing)): `ChapterNav.index`,
 `ChapterNav.step`, `Timeline.skipPlace`, `NowPlayingTimes.of` with the offsets and
 `Timeline.resumePlace`, with `PlayerEngine.seek` taking the file path and seconds.
+`Resume.plan` reads the book's end with `Timeline.atEnd`, and `SleepTimer.arm` takes the
+timeline and the playing file (`where()`, else `locate(position)`) for End of chapter.
 For a system scrub, `ChapterPlayer.seekTo` passes the
 Media3 item index so the engine seeks in that file.
 
@@ -561,8 +590,9 @@ sweep moves it, and `PairPruneBootReceiver` sets it again after a reboot or an a
 the phone's module). Each send needs a nonempty `sent_at`. A `pair` needs a nonblank
 `server_id` and `pairing_token`, a user ID and a readable `expires_at`. A `book` or `remove`
 needs a nonblank `server_id` and `path`, a user ID and a library ID. Numeric IDs must be
-whole numbers in JavaScript's safe integer range. The phone's JSON codec takes 32 levels of nested
-objects and arrays, the root counted: a deeper message is refused before the put, and a deeper
+whole JSON numbers in JavaScript's safe integer range, and the watch refuses a string of digits
+([The message contract](apple-watch.md#the-message-contract)). The phone's JSON codec takes 32
+levels of nested objects and arrays, the root counted: a deeper message is refused before the put, and a deeper
 item read back is no message.
 
 ## The phone in Downloads
@@ -584,7 +614,10 @@ npm run test:wear    # wear-core's JUnit suites (JDK 17 or later); skips, and pa
 ```
 
 `TimelineTest` reads the same `timeline-ties.json` vectors as the Swift and phone
-tests ([Apple Watch tests](apple-watch.md#tests)), its `playsOn` cases included.
+tests ([Apple Watch tests](apple-watch.md#tests)), its `playsOn`, `resume` and `sleep`
+cases included. `SyncScheduleTest` covers the expedite gate, the lost ask and the replacement
+after a throw. `BookDownloadTest` removes a book during its item, chapters and place reads,
+and during a wait between rendition polls.
 `WatchScreenTest` ports the Swift
 `WatchScreenTests` cases for the Continue status, chapter heading and chapter controls.
 
