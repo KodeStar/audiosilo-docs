@@ -5859,6 +5859,23 @@ that title. The player's series page places a book the server didn't place by
 the same title match
 ([Upcoming releases](../../frontend/state-and-data.md#upcoming-releases)).
 
+**Held across libraries (2.8.0, server#678).** Beyond its own work, each book holds
+the works the last classification placed on it by title or by series number. The job
+stores them in `upcoming_held` ([data model](../data-model.md#upcoming-releases)),
+so a copy held that way in one library drops the item from the same series in another
+library the caller can see. Four guards:
+
+- a range held only by several books together is no one book's;
+- a book placed by its series number alone holds nothing on a series whose local
+  books number it otherwise: a book of a known work filed at another number, or no
+  known work filed at a number at all (`numberedAlike`);
+- a local series with no community series of its own read borrows, for its holds
+  alone, the one the same series key resolved to in another library, only when their
+  books share an author (`sameAuthor`, compared NFC-normalized). It gets no items of
+  its own. When no library's books show the borrowed series numbered alike, it holds
+  by title only;
+- a book never holds a work its own series' items list.
+
 A box set counts as held when every volume inside it is. Only whole-number positions (and ranges starting on one) can be
 `missing`: a novella at 2.5 is never a gap, though it is a preorder or a release
 like any other member.
@@ -5909,7 +5926,10 @@ A console-matched book counts as owned by its recorded work. Changing or unlinki
 **Who sees what.** A series is the caller's only through a book of it they can see
 (their libraries and shares, `catalog.UserScopes`; the book's main series or one of
 its other series). An item is dropped when the caller can see a copy of that work
-anywhere, and each work is listed once (the first library in sort order). Podcast
+anywhere (from 2.8.0 also a visible book held by its title or series number, read
+from `upcoming_held` in the caller's scopes: a caller who cannot see the holding book
+still sees the item; the `book_released` announcement and the covers read the same),
+and each work is listed once (the first library in sort order). Podcast
 libraries never count. Items come in order: preorders soonest first, then releases
 newest first, then missing volumes by series and position.
 

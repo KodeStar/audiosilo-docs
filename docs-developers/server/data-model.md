@@ -1724,6 +1724,11 @@ Its keys:
   `last_success_at`, `last_error`, `failures` (failed runs since the last
   success, for the hourly retries), `next_run_at`, `series` and `items`. The
   console reads it as `metadata.upcoming_status` on `GET /admin/settings`.
+- `upcoming_pending`: the books (`library_id` and path) whose work the upcoming
+  job's first step alone found new or changed, waiting for the next full run's
+  series step, so a restart in between keeps them (`catalog.UpcomingPending`). A
+  full run takes them only once it has read this list, so a failed read leaves
+  them for a later run (server#522).
 - `unknown_asin_report`: the [unknown-ASIN report](#unknown-asin-reports)'s
   run status (`catalog.UnknownASINReport`). It holds:
   - `state`: `ok`, `not_offered` or `failed`, absent before the first run;
@@ -2114,6 +2119,15 @@ when its writes move the content generation: [Overview](overview.md#internalstor
   item that leaves (a copy arrived) and comes back is not announced again. Rows
   are kept 400 days, longer than any release window. The table names no
   library, and losing it can at most announce a release again.
+- **`upcoming_held`** *(0104)*: the works a book holds by its title or its series
+  number, beyond the work its own key names, as the last classification placed
+  it (server#678). Primary key `(library_id, series_key, path, work_id)`, index
+  `idx_upcoming_held_work`. `GET /me/upcoming`, the Upcoming covers and the
+  `book_released` announcement read it beside the work keys
+  (`UpcomingOwnedWorks`), joined to `books` within the caller's scopes, so a
+  removed book holds nothing and a book the caller can't see holds nothing for
+  them. Each run rewrites only the series whose holds changed and drops those of
+  a series gone. No content cache reads it.
 
 The job's run status is the `upcoming` key of [`server_state`](#server-state).
 The calendar feed adds no table. Its secret is a `tokens` row of kind `feed`
@@ -2846,6 +2860,7 @@ The migration history so far:
 | 0101 | `readalong_from_narration` | Adds `libraries.readalong_from_narration` (`INTEGER NOT NULL DEFAULT 0`), the books library's switch for a read-along made from the narration. Adds `books.narration_ebook_path`, `narration_ebook_size` and `narration_ebook_sig`, the EPUB a Bridge wrote from the narration, read only while the book has no real ebook. Creates [`bridge_transcripts`](#bridge_transcripts). No backfill: no narration EPUB exists before it, and a book whose attachments signature lists one is read again by the next scan, since the name is new to its signature |
 | 0102 | `ebook_hashes` | [`ebook_hashes`](#ebook_hashes), KOReader's document id of each file that has been a book's ebook (`library_id` `ON DELETE CASCADE`, no FK to `books`, index `ebook_hashes_md5`). No backfill: every book's ebook is due, so the first scan after the upgrade hashes them all, at most 12 KiB read a file |
 | 0103 | `kosync` | [`kosync_places`](#kosync_places), an e-reader token's sync cache (`token_id` and `library_id` `ON DELETE CASCADE`), the trigger `kosync_places_token_revoked`, which deletes a `reader` token's rows when it is revoked, and the partial index `idx_tokens_reader_user` on `tokens(user_id) WHERE kind = 'reader' AND revoked = 0`. No column changes (`kind` is free text). No data moves |
+| 0104 | `upcoming_held` | [`upcoming_held`](#upcoming-releases), the works a book holds by its title or series number (`library_id` `ON DELETE CASCADE`, no FK to `books`, index `idx_upcoming_held_work`). Derived: empty after the upgrade, the next upcoming run fills it. No data moves |
 
 `server_state.progress_feed` identifies the Audible progress feed. A restore renews this ID before
 clients can page it. The separate data-folder mark detects a database restored behind the last
