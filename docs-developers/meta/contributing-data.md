@@ -658,8 +658,11 @@ The identity rules:
 
 - **People.** A person slug is the identity. Name variants merge, and there are no
   numbered duplicates.
-- **Collective credits.** A credit that names no one person is rewritten to one
-  shared record, whatever language or spelling it arrives in. A cast ("Full
+- **Collective credits.** A credit that states a collective or an unknown
+  author is rewritten to one shared record in every spelling the table lists,
+  whatever its language. The whole credit must match a listed spelling, so a
+  named ensemble keeps its own record, and a spelling not yet listed
+  ("Unbekannt", "Desconocido") is not folded. A cast ("Full
   Cast", "Ensemble Cast", "Elenco") becomes Full Cast; several unnamed
   contributors ("Various Authors", "Diverse", "Multiple Narrators", "Various
   Readers", "Multiple Readers") become Various; a deliberately unnamed author

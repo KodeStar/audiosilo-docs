@@ -397,6 +397,11 @@ chapter list only if its chapter list fails again in a later cycle. A copy of a
 book already written ships without it at once. The mirror and the feeds keep
 the retries. A 429 and the other 4xx answers keep their own handling.
 
+All of this is series completion's. A reported-ASIN lane row whose chapter list
+does not arrive, for any of these reasons, is never written without it: it
+waits for a later turn
+([A row waits for its chapter list](#a-row-waits-for-its-chapter-list)).
+
 When Audible cannot answer either, the series stays queued for a later cycle
 and spends none of its attempts. The mirror, the feeds and the store searches
 keep their own timeouts.
@@ -611,9 +616,11 @@ chapter list would never get one.
 A chapter list libex does not hold (a 404), or one the chapter checks refuse, is
 an answer, and the row ships without it, as a series completion row does.
 
-Only a turn whose chapter lookups all ran moves the marks, and only for the
-rows it asked. A turn that fails or is stopped before then, a shutdown included,
-leaves every mark as it was. `last_cycle.intake.chapters_waiting` counts
+Only a turn whose chapter lookups all ran settles a book's mark, and only for
+the rows it asked. A turn that fails or is stopped before then, a shutdown
+included, leaves the books' marks as they were. The marks of step 2's lookups
+(an ASIN no store answered, or one that is no book) are set or cleared as each
+lookup answers. `last_cycle.intake.chapters_waiting` counts
 the rows a turn held back.
 
 ### What it takes, and what it refuses
@@ -1008,8 +1015,9 @@ The issue lists:
 **Possible duplicate works.** `ai-verify` never flags a lane pull request for the
 `metacheck` advisories it introduces, since a flag would close it with no
 resolver. It lists them in its verdict comment instead, and the pull request
-then merges. So when the service merges a lane pull request, the lane reads
-the newest verdict comment from a trusted author and copies the lines of the two classes that say two works may be
+then merges. So when the watch tick finds a lane pull request merged, whether
+the service or a person merged it, the lane reads the newest verdict comment
+from a trusted author and copies the lines of the two classes that say two works may be
 one book, `identity-equal-works` and `normalized-duplicate-works`, to the issue.
 A person then merges the two works, or records a reviewed rejection in
 `internal/audit/reviewed.json` when they are different books. The lane cannot
@@ -1074,8 +1082,10 @@ lane, and the evidence goes straight to its end:
 - **A merge**, by the watch tick or by hand, moves the cursor to the midnight
   UTC of the day its window was read (a retry run's leaves it where it is) and
   ends the run of check closes. A retry's merge makes the next retry take the
-  rest whole. A merge by the watch tick also copies the duplicate-work
-  advisories to [the worklist issue](#the-worklist-issue).
+  rest whole. A merge of the open pull request, by the service or by a person,
+  also copies the duplicate-work advisories to
+  [the worklist issue](#the-worklist-issue). A parked one merged by hand does
+  not.
 
 ### The LibriVox lane's limits
 
