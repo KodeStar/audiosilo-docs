@@ -788,7 +788,9 @@ end ([What a kill leaves behind](playback.md#what-a-kill-leaves-behind)). On the
 - the server's clock skew (`clockSkewMs`), which `progress-sync` reads through
   `stored-skews.ts`. A sync answer whose request times are known measures it
   (`clockSkewOf`): its `server_time` minus the midpoint of sending and answering.
-  Until a connection has one, the skew is 0. A progress `GET` never measures it.
+  Until a connection has one, the skew is 0. A progress `GET` never stores one, but
+  until a sync answer measures it this launch, a place read's `Date` header can stand
+  in for it in memory ([Resume protection](playback.md#resume-protection)).
 
 **Locking.** The read-modify-writes of the three documents run in a serial queue and
 under `tabLock` (`src/lib/tab-lock.ts`), so two tabs can't lose each other's events.
@@ -952,9 +954,11 @@ A file place is used only when it belongs to the record the resume picked
 (`holdsFilePlace`). That is the same place (within 1 s), or a record of the same
 device in the same finished state that is at most 5 s newer than the file place.
 Both are compared on this device's clock, with a server timestamp moved back by the
-stored `clockSkewMs`, 0 until a sync answer has measured it. So once the skew is
-known, a server clock that runs ahead keeps a timely file place, and a mirror that lost
-writes never resumes at a stale file.
+connection's known skew (`knownSkew`). That is the stored `clockSkewMs`, which a
+place read's `Date` header can correct before this launch's first sync answer
+([Resume protection](playback.md#resume-protection)). So once the skew is known, a
+server clock that runs ahead keeps a timely file place, and a mirror that lost writes
+never resumes at a stale file.
 
 ### Finish delivery
 

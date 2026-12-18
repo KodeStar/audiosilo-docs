@@ -463,14 +463,20 @@ chapters have the same shape either way.
 - Otherwise it draws the saved place, and a tap jumps through `usePlayBook`.
 - `scrubTarget` keeps both kinds of tap short of the book's end.
 - A step key on a loaded book uses the player's `stepSegment`
-  ([the transport](player-ui.md#rings-the-transport-and-titles)). Before the book loads, the keys use whole-book
-  seconds from the saved place (`nextSegmentStart` and `previousSegmentStart`).
+  ([the transport](player-ui.md#rings-the-transport-and-titles)). Before the book loads, the keys step from
+  the saved place by `stepJump` (`book-page-model.ts`). Where the book's files share
+  a start (`fileStartsOf`), it steps in file order from the saved file and the
+  seconds into it, through the player's own `stepInFileOrder`. A chapter that maps
+  to no file stands where a seek to its start lands
+  ([The tie rule](playback.md#the-tie-rule)). Otherwise it uses whole-book seconds
+  (`nextSegmentStart` and `previousSegmentStart`). The saved file counts only while
+  the place shown is the saved one, not a live place a loading book moved on to.
 
 `rowAt(rows, position, file)` matches the playing chapter by file path and in-file
 start, so it finds the right row even when a partial queue orders the files
 differently. Before playback, it uses the saved file and seconds when available.
 With only book seconds it follows the player's tie rule
-([Chapter names](playback.md#building-the-queue-book-queuets)).
+([The tie rule](playback.md#the-tie-rule)).
 
 The timeline uses the current row at the playhead and `rowAt(rows, seconds)` for
 other hover positions. It uses a row as the current timeline segment only when

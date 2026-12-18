@@ -644,10 +644,12 @@ content with its own scroller. Children mount only while the sheet is open.
   `rate.ts` enforces in the store.
 - **Sleep** is `sleep-sheet-model.ts`: the presets (`SLEEP_MINUTES`), the notice
   (`sleepNotice`) and the "Or stop after" rows (`stopAfterRows`). The playing file
-  identifies the current chapter when starts tie. If that chapter
-  has no known length, the sheet hides the whole list, since a later chapter's end
-  could still fall inside the playing file. The End of chapter tile gets its own
-  target from `chapterTimerTarget` in `src/playback/sleep-timer.ts`.
+  identifies the current chapter when starts tie. In a book whose files share a
+  start, the rows keep only the ends the timer can reach from the playing file
+  ([An end it can reach](sleep-timer.md#an-end-it-can-reach)). With no end left, the
+  list is hidden. The End of chapter tile gets its own target from
+  `chapterTimerTarget` in `src/playback/sleep-timer.ts`, by the same rule, and is
+  hidden when it has none.
 
 Picking a timer records a touch (`noteInteraction`) and closes the sheet. The sleep
 readouts (`useSleepPill`, `useSleepCountdown`) read the phase, the countdown and the
@@ -714,7 +716,10 @@ The whole-book timeline is `book-timeline.tsx` with the pure
   row supplied by its caller for the hover tip and slider value text. Elsewhere it
   calls `chapterAtSecond`. The player uses `chapterAt` and keeps the playing
   chapter's name when the hovered chapter shares its start. The book page uses
-  `rowAt`. Both follow the [tie rule](playback.md#building-the-queue-book-queuets).
+  `rowAt`. Both follow the [tie rule](playback.md#the-tie-rule). The timeline marks
+  the playing chapter by its position in the list (`selectCurrentChapterIndex`), as
+  the companion's chapters panel does, so the two never mark different chapters of a
+  tie.
 - **Pins.** Bookmark and note pins come from `usePlayingPins`, the playing book's
   case of `useBookAnnotations`. That hook reads ANY book's bookmarks and notes, and
   their `pins`, through its own connection. It never throws when the connection is
@@ -742,7 +747,9 @@ place, or the saved file and seconds when showing saved progress.
   Previous and Next read the live file and position through `stepSegment` in
   `transport.ts`. When files share a start, `stepInFileOrder` orders chapters by
   file and then by seconds into that file. It seeks by file path and in-file
-  start, so Next reaches the next file's chapter even at the same book time.
+  start, so Next reaches the next file's chapter even at the same book time. A
+  chapter that maps to no file stands where a seek to its whole-book start lands.
+  While a seek is still landing, both step from its target (`landingPlace`).
   Previous restarts the chapter, or goes to the one before within its first three
   seconds.
   With distinct file starts the controls use whole-book seconds. They step by
