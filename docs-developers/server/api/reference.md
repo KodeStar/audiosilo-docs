@@ -4776,7 +4776,11 @@ opens one):
   file's offset in the **current** order plus the seconds in it (clamped to the
   file's length); otherwise the sent whole-book seconds are used. Each end on its
   own. So a span played on a download that still has an older file order lands in
-  the same file. The stored event keeps the placed values.
+  the same file. The stored event keeps the placed values. A file the server holds
+  at length 0 (its probe could not size it) ends where the next file starts, or for
+  the last file at the book's length when known; a place in such a file at the very
+  start of the book, or in a book of no known length, is kept as sent. Such a place is
+  never a finish, and the span's listening counts the seconds it moved in that file.
 - **A listen's place** resolves against the stored row by
   [the conflict rule](#the-conflict-rule-sync-v2) (`catalog.ResolvePlace`, with
   whole-book seconds as the progression and the span's corrected end as its time).
