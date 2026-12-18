@@ -1,6 +1,6 @@
 ---
 title: Audible
-description: "Audible accounts on the Bridge (the paste-back PKCE sign-in, device registration and deregistration, the vault), the audible.poll job and its matching rules, preorders from the orders and the catalog (remembered, Bridge 0012), the audible.import backup (params, steps, result and codes, resume and temp files, the hardened transfer, enrichment, secrets), the server's accounts and titles (0063, 0064, 0065, and 0093's backup refusals), its queueing (priorities, policy_since, preorders, the done fold) and the audible module, the console, and the build-tagged Audible fake; the current device profile (Bridge 0010), redacted account ids, owed account removals (Bridge 0022), contests settled by series number and planned destinations (a series under another author folder); position sync both ways (audible.sync, the push loop, furthest only, the two Bridge routes, server 0066 and 0085, and Bridge 0011)."
+description: "Audible accounts on the Bridge (the paste-back PKCE sign-in, device registration and deregistration, the vault), the audible.poll job and its matching rules, preorders from the orders and the catalog (remembered, Bridge 0012), the audible.import backup (params, steps, result and codes, resume and temp files, the hardened transfer, enrichment, secrets), the server's accounts and titles (0063, 0064, 0065, and 0093's backup refusals), its queueing (priorities, policy_since, preorders, the done fold) and the audible module, the console, and the build-tagged Audible fake; the current device profile (Bridge 0010), redacted account ids, owed account removals (Bridge 0022), contests settled by series number and planned destinations; position sync both ways (audible.sync, the push loop, furthest only, the two Bridge routes, server 0066 and 0085, and Bridge 0011)."
 ---
 
 The Bridge does three things with Audible accounts:
@@ -441,9 +441,9 @@ tagged title has no label.
   or `Duology` or `Trilogy`. A trilogy word beside one volume's number
   (`oneVolume`: `Book 1`, `Book One`, `#1`, `Grisha Trilogy 1`) names that volume,
   not a pack. On a library book (`marksPack`) and on a title in its own series
-  (`recordPack`) these words mark no pack when the series position is a number
-  the label holds too, or when they are only part of a series' name the book is
-  in (`Otherlife Awakenings: The Selfless Hero Trilogy`). A box set filed at a
+  (`recordPack`) these words mark no pack when the label also holds the series
+  position, or when they are only part of the name of the book's series
+  (`Otherlife Awakenings: The Selfless Hero Trilogy`). A box set filed at a
   number its label doesn't hold (`Mars Nation: The Complete Trilogy` at 1) stays
   a pack.
 - **A pack never claims a series-named opener** (`packOnOpener`): a pack named
@@ -460,7 +460,8 @@ tagged title has no label.
 
 A match by words can land on another volume of the title's series, such as the
 bare opener title `Road to Craft` on the folder `Road to Craft 3` (bridge#162).
-The poll treats such a claim so (`importjob.NewClaim`, `OwnVolume`):
+The poll handles such a claim in one of three ways (`importjob.NewClaim`,
+`OwnVolume`):
 
 - **The library's own volume.** `BookMatcher.OwnVolume` looks for the book in
   the title's series at the title's position (at 1 for a title that is its
@@ -469,14 +470,14 @@ The poll treats such a claim so (`importjob.NewClaim`, `OwnVolume`):
   (`Claim.Moved`). A moved claim gives way to a title that claimed that book
   directly, and never writes an ASIN.
 - **A title the book holds.** `TitleAgrees` keeps a claim when the title's bare
-  words end the book's title or folder name, however the numbers disagree (a
+  words end the book's title or folder name, even when the numbers disagree (a
   store numbers the series its own way: `Footwizard` at 12 on
   `042 - Spellmonger - Book 013 - Footwizard`). A number or `Book`, `Vol` or
   `Part` right after the words is another volume. The claim is shown matched,
   without an ASIN.
 - **Otherwise** (`Claim.Other`) the title goes out unmatched, with no reason, so
-  the console shows it **Not here** and Back up everything takes it: the library
-  has volume 2 but not volume 1, say.
+  the console shows it **Not here** and Back up everything takes it (the library
+  has volume 2 but not volume 1, for example).
 
 #### ASIN checks for an existing book
 
@@ -584,8 +585,8 @@ console's override is checked when the backup starts):
   run only when the library is mapped at the Bridge's mount, through a per-poll
   directory cache; otherwise the books listing alone decides (a listed book's
   folder is `exists`/`book`).
-- `series_elsewhere` (omitted when empty, bridge#67) lists the series folders
-  that hold the title's series under author folders the plan didn't join:
+- `series_elsewhere` (omitted when empty, bridge#67): the series folders of
+  [A series under another author folder](#a-series-under-another-author-folder),
   library-relative (`"Pen Name/Iron Vale"`), sorted, at most 5
   (`importjob.MaxSeriesElsewhere`). It is sent on `error` plans too.
 

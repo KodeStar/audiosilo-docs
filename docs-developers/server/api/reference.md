@@ -13551,9 +13551,7 @@ The checks run in this order: an invalid account ID (`404`), then `limit`
   - `series_elsewhere` (optional, omitted when empty, from 2.8.0) at most 5
     clean library-relative folders: where the series already is, under author
     folders the plan didn't join
-    ([A series under another author folder](../../bridge/audible.md#a-series-under-another-author-folder)).
-    A server before 2.8.0 refuses the field with `400`, and the Bridge sends the
-    call again without it;
+    ([A series under another author folder](../../bridge/audible.md#a-series-under-another-author-folder));
   - `conflict` `file`, `book`, `audio` or `""`, or for `error` the reason (cleaned
     and bounded).
 
