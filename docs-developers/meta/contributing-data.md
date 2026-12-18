@@ -69,7 +69,7 @@ machine-readable verdict the workflow branches on:
 | `ok` | valid new or changed records produced, including a mirror-seed takeover (described later in this section) | opens a PR on branch `intake/issue-<n>` |
 | `duplicate` | everything already exists (requires at least one skip) | labels and comments, no PR |
 | `needs-human` | ambiguous. Examples are an import that produced and deduped nothing, or a submission that disagrees with a mirror-seeded record | labels and comments for maintainer attention |
-| `invalid` | the submission fails the schema or validation | labels and comments with the errors |
+| `invalid` | the submission fails the schema or validation, or names an ASIN that is not a book (described later in this section) | labels and comments with the errors |
 
 The bot's pull-request body lists the files it changed as they stand in the
 working tree after every step has run. That includes the libex fill, which can
@@ -88,7 +88,7 @@ import's messages come in this order:
    release date);
 3. every other per-row warning.
 
-Seven behaviors are worth knowing:
+These behaviors are worth knowing:
 
 - **Mirror-seeded records are taken over by ASIN.** An Add a work or Add a
   recording submission may name, by ASIN, a recording that was seeded from a bulk
@@ -149,8 +149,14 @@ Seven behaviors are worth knowing:
   - the author is close to the incumbent's (the same surname, or one edit apart),
     so it may be a misspelling;
   - the author-suffixed slug is held by yet another author's book.
-- **Retailer decoration comes off a submitted title.** On Add a work, some
-  decoration in a title is not part of a book's identity:
+- **Retailer decoration comes off a submitted title.** On Add a work, a store
+  page title's trailing ` | <author>` comes off first, when the name is one of the
+  submitted authors ("Scramble For The Skies: The 2nd Space Race | Namrata
+  Goswami"; `titlerule.StripAuthorSuffix`), and the verdict notes it. The name
+  matches whatever its case or spacing, or by person slug. Any other pipe stays,
+  since some titles hold one ("Virtues of the Sons | Sins of the Fathers").
+
+  Then some decoration in a title is not part of a book's identity:
 
   - an `(Unabridged)` marker;
   - its series name at a title boundary;
@@ -164,7 +170,13 @@ Seven behaviors are worth knowing:
 
   The decoration is kept when the cleaned title is a work this submission is not a
   second record of (a stated volume, a collection). A title that cleans to nothing
-  that names a book, or to a fragment, is `needs-human`.
+  that names a book, or to a fragment, is `needs-human`. When `ai-verify` flags
+  decoration left on a bot pull request's work, the steward may
+  [retitle it through the issue](./steward.md#retitling-an-intake-work).
+- **An ASIN must name a book.** On Add a work and Add a recording, an ASIN that
+  libex lists as something other than a book (`SinglePartBook` or
+  `MultiPartBook`), such as a podcast episode, makes the submission `invalid`. A
+  listing that states no type, or a lookup that fails, is not refused.
 - **Envelope sniffing.** For an import, `metaissue` sniffs a self-identifying
   `audiosilo-books` envelope and routes it to that importer, whatever the form's
   export-type dropdown says. The file is trusted over the form. If you are building
