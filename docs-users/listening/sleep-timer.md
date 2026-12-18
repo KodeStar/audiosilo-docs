@@ -13,9 +13,11 @@ Pick one of these to start the timer:
 
 - **Minutes**: 5, 10, 15, 30, 45 or 60.
 - **End of chapter**: stops at a chapter end from the book's chapter times. The button shows how long until playback stops. A book without chapter marks uses its files or its [parts](playback.md#books-without-chapters).
-- **Or stop after**: **This chapter** and up to three more, each with the time playback stops. The list is hidden when the player doesn't know how long this chapter is.
+- **Or stop after**: **This chapter** and up to three more, each with the time playback stops.
 
 The times are real time at your current speed.
+
+If your server doesn't know how long one of the book's files is (see [Good to know](playback.md#good-to-know)), the timer can't always tell where a chapter ends. It then offers only the chapter ends it can find, so it never stops partway through a chapter. If it finds none, **End of chapter** and the **Or stop after** list don't show. Pick a number of minutes instead.
 
 ## While a timer runs
 

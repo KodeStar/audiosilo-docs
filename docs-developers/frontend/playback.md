@@ -643,10 +643,12 @@ Other queue math that lives here:
   coordinates.
 - **Files that share an offset.** A file of unknown length contributes zero seconds
   to the next file's offset. Given only whole-book seconds, `locate` picks the
-  first file at the latest offset reached. For a skip, scrub or seek, `seekBook`
+  first file at the latest offset reached. For a scrub or seek, `seekBook`
   passes the playing file as `prefer`. For a book with file offsets of 0, 60 and
-  60 s, a skip back to 65 s stays in file three while file three plays. A skip back to
-  55 s lands in file one.
+  60 s, a scrub to 65 s stays in file three while file three plays, and a scrub to
+  55 s lands in file one. A skip goes by play order instead (`skipPlace`). From
+  10 s into file three, Back 30 stops at the start of file three. Every surface
+  follows one rule for such files ([The tie rule](#the-tie-rule)).
 - **Chapter names.** `chapterAt(chapters, bookPosition, playing?)` looks for the
   latest chapter start reached in the playing file. If none qualifies, it checks
   all files. At equal starts, `tiedMarkerWins` prefers the first file
@@ -669,11 +671,60 @@ Other queue math that lives here:
   `chapterAt` for the playing file. It scales the time until each end by the
   playback rate. The End of chapter tile and a shake use `nextChapterEnd`, which
   scans for the nearest qualifying end in whole-book seconds. Both functions
-  calculate chapter ends with `chapterEndPosition`.
+  calculate chapter ends with `chapterEndPosition`. Where files share an offset,
+  both keep only the ends `endsReachableFrom` allows ([The tie rule](#the-tie-rule)).
 
 `total` is the largest of the book's reported duration, the summed file durations
 and the furthest chapter end. Metadata with `duration: 0` then degrades instead of
 breaking the seek bar.
+
+### The tie rule {/* #the-tie-rule */}
+
+A file the server holds at duration 0 (one it could not measure) shares its
+whole-book start with the next file, and plays on past that start. Whole-book
+seconds then no longer say which of two places comes first. Every surface settles
+such a tie by one rule (fe#348): **a tie goes to the first equal offset, in
+file order**. File order is the book's natural file order (the server's
+`library.sortFileOrder`). A book with no shared offsets reads exactly as before.
+
+- **Order.** `placeBehind(offsets, place, mark)` says how far a file place is
+  behind another. Within one file, or between files whose lengths are all known
+  (`lengthsKnownBetween`), that is the difference in whole-book seconds. Across a
+  file of unknown length, a later file is ahead and an earlier one behind, whatever
+  their seconds. A place in no file of the queue compares by whole-book seconds.
+- **Skips.** `skipPlace` (behind `skipSeconds`) never skips over a file of unknown
+  length. Forward, the place stays in that file. Back, it stops at the start of the
+  file after it. Across files of known length a skip is the whole-book skip, held to
+  the book's ends.
+- **Steps.** Previous and Next order chapters by file, then by seconds into the file
+  (`stepInFileOrder` in `transport.ts`). A chapter that maps to no file stands where
+  a seek to its whole-book start lands (`locate`, preferring the playing file).
+- **Ends.** `endsReachableFrom(offsets, trackIndex)` keeps the chapter ends a stop
+  can be told at by whole-book seconds: a chapter with a length of its own, in the
+  playing file, or in a later file with every length up to it known.
+  `bookEndReachable` is the same test for the book's end.
+
+Where the rule is applied:
+
+| What | Phone and web | Apple Watch and Wear OS |
+|---|---|---|
+| The chapter at a place | `chapterAt`; Home's Now card by `tiedChapterIndexAt`; the book page by `rowAt` | `ChapterNav.index` |
+| The playing chapter's highlight | the timeline and the companion's chapters panel by its position in the list (`selectCurrentChapterIndex`), so the book page and the player mark the same chapter of a tie | `ChapterNav.index` |
+| Previous and Next | `stepSegment`; the Chapters tab of a book that is not loaded by `stepJump` from the saved file place | `ChapterNav.step` |
+| Skips | `skipSeconds` by `skipPlace` | `Timeline.skipPlace` |
+| The resume floor | compared by `placeBehind` ([Resume protection](#resume-protection)) | (the watches keep no floor) |
+| `moved_back` | `movesBack`, by `placeBehind` | `SpanRecorder.move` with `behind` (`Timeline.placeBehind`) |
+| Play running on past a file of unknown length | `playsOnBehind` ([Listening spans](#listening-spans-sync-v2)) | `Timeline.playsOnBehind`, `SpanRecorder.playsOn` ([Apple Watch](apple-watch.md#playing-and-syncing)) |
+| A chapter's length on screen | the chapter scrubber (a chapter of no length shows 1 s, a known limit) | `NowPlayingTimes.of` with `offsets`: to the next chapter in its own file, else its own end, else its file's known end, else none |
+| Sleep timer End of chapter | `endsReachableFrom`, `bookEndReachable` ([sleep timer](sleep-timer.md#one-more-chapter-nextchaptertarget)) | not ported: `SleepTimer.arm` reads whole-book seconds |
+
+**The shared vectors.** `watch-core/Tests/WatchCoreTests/Fixtures/timeline-ties.json`
+is the rule's single list of cases. The phone's `book-queue.test.ts`, watch-core's
+`TimelineTests` (XCTest) and wear-core's `TimelineTest` (JUnit) all read it. Each case
+names a place and the file and chapter it selects. Some cases add `steps` (where
+Previous and Next land, a chapter with no file as marker file -1) or `skips`. The
+watches also read the `playsOn` cases; the phone's `playsOnBehind` is private to
+`store.ts` and has its own tests. A new case goes in this file, so all three run it.
 
 ## The player store (`store.ts`)
 
@@ -926,10 +977,31 @@ local mirror** and the offline replay queue. All three are compared on this
 device's clock. A server timestamp (the live row, or a mirror record marked
 `server_clock`) is moved back by the connection's known skew (`knownSkew`, the
 outbox's `clockSkewMs`, [stored per connection](offline.md#the-three-storage-documents)).
-That skew is 0 until a sync answer has measured it, so before the first one a device
-whose clock is off from the server's compares the times as they are. A tie prefers the
-server's row, then the mirror. A downloaded book's read of the server's place has
-its own timing ([Starting a downloaded book](state-and-data.md#starting-a-downloaded-book)).
+A sync answer measures that skew. Until one has this launch, a place read
+(`readServerPlace`) reads the server's clock from its answer's `Date` header
+(`noteAnswerClock`, fe#463), so a phone or browser whose clock is off still picks the
+newer place:
+
+- The header's reading (`headerSkewOf`) is the middle of its second against the middle
+  of the round trip. It replaces the known skew (the stored one, else 0) only when the
+  two differ by more than half a second plus half the round trip plus 1 s. A trip over
+  10 s says nothing.
+- The resume lookup waits for a reading still being weighed (`knownSkew`), so the place
+  read with it is compared on the clock it measured.
+- Only a successful answer counts, read once its body parses as the server's. A
+  proxy's sign-in page or a captive portal carries another host's clock.
+- A cross-origin web page cannot read `Date` (the server does not expose it to CORS),
+  so this works on the same-origin `/web` player and in the apps, not in a player on
+  another origin. The watches do not read it.
+- Not on a server of the `PUT` path (`rowsOnServerClock`, the outbox's
+  `usesListeningSync`). Its rows carry each device's own `updated_at`, so they are read
+  with no skew, as before.
+- A header beyond the slack replaces a stored skew too. A proxy whose clock disagrees
+  with the server's can therefore skew the read until the next sync answer; a
+  server-written time on the progress answer would fix that (server#721).
+
+A tie prefers the server's row, then the mirror. A downloaded book's read of the
+server's place has its own timing ([Starting a downloaded book](state-and-data.md#starting-a-downloaded-book)).
 
 With nothing pending for the book (no queued save, no events waiting), a finished
 server row beats a newer unfinished mirror record when its `finished_at` is newer
@@ -974,12 +1046,19 @@ a beta report of a book that "restarted from the beginning".
 the resume position and advances as the player saves progress. The store keeps
 both the whole-book seconds and the track that set the floor.
 `persist` refuses to save a position more than `SLIP_TOLERANCE` (60 s) *below* that
-floor.
+floor, measured in play order (`floorGap`, by `placeBehind`, see
+[The tie rule](#the-tie-rule)). In a book whose files share an offset, a save in a
+later file is ahead of a floor in an earlier one, whatever its seconds, and a slip
+back into an earlier file is behind it. An untied book compares whole-book seconds
+as before.
 
 - A deliberate seek or jump can lower the floor through `lowerFloorTo`, including
-  a native `onRemoteMove`. A natural advance to a later file at the same offset
-  can also lower it. The next file can report fewer whole-book seconds even though
-  the listener has moved forward.
+  a native `onRemoteMove`.
+- Raised into a later file that shares an offset, the floor takes that file's start,
+  since a report naming the new file can carry the old one's seconds until its first
+  tick.
+- A download hot-swap first moves the floor into the playing file when play ran on
+  past a file of unknown length, then maps it onto the download's queue.
 - The server is last-write-wins. Without the guard, a restart at 0 that slipped
   through with a fresh timestamp would overwrite real progress for good. The guard
   makes that write impossible.
@@ -1211,14 +1290,20 @@ A span's life:
     listening since the last 5 s keep counts (fe#512). A place behind the span's
     stored end, one the [rewind guard](#after-a-move-back) refuses, or none (a
     load or the hot-swap holds it) leaves the stored end. The next span starts
-    at the destination. It compares whole-book positions,
-    so a chapter in an earlier file can count as a move back. A target more than
-    one second behind a known origin gets `moved_back`. Other moves get `jump`.
+    at the destination. It compares places in play order (`movesBack`, by
+    `placeBehind`, see [The tie rule](#the-tie-rule)), so a chapter in an earlier
+    file counts as a move back, and a move into a later file that shares an offset
+    is forward. A target more than one second behind a known origin gets
+    `moved_back`. Other moves get `jump`.
     The origin is where the closed span ended, so a late report the span refused
     does not decide the direction.
     If buffering already closed the span, `bufferedPlay` lets the handler use
     the store's last trusted position for that book. While paused, the store
-    records the move immediately with both ends at the destination.
+    records the move immediately with both ends at the destination. A paused
+    remote move has no span to end, so its direction comes from the place the book
+    showed before it, read before the move reaches the snapshot. So a paused Rewind
+    15 from Control Center or the lock screen is `moved_back` (fe#585). The server
+    resolves `moved_back` and `jump` the same way.
   - A deliberate move that nothing was heard after (`spanIsBareMove`: a pause or a
     cut under a second behind a seek) gives the next span its reason too, as a
     paused move does. Sent in a later post than the span before it, the move's own
@@ -1262,6 +1347,17 @@ A span's life:
   - **Listen again** on the finished book sends `unfinish`, then a `restart` span
     from 0.
   - The web's `pagehide` closes the span and sends what waits with `keepalive`.
+- **Play running on past a file of unknown length** (fe#463). Such a file plays on
+  past the next file's start, so when the engine moves into the next file its
+  whole-book seconds are behind the span's end (`playsOnBehind`, by `placeBehind`;
+  never with every length known between the two). The span then ends in the file it
+  covered, at that file's last report, and the next span opens in the new file as a
+  `jump`. As a `continue`, the server's `resume_behind` backstop would refuse it and
+  every span after it until the place caught up. The store keeps the book's last
+  span end (`lastSpanEnd`), so a span that opens after a buffer or a pause there is
+  a `jump` too. A start (`switchBook`) or
+  another tab's place taken (`adoptTabPlace`) clears it, and that place opens as a
+  `resume`.
 - **Offline**, the tick leaves the span open until it is an hour long
   (`MAX_SPAN_MS`), so a day offline is a handful of events. Offline means the
   server is marked unreachable
@@ -1301,8 +1397,9 @@ history spans, because the server writes history from the listening, and saves n
 the seconds into it). A second seek closes the first one's span at its target and
 measures its direction from there. So a seek from 0 to 30 s and back to 0 sends
 `moved_back` even while the engine still reports 0. Relative skips add up from the
-pending target too, across files as well. A Retry whose reload briefly reports 0
-is read the same way.
+pending target too, across files as well, and Previous and Next step from it
+(`landingPlace`), so Previous pressed twice reaches the chapter before. A Retry
+whose reload briefly reports 0 is read the same way.
 
 Until the engine takes the call, no periodic save or cut runs. A pause, a
 background save and a hand-over to another tab save nothing then. A stop, a book
@@ -1584,7 +1681,10 @@ nothing moves. Another device's record is left to the
   can take over. Until the seek lands, the tab suppresses saves, spans and
   hand-off answers from the old place. A download that replaces the queue
   during this late seek remaps the target by file, or by whole-book seconds if
-  the file is missing (`moveLateTabSeek`).
+  the file is missing (`moveLateTabSeek`). One that commits inside the 5 s wait
+  takes the move's ask with it (`moveAsk`), and the wait's end reads the book, the
+  place and the resume floor from before the move onto the swapped queue
+  (`tabPlaceOnto`, `floorOnto`, fe#463).
 - If the seek lands late, `landTabPlaceLate` starts listening at the target.
   A Cast receiver can confirm the move before it reports its new position.
   At 10 s from the request (`ASK_SETTLE_MAX_MS`), a confirmed seek also

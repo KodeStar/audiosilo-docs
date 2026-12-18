@@ -218,15 +218,34 @@ wording (`formatTimeLeft`).
 
 ## Playing and syncing
 
-`WatchAudioEngine` passes the playing file to `NowPlayingTimes.of`, which finds
-its chapter with `ChapterNav.index`.
-When files share a start, `ChapterNav.step` steps Previous and Next in file order,
-from the playing file and the seconds into it, as the
-[phone's transport](player-ui.md#rings-the-transport-and-titles) does. When no two
-files share a start, it uses whole-book seconds. A chapter tap or a step between
-tied files gives `WatchAudioEngine.seek` the chapter's file path and in-file start.
-`Timeline.resumePlace` resolves those to a queue index and seconds. For a skip
-or scrub given only book seconds, it prefers the playing file among tied files.
+Both watches follow the phone's [tie rule](playback.md#the-tie-rule) for files
+that share a start (a file the server holds at duration 0), and run its shared
+vectors ([Tests](#tests)):
+
+- `WatchAudioEngine` passes the playing file and the timeline's offsets to
+  `NowPlayingTimes.of`, which finds its chapter with `ChapterNav.index`. In a book
+  whose files share a start, a chapter's length runs to the next chapter in its own
+  file, else to its own end, else to its file's end when that is known. With none,
+  Now Playing shows no length for it.
+- When files share a start, `ChapterNav.step` steps Previous and Next in file order,
+  from the playing file and the seconds into it, as the
+  [phone's transport](player-ui.md#rings-the-transport-and-titles) does. A chapter
+  that maps to no file stands where a seek to its whole-book start lands
+  (`Timeline.locate`, preferring the playing file). When no two files share a start,
+  it uses whole-book seconds.
+- A chapter tap or a step between tied files gives `WatchAudioEngine.seek` the
+  chapter's file path and in-file start. `Timeline.resumePlace` resolves those to a
+  queue index and seconds. For a scrub given only book seconds, it prefers the
+  playing file among tied files.
+- A skip goes by play order (`Timeline.skipPlace`) and never crosses a file of
+  unknown length. Forward, it stays in that file. Back, it stops at the start of the
+  file after it.
+- A move behind in play order is `moved_back` (`SpanRecorder.move` with `behind`,
+  `Timeline.placeBehind`), so a step into a later file that shares a start is a
+  `jump`.
+- The End of chapter sleep timer (`SleepTimer.arm`, on both watches) still reads
+  whole-book seconds. The phone's rule for ends it can reach is not ported, so in such
+  a book it can stop partway through a file.
 
 **Starting to play** (`Playback/WatchAudioEngine.swift`):
 
@@ -333,6 +352,18 @@ before its start, when the place is:
 Either way a cut opens the next span where the player is. A `keep` that finds such a skip cuts
 too, so a span offline (cut only after `MAX_SPAN`) goes on counting what is heard after it.
 
+**Play running on past a file of unknown length** is the phone's
+[run-on rule](playback.md#listening-spans-sync-v2) (fe#463). The engine hands every tick
+while playing to `SpanRecorder.playsOn`. When play has gone on from the open span into a
+later file whose whole-book seconds are behind the span's end (`Timeline.playsOnBehind`;
+`PlayingBook.timeline` carries the play order), the span ends at the earlier file's last
+tick and the next opens in the new file as a `jump`. A span opened after one closed there
+(a cut first, a Wear stall) is a `jump` too, until the next load (`prepareStart`). On the
+Apple Watch this waits while `AVQueuePlayer` passes a file it skipped as failed, whose
+failure ends the span. As a `continue`, the server's `resume_behind` would refuse every
+span in that file until the listener moved, and the server's place would stay at the end
+of the earlier file.
+
 **Jump.** When the listener accepts another device's place for the loaded book, `SpanRecorder.move`
 closes the old span using the version acknowledged before the Jump, then acknowledges the offered
 version in memory.
@@ -345,18 +376,37 @@ new version to listening at the old place.
 `SpanRecorder.standBy(..., stay:)`, gated by the cached `/server`'s `listening_stay`
 (`AppModel.takesStay`), and `Spans.carried`. `Outbox` reads the flag as it builds each
 request, a single-event retry's and the background upload's too, and sends a queued
-`stay` as a `jump` while it is off. Unlike the phone, a `stay` refused alone with a `400` is not tried again as a
-`jump`. It moves to the couldn't-sync list as `invalid`, as a v2.6.0 server's
-`rejected` `invalid` does.
+`stay` as a `jump` while it is off. As on the phone, a `stay` refused alone with a
+`400` (a server rolled back under a stale cached `listening_stay`) goes once more as a
+`jump`, and the server's `/server` is asked again once (`Outbox.onStayRefused`, the
+phone's `sendOneByOne`, fe#463). A batch's events are still sent in order. A v2.6.0
+server's `rejected` `invalid` inside a 200 still moves the `stay` to the couldn't-sync
+list.
 
 **Offers** (`Core/AckAndOffer.swift`) follow the phone's
-[throttles](playback.md#offering-another-devices-place-sync-v2), with two
-differences. There is no held-listen repeat: only a held Stay, sent as a `stay`, offers
-the kept place again at once (`AckRules.staysHeld`, `OfferThrottle.shouldShow(...,
-stayHeld:)`), so a Stay that went as a `jump` earns nothing. And the offer is a sheet
-with no timeout. One swiped away unanswered (`AppModel.ignore`) has its key noted in the
-same `answered` list as Jump and Stay (`ignoreOffer`, nothing acknowledged), so it is
-not offered again.
+[throttles](playback.md#offering-another-devices-place-sync-v2), its held-listen
+repeat included (fe#463):
+
+- `AckRules.heldListens` names the books where an answer kept the stored row over a
+  listen from here: `diverged` with `kept: "stored"`, or `not_applied` with
+  `resume_behind`. A held `stay` (sent as a `stay`) offers the kept place again at
+  once. A `stay` that went as a `jump` is judged as a listen.
+- After a held listen, `OfferThrottle.offer` offers that row again once the listener
+  has played or moved since it was last offered (`LocalMoves`, the engine's count of
+  plays and moves), past the once-per-launch and 10-minute throttles. A pull alone
+  never brings it back.
+- An offer made by the pull before a Play belongs to that play
+  (`LocalMoves.askingPlay`), so the same play's held span does not offer it again.
+- After Stay, a move made while the offer showed is the Stay's (`OfferThrottle.stayed`),
+  so only a later one offers the place again.
+- The offer is a sheet with no timeout. One swiped away unanswered (`AppModel.ignore`)
+  has its key noted in `BookAck.ignored` (`ignoreOffer`, nothing acknowledged), apart
+  from the `answered` keys of Jump and Stay. An ignored key is not offered again except
+  by a held listen's new play or move; an answered one never is. `ignored` is an
+  additive field of `acks.json`. A file from an older build, whose closed offers sit in
+  `answered`, decodes unchanged.
+
+None of this changes the phone-watch messages.
 
 ### How the watches check an address
 
@@ -538,9 +588,12 @@ npm run test:watch    # swift test on watch-core/; skips, and passes, without sw
 `.github/workflows/watch.yml` runs it on a macOS runner when `targets/watch/**`, `watch-core/**`
 or the script change, since the Linux `ci` job has no Swift toolchain.
 `TimelineTests`, the phone's Jest tests and Wear's JUnit tests all read
-`watch-core/Tests/WatchCoreTests/Fixtures/timeline-ties.json`. Its cases check
-which file and chapter a place selects, ties with a zero-length marker, and the
-file and seconds reached by Previous and Next.
+`watch-core/Tests/WatchCoreTests/Fixtures/timeline-ties.json`, the
+[tie rule's](playback.md#the-tie-rule) shared cases. They check which file and
+chapter a place selects, ties with a zero-length marker, the file and seconds
+reached by Previous and Next (`steps`, a chapter with no file included) and by a skip
+(`skips`). The watches also run its `playsOn` cases (`Timeline.playsOnBehind`). A
+new tie case goes there, so the phone and both watches run it.
 
 The other Swift tests carry the TS test vectors too. They cover the rest of the
 timeline, spans, the outbox, acks and offers, addresses, message decoding and encoding, the rendition plan, held books, the `remove` decision, `StatePublication`,

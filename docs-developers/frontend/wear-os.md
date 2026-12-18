@@ -194,10 +194,12 @@ The screen's chapter heading (`NowPlayingTimes.heading`) and its Previous, Next 
 **Chapters** (`Timeline.hasChapterChoices`) follow the Apple Watch's
 [Now playing rules](apple-watch.md#the-watch-screens).
 
-Chapters that share a start follow the Apple Watch's rules
+Chapters that share a start follow the Apple Watch's rules, which are the phone's
+[tie rule](playback.md#the-tie-rule)
 ([Playing and syncing](apple-watch.md#playing-and-syncing)): `ChapterNav.index`,
-`ChapterNav.step` and `Timeline.resumePlace`, with `PlayerEngine.seek` taking the
-file path and seconds. For a system scrub, `ChapterPlayer.seekTo` passes the
+`ChapterNav.step`, `Timeline.skipPlace`, `NowPlayingTimes.of` with the offsets and
+`Timeline.resumePlace`, with `PlayerEngine.seek` taking the file path and seconds.
+For a system scrub, `ChapterPlayer.seekTo` passes the
 Media3 item index so the engine seeks in that file.
 
 **The speaker.** `setSuppressPlaybackOnUnsuitableOutput(true)` holds until the listener confirms
@@ -210,8 +212,10 @@ Media3 1.9.0 opens neither.
 an unsuitable output or suppressed-too-long ends the span where the audio last moved. A transient
 focus loss closes the span but keeps the wish to play.
 
-Resume, spans, the pull before play, the offer and its throttles, the bare move and the move
-to nowhere, and Stay with its outbox rules are the Apple Watch's (`PlayerRules.kt`,
+Resume, spans, play running on past a file of unknown length, the pull before play, the
+offer and its throttles (the held-listen repeat and `BookAck.ignored` too), the bare move
+and the move to nowhere, and Stay with its outbox rules (a `stay` refused alone sent again
+as a `jump`) are the Apple Watch's (`PlayerRules.kt`,
 `SpanRecorder.kt`, `AckAndOffer.kt`, `Outbox.kt`, `PlayerEngine.stay`; see
 [Apple Watch](apple-watch.md#playing-and-syncing)). That includes audio passed over
 (`Spans.passesOver`, `Spans.end`). Here `SpanRecorder.playingTick` reports a keep
@@ -580,7 +584,8 @@ npm run test:wear    # wear-core's JUnit suites (JDK 17 or later); skips, and pa
 ```
 
 `TimelineTest` reads the same `timeline-ties.json` vectors as the Swift and phone
-tests ([Apple Watch tests](apple-watch.md#tests)). `WatchScreenTest` ports the Swift
+tests ([Apple Watch tests](apple-watch.md#tests)), its `steps`, `skips` and `playsOn`
+cases included. `WatchScreenTest` ports the Swift
 `WatchScreenTests` cases for the Continue status, chapter heading and chapter controls.
 
 After `npx expo prebuild -p android`, from `android/`:
