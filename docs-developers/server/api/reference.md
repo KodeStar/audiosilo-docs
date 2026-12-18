@@ -5866,14 +5866,19 @@ so a copy held that way in one library drops the item from the same series in an
 library the caller can see. Four guards:
 
 - a range that only several books cover together is held by none of them;
-- a book placed by its series number alone holds nothing on a series whose local
-  books number it otherwise: a book of a known work filed at another number, or no
-  known work filed at a number at all (`numberedAlike`);
-- a local series with no community series of its own read borrows, for its holds
-  alone, the one the same series key resolved to in another library, only when their
-  books share an author (`sameAuthor`, compared NFC-normalized). It gets no items of
-  its own. When no library's books show the borrowed series numbered alike, it holds
-  by title only;
+- a book placed by its series number alone holds nothing on a series its local
+  books number otherwise (`numberedAlike`): a book of a known work there is filed
+  at another number, or the series numbers books of known works but none of them
+  is filed at a number. A series that numbers no book of a known work counts as
+  numbering them alike. The guard covers the holds only: the series' own items
+  keep the position rule;
+- a local series with no community series of its own (none read for it) borrows,
+  for its holds only, those the same series key resolved to in other libraries.
+  It borrows one only when their books share an author (`sameAuthor`, names
+  compared NFC-normalized) and no library's books number it otherwise. One
+  numbered otherwise is not borrowed, so the series holds nothing of it, not even
+  by title. A borrowed series gives it no items. When the libraries number books
+  of known works on it but file none of them at a number, it holds by title only;
 - a book never holds a work its own series' items list.
 
 A box set counts as held when every volume inside it is. Only whole-number positions (and ranges starting on one) can be
@@ -5927,8 +5932,9 @@ A console-matched book counts as owned by its recorded work. Changing or unlinki
 (their libraries and shares, `catalog.UserScopes`; the book's main series or one of
 its other series). An item is dropped when the caller can see a copy of that work
 anywhere (from 2.8.0 also a visible book held by its title or series number, read
-from `upcoming_held` in the caller's scopes: a caller who cannot see the holding book
-still sees the item; the `book_released` announcement and the covers read the same),
+from `upcoming_held` in the caller's scopes, so a copy the caller cannot see does not
+count; the covers follow the same rule, while the `book_released` announcement counts
+a copy in any books library),
 and each work is listed once (the first library in sort order). Podcast
 libraries never count. Items come in order: preorders soonest first, then releases
 newest first, then missing volumes by series and position.

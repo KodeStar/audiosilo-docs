@@ -30,9 +30,9 @@ A book on your server counts as yours even before it is matched to the community
 
 Your copy can be in any library you can see. A copy in one library keeps that book off the list for the same series in your other libraries. A copy in a library you can't open doesn't count, so the book is still listed for you.
 
-A series that isn't matched at all in one library can use the match of the same series in another library, but only when the books in both share an author. So a different series that happens to have the same name doesn't hide books from your list.
+A series that isn't matched at all in one library can use the match of the same series in another library, but only when the books in both share an author and no library files a matched book of that series at a different number. So a different series that happens to have the same name doesn't hide books from your list.
 
-Series numbers count only when your books number the series the way the community database does. When a matched book of the series is filed at a different number, numbers count for nothing in that series, and only titles do. A series with no numbered books counts titles only too.
+In your other libraries, a book's series number counts only when your matched books of that series are filed at the numbers the community database gives them. If one is filed at a different number, or none of them is filed at a number, only the book's title counts there. In the book's own library, its number always counts.
 
 ![The Upcoming page: the Missing from your series group with covers and dates](/img/screenshots/web-player/upcoming.png)
 

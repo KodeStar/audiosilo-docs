@@ -2123,12 +2123,12 @@ when its writes move the content generation: [Overview](overview.md#internalstor
 - **`upcoming_held`** *(0104)*: the works a book holds by its title or its series
   number, beyond the work its own key names, as the last classification placed
   it (server#678). Primary key `(library_id, series_key, path, work_id)`, index
-  `idx_upcoming_held_work`. `GET /me/upcoming`, the Upcoming covers and the
-  `book_released` announcement read it beside the work keys
-  (`UpcomingOwnedWorks`), joined to `books` within the caller's scopes, so a
-  removed book holds nothing and a book the caller can't see holds nothing for
-  them. Each run rewrites only the series whose holds changed and drops those of
-  a series gone. No content cache reads it.
+  `idx_upcoming_held_work`. `GET /me/upcoming` and the Upcoming covers read it
+  beside the work keys (`UpcomingOwnedWorks`), joined to `books` within the
+  caller's scopes, so a removed book holds nothing and a book the caller can't
+  see holds nothing for them. The `book_released` announcement reads it the same
+  way across every books library. Each run rewrites only the series whose holds
+  changed and drops those of a series gone. No content cache reads it.
 
 The job's run status is the `upcoming` key of [`server_state`](#server-state).
 The calendar feed adds no table. Its secret is a `tokens` row of kind `feed`
