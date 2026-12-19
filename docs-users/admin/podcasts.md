@@ -26,9 +26,8 @@ Podcasts need an admin to set them up, a Bridge, and the **Podcasts** module.
 
 ![Adding a podcast library](/img/screenshots/admin/library-add-podcasts.png)
 
-The console refuses a folder that holds audiobooks or other audio, and one inside or
-around another library's folder. It checks again if you change the library's folder.
-You can't turn a books library into a podcast library later.
+The console refuses a folder with other audio in it, and one inside or around another
+library's folder. The same rules apply when you change the folder later. You can't turn a books library into a podcast library later.
 
 You can rename a show’s folder. Keep its contents together. At the next scan, followers, settings and saved places follow the show. Downloaded episodes appear then. The others return after the next feed check. If you keep both folders, the original keeps the show.
 

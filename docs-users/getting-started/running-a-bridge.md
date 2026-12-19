@@ -269,7 +269,7 @@ tab, or `OPENAI_API_KEY` in the agent's environment.
 Within about 15 seconds, the **Characters and recaps** card on the Bridge's
 **Status** tab says the agent is **Ready**. If not, the line under it says why.
 
-### Use an OpenAI-compatible endpoint
+### Use an OpenAI-compatible endpoint {/* #use-an-openai-compatible-endpoint */}
 
 The agent can also use any OpenAI-compatible service instead of a subscription:
 the OpenAI API, a router, or Ollama or LM Studio on your network. The service
@@ -412,13 +412,14 @@ The Bridge reads public podcast feeds with no setting. To read a feed on your ow
 network:
 
 1. Allow its address range in the Bridge's environment. Separate several ranges with
-   commas.
+   commas. Allow only what you need, because the setting also covers artwork and
+   episode downloads.
 
    ```yaml
    AUDIOSILO_BRIDGE_PODCASTS_ALLOW_NETWORKS: "192.168.1.20/32"
    ```
 
-   Or set `podcasts.allow_networks` in `config.yaml` in the Bridge's data folder:
+   If you use `config.yaml` in the Bridge's data folder instead, set it there:
 
    ```yaml
    podcasts:
@@ -427,11 +428,10 @@ network:
 
 2. Restart the Bridge.
 3. In the player, [follow the feed by its address](../listening/podcasts.md#following-a-feed-by-its-address).
-   The show then appears in **Shows**. Importing your list again won't add it yet,
-   because an import skips a feed that failed within the last hour.
+   The show then appears in **Shows**.
 
-Allow only what you need, because the setting also covers artwork and episode
-downloads.
+To add it by importing your list again, wait an hour after it last failed. Until then,
+an import skips it.
 
 ## Something not working?
 

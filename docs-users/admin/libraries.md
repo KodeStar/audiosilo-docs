@@ -48,10 +48,9 @@ container and use the path inside the container (see
 
 ### Podcast libraries
 
-[Podcasts](podcasts.md) need a Bridge and the Podcasts module. A podcast library
-needs its own folder. It can't share, contain or sit inside another library's
-folder. Mount the same folder read-write in the Bridge. See
-[Set up a podcast library](podcasts.md#set-up-a-podcast-library).
+[Podcasts](podcasts.md) need a Bridge, the Podcasts module and a library of their own.
+[Set up a podcast library](podcasts.md#set-up-a-podcast-library) says which folders work
+and how to mount one in the Bridge.
 
 Folder detection, book details and exports apply only to **Books** libraries.
 

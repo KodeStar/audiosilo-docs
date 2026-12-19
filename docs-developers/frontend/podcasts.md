@@ -506,13 +506,15 @@ feed..."), and **Follow**.
 #### Follow requests
 
 **Follow requests** (`follow-requests.tsx`) sit under Search and Feed address, as
-"Shows being added". They list every open request, then the ten newest ended ones,
-one row per feed (`requestsByFeed`). The same feed followed by its address and from an
-imported list is two requests on the server. The row is the feed's open request, else
-its newest. A request lists its feed by host only, so the player remembers which feed
-each request it made was for (`src/lib/request-feeds.ts`). It keeps that in memory
-only, since the address may be private, so after a restart each request has its own
-row. Each row has:
+"Shows being added". They list every open request, then the ten newest ended ones.
+
+Requests for the same feed share one row (`requestsByFeed`), which shows the open
+request, else the newest. The server lists a request's feed by host only, so
+`src/lib/request-feeds.ts` remembers the feed of each request this player made. It keeps
+them in memory only, because an address may be private. After a restart, each request
+has its own row.
+
+Each row has:
 
 - its name (`requestLabel`): the added show's title from the library's show list,
   else the request's `title` (a directory result's, or an imported list's), else
@@ -586,18 +588,17 @@ Cancelled.
 
 - The rows are read live against the follow requests (`liveImportRows`). A queued
   row whose request ended `done` reads Following, one that ended `cancelled` reads
-  Cancelled, and otherwise it reads Couldn't add with the request's error. A
-  `recently_failed` row takes the error of the failed request it names.
+  Cancelled, and otherwise it reads Couldn't add with the request's error.
 - A Couldn't add row carries its reason (`importRowReasonKey`). That is the failed
-  request's words when the requests list it, else the row's code. `recently_failed`
-  reads "It couldn't be added a short while ago."
+  request's words when the requests list it (for `recently_failed`, the request the row
+  names), else the row's code. `recently_failed` then reads "It couldn't be added a short
+  while ago."
 - A row that is Couldn't add or Cancelled, and whose address the file holds
   (`outlineFeeds`, `rowFeedUrl` in `opml-feeds.ts`), has its own **Try again**
   (`canRetryRow`, `retryRow`), unless only a change elsewhere can help
   (`PERMANENT_REFUSALS` in `opml-waves.ts`: `privacy_conflict`, `invalid_feed_url`,
-  `blocked_address` and the account refusals). That is a single follow by that address,
-  which the server always tries again. It sends the list's name for the show as `title`.
-  Its answer stands over the waves' row (`withRetries`).
+  `blocked_address` and the account refusals). What it sends is in
+  [The import waves](../bridge/podcasts.md#the-import-waves).
 - A queued row whose request was dismissed since it ended (in the requests list,
   or on another device) keeps the state it ended in (`withEndedRequests`).
 - A row's Private feed badge shows only when it has a usable feed (not `invalid` or
@@ -791,6 +792,6 @@ The server's goldens are copied byte-identical into
 - **`use-opml-import.test.tsx`** covers its hook.
 - **`find-shows-model.test.ts`**, **`podcast-requests.test.ts`**,
   **`request-feeds.test.ts`** and **`paths.test.ts`** cover the rules.
-- Component tests cover the page and its gating (an admin's reasons included), the search and result rows, the
-  artwork retry, the feed address, the follow requests, the import panel, the web
-  picker, export, the Shows mode's actions and the check button.
+- Component tests cover the page and its gating (an admin's reasons included), the
+  search and result rows, the artwork retry, the feed address, the follow requests, the
+  import panel, the web picker, export, the Shows mode's actions and the check button.
