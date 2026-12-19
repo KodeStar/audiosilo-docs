@@ -203,7 +203,7 @@ see [Runs started when books are added](health.md#runs-started-when-books-are-ad
 - **Check for upcoming releases** is on by default. The server checks your series
   daily for preorders, recent releases and missing books. Choose **Check now**
   to run the full check on demand. If a full check is already running, your
-  request joins it. The row shows the result when the check finishes.
+  request joins it. The row reads **Checking...** until the result is in.
   Listeners (except kids) see the books on [Upcoming releases](../listening/upcoming.md), and you can
   get a [notification](notifications.md#what-to-send). A calendar app in the
   cloud, like Google Calendar, needs a public HTTPS **Public address** with a

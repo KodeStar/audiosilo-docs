@@ -1618,22 +1618,28 @@ guide: [Upcoming releases](/users/listening/upcoming).
   list's `entryLine` and the face-out note show "Out Nov 12, 2026" in place of
   "Not in your library". Otherwise the ghost shows its year. A rail work the
   server placed no book at takes a series book the server placed nowhere, first
-  by `work_id`, else by its title (`sameSeriesTitle`, with the prefixes
-  `seriesTitlePrefixes` gives for the rail's name and the book's own series),
-  by the server's title match in
-  [What counts](../server/api/reference.md#upcoming-releases): an exact title
-  before a loose one (`titledWorkOf`), never a book whose `work_id` is another
-  rail work's or whose exact title is. Unlike the server's fallback, a book
-  with a series number or a `work_id` the rail doesn't list is placed by title
-  too.
-  `readSeriesTitle` reads a title as the server's `readTitle` does, the trailing
-  series name included: after the prefix cut and the "Book N" drop, a series
-  name ending what is left, as whole words after another word
-  (`seriesTitleSuffix`, a combining mark part of its word by `WORD_CHAR`), is
-  cut when something stays.
-  So an unmatched "Diary of a Wimpy Kid: Hard Luck (Book 8)" or "Hard Luck -
-  Diary of a Wimpy Kid, Book 8" is the Hard Luck entry, not a ghost beside an
-  extra spine.
+  by `work_id`, else by its title. So an unmatched "Diary of a Wimpy Kid: Hard
+  Luck (Book 8)" or "Hard Luck - Diary of a Wimpy Kid, Book 8" is the Hard Luck
+  entry, not a ghost beside an extra spine.
+- **Titles on series pages.** `src/lib/series-title.ts` reads a title by the
+  server's rules in [What counts](../server/api/reference.md#upcoming-releases) and
+  [A title's number](../server/api/reference.md#a-titles-number), so the page and
+  Upcoming hold the same books. Its tests run the server's vectors in the same order,
+  so change the two together.
+  - **A book's place** is `bookSeriesPlace`: its own series number, else, for a book
+    in one series, the "Book N" its title states (`seriesTitlePosition`). The page's
+    order, numbers and local gaps go by it, and so do an author page's shelves.
+  - **The work a title names** is `titledWorkOf`'s: the first it names exactly, else
+    the first it names loosely (`sameSeriesTitle`). A book with a `work_id` is never
+    placed by title. A book with a place goes only to a work at that number. One only
+    its title numbers goes first to the work of its whole title, wherever that sits
+    (`wholeTitleWork`), and to an unnumbered work when none sits at its number.
+  - **A rail of another name** ("City Watch" shown on "Discworld", by
+    `sameSeriesName`) counts otherwise, so a book's place limits nothing there.
+  - **Reading orders.** Titles are read against the order the series is numbered by
+    (`numberingOrder`), whichever order the page shows. A work only the shown order
+    lists comes after, at any number.
+  - **A copy on another server** goes by its title too, with its own number ignored.
 - **Kids and demo.** A kid gets no rail, You section, cover or calendar row, and
   the route shows the "not here" state. A demo account reads the list like anyone
   else. Its calendar row explains that it can't subscribe, and asks nothing.

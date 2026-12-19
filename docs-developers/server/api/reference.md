@@ -3291,10 +3291,14 @@ Expanse!`). Each entry gets at most one book, the first that applies:
    stale; never a new upstream call, so placement doesn't change with a restart);
 3. in an alternate order, the book the main view placed for the same work;
 4. a book of a series named like this view (the rail's or ordering's own name)
-   whose `series_index` equals the entry's numeric position. An entry at a range
+   whose position equals the entry's numeric position. The position is the book's
+   `series_index`, else the "Book N" its title states
+   ([A title's number](#a-titles-number), from 2.8.0). An entry at a range
    (`"1-3"`) takes a book at that same range (`series_index` 1,
    `series_index_end` 3); an entry at one number takes a book at it, else a book
-   whose range starts there.
+   whose range starts there. A book numbered by its `series_index` comes before one
+   only its title numbers. A book only its title numbers, whose whole title is an
+   entry's, is at that entry instead, whatever the number.
 
 A book known to be a particular work is placed by that identity only, never by
 its number, so a novella numbered like the next volume holds no slot. When two
@@ -5831,33 +5835,44 @@ doesn't hold is:
   or recent release already.
 
 A book whose community work is known holds that work's entry (a range: every entry
-inside it), whatever its own series number says; a book whose work isn't known holds
-the entry at its own series number. From 2.7.0, a book with no known work, no
-console match and no series number holds the member its title names (the title
-fallback, `upcoming.titleMatch`):
+inside it), whatever its own series number says. A book whose work isn't known holds
+the entry at its position: its own series number, else the one
+[its title states](#a-titles-number). From 2.7.0, a book with no known work, no
+console match and no series number of its own holds the member its title names (the
+title fallback, `upcoming.titleMatch`), and goes by its position only when its title
+names none:
 
 - **Keys.** A title's key is its letters and digits, lower case
-  (`match.SeriesKey`). Its rest is the key with the longest series prefix cut
-  (the community series' name and the book's own series name, each with and
-  without a leading "The"), then a trailing "Book N" dropped, then a series
+  (`match.SeriesKey`). Its rest (`meta.ReadSeriesTitle`) is the key with the longest
+  series prefix cut (the community series' name and the book's own series name, each
+  with and without a leading "The"), then a trailing "Book N" dropped, then a series
   name (one of the same prefixes) that ends what is left cut too, when
-  something stays (`upcoming.seriesSuffix`). It counts only as whole words
+  something stays. The prefix counts only as whole words, except in a script written
+  without spaces. The ending name counts only as whole words
   after another word of the title before its "Book N", whatever joins them
   (" - ", ": ", ", ", a space), and a combining mark is part of its word, so a
   decomposed (NFD) title reads as its NFC spelling. So "Hard Luck - Diary of a
   Wimpy Kid, Book 8" has the rest `hardluck` and Book 8, while "Wing" in
   "Redwing" or a name mid-title ("Hard Luck: Diary of a Wimpy Kid Extras") is
   never cut. "Book N" counts only as a word of its own followed by nothing but
-  punctuation: "(Book 8)", ", Book #8." and "Book 8" carry 8, "Notebook 2" and
-  "Book Five" none.
+  punctuation: "(Book 8)", ", Book #8." and "Book Eight" carry 8, "Notebook 2"
+  none.
 - **Exact** when the two keys are equal. **Loose** when the rests are equal and
-  not empty, the two titles carry no different Book numbers, and a book whose
+  not empty (or both titles are the series' name and the same number alone, as "The
+  Primal Hunter: Book Two" is), the two titles carry no different Book numbers, and a book whose
   title carries Book N names only a member at position N or with no position
   (never a range). A bare number is never dropped, so "Primal Hunter 15" never
   names "Primal Hunter 16".
 - **One work per book.** The first member the title names exactly, in any of
   the local series' community series in their order, else the first it names
   loosely. That work is held in every series that lists it.
+- **A title that states a position** names a member in this order:
+  1. the member of that whole title, "Book N" included, wherever it sits
+     (`meta.WholeTitleWork`). "The Lion Mistress: Book 3" is number 7 of The Eburosi
+     Chronicles, since the 3 is its trilogy's. Of several works of that title, it is
+     the one at the stated number, else the title names none;
+  2. a member at the stated number;
+  3. an unnumbered member, when no series has one at that number.
 
 So "Diary of a Wimpy Kid: Hard Luck (Book 8)" and "Hard Luck - Diary of a Wimpy
 Kid, Book 8" hold "Hard Luck" at 8, and
@@ -5866,31 +5881,57 @@ that title. The player's series page places a book the server didn't place by
 the same title match
 ([Upcoming releases](../../frontend/state-and-data.md#upcoming-releases)).
 
-**Held across libraries (2.8.0, server#678).** Beyond its own work, each book holds
-the works the last classification placed on it by title or by series number. The job
+A box set counts as held when every volume inside it is. Only whole-number positions (and ranges starting on one) can be
+`missing`: a novella at 2.5 is never a gap, though it is a preorder or a release
+like any other member.
+
+#### A title's number
+
+From 2.8.0, a book with no series number of its own, in one series only, takes the
+whole "Book N" its title states as its position there (`meta.BookPosition`,
+`meta.TitlePosition` in `internal/meta/seriestitle.go`). A book's own number always
+wins. Upcoming and `/meta`'s [`local`](#owned-entries-local) both go by this position.
+The stored `series_index` doesn't change.
+
+N is up to three digits, or `one` to `twenty` in English. "Diary of a Wimpy Kid, Book
+8", "Hard Luck (Book Eight)" and "Hard Luck (Book 8) - Diary of a Wimpy Kid" all state
+8. A wrong position would hide a release the listener lacks, so an unclear title states
+none:
+
+- The "Book N" must end the title, or have only the series' name after it, and be one
+  whole number. "Book 2.5", "Book 1 & 2" and "Books 1-3" state none.
+- A separator, the series' name or nothing must come before it. "The Jungle Book 2" is a title.
+- In a title of several parts, the last part before the number must be the series'
+  name, or the series' name must begin the title with one part between them. Otherwise
+  the number may be another series'. "Star Wars: Dark Force Rising (The Thrawn Trilogy,
+  Book 2)" states none in Star Wars.
+- Another count ("1 of 5", "Era 2"), a box set or an omnibus before it means it states
+  none, unless the count is in the series' own name ("Mistborn: Era 2").
+
+#### Held across libraries
+
+From 2.8.0, beyond its own work, each book holds
+the works the last classification placed on it by title or by position. The job
 stores them in `upcoming_held` ([data model](../data-model.md#upcoming-releases)),
 so a copy held that way in one library drops the item from the same series in another
 library the caller can see. Four guards:
 
 - a range that only several books cover together is held by none of them;
-- a book placed by its series number alone holds nothing on a series its local
-  books number otherwise (`numberedAlike`): a book of a known work there is filed
-  at another number, or the series numbers books of known works but none of them
-  is filed at a number. A series that numbers no book of a known work counts as
+- a book placed by its position alone holds nothing on a series its local
+  books number otherwise (`numberedAlike`): a book of a known work there has another
+  position (its own number or its title's), or the series numbers books of known works
+  but none of them has a position. A series that numbers no book of a known work counts as
   numbering them alike. The guard covers the holds only: the series' own items
   keep the position rule;
 - a local series with no community series of its own (none read for it) borrows,
   for its holds only, those the same series key resolved to in other libraries.
   It borrows one only when their books share an author (`sameAuthor`, names
-  compared NFC-normalized) and no library's books number it otherwise. One
-  numbered otherwise is not borrowed, so the series holds nothing of it, not even
-  by title. A borrowed series gives it no items. When the libraries number books
-  of known works on it but file none of them at a number, it holds by title only;
+  compared NFC-normalized) and no library files a book of a known work at another
+  number. One filed otherwise is not borrowed, so the series holds nothing of it, not
+  even by title. A borrowed series gives it no items. When the libraries hold books of
+  known works on it but none of them shows it numbering those books alike, it holds by
+  title only;
 - a book never holds a work its own series' items list.
-
-A box set counts as held when every volume inside it is. Only whole-number positions (and ranges starting on one) can be
-`missing`: a novella at 2.5 is never a gap, though it is a preorder or a release
-like any other member.
 
 ### `GET /api/v1/me/upcoming`
 
@@ -7145,7 +7186,21 @@ rename that keeps the root skips the check, and overlaps already stored are
 only logged at start. This also applies when moving a books root over a
 podcast root. Two books libraries may share a folder or nest one inside the
 other (their books are then listed twice, once in each): the server allows it,
-and from 2.7.0 the console's Add library and folder edit ask first. Podcast libraries stay in this admin list regardless of the
+and from 2.7.0 the console's Add library and folder edit ask first.
+
+From 2.8.0 a podcasts library on a folder that already holds audio is
+`409 folder_has_books`, and nothing is created (`library.CheckPodcastRoot`):
+
+- An empty or missing folder is allowed. So is one whose audio is all in show
+  folders, the top-level folders with a `feed.json` in them.
+- The server runs the overlap check first, so a folder another library uses answers
+  `root_overlaps`.
+- The walk looks at most 4 folders deep, at 10,000 entries and for 5 seconds. It
+  skips hidden folders, links to folders and a NAS's own folders (a recycle bin,
+  snapshots). The server allows a folder it can't read or can't finish reading in
+  that time.
+
+Podcast libraries stay in this admin list regardless of the
 player gate; book detection/export and admin book tools require books libraries
 (`409 not_book_library` where applicable).
 
@@ -7170,8 +7225,9 @@ omitted `scan_schedule`, `ignore_patterns`, `metadata_source` or
 schedule or the ignore rules (`sort_order` is managed via `/order`).
 
 Sending the existing `kind` is accepted; a different kind is
-`400 kind_immutable`. Root changes enforce the same `409 root_overlaps` rule
-as create.
+`400 kind_immutable`. Root changes enforce the same `409 root_overlaps` and
+`409 folder_has_books` rules as create. An edit that keeps the folder is never
+checked for audiobooks.
 
 A library the server's config declares (`config.yaml`; no environment variable
 declares one) keeps the name and
@@ -11348,7 +11404,8 @@ changed setting with its old and new value.
 
 *Admin.* Every [managed module](../modules.md), in the order the console lists them,
 with where it stands. The console's Settings > Modules reads this (every 15 seconds,
-and after each settings save).
+and after each settings save). An admin's player reads it to say
+[why Add shows is unavailable](../../frontend/podcasts.md#the-page).
 
 ```json
 {

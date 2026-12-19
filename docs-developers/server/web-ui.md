@@ -1033,7 +1033,7 @@ scan settings:
 - `features/libraries/scan-settings.ts` converts between the form and
   `scan_schedule` and `ignore_patterns`;
 - an `invalid_schedule`, `invalid_pattern` or `invalid_metadata_source` error
-  lands on its field;
+  lands on its field, and `folder_has_books` on the folder;
 - "Book details come from" (`metadata_source`). A change refetches the
   library's books and the Health issues, since the server re-resolved them.
   From 2.7.0 its saved toast says the books now take the new source, or, when
@@ -1512,6 +1512,17 @@ there asks first.
   read-only Transcoding topic read `GET /admin/system`. In mirror mode,
   Metadata's status row shows the local copy's state, links to
   Health > System, and follows it with `useMirrorPoll` while it is busy.
+- **Metadata's upcoming check.** Check now (`useUpcomingCheck`, `use-upcoming-check.ts`)
+  calls [`POST /admin/upcoming/check`](api/reference.md#post-apiv1adminupcomingcheck).
+  The status line reads "Checking..." and the button is held until one of these:
+  - the settings, read every 5 seconds (`UPCOMING_CHECK_POLL_MS`), hold a run
+    recorded since the press, a failed one included;
+  - the request fails;
+  - the check is switched off;
+  - 10 minutes pass (`RUN_WATCH_MS`).
+
+  The wait is kept in the query cache, so it survives leaving the topic. A reload
+  forgets it, since the server doesn't say that a check is running.
 - **Metadata's Source card** is a two-column radio `SettingsForm` field for
   `metadata.mode` (`METADATA_MODES`), a restart setting.
 - **Metadata's Danger zone** (`clear-matches.tsx`, the shared

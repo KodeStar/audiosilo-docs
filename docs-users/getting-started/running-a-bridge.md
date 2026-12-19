@@ -406,17 +406,32 @@ once.
   proxy as local. If you do anyway, the proxy itself must accept only local
   connections.
 
-### Feeds on your local network
+### Feeds on your local network {/* #feeds-on-your-local-network */}
 
 The Bridge reads public podcast feeds with no setting. To read a feed on your own
-network, allow its address range in the Bridge's environment, then restart it:
+network:
 
-```yaml
-AUDIOSILO_BRIDGE_PODCASTS_ALLOW_NETWORKS: "192.168.1.20/32"
-```
+1. Allow its address range in the Bridge's environment. Separate several ranges with
+   commas.
 
-Separate several ranges with commas. Allow only what you need, because the
-setting also covers artwork and episode downloads.
+   ```yaml
+   AUDIOSILO_BRIDGE_PODCASTS_ALLOW_NETWORKS: "192.168.1.20/32"
+   ```
+
+   Or set `podcasts.allow_networks` in `config.yaml` in the Bridge's data folder:
+
+   ```yaml
+   podcasts:
+     allow_networks: ["192.168.1.20/32"]
+   ```
+
+2. Restart the Bridge.
+3. In the player, [follow the feed by its address](../listening/podcasts.md#following-a-feed-by-its-address).
+   The show then appears in **Shows**. Importing your list again won't add it yet,
+   because an import skips a feed that failed within the last hour.
+
+Allow only what you need, because the setting also covers artwork and episode
+downloads.
 
 ## Something not working?
 

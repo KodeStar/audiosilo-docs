@@ -854,15 +854,16 @@ OPML codes (`opml_rate_limited`, `opml_busy`, `opml_limit`, `invalid_opml`,
   `429 checked_recently` and `bridge_unavailable` have their own wording. The
   button and its timings are in
   [Check for new episodes](../frontend/podcasts.md#check-for-new-episodes).
-- **Copy** never shows the server's English and never says "Bridge". It covers
-  all six locales.
+- **Copy** never shows the server's English. It covers all six locales. It never says
+  "Bridge", except in the words only an admin reads (`podcasts.find.admin.*` and
+  `podcasts.requests.reason.localAddressAdmin`; `locales.test.ts` checks both rules).
   - Refusals read through `find-shows-model.ts`.
   - A failed request's `error.code` reads through `requestReasonKey`
     (`podcast-model.ts`). `dns`, `timeout`, `tls` and `network` say the feed could
     not be reached. Then there are `not_a_feed` and `not_a_podcast`; `gone`
     (410); `http_404` (nothing at that address); `http_401`/`http_403` (refused)
     and other `http_*`; `blocked_address` (a local network the server may not
-    reach); and `too_large`. `request_expired` and `feed_secret_missing` ask to
+    reach; an admin reads which Bridge setting allows it); and `too_large`. `request_expired` and `feed_secret_missing` ask to
     follow again.
   - An import row's reason (`importRowReasonKey`) is its request's when the
     requests list it, else its own code's. `recently_failed` says it failed within
@@ -916,8 +917,9 @@ or on another device, keeps the state it ended in (`withEndedRequests`) and is
 never read as queued again.
 
 **A row that could not be added** has its own **Try again**. That is an `error`
-row, `recently_failed` included, or a row whose request ended `cancelled`. Try
-again is a single `POST /podcasts/follow` by address, which the server always
+row, `recently_failed` included, or a row whose request ended `cancelled`. A refusal
+only a change elsewhere can fix has none (`privacy_conflict`, `invalid_feed_url`,
+`blocked_address` and the account refusals). Try again is a single `POST /podcasts/follow` by address, which the server always
 tries again. It sends the row's name from the list as `title`, under the same
 flag rule as any follow.
 
