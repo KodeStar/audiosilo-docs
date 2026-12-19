@@ -977,13 +977,13 @@ stops saying removing, and a Remove tapped then is a new one, asked at that tap.
 unknown, from an older phone or a copy from before 2.7.0, it takes the copy as before.
 
 The watch's own Download button and Try again stamp a copy by the watch's clock, which can run
-ahead of the phone's. If a first Remove finds the listed copy's `added_at` later than the phone's time, its
-`asked_at` is one second after that stamp, not the time of the tap (`askedOver` in
-`watch-rows.ts`). The Remove then takes that copy, and still leaves one the watch adds
-later. The phone can't detect a watch clock that runs behind, so it makes no correction for one.
+ahead of the phone's. When the listed copy's `added_at` is later than the phone's time, a first
+Remove sets its `asked_at` to one second after that stamp (`askedOver` in `watch-rows.ts`). The
+Remove then takes that copy, and still leaves one the watch adds later. The phone can't detect a
+watch clock that runs behind, so it makes no correction for one.
 
 On iOS each `book` and `remove` transfer also carries a random `transfer_id`, which the native link
-adds and the watch ignores ([Delivered or not](#the-watch-in-downloads)).
+adds and the watch ignores ([The watch in Downloads](#the-watch-in-downloads)).
 
 The watch keeps a `remove` on disk from its arrival until its turn (`held-books.json`), and those
 a kill left behind are finished at launch once an account is signed in (`takeLeftoverRemoves`). It
@@ -1066,8 +1066,8 @@ restart the first Send can pair that watch again.
 **Removing a connection cancels its setup.** It clears the connection's password stamp, and like
 a password change it invalidates queued or in-flight setup work in `send.ts`, stopping a book
 waiting behind the cancelled pair. Both then call the native link's `cancelPair` with the account.
-Neither waits for its answer, which can take 5 seconds, because the link keeps the cancellation
-itself for 600 seconds, the pairing token's life.
+Neither waits for its answer, because the link keeps the cancellation itself for up to 600 seconds,
+the pairing token's life.
 
 - On iOS, `WatchLink.cancelPair` cancels that account's undelivered pair transfers and any pending
   `sendMessage` fallback. It also clears the matching retained context. It checks again on session
@@ -1130,11 +1130,12 @@ The watch only says what it holds now, and `transferUserInfo` answers nothing, s
 - **Delivered or not:** the native snapshot's `outstanding` holds the undelivered `book`s and
   `remove`s, never a `pair` (it holds a token). One the system reports failed stays listed (`failed`)
   for the run, and the ledger row keeps it (`send_failed`, `remove_failed`, cleared by the next send
-  or Remove), so after a restart it doesn't read as delivered. The system also reports an error for
-  a `book` or `remove` the link cancelled itself, to move it behind a new `pair`. That is no failure, so `RowTransfers.swift` gives every transfer its own `transfer_id`, the copy sent
-  in a cancelled one's place included, and remembers the ids it cancelled. The system may report a
-  transfer with another object than the one cancelled, so the object can't identify it. The ids last
-  for the run. After a restart, an error for a book whose copy is still outstanding is no failure either.
+  or Remove), so after a restart it doesn't read as delivered.
+- **On iOS, an error for a transfer the link cancelled itself is no failure.** The link cancels a
+  `book` or `remove` to send a copy of it behind a new `pair`. `RowTransfers.swift` knows the
+  cancelled one by its `transfer_id`, since the system may report a different object from the one
+  cancelled. It keeps those ids for the run only, so an error is no failure either while another
+  transfer of the same row is outstanding.
 - **A book that could not go** offers Send again and **Stop showing** (`rowActions`, `dismiss`), which
   drops the ledger row. It has no Remove, since the watch never got that copy. If the watch holds an
   earlier copy, the row then shows that one, with its own Remove.

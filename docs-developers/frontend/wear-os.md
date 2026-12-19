@@ -605,10 +605,11 @@ One inexact alarm, allowed while idle, wakes the sweep for the earliest of those
 `PairPruneBootReceiver` then runs the sweep, which sets it again. That receiver is on only while
 the alarm is set (`PruneAlarm`), so a phone with nothing to clean up doesn't start the app at boot.
 
-A sweep that fails or gets no answer is tried again after 1, 2, 4, 8, 16 and 32 minutes. When the
-sixth retry fails too, the boot receiver goes off, unless a send or a sweep has set a new deadline
-meanwhile. Left on, it would start the app at every boot on a phone whose Wearable service is gone.
-The next send, or an item still held at the app's next start, turns it on again.
+When the alarm's sweep or the boot receiver's fails or gets no answer, the phone tries again, waiting
+1, 2, 4, 8, 16 and then 32 minutes. If the sixth retry fails too, the phone turns the boot receiver
+off, so a phone whose Wearable service is gone doesn't start the app at every boot. It leaves the
+receiver on if a send or another sweep has set a new deadline meanwhile. Otherwise the next send, or
+an item still held at the app's next start, turns it on again.
 
 **What the phone refuses to send** is what the watch would refuse to take (`WearRules.slot` in
 the phone's module). Each send needs a nonempty `sent_at`. A `pair` needs a nonblank
@@ -622,20 +623,18 @@ item read back is no message.
 ### Cancelled setups
 
 [Removing a connection or changing its password](apple-watch.md#order-and-pairs-on-the-phone) calls
-`WearLink.cancelPair` with the account, `<server_id>.<user_id>`. It deletes every `pair` item held
-for that account, whichever watch it is for, and no other account's. A pair for that account still
-waiting in `send` is refused with `ERR_PAIR_CANCELLED`, and the undelivered pair it was to replace
-on that watch is deleted too.
+`WearLink.cancelPair` with the account, `<server_id>.<user_id>`. It deletes that account's `pair`
+items, whichever watch they are for. If a pair for the account is still waiting in `send`, `send`
+refuses it with `ERR_PAIR_CANCELLED`. It also deletes the undelivered pair that one was to replace,
+whichever account that is for, since `send.ts` already counts it as replaced.
 
-The phone stores the cancellation for 600 seconds, the pairing token's life, across app restarts.
+The phone keeps the cancellation across app restarts, for the pairing token's life or until `send`
+accepts the account's next pair, which the cancellation would otherwise delete too. It matches held
+pairs by account alone, never by time, so a change to the phone's clock doesn't spare one.
+
 `cancelPair` waits 5 seconds at most and never fails. If the Wearable service gives no answer, the
-next read of the phone's own items carries the cancellation out (`ownItems`, at a snapshot, a send,
-a receipt or a sweep). The retry alarm runs that sweep a minute later. No retry is set when the last
-sweep left nothing to clean up, or when the Wearable API isn't available and no alarm was set.
-
-Held pairs are matched by account alone, never by time, so a change to the phone's clock doesn't
-spare one. The account's next pair that `send` accepts ends the cancellation, which would
-otherwise delete that pair as well.
+next read of the phone's own items (`ownItems`) carries the cancellation out. The phone also sets a
+retry alarm for a minute later, unless it knows of nothing to clean up.
 
 ## The phone in Downloads
 

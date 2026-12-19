@@ -543,10 +543,9 @@ modules/audiosilo-player/ios/SelfCheck/run.sh
 
 ### The watch Core
 
-This needs no Simulator either. SwiftPM builds `targets/watch/Core/`,
-`targets/watch/Net/APIClient.swift` and the phone's `modules/audiosilo-watch/ios/RowTransfers.swift`
-through `watch-core/` and runs their XCTest on the host. It skips,
-and passes, without `swift`, and CI's `watch.yml` runs it on a macOS runner. See [Apple Watch](apple-watch.md#tests).
+This needs no Simulator either. SwiftPM builds [the watch's pure sources](apple-watch.md#the-core-boundary)
+through `watch-core/` and runs their XCTest on the host. It skips, and passes, without `swift`, and
+CI's `watch.yml` runs it on a macOS runner. See [Apple Watch](apple-watch.md#tests).
 
 ```sh
 npm run test:watch

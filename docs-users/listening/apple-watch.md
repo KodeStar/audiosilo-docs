@@ -127,7 +127,7 @@ With no files ready yet, the book may be waiting for your server to finish anoth
 
 A row can lag behind the watch's own screen. With AudioSilo closed on the watch, the percentage moves only as each file arrives. If a row says it couldn't download or reach the watch, tap **Send again**. Send again shows only while your server can still make the watch's copy.
 
-If you no longer want a book that couldn't reach the watch, tap the cross, **Stop showing**, and its row goes from the list.
+If you no longer want a book that couldn't reach the watch, tap the cross (**Stop showing**) on its row to take it off the list.
 
 To take a book off the watch, tap **Remove** on its row and confirm, then open AudioSilo on the watch. You keep your place, and you can send the book again later.
 
