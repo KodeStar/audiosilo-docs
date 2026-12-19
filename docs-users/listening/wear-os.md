@@ -111,6 +111,8 @@ Each row says how far the book has got: sent, delivered to your watch, waiting o
 
 If your watch was away from your phone for a week or more, it may ignore the books you sent and the removals you asked for in that time. Tap **Send again** or **Remove** to ask again. Send again shows only while your server can still make the watch's copy.
 
+If a row says it couldn't reach your watch, tap **Send again**. If you no longer want the book, tap the cross (**Stop showing**) to take its row off the list.
+
 ![On your watch in Downloads on an Android phone: one book downloading to the watch, one preparing on the server](pathname:///img/screenshots/wear/phone-downloads-preparing.png)
 
 To take a book off the watch from your phone, tap **Remove** on its row. If the book is playing on the watch, it stops. You keep your place in the book.
