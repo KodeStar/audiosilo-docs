@@ -16,9 +16,9 @@ page is the map.
 |---|---|
 | The watch app | `targets/watch/` (Swift, not bundled by Metro) |
 | Pure rules | `targets/watch/Core/` |
-| Host tests | `watch-core/` (SwiftPM, with symlinks under `Sources/` to `Core/` and `Net/APIClient.swift`) |
+| Host tests | `watch-core/` (SwiftPM, with symlinks under `Sources/` to `Core/`, `Net/APIClient.swift` and the phone's `RowTransfers.swift`) |
 | The watch's end of the messages | `targets/watch/Phone/PhoneLink.swift`, `Core/PhoneMessages.swift` |
-| The phone's module | `modules/audiosilo-watch` (its `ios/` half; the `android/` half is [Wear OS](wear-os.md)): `WatchLink.swift`, `AudiosiloWatchModule.swift`, the `AudiosiloWatchAppDelegateSubscriber` |
+| The phone's module | `modules/audiosilo-watch` (its `ios/` half; the `android/` half is [Wear OS](wear-os.md)): `WatchLink.swift`, `RowTransfers.swift`, `AudiosiloWatchModule.swift`, the `AudiosiloWatchAppDelegateSubscriber` |
 | The phone's TS surface | `src/watch/`: `watch-model.ts` (messages and visibility, pure), `watch-rows.ts` (the Downloads rows, pure), `watch-ledger.ts`, `send.ts`, `use-watch.ts`, `watch-store.ts`, `original-quality.ts` and `watch-quality-dialog.tsx` (the quality choice), `link.native.ts` (iOS and Android), and `link.ts` (the no-op for web) |
 | The phone's UI | `src/components/account/watch-card.tsx` (`WatchCard`), `src/components/downloads/watch-section.tsx`, the `'watch'` action in `src/components/library/books/book-actions.tsx` |
 | The scheme | `plugins/withWatchScheme.js` |
@@ -57,9 +57,10 @@ home names as the phone.
 ## The Core boundary
 
 `targets/watch/Core/` imports only Foundation, so `watch-core/` can compile it on the host. It also
-compiles `Net/APIClient.swift`, which uses only Foundation and Core. No Core file uses `APIClient`.
-The rest of `Net/`, with `Storage/`, `Phone/`, `Playback/` and `UI/`, is the platform shell around it,
-and only Xcode compiles that.
+compiles `Net/APIClient.swift`, which uses only Foundation and Core, and the phone's
+`RowTransfers.swift`, which uses only Foundation. No Core file uses `APIClient`. The rest of `Net/`,
+with `Storage/`, `Phone/`, `Playback/` and `UI/`, is the platform shell around it, and only Xcode
+compiles that.
 
 The watch is a **hand port** of the rules it shares with the player, so a change to one of
 these changes both sides, with tests on both:
@@ -659,8 +660,8 @@ still takes it ([`pair`](#pair-phone-to-watch)).
 npm run test:watch    # swift test on watch-core/; skips, and passes, without swift
 ```
 
-`.github/workflows/watch.yml` runs it on a macOS runner when `targets/watch/**`, `watch-core/**`
-or the script change, since the Linux `ci` job has no Swift toolchain.
+`.github/workflows/watch.yml` runs it on a macOS runner when `targets/watch/**`, `watch-core/**`,
+`modules/audiosilo-watch/ios/**` or the script change, since the Linux `ci` job has no Swift toolchain.
 `TimelineTests`, the phone's Jest tests and Wear's JUnit tests all read
 `watch-core/Tests/WatchCoreTests/Fixtures/timeline-ties.json`, the
 [tie rule's shared vectors](playback.md#the-tie-rule). The watches also run its
@@ -672,6 +673,7 @@ timeline, spans, the outbox, acks and offers, addresses, message decoding and en
 the download percent (`DownloadProgress`), a refused start (`StartRefusal`), `AccountRules` and
 `JSONFile.load`, the shared download check (`DownloadProbeTests`), staged download events and
 orphan folders (`DownloadIndexJoinTests`) and overlapping interruptions (`InterruptionResumeTests`).
+`RowTransfersTests` covers which of the phone's transfers count as failed.
 `WatchScreenTests` covers the Continue status, chapter headings and chapter
 controls, a blank title falling back to the folder name, `TitleRefresh`, old flat Continue rows,
 and a failed item read that keeps the book's details while taking the new progress.
@@ -974,6 +976,15 @@ so a copy the watch added at 12:00 stays. Once the phone sees that copy in `watc
 stops saying removing, and a Remove tapped then is a new one, asked at that tap. With either time
 unknown, from an older phone or a copy from before 2.7.0, it takes the copy as before.
 
+The watch's own Download button and Try again stamp a copy by the watch's clock, which can run
+ahead of the phone's. If a first Remove finds the listed copy's `added_at` later than the phone's time, its
+`asked_at` is one second after that stamp, not the time of the tap (`askedOver` in
+`watch-rows.ts`). The Remove then takes that copy, and still leaves one the watch adds
+later. The phone can't detect a watch clock that runs behind, so it makes no correction for one.
+
+On iOS each `book` and `remove` transfer also carries a random `transfer_id`, which the native link
+adds and the watch ignores ([Delivered or not](#the-watch-in-downloads)).
+
 The watch keeps a `remove` on disk from its arrival until its turn (`held-books.json`), and those
 a kill left behind are finished at launch once an account is signed in (`takeLeftoverRemoves`). It
 handles each in its turn, behind any sign-in (`AppModel.receive`,
@@ -1054,16 +1065,24 @@ restart the first Send can pair that watch again.
 
 **Removing a connection cancels its setup.** It clears the connection's password stamp, and like
 a password change it invalidates queued or in-flight setup work in `send.ts`, stopping a book
-waiting behind the cancelled pair.
-On iOS, `WatchLink.cancelPair` cancels that account's undelivered pair transfers and any pending
-`sendMessage` fallback. It also clears the matching retained context. It remembers the
-cancellation for 600 seconds and checks again on session activation, including after a watch
-switch. The listener can start a fresh setup after re-adding the account.
+waiting behind the cancelled pair. Both then call the native link's `cancelPair` with the account.
+Neither waits for its answer, which can take 5 seconds, because the link keeps the cancellation
+itself for 600 seconds, the pairing token's life.
+
+- On iOS, `WatchLink.cancelPair` cancels that account's undelivered pair transfers and any pending
+  `sendMessage` fallback. It also clears the matching retained context. It checks again on session
+  activation, including after a watch switch.
+- On Android, `WearLink.cancelPair` [deletes the account's pair items](wear-os.md#cancelled-setups).
+
+A pair the watch has already taken can't be recalled. Its unused token ends at its expiry. The
+listener can start a fresh setup after re-adding the account.
 
 **A book for another account waits for no pair.** While another account's pair has time left, a
 book is refused with `Your watch is being set up for {user} on {server}` (`bookPairStep` answers
-`busy`, `WatchBusyError`). A pair still being minted, in `inFlight` and not yet in `pairUntil`,
-counts too. The watch would sign in to that account first and only hold the book.
+`busy`, `WatchBusyError`). When the phone no longer has that connection, or has no user name or
+server name for it, the message says `another account` instead (`busyFor`). A pair still being
+minted, in `inFlight` and not yet in `pairUntil`, counts too. The watch would sign in to that
+account first and only hold the book.
 
 **A book's sends and Removes go one at a time**, in the order asked (`send.ts`, `inTurn`).
 Otherwise a Remove tapped while a send waits for its pair would overtake that `book`. When
@@ -1082,7 +1101,7 @@ in their original order. With a context-only pair the queued rows keep their pla
 - **The Downloads section** needs the app installed and an account that can use one
   (`watchSectionVisible`). A row's Send again needs what the book action needs from the
   server, `watch` in its `renditions` (`serverServesWatch`). Without it the row offers
-  Remove alone.
+  only Remove, or Stop showing for a book that could not go.
 
 The account card and the Send to watch toast call `openDownloads`. Its `watch` parameter
 selects the account for the watch section, and `at` distinguishes repeat links to the same
@@ -1111,9 +1130,14 @@ The watch only says what it holds now, and `transferUserInfo` answers nothing, s
 - **Delivered or not:** the native snapshot's `outstanding` holds the undelivered `book`s and
   `remove`s, never a `pair` (it holds a token). One the system reports failed stays listed (`failed`)
   for the run, and the ledger row keeps it (`send_failed`, `remove_failed`, cleared by the next send
-  or Remove), so after a restart it doesn't read as delivered. A transfer the link cancelled itself
-  (a `pair` replaced, a `book` or `remove` moved behind a new `pair`) is remembered in a weak hash
-  table in `WatchLink.swift`, and its error report is no failure.
+  or Remove), so after a restart it doesn't read as delivered. The system also reports an error for
+  a `book` or `remove` the link cancelled itself, to move it behind a new `pair`. That is no failure, so `RowTransfers.swift` gives every transfer its own `transfer_id`, the copy sent
+  in a cancelled one's place included, and remembers the ids it cancelled. The system may report a
+  transfer with another object than the one cancelled, so the object can't identify it. The ids last
+  for the run. After a restart, an error for a book whose copy is still outstanding is no failure either.
+- **A book that could not go** offers Send again and **Stop showing** (`rowActions`, `dismiss`), which
+  drops the ledger row. It has no Remove, since the watch never got that copy. If the watch holds an
+  earlier copy, the row then shows that one, with its own Remove.
 - **A row is written when Send is tapped** (`handed_over: false`, so a kill mid-send can't read as
   delivered), put back if the send fails, and stops claiming progress after 7 days (`WATCH_HOLD_MS`,
   the watch's own hold limit), with Send again.
