@@ -5913,23 +5913,49 @@ From 2.8.0, each book also holds the works the last classification placed on it 
 or by position. The job
 stores them in `upcoming_held` ([data model](../data-model.md#upcoming-releases)),
 so a copy held that way in one library drops the item from the same series in another
-library the caller can see. Four guards:
+library the caller can see.
+
+Two libraries can match one series name to different community series. So each local
+series is also placed on the community series its name has in other libraries and not
+in its own (`sharedWith`, `heldElsewhere` in `internal/upcoming/borrowed.go`). That is
+for its holds only. A borrowed series never gives it an item.
+
+Two guards apply to every series:
 
 - a range that only several books cover together is held by none of them;
 - a book placed only by its position holds nothing on a series that its local books
   number otherwise (`numberedAlike`). That is so when a book of a known work has another
   position there (its own number or its title's), or when no book of a known work has a
   position. A series that numbers no book of a known work passes. The guard covers the
-  holds only. The series' own items keep the position rule;
-- a local series with no community series of its own (none read for it) borrows,
-  for its holds only, those the same series key resolved to in other libraries.
-  It borrows one only when their books share an author (`sameAuthor`, names
-  compared NFC-normalized) and no library files a book of a known work at another
-  number. One filed otherwise is not borrowed, so the series holds nothing of it, not
-  even by title. A borrowed series gives it no items. When the libraries hold books of
-  known works on it and no library's books prove that it numbers them alike, it holds by
-  title only;
-- a book never holds a work its own series' items list.
+  holds only. The series' own items keep the position rule.
+
+A borrowed series is matched by its name alone, so it has stricter guards. On any doubt
+the book holds nothing there, and the work stays listed:
+
+- **Not borrowed.** A series is skipped when another library files a book of a known
+  work at a different number on it. Nothing is held there, not even by title.
+- **By the book's author.** A book holds only works by a person its author credit names
+  (`borrowedSeries.by`). So in a series by many authors, one author's book 3 never
+  holds another's. The community can spell an author differently. When it credits none
+  of the book's people, another library's book of a known work there, by one of them,
+  shows which credit is theirs.
+- **Credits are read person by person** (`creditPeople`). "Jeff Kinney" doesn't match
+  "Jeff Smith & Bob Kinney". "Surname, Given" order, the spacing of initials and a
+  suffix such as "Jr." make no difference. A placeholder such as "Various" matches only
+  a work the community credits that way.
+- **By title only.** A book holds by its title alone when the numbering isn't shown to
+  agree:
+  - the series numbers books of known works, in the other libraries or in this one, and
+    none of them is filed at the same number;
+  - it numbers none of this series' books, and has a work at another position than the
+    series' own community series does; or
+  - one of the series' own community series has not been read, so it may have a work at
+    any position.
+- **A book its own series already places** holds on a borrowed series at most the work
+  its title names, never one by position. A book filed at a number then holds nothing
+  there. The same limit applies to a book whose work a borrowed series lists, and to
+  one that two borrowed series place at different works (`placedApart`).
+- A book never holds a work its own series' items list.
 
 ### `GET /api/v1/me/upcoming`
 
