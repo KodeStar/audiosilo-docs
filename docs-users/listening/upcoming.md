@@ -94,11 +94,11 @@ A book of yours that isn't matched yet takes its place on the bookcase by its se
 
 A book on your server counts as yours even before it is matched to the community database:
 
-- **By its series number**, the one in the book's details. A [number you set yourself](../admin/books.md#editing-details) always wins over the title.
+- **By its series number**, the one in the book's details. It always wins over the title, whether it came from your files or an admin [set it](../admin/books.md#editing-details).
 - **By the book's name in its title.** "Diary of a Wimpy Kid: Hard Luck (Book 8)" and "Hard Luck - Diary of a Wimpy Kid, Book 8" both count as **Hard Luck**.
 - **By the number in its title**, such as "Book 5" or "Book Five", when the book has no series number and is in one series. Numbers spelled as words work in English, from one to twenty.
 
-When a book's whole title is in the community database, the title decides, whatever number it contains. A number that may mean something else doesn't count, such as a part ("1 of 5"), an era ("Era 2") or a smaller series inside this one.
+When a book has no series number and its whole title is in the community database, the title decides, whatever number it contains. A number that may mean something else doesn't count, such as a part ("1 of 5"), an era ("Era 2") or a smaller series inside this one.
 
 A copy in one library keeps that book off the list for the same series in your other libraries. A copy in a library you can't open doesn't count, so the book is still listed for you.
 

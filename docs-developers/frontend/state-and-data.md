@@ -1639,6 +1639,8 @@ guide: [Upcoming releases](/users/listening/upcoming).
     (`numberingOrder`), whichever order the page shows. A work only the shown order
     lists comes after, at any number.
   - **A copy on another server** goes by its title too, with its own number ignored.
+    With no community rail, it fills the gap at its place instead (`localEntries`), a copy
+    with its own number before one only its title numbers.
 - **Kids and demo.** A kid gets no rail, You section, cover or calendar row, and
   the route shows the "not here" state. A demo account reads the list like anyone
   else. Its calendar row explains that it can't subscribe, and asks nothing.
