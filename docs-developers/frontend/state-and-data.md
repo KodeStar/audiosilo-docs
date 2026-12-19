@@ -1629,11 +1629,10 @@ guide: [Upcoming releases](/users/listening/upcoming).
   - **A book's place** is `bookSeriesPlace`: its own series number, else, for a book
     in one series, the "Book N" its title states (`seriesTitlePosition`). The page's
     order, numbers and local gaps go by it, and so do an author page's shelves.
-  - **The work a title names** is `titledWorkOf`'s: the first it names exactly, else
-    the first it names loosely (`sameSeriesTitle`). A book with a `work_id` is never
-    placed by title. A book with a place goes only to a work at that number. One only
-    its title numbers goes first to the work of its whole title, wherever that sits
-    (`wholeTitleWork`), and to an unnumbered work when none sits at its number.
+  - **The work a title names** is `titledWorkOf`'s (`sameSeriesTitle`, `wholeTitleWork`),
+    in the server's order. Unlike the server's fallback, a book with its own series
+    number is placed by title too, but only at a work of that number. A book with a
+    `work_id` never is.
   - **A rail of another name** ("City Watch" shown on "Discworld", by
     `sameSeriesName`) counts otherwise, so a book's place limits nothing there.
   - **Reading orders.** Titles are read against the order the series is numbered by

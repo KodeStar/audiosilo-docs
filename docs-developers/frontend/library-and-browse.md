@@ -343,8 +343,8 @@ series model, so one spine, one list row and one segment of the progress track:
   `local_others`, and the series' own books with the same `Book.work_id`. Without
   one (`localEntries`, and a Library series card's `MiniShelf`), `groupByWork`
   gathers the series' own books by `work_id`, each group at its first book's place. A
-  book with its own series number comes before one only its title numbers.
-  A book without a `work_id` is a group of its own.
+  book without a `work_id` is a group of its own. In a group, a book with its own series
+  number comes before one only its title numbers.
 - **The entry** (`workEntry`). `copy`, the recording it shows, is `pickShown`'s:
   the one the listener is on (started, not finished; the latest played of several),
   else the latest finished one, else the first, which is the server's pick (`local`)

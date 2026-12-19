@@ -3297,8 +3297,8 @@ Expanse!`). Each entry gets at most one book, the first that applies:
    (`"1-3"`) takes a book at that same range (`series_index` 1,
    `series_index_end` 3); an entry at one number takes a book at it, else a book
    whose range starts there. A book numbered by its `series_index` comes before one
-   only its title numbers. A book only its title numbers, whose whole title is an
-   entry's, is at that entry instead, whatever the number.
+   only its title numbers. A book only its title numbers goes first to the entry of its
+   whole title, by `meta.WholeTitleWork`'s rule in [What counts](#upcoming-releases).
 
 A book known to be a particular work is placed by that identity only, never by
 its number, so a novella numbered like the next volume holds no slot. When two
@@ -5836,33 +5836,31 @@ doesn't hold is:
 
 A book whose community work is known holds that work's entry (a range: every entry
 inside it), whatever its own series number says. A book whose work isn't known holds
-the entry at its position: its own series number, else the one
-[its title states](#a-titles-number). From 2.7.0, a book with no known work, no
-console match and no series number of its own holds the member its title names (the
-title fallback, `upcoming.titleMatch`), and goes by its position only when its title
-names none:
+the entry at its own series number. From 2.7.0, a book with no known work, no console
+match and no series number of its own goes by its title (the title fallback,
+`upcoming.titleMatch`). It goes by [the position its title states](#a-titles-number)
+only when the title names no member. A title names a member like this:
 
-- **Keys.** A title's key is its letters and digits, lower case
-  (`match.SeriesKey`). Its rest (`meta.ReadSeriesTitle`) is the key with the longest
-  series prefix cut (the community series' name and the book's own series name, each
-  with and without a leading "The"), then a trailing "Book N" dropped, then a series
-  name (one of the same prefixes) that ends what is left cut too, when
-  something stays. The prefix counts only as whole words, except in a script written
-  without spaces. The ending name counts only as whole words
-  after another word of the title before its "Book N", whatever joins them
-  (" - ", ": ", ", ", a space), and a combining mark is part of its word, so a
-  decomposed (NFD) title reads as its NFC spelling. So "Hard Luck - Diary of a
-  Wimpy Kid, Book 8" has the rest `hardluck` and Book 8, while "Wing" in
-  "Redwing" or a name mid-title ("Hard Luck: Diary of a Wimpy Kid Extras") is
-  never cut. "Book N" counts only as a word of its own followed by nothing but
-  punctuation: "(Book 8)", ", Book #8." and "Book Eight" carry 8, "Notebook 2"
-  none.
-- **Exact** when the two keys are equal. **Loose** when the rests are equal and
-  not empty (or both titles are the series' name and the same number alone, as "The
-  Primal Hunter: Book Two" is), the two titles carry no different Book numbers, and a book whose
-  title carries Book N names only a member at position N or with no position
-  (never a range). A bare number is never dropped, so "Primal Hunter 15" never
-  names "Primal Hunter 16".
+- **Keys.** A title's key is its letters and digits, lower case (`match.SeriesKey`).
+  Its rest (`meta.ReadSeriesTitle`) is the key after three cuts:
+  1. the longest series name that begins it: the community series' name or the book's
+     own series name, each with and without a leading "The". It counts only as whole
+     words, except in a script written without spaces;
+  2. a trailing "Book N", or one with only the series' name after it;
+  3. one of the same series names at the end, when something stays. It counts only as
+     whole words after another word, whatever joins them (" - ", ": ", ", ", a space).
+
+  A combining mark is part of its word, so a decomposed (NFD) title reads as its NFC
+  spelling. So "Hard Luck - Diary of a Wimpy Kid, Book 8" has the rest `hardluck` and
+  Book 8, while "Wing" in "Redwing" or a name mid-title ("Hard Luck: Diary of a Wimpy
+  Kid Extras") is never cut. "Book" must be a word of its own: "(Book 8)", ", Book #8."
+  and "Book Eight" carry 8, "Notebook 2" none.
+- **Exact** when the two keys are equal.
+- **Loose** when the rests are equal and not empty, and the two titles carry no
+  different Book numbers. Two titles that are only the series' name and the same number
+  match loosely too ("The Primal Hunter: Book Two"). A book whose title carries Book N
+  names only a member at position N or with no position, never a range. A bare number is
+  never dropped, so "Primal Hunter 15" never names "Primal Hunter 16".
 - **One work per book.** The first member the title names exactly, in any of
   the local series' community series in their order, else the first it names
   loosely. That work is held in every series that lists it.
@@ -5881,9 +5879,9 @@ that title. The player's series page places a book the server didn't place by
 the same title match
 ([Upcoming releases](../../frontend/state-and-data.md#upcoming-releases)).
 
-A box set counts as held when every volume inside it is. Only whole-number positions (and ranges starting on one) can be
-`missing`: a novella at 2.5 is never a gap, though it is a preorder or a release
-like any other member.
+A box set counts as held when every volume inside it is. Only whole-number positions
+(and ranges starting on one) can be `missing`: a novella at 2.5 is never a gap, though it
+is a preorder or a release like any other member.
 
 #### A title's number
 
@@ -5900,7 +5898,8 @@ none:
 
 - The "Book N" must end the title, or have only the series' name after it, and be one
   whole number. "Book 2.5", "Book 1 & 2" and "Books 1-3" state none.
-- A separator, the series' name or nothing must come before it. "The Jungle Book 2" is a title.
+- A separator, the series' name or nothing must come before it. "The Jungle Book 2" is a
+  title.
 - In a title of several parts, the last part before the number must be the series'
   name, or the series' name must begin the title with one part between them. Otherwise
   the number may be another series'. "Star Wars: Dark Force Rising (The Thrawn Trilogy,
@@ -5910,26 +5909,25 @@ none:
 
 #### Held across libraries
 
-From 2.8.0, beyond its own work, each book holds
-the works the last classification placed on it by title or by position. The job
+From 2.8.0, each book also holds the works the last classification placed on it by title
+or by position. The job
 stores them in `upcoming_held` ([data model](../data-model.md#upcoming-releases)),
 so a copy held that way in one library drops the item from the same series in another
 library the caller can see. Four guards:
 
 - a range that only several books cover together is held by none of them;
-- a book placed by its position alone holds nothing on a series its local
-  books number otherwise (`numberedAlike`): a book of a known work there has another
-  position (its own number or its title's), or the series numbers books of known works
-  but none of them has a position. A series that numbers no book of a known work counts as
-  numbering them alike. The guard covers the holds only: the series' own items
-  keep the position rule;
+- a book placed only by its position holds nothing on a series that its local books
+  number otherwise (`numberedAlike`). That is so when a book of a known work has another
+  position there (its own number or its title's), or when no book of a known work has a
+  position. A series that numbers no book of a known work passes. The guard covers the
+  holds only. The series' own items keep the position rule;
 - a local series with no community series of its own (none read for it) borrows,
   for its holds only, those the same series key resolved to in other libraries.
   It borrows one only when their books share an author (`sameAuthor`, names
   compared NFC-normalized) and no library files a book of a known work at another
   number. One filed otherwise is not borrowed, so the series holds nothing of it, not
   even by title. A borrowed series gives it no items. When the libraries hold books of
-  known works on it but none of them shows it numbering those books alike, it holds by
+  known works on it and no library's books prove that it numbers them alike, it holds by
   title only;
 - a book never holds a work its own series' items list.
 
@@ -5979,10 +5977,10 @@ A console-matched book counts as owned by its recorded work. Changing or unlinki
 **Who sees what.** A series is the caller's only through a book of it they can see
 (their libraries and shares, `catalog.UserScopes`; the book's main series or one of
 its other series). An item is dropped when the caller can see a copy of that work
-anywhere (from 2.8.0 also a visible book held by its title or series number, read
-from `upcoming_held` in the caller's scopes, so a copy the caller cannot see does not
-count; the covers follow the same rule, while the `book_released` announcement counts
-a copy in any books library),
+anywhere (from 2.8.0 also a visible book
+[held by its title or position](#held-across-libraries), read from `upcoming_held` in the
+caller's scopes, so a copy the caller cannot see does not count; the covers follow the
+same rule, while the `book_released` announcement counts a copy in any books library),
 and each work is listed once (the first library in sort order). Podcast
 libraries never count. Items come in order: preorders soonest first, then releases
 newest first, then missing volumes by series and position.

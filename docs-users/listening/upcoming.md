@@ -23,19 +23,7 @@ The Upcoming page lists everything in three groups:
 - **Just released** - books that came out in the last 90 days, newest first.
 - **Missing from your series** - books you don't have, such as book 4 when you have books 3 and 5.
 
-A book on your server counts as yours even before it is matched to the community database:
-
-- **By its series number**, when it is book 8 of the series in your library. A [number you set yourself](../admin/books.md#editing-details) always wins over the title.
-- **By its title**, when the title names a book of the series. For example, "Diary of a Wimpy Kid: Hard Luck (Book 8)" counts as **Hard Luck**, book 8, so Hard Luck isn't listed as missing. The series name can come after the title too, as in "Hard Luck - Diary of a Wimpy Kid, Book 8".
-- **By "Book 5" or "Book Five" in its title**, when the book has no series number and is in one series. Numbers spelled as words work in English, from one to twenty.
-
-A book whose whole title is one the community database lists is that book, even if the number in it differs from the book's place. The number in a title doesn't count when it may belong to something else, such as a smaller series inside this one, a part ("1 of 5") or an era ("Era 2").
-
-Your copy can be in any library you can see. A copy in one library keeps that book off the list for the same series in your other libraries. A copy in a library you can't open doesn't count, so the book is still listed for you.
-
-A series that isn't matched at all in one library can use the match of the same series in another library, but only when the books in both share an author and no library files a matched book of that series at a different number. So a different series that happens to have the same name doesn't hide books from your list.
-
-In your other libraries, a book's number, its own or the one in its title, counts only when your matched books of that series have the numbers the community database gives them. If one has a different number, or none of them has a number, a book counts there only when its title names a book of the series. In the book's own library, its number always counts.
+Your copy can be in any library you can see, and it counts by its series number or its title. [Books you already have](#books-you-already-have) has the details.
 
 ![The Upcoming page: the Missing from your series group with covers and dates](/img/screenshots/web-player/upcoming.png)
 
@@ -100,7 +88,23 @@ Kids accounts can't use the calendar, and the [demo](../demo.md) can't make a li
 
 A [series page](browsing.md#series-pages) shows books you don't have as pale "ghost" spines. A ghost that isn't out yet shows its release date, like **Out Nov 12, 2026**. One that's already out shows the year it first came out.
 
-A book of yours that isn't matched yet takes its place on the bookcase by its series number or its title, by the same rules as [the Upcoming list](#the-upcoming-page), so it doesn't also show as a ghost.
+A book of yours that isn't matched yet takes its place on the bookcase by its series number or [its title](#books-you-already-have), so it doesn't also show as a ghost.
+
+## Books you already have
+
+A book on your server counts as yours even before it is matched to the community database:
+
+- **By its series number**, the one in the book's details. A [number you set yourself](../admin/books.md#editing-details) always wins over the title.
+- **By the book's name in its title.** "Diary of a Wimpy Kid: Hard Luck (Book 8)" and "Hard Luck - Diary of a Wimpy Kid, Book 8" both count as **Hard Luck**.
+- **By the number in its title**, such as "Book 5" or "Book Five", when the book has no series number and is in one series. Numbers spelled as words work in English, from one to twenty.
+
+When a book's whole title is in the community database, the title decides, whatever number it contains. A number that may mean something else doesn't count, such as a part ("1 of 5"), an era ("Era 2") or a smaller series inside this one.
+
+A copy in one library keeps that book off the list for the same series in your other libraries. A copy in a library you can't open doesn't count, so the book is still listed for you.
+
+For your other libraries, a book's number counts only when its own library numbers that series the way the community database does. Otherwise only its title counts.
+
+A series with no match in one library can use the match from another library. The books in both must share an author, and no matched book may have a different number. So another series with the same name doesn't hide books from your list.
 
 ## When you don't see it {/* #when-you-dont-see-it */}
 
