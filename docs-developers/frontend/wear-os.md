@@ -633,8 +633,10 @@ accepts the account's next pair, which the cancellation would otherwise delete t
 pairs by account alone, never by time, so a change to the phone's clock doesn't spare one.
 
 `cancelPair` waits 5 seconds at most and never fails. If the Wearable service gives no answer, the
-next read of the phone's own items (`ownItems`) carries the cancellation out. The phone also sets a
-retry alarm for a minute later, unless it knows of nothing to clean up.
+next read of the phone's own items (`ownItems`) carries the cancellation out. If the cleanup alarm is
+set, the phone moves it to a minute later before it asks the service, in case the app closes before
+an answer comes. With no alarm set, the phone sets one only after a sweep that failed or got no
+answer, and none when the Wearable API isn't available.
 
 ## The phone in Downloads
 
