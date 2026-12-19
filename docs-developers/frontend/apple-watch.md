@@ -365,10 +365,11 @@ behind the last keep, a keep is due at once and then every 5 s again (`Spans.due
 kill loses about 5 s at most. The checks for a minute's pause (`PICKED_UP_AFTER`) and for
 the offers' 10-minute throttle use `Spans.due` too.
 
-No cut is made while the clock reads behind the last one (`Spans.cutDue`). Such a cut
-would end the span at its start, on the later clock. The server orders a batch by its
-ends, so it would put the book back there. The span stays whole until the clock catches
-up, or until a pause or a move closes it.
+The 15 s cut is not made while the clock reads behind the last one (`Spans.cutDue`). Such
+a cut would end the span at its start, on the later clock. The server orders a batch by
+its ends, so it would put the book back there. The span stays whole until the clock
+catches up, or until a pause, a move, a speed change, a Stay or going to the background
+closes it.
 
 #### Resume records
 

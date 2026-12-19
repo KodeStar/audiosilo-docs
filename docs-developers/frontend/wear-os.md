@@ -97,7 +97,7 @@ append (`SpanRecorder.finish`), so a kill inside the last close can't restart th
 a kill cut short is kept in `open-span-move.json` until a span opens, as on the Apple Watch, and
 sign-out forgets it. An outbox with nothing waiting removes its file.
 
-**A clock set back.** The keep goes on and the cut waits, as on the
+**A clock set back.** The keep goes on and the 15 s cut waits, as on the
 [Apple Watch](apple-watch.md#a-clock-set-back). Wear's stall check waits with the cut. After a
 kill, a place from a span that ends before it starts is dated at the span's start, so the watch's
 own server row of the cut before it doesn't read as newer.
