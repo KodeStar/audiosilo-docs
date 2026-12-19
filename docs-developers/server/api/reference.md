@@ -91,6 +91,7 @@ else and gate features on the flags.
   },
   "auth": { "methods": ["auth_code", "password"] },
   "renditions": ["watch"],
+  "accepts": ["podcasts", "narration-ebooks"],
   "demo": { "enabled": false }
 }
 ```
@@ -108,6 +109,9 @@ else and gate features on the flags.
   [Connection identity](../../frontend/state-and-data.md#connection-identity-server_iduser_id)).
 - `version` is stamped from the release tag: `"dev"` for local builds,
   `"dev-<short sha>"` for an `:edge` image.
+- `accepts` lists the content kinds a client can name in
+  [`X-AudioSilo-Accepts`](index.md#content-an-app-can-show-x-audiosilo-accepts).
+  Servers before 2.8.0 don't send it.
 
 The first flags in `capabilities`:
 
@@ -197,7 +201,7 @@ not the module and the Bridge are available. The other three:
 | `podcast_request_dismiss` | always `true` (from 2.7.0) | [dismissing a follow request](#dismissing-a-follow-request), which works with the module off, and the optional `title` on [`POST /podcasts/follow`](#podcast-actions) |
 
 All three describe the server's configuration, not the caller's permissions. The
-routes still refuse a demo account or an unrecognized client, and the module's
+routes still refuse a demo account or a client that doesn't see podcasts, and the module's
 routes a kid too.
 
 The reader, read-along, KOReader sync and the OPDS catalog, always `true` on a
@@ -1674,15 +1678,16 @@ The podcast API covers:
 The [player's podcasts](../../bridge/podcasts.md#player-phase-2d-1) use these routes
 and add none.
 
-Only recognized clients see podcast content. They identify themselves through
-`X-AudioSilo-Client`:
+Only a client that can show podcasts sees podcast content:
 
-- the console's `AudioSilo Admin`;
-- the player's `AudioSilo` with version `dev`;
-- released players from **`AudioSilo/2.2.0`** (`auth.PodcastPlayerMinVersion`).
+- an app that lists `podcasts` in
+  [`X-AudioSilo-Accepts`](index.md#content-an-app-can-show-x-audiosilo-accepts)
+  (from 2.8.0);
+- AudioSilo's own apps, by the name and version in `X-AudioSilo-Client`: the
+  console's `AudioSilo Admin`, the player's `AudioSilo` with version `dev`, and
+  released players from **`AudioSilo/2.2.0`** (`auth.PodcastPlayerMinVersion`).
 
-A missing or other client, or a player older than 2.2.0, is denied podcast content
-even for an admin. See [Podcast visibility](../auth-and-security.md#podcast-visibility).
+Any other client is denied podcast content, even for an admin. See [Podcast visibility](../auth-and-security.md#podcast-visibility).
 
 ### Podcast read routes
 
@@ -1985,7 +1990,7 @@ queue that feed again.
 |---|---|
 | `204` | dismissed: a request of the caller's that ended `failed` or `cancelled`, once the server has recorded its outcome, or ended over a day ago |
 | `403 demo_account` | the demo account |
-| `403 no_library_access` | a client the podcast gate turns away (an older or unidentified player) |
+| `403 no_library_access` | a client the podcast gate turns away (an older player, or an app that doesn't list `podcasts`) |
 | `404 request_not_found` | no such request, another user's (the answer never says which), one already dismissed, or an id that is not a number |
 | `409 request_open` | the request is still open, ended `done` (its row opens the show), or ended under a day ago and its outcome is not recorded yet; ask again shortly |
 
@@ -4006,9 +4011,10 @@ From 2.8.0 a book with no `.epub` of its own can have an EPUB its
 [Bridge wrote from the narration](../../bridge/readalong.md#from-the-narration).
 Its `ebook` then carries `"source": "transcript"`, and the three routes serve it
 like any ebook. A real `.epub` always wins: once the scan finds one, it is the
-book's `ebook` and `source` is gone. A client before 2.8.0 never sees a narration
-EPUB (the [client gate](../auth-and-security.md#the-narration-epub-and-old-players)).
-For it the book has no `ebook` and no `readalong`, and these routes and
+book's `ebook` and `source` is gone. A player before 2.8.0, and another app that
+doesn't list `narration-ebooks`, never sees a narration EPUB (the
+[client gate](../auth-and-security.md#the-narration-epub-and-old-players)).
+For them the book has no `ebook` and no `readalong`, and these routes and
 [`/readalong`](#get-apiv1librariesidreadalong) answer `404` as for a book with
 none.
 
@@ -10562,7 +10568,8 @@ of one person (`?user_id=`) or of everyone, most recently seen first.
       "username": "sam",
       "kind": "session",
       "name": "Pixel 9",
-      "client": { "app": "AudioSilo", "version": "1.4.2", "platform": "android" },
+      "client": { "app": "AudioSilo", "version": "2.8.0", "platform": "android" },
+      "accepts": ["podcasts", "narration-ebooks"],
       "created_at": "2026-07-02T11:20:31Z",
       "last_seen": "2026-10-04T19:41:56Z",
       "last_ip": "192.168.1.24",
@@ -10576,6 +10583,10 @@ of one person (`?user_id=`) or of everyone, most recently seen first.
   sign-in (an API key's label).
 - `client` - the app the token last reported, `null` until a request names one
   (players released before the header stay `null`).
+- `accepts` - the content kinds that app last listed in
+  [`X-AudioSilo-Accepts`](index.md#content-an-app-can-show-x-audiosilo-accepts)
+  (from 2.8.0). `[]` for none, and when another app or version sent the stored
+  list. `GET /me/devices` doesn't carry it.
 - `last_seen` - the newest authenticated request, `null` before any.
   `last_ip` - that request's address (`""` before any). Both are overwritten
   each time; no history of addresses is kept.
@@ -12723,8 +12734,7 @@ The kinds:
     checked before the queue). From 2.8.0 such a book (none, or only a narration
     EPUB) is queued instead when its library's `readalong_from_narration` is on
     and the Bridge's last heartbeat says `readalong_narration`, and the caller
-    sees narration EPUBs (not a player before 2.8.0, nor a request with no
-    `X-AudioSilo-Client` header): the Bridge then
+    [sees narration EPUBs](../auth-and-security.md#the-narration-epub-and-old-players): the Bridge then
     writes the EPUB from the transcript beside the map
     ([from the narration](../../bridge/readalong.md#from-the-narration)).
   - From 2.8.0 a `sidecars.generate` or `chapters.detect` job that ends `done`

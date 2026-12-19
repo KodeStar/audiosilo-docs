@@ -8,7 +8,8 @@ says which routes are stable, what the server guarantees about them, and what it
 expects from a client in return. The conventions every route follows are in
 [API conventions](index.md), the routes themselves in the
 [API reference](reference.md), and the additions and deprecations of each
-release in the [API changelog](changelog.md).
+release in the [API changelog](changelog.md). To start building a client, read
+[Writing your own client](writing-a-client.md).
 
 The policy writes down a rule the project already works by. Shipped iOS and
 Android builds lag the server, so an old player's calls have to keep working
@@ -69,6 +70,10 @@ The guarantees assume a client that:
 - **sends `X-AudioSilo-Client`**, so the admin can see which client a device
   runs (see
   [Client identification](index.md#client-identification-x-audiosilo-client)).
+- **lists what it can show in `X-AudioSilo-Accepts`**, with every request. The
+  server hides a kind of content that older players would show wrongly until a
+  client lists it. A later kind can arrive the same way (see
+  [Say what your app can show](writing-a-client.md#say-what-your-app-can-show)).
 - **sends only the documented request fields.** The server decodes request
   bodies strictly, and an unknown field is a `400`.
 - **reads an error's `code` when there is one**, and falls back to the status

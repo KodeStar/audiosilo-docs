@@ -653,6 +653,8 @@ By what decides their value, the flags are:
 - **Server setup:** `web_player` (whether `/web` is populated), `transcode` (ffmpeg
   availability) and `renditions` (true with ffmpeg and a data directory, else
   `false`; the kinds are a top-level `renditions` list, seam 5).
+- **Not a flag:** the content kinds a client can list in `X-AudioSilo-Accepts` are a
+  top-level `accepts` list (`ServerInfo.accepts`, from 2.8.0, seam 17).
 - **Always true:** `admin_ui`, `api_keys` (the server accepts user-minted API keys)
   and `export`.
 - **The runtime metadata switch:** `metadata`, `meta_bundle`, `meta_covers` and
@@ -801,14 +803,15 @@ headers, and native and same-origin clients still work.
 **A change requires:** nothing structural. Self-signed TLS (the server default) needs
 trusting in the browser, or use `AUDIOSILO_TLS_MODE=off` for plain-HTTP local dev.
 
-### The identity header and cross-origin calls
+### The identity headers and cross-origin calls {/* #the-identity-header-and-cross-origin-calls */}
 
-The player's `X-AudioSilo-Client` identity header is a custom header, so it would
-force a preflight on every cross-origin call. The server's
-`Access-Control-Allow-Headers` lists it, but servers released before it don't.
+The player's `X-AudioSilo-Client` and `X-AudioSilo-Accepts` are custom headers, so
+they would force a preflight on every cross-origin call. The server's
+`Access-Control-Allow-Headers` lists both, but a server released before one of them
+doesn't (`X-AudioSilo-Accepts` is from 2.8.0).
 
-- So the web player sends it **only same-origin** (`shouldIdentify` in
-  `src/lib/client-id.ts`). Native always sends it.
+- So the web player sends them **only same-origin** (`shouldIdentify` in
+  `src/lib/client-id.ts`). Native always sends them.
 - Keep that rule when adding any custom request header (see
   [Client identification](../server/api/index.md#client-identification-x-audiosilo-client)).
 - The server shows podcasts only to an identified 2.2.0 or later player, so the
@@ -1920,7 +1923,7 @@ Retry. The player shows podcasts to the players the gate admits (2.2.0 and later
 first released in the 2.4.0 player), including discovery, follow by URL, OPML and
 Check for new episodes.
 
-**Server:** the library `kind`, the client gate (`auth.SeesPodcasts`), the podcast
+**Server:** the library `kind`, the client gate (`auth.Credential.Sees`), the podcast
 jobs and their scheduling, the storage and retention routes, the on-demand stream
 branch, discovery and OPML.
 
@@ -1964,14 +1967,18 @@ the contract, so a change to one of those shapes changes both repos. A breaking
 
 ### Which clients see podcasts
 
-`auth.SeesPodcasts(Credential.Client)` feeds `catalog.Caller.Podcasts`.
+`auth.Credential.Sees(ContentPodcasts)` feeds `catalog.Caller.Podcasts`
+([The client gate](../server/auth-and-security.md#the-client-gate)).
 
+- A session or API key whose app lists `podcasts` in `X-AudioSilo-Accepts`
+  qualifies, whatever the app. The player's list is `ACCEPTED_KINDS` in
+  `src/lib/client-id.ts`, and the server's is `auth.ContentKinds`.
 - `AudioSilo Admin` qualifies.
 - `AudioSilo` version `dev` qualifies.
 - A released player qualifies from `auth.PodcastPlayerMinVersion` = `"2.2.0"`. The
   version is numeric `X.Y.Z`, and a pre-release counts as its base version.
-- Players 2.1.x and older, unidentified clients, and API tools without a recognized
-  client do not qualify, admins included.
+- Players 2.1.x and older, and any other client that lists nothing, do not qualify,
+  admins included.
 
 The served `/web` identifies as its `app.json` version, so release the 2.2.0 web
 image before the server that bakes it in.
@@ -1981,7 +1988,8 @@ Other visibility rules:
 - A whole-list replace (`PUT /me/queue`, `PUT /me/collections/{id}/items`) from a
   caller the gate hides podcasts from keeps the stored episodes that only the gate
   hides (`catalog.GatedScopes`). So an old player can't delete them.
-- Media tokens inherit the stored client when no valid request header exists.
+- Media tokens inherit the stored client and its list when the request has no
+  headers.
 - Private-show scopes apply after grants, only for followers matching the show's id.
   The admin catalog remains separate.
 - An authorized library with no visible shows returns empty lists.
@@ -2328,7 +2336,8 @@ the narration, `ebook: {path, size, source: "transcript"}`. A real `.epub` alway
 wins at the next scan. Every route serves it like any ebook, so the reader, the
 read-along and the downloads need no change to use it. A shipped player before
 2.8.0 would offer **Read** on it as a real ebook, so the server hides it from
-those players by the podcast gate's rule: no `ebook`, no `readalong`, and `404`
+those players, and from any other app that doesn't list `narration-ebooks` in
+`X-AudioSilo-Accepts`, by the podcast gate's rule: no `ebook`, no `readalong`, and `404`
 from `/ebook`, `/readalong` and `/reading-progress`
 ([The narration EPUB and old players](../server/auth-and-security.md#the-narration-epub-and-old-players)).
 

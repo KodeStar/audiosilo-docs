@@ -1090,7 +1090,9 @@ Any other failure keeps the dialog open with its message.
 - **Shares** have a list and a detail view, with `member_ids`.
   `whole_library_id` sets whole-library grants apart.
 - **The devices list** (`features/people/devices-page.tsx`) runs on
-  `GET /admin/devices`. Sign out and Revoke go through
+  `GET /admin/devices`. For another developer's app a row also says what the app
+  listed ("can show podcasts", from `accepts` and `SHOWS_KEYS`). A row of
+  AudioSilo's own player or watch app never does. Sign out and Revoke go through
   `DELETE /admin/devices/{id}` after a confirm. The row marked `current` is
   disabled, and a `409 current_device` would read as "That's the device you're
   using".

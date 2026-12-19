@@ -15,13 +15,16 @@ that passes its [podcast gate](../server/auth-and-security.md#podcast-visibility
   against `app.json` `expo.version`, which `src/lib/client-id.ts` sends as
   `X-AudioSilo-Client: AudioSilo/<version> (<os>)`;
 - the admin console;
-- `AudioSilo/dev`.
+- `AudioSilo/dev`;
+- any app that lists `podcasts` in `X-AudioSilo-Accepts`. The player does so
+  wherever it sends `X-AudioSilo-Client`, so a later gate can go by the list
+  alone.
 
 2.1.x and older builds see no podcasts. The first released player with these views
 is 2.4.0.
 
-The served `/web` export sends the same header same-origin. The cross-origin dev
-loop (`npm run web` on `:8081`) sends no header, so it shows no podcasts. A
+The served `/web` export sends the same headers same-origin. The cross-origin dev
+loop (`npm run web` on `:8081`) sends neither, so it shows no podcasts. A
 development build can opt in with `EXPO_PUBLIC_IDENTIFY_CROSS_ORIGIN=1`
 (`identifiesCrossOrigin` in `client-id.ts`, never true in a production build).
 

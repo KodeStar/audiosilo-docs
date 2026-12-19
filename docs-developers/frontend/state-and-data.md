@@ -25,18 +25,21 @@ endpoints themselves.
   throws `TimeoutError` or `NetworkError`. See [Error mapping](#error-mapping).
 - **Client identification.** `request()` sends
   `X-AudioSilo-Client: AudioSilo/<APP_VERSION, or dev> (<Platform.OS>)` on every
-  API call (`clientIdentity` in `src/lib/client-id.ts`). The server records which
-  app and build owns each session token, for the admin console.
-  - Native always sends the header.
-  - On web, `shouldIdentify` sends it **only when the API base URL is same-origin
+  API call (`identityHeaders` in `src/lib/client-id.ts`). The server records which
+  app and build owns each session token, for the admin console. With it goes
+  `X-AudioSilo-Accepts: podcasts,narration-ebooks` (`ACCEPTED_KINDS`), the content
+  kinds this player can show. When the server starts to hide a new kind, add it
+  there once the player can show it.
+  - Native always sends both headers.
+  - On web, `shouldIdentify` sends them **only when the API base URL is same-origin
     with the page**. A custom header makes a cross-origin request non-simple (it
-    needs a CORS preflight). Servers released before the header don't list it in
+    needs a CORS preflight). Servers released before a header don't list it in
     `Access-Control-Allow-Headers`, so a newer web build would fail every
     cross-origin call to an older server. The embedded `/web` player is
     same-origin and always identifies itself. A dev build on `:8081` against a
     server on `:8080` doesn't.
-  - `authHeaders()`, which the media layers use, doesn't carry the header. The
-    server keeps the stored app when a request has no header.
+  - `authHeaders()`, which the media layers use, doesn't carry them. The server
+    goes by the stored app and list when a request has neither header.
 
   See [Client identification](../server/api/index.md#client-identification-x-audiosilo-client).
 - **Proxy headers.** A connection's [proxy headers](#proxy-headers) are the
@@ -1747,7 +1750,7 @@ Tokens are stripped before the metadata is persisted.
   is one of the Account card's choices). A set for an http origin is refused at entry and dropped
   at load (`cleanProxyHeaders`). Reserved names (`Authorization`, `Cookie`,
   `Host`, `Range`, `Content-Type`, `Content-Length`, `Connection`,
-  `Transfer-Encoding`, `X-AudioSilo-Client`) and values with control characters
+  `Transfer-Encoding`, `X-AudioSilo-Client`, `X-AudioSilo-Accepts`) and values with control characters
   are refused the same way. On Android the native player holds the same line on
   its own (`AuthScope.headersFor` in the player module): a track at a plain-http
   origin gets only `Authorization`, never a proxy header.

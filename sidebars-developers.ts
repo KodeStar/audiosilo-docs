@@ -34,6 +34,7 @@ const sidebars: SidebarsConfig = {
           label: 'HTTP API',
           items: [
             'server/api/index',
+            'server/api/writing-a-client',
             'server/api/reference',
             'server/api/opds',
             'server/api/stability',

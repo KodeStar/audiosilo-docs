@@ -469,7 +469,9 @@ The player side of this protocol sets `auth.PodcastPlayerMinVersion` to
 `"2.2.0"`. Players from 2.2.0 see podcast libraries, and 2.1.x and older stay
 hidden ([client gate](../server/auth-and-security.md#podcast-visibility)). The
 player's version is `app.json` `expo.version`, sent as
-`X-AudioSilo-Client: AudioSilo/2.2.0 (<os>)`.
+`X-AudioSilo-Client: AudioSilo/2.2.0 (<os>)`. Another app sees them by listing
+`podcasts` in
+[`X-AudioSilo-Accepts`](../server/api/index.md#content-an-app-can-show-x-audiosilo-accepts).
 
 The player-side walkthrough (screens, routes, the controller's wiring) is
 [Frontend podcasts](../frontend/podcasts.md). This section is the wire and the

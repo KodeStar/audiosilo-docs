@@ -453,12 +453,12 @@ It reads, downloads and follows like any ebook. Every label reads one predicate,
 | the reader's top bar (`ReaderScreen`) | "From the narration · " before the section and percentage (`reader.whereNarration`), or "From the narration" alone before the place is known (`reader.fromNarration`) |
 | both reader frames' titles | "*title*, written from the narration" (`reader.frameTitleNarration`) |
 
-There is no client gate. The server sends such an ebook only to a player at 2.8.0 or
-later (`auth.SeesNarrationEbooks` on `X-AudioSilo-Client`). An older one gets no
+The player has no check of its own. The server sends such an ebook only to a client
+that can show it ([the client gate](../server/auth-and-security.md#the-client-gate)).
+The player passes by its version, 2.8.0 or later, and by listing `narration-ebooks` in
+`X-AudioSilo-Accepts`. An older one gets no
 `ebook` and no `readalong` for that book, a 404 on `/ebook`, `/readalong` and
-`/reading-progress`, and `from_narration: false` in the read-along estimate. Only a
-release commit bumps `expo.version`, so a build from `main` before the release cut
-sends the old version and doesn't see these ebooks.
+`/reading-progress`, and `from_narration: false` in the read-along estimate.
 The user's view is in
 [An ebook written from the narration](/users/listening/reading-the-ebook#an-ebook-written-from-the-narration).
 

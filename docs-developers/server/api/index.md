@@ -15,7 +15,8 @@ in [`GET /api/v1/server`](reference.md#get-apiv1server) as `"api": "v1"`. There
 is no other versioning mechanism: no version headers and no v2.
 [API stability](stability.md) says which routes stay compatible within v1 and
 how a deprecation is announced, and the [API changelog](changelog.md) lists each
-release's additions.
+release's additions. To build an app of your own on the API, start with
+[Writing your own client](writing-a-client.md).
 
 A few routes deliberately live *outside* the prefix:
 
@@ -316,15 +317,41 @@ Who sends it:
   other client. The console's devices, sessions and Activity name it "Apple
   Watch" or "Wear OS" with a watch icon, and the player's My devices names it
   the same way.
-- Anything else may send it. Nothing requires it.
+- **Another developer's app** sends a name of its own, not `AudioSilo`
+  ([Writing your own client](writing-a-client.md#name-your-app)). Nothing requires
+  the header.
 
-The header also decides whether a client sees podcast libraries at all:
+The name and version also decide what one of AudioSilo's own apps is shown
+([The client gate](../auth-and-security.md#the-client-gate)). Any other app says
+what it can show in the header below.
 
-- The console, `AudioSilo/dev` and players from **2.2.0** see them.
-- Older players, watch apps (the watch has no podcasts) and anything
-  unidentified do not.
+### Content an app can show: `X-AudioSilo-Accepts`
 
-See [Podcast visibility](../auth-and-security.md#podcast-visibility).
+From 2.8.0 a client can list the kinds of content it can show, for the kinds the
+server hides from a client that would show them wrongly:
+
+```
+X-AudioSilo-Accepts: podcasts,narration-ebooks
+```
+
+`GET /server` names the kinds the server knows in its top-level `accepts`.
+`auth.ParseAccepts` parses the header:
+
+- The names are separated by commas, in any case and order. The server ignores a
+  name it doesn't know.
+- A list over 512 bytes or 32 names counts as not sent. It is never an error.
+
+The server keeps the list on the session or API key, with the app and version that
+sent it. A request with the header replaces the list, and an empty list clears it.
+A request without the header goes by the stored list only when it names the same
+app and version, or names no app and that app was the last to use the token. So a
+client sends its list with **every** request. The header grants no access.
+
+The player sends both kinds wherever it sends `X-AudioSilo-Client`. The console and
+the watch apps don't send the header. See
+[Writing your own client](writing-a-client.md#say-what-your-app-can-show) for how
+to use it, and [The client gate](../auth-and-security.md#the-client-gate) for the
+server's rule.
 
 ## Error envelope and status conventions
 
@@ -421,7 +448,7 @@ Failures a person can fix also carry a machine-readable **`code`** next to
 | `detect_open` | `409` | `POST /admin/bridge/jobs` for `sidecars.generate` while a `chapters.detect` job is queued or working for the book (the generate job after it reuses its transcription), or for `sidecars.describe` or `readalong.align` while one is open |
 | `in_library` | `409` | `POST /admin/librivox/fetch` for a LibriVox recording already on this server, in any library; the body also carries the first book's `library_id` and `path` |
 | `readalong_open` | `409` | `POST /admin/bridge/jobs` for `sidecars.generate` while a `readalong.align` job is queued or working for the book (a parked one is cancelled instead), or for `chapters.detect` while one is open: all three transcribe the same audio on the Bridge |
-| `no_ebook` | `409` | `POST /admin/bridge/jobs` for `readalong.align` for a book the index holds no real ebook for (none, or only one made from the narration), unless its library's `readalong_from_narration` is on, the Bridge says `readalong_narration` and the caller sees narration EPUBs (the console, a dev build or a 2.8.0+ player; not a request with no `X-AudioSilo-Client` header) |
+| `no_ebook` | `409` | `POST /admin/bridge/jobs` for `readalong.align` for a book the index holds no real ebook for (none, or only one made from the narration), unless its library's `readalong_from_narration` is on, the Bridge says `readalong_narration` and the caller [sees narration EPUBs](../auth-and-security.md#the-narration-epub-and-old-players) (the console, a dev build, a 2.8.0+ player, or an app that lists `narration-ebooks`) |
 | `no_readalong` | `404` | [`GET /libraries/{id}/readalong`](reference.md#get-apiv1librariesidreadalong) for a book with no read-along map (none, one that fails the server's checks, no ebook, a part's path, a podcast library) |
 | `readalong_stale` | `409` | [`GET /libraries/{id}/readalong`](reference.md#get-apiv1librariesidreadalong) for a map made for another ebook or other audio, with `reason` `ebook_changed` or `audio_changed` |
 | `describe_open` | `409` | `POST /admin/bridge/jobs` for `chapters.detect` while a `sidecars.describe` job is open for the book |
@@ -760,13 +787,17 @@ therefore never staler than one built fresh, and nothing on the wire changes
   },
   "auth": { "methods": ["auth_code", "password"] },
   "renditions": ["watch"],
+  "accepts": ["podcasts", "narration-ebooks"],
   "demo": { "enabled": false }
 }
 ```
 
 `name` is the server's display name (`"AudioSilo"` until an admin names it).
 `server_id` is the server's stable identity (see
-[`GET /server`](reference.md#get-apiv1server)). `demo.enabled` drives the "Try the demo" affordance.
+[`GET /server`](reference.md#get-apiv1server)). `accepts` names the content kinds a
+client can list in
+[`X-AudioSilo-Accepts`](#content-an-app-can-show-x-audiosilo-accepts).
+`demo.enabled` drives the "Try the demo" affordance.
 
 Clients **must** feature-gate on these flags rather than probing endpoints. A
 server that predates a flag omits it, so treat a missing flag as `false`
@@ -885,8 +916,8 @@ client gate.
 
 Keep `podcast_fetch` separate from the live `podcasts` module flag
 ([managed modules](#managed-modules)). Ready media and status reads stay core.
-The client and private scope still applies, admins included, and players older
-than 2.2.0 remain hidden. Episode lists and `Book.episode` may include an
+The [client gate](../auth-and-security.md#the-client-gate) and the private scope
+still apply, admins included. Episode lists and `Book.episode` may include an
 optional `fetch:Status`. Tolerate its absence on older servers.
 
 The player offers its directory search only with `podcast_discovery`, and OPML
@@ -1023,7 +1054,8 @@ CORS is a strict allow-list driven by `cors_origins` in the server config:
   origin, or the other way round. An exact-match `Origin` gets:
   - `Access-Control-Allow-Origin: <that origin>`;
   - the methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`;
-  - the request headers `Authorization, Content-Type, X-AudioSilo-Client, Range`
+  - the request headers
+    `Authorization, Content-Type, X-AudioSilo-Client, X-AudioSilo-Accepts, Range`
     (`Access-Control-Allow-Headers`);
   - the exposed response headers
     `Retry-After, X-OPML-Exported, X-OPML-Omitted-Private, X-OPML-Omitted-Unavailable, X-AudioSilo-Transcode-Sent, X-AudioSilo-Unauthorized`
@@ -1050,6 +1082,8 @@ The two lists are the consts `corsAllowHeaders` and `corsExposeHeaders`
   header. The player's episode probe sends `Range: bytes=0-0` with its token,
   so cross-origin it is always preflighted. An `<audio>` element's own Range
   requests come from the browser and are never preflighted.
+- `X-AudioSilo-Accepts` is allowed from 2.8.0. An older server fails the preflight
+  of a cross-origin request that carries it.
 - `Retry-After` is exposed because every `429` sends it, and so do some `503`s:
   a busy transcode, or an episode on its way. The request timeout sends none.
 - The OPML export's counts are exposed too.

@@ -578,8 +578,10 @@ the chaining:
 - the Bridge's last heartbeat says `readalong_narration` and it runs
   `readalong.align`. The Bridge sends the field only once a reply's `accepts`
   lists it ([Optional blocks](pairing-and-jobs.md#optional-blocks-accepts));
-- the caller sees narration EPUBs: the console, a dev build or a 2.8.0+ player.
-  An older player, or an API key that sends no `X-AudioSilo-Client` header, gets
+- the caller
+  [sees narration EPUBs](../server/auth-and-security.md#the-narration-epub-and-old-players):
+  the console, a dev build, a 2.8.0+ player, or another app that lists
+  `narration-ebooks` in `X-AudioSilo-Accepts`. Any other caller gets
   `from_narration: false` and a `409 no_ebook`. The chaining runs as the Bridge,
   which always sees them.
 
