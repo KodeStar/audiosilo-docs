@@ -430,8 +430,8 @@ network:
 3. In the player, [follow the feed by its address](../listening/podcasts.md#following-a-feed-by-its-address).
    The show then appears in **Shows**.
 
-To add it by importing your list again, wait an hour after it last failed. Until then,
-an import skips it.
+An import skips a feed that failed in the last hour. To add it by importing your list
+again, wait an hour, or first tap the **X** beside it under **Shows being added**.
 
 ## Something not working?
 

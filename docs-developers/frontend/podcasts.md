@@ -532,10 +532,10 @@ Each row has:
 - Open show once done;
 - **Dismiss** (a close button, labelled `Dismiss {{title}}`) on a `failed` or
   `cancelled` row, with capability `podcast_request_dismiss`
-  (`useDismissPodcastRequest`). It dismisses the feed's other ended requests first, so
-  an older one never takes the row's place. A request leaves the list on a `204`, and on
-  the server's `404 request_not_found` too. Any other failure toasts "Couldn't dismiss
-  that. Try again."
+  (`useDismissPodcastRequest`). It dismisses the feed's other failed and cancelled
+  requests first, so none of them takes the row's place. A request leaves the list on a
+  `204`, and on the server's `404 request_not_found` too. Any other failure toasts
+  "Couldn't dismiss that. Try again."
 
 It polls through `useFollowRequests` only while one is open and the page is
 focused.
@@ -623,7 +623,9 @@ and above the grid on a phone. The actions are:
 
 - **Add shows** (`useOffersAddShows`), when access is `allowed`, and for the server's
   admin while the server sends `podcasts: false`, since the page then says what to fix.
-  A server that sends no `podcasts` flag offers nothing;
+  In practice that is a Bridge that is offline or can't add shows. With the module off,
+  the server lists no podcast library, so only a page already open or a link reaches
+  "Podcasts are turned off". A server that sends no `podcasts` flag offers nothing;
 - the **More show actions** menu with **Export my shows** (`podcast_opml === true`,
   not the demo). Export works with the module off, so it isn't on the Find shows
   page.
