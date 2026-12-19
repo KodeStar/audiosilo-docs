@@ -317,7 +317,9 @@ Where each one goes is
 
 - `series-model.ts`: the entries, gaps, reading orders, progress track, and the
   one action per entry. A ghost that is not released yet carries `outDate` from
-  the rails' `release_date`, and reads "Out Nov 12, 2026" in English.
+  the rails' `release_date`, and reads "Out Nov 12, 2026" in English. What a title
+  says of its series is read in `src/lib/series-title.ts`
+  ([Titles on series pages](state-and-data.md#upcoming-releases)).
 - `spine-fit.ts`: spine titles always fit. It tightens, then shrinks, then
   wraps, then ellipsizes.
 - `bookcase.tsx` and `spine.tsx`, and `person-page.tsx`.
@@ -340,8 +342,9 @@ series model, so one spine, one list row and one segment of the progress track:
 - **Which books.** With a rail (`railEntries`), a rail work's `local` plus its
   `local_others`, and the series' own books with the same `Book.work_id`. Without
   one (`localEntries`, and a Library series card's `MiniShelf`), `groupByWork`
-  gathers the series' own books by `work_id`, each group at its first book's place.
-  A book without a `work_id` is a group of its own.
+  gathers the series' own books by `work_id`, each group at its first book's place. A
+  book without a `work_id` is a group of its own. In a group, a book with its own series
+  number comes before one only its title numbers.
 - **The entry** (`workEntry`). `copy`, the recording it shows, is `pickShown`'s:
   the one the listener is on (started, not finished; the latest played of several),
   else the latest finished one, else the first, which is the server's pick (`local`)

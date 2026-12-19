@@ -854,19 +854,19 @@ OPML codes (`opml_rate_limited`, `opml_busy`, `opml_limit`, `invalid_opml`,
   `429 checked_recently` and `bridge_unavailable` have their own wording. The
   button and its timings are in
   [Check for new episodes](../frontend/podcasts.md#check-for-new-episodes).
-- **Copy** never shows the server's English and never says "Bridge". It covers
-  all six locales.
+- **Copy** covers all six locales and never shows the server's English. Only the words an
+  admin reads may say "Bridge": `podcasts.find.admin.*` and
+  `podcasts.requests.reason.localAddressAdmin`. `locales.test.ts` checks this.
   - Refusals read through `find-shows-model.ts`.
   - A failed request's `error.code` reads through `requestReasonKey`
     (`podcast-model.ts`). `dns`, `timeout`, `tls` and `network` say the feed could
     not be reached. Then there are `not_a_feed` and `not_a_podcast`; `gone`
     (410); `http_404` (nothing at that address); `http_401`/`http_403` (refused)
-    and other `http_*`; `blocked_address` (a local network the server may not
-    reach); and `too_large`. `request_expired` and `feed_secret_missing` ask to
-    follow again.
-  - An import row's reason (`importRowReasonKey`) is its request's when the
-    requests list it, else its own code's. `recently_failed` says it failed within
-    the last hour, and to follow it on its own to try again.
+    and other `http_*`; `blocked_address` (a local network, worded for an admin and for
+    everyone else in [Follow requests](../frontend/podcasts.md#follow-requests)); and
+    `too_large`. `request_expired` and `feed_secret_missing` ask to follow again.
+  - An import row's reason (`importRowReasonKey`) is in
+    [Import a list](../frontend/podcasts.md#import-a-list).
 
 **Goldens.** The player keeps the server's
 `internal/podcast/testdata/phase2c3/` files it reads byte-identical in
@@ -915,11 +915,10 @@ remembers each follow request it saw end while the page holds the import
 or on another device, keeps the state it ended in (`withEndedRequests`) and is
 never read as queued again.
 
-**A row that could not be added** has its own **Try again**. That is an `error`
-row, `recently_failed` included, or a row whose request ended `cancelled`. Try
-again is a single `POST /podcasts/follow` by address, which the server always
-tries again. It sends the row's name from the list as `title`, under the same
-flag rule as any follow.
+**A row that could not be added** has its own **Try again**, a single
+`POST /podcasts/follow` by address, which the server always tries again. It sends the
+row's name from the list as `title`, under the same flag rule as any follow. Which rows
+have one is in [Import a list](../frontend/podcasts.md#import-a-list).
 
 - The server reports only a redacted label, so the address comes from the picked
   bytes. `outlineFeeds` in `opml-feeds.ts` counts outlines as the server's parser

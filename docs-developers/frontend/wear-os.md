@@ -77,9 +77,10 @@ constants, checked against Media3 by `:wear`'s PlaybackTest). Wear's own pure pi
 `FileSpanStore` (in `SpanRecorder.kt`) and `Labels` (the screens' words).
 
 **Durable files.** `JsonFile(durable = true)` syncs the bytes before its rename and the folder
-after, so a battery death never leaves an empty file. Only `outbox.json`, `open-span.json`,
-`open-span-move.json` and `places.json` are durable, since losing them loses listening. Everything else is rebuilt from the
-server or the phone. While playing, a plain 5 s tick syncs only the open span, and the 15 s cut
+after, so a battery death never leaves an empty file. The listening files are durable:
+`outbox.json`, `sent-places.json`, `open-span.json`, `open-span-move.json` and
+`places.json`. So are the account's files. Everything else is rebuilt from the server or the
+phone. While playing, a plain 5 s tick syncs only the open span, and the 15 s cut
 syncs the outbox, then the next span, then the place. `places.json` is synced on a pause, seek,
 stop, rate change, the end, a call's hold, a closed span, the background, a removal and sign-out. On the plain
 tick the place changes in memory only.
@@ -89,12 +90,29 @@ tick the place changes in memory only.
 when the outbox already holds it (a kill between a close's append and the span file's change), else
 its last keep's. It takes only a place heard, one the span moved to by a second or more, or its
 start when a cut or a playing Stay opened it where the closed span ended (`OpenSpan.fromHeard`).
-It never compares by the clock, because a wall clock set back would hide the newer span. The keep
+The keep
 and a cut end when the audio last moved (the engine's `lastAdvance`), so buffering never stamps the
 place later than it was heard. The book's last span and its `finish` go into the outbox in one
 append (`SpanRecorder.finish`), so a kill inside the last close can't restart the book at 0. A move
 a kill cut short is kept in `open-span-move.json` until a span opens, as on the Apple Watch, and
 sign-out forgets it. An outbox with nothing waiting removes its file.
+
+**A clock set back.** The keep goes on and the 15 s cut waits, as on the
+[Apple Watch](apple-watch.md#a-clock-set-back). Wear's stall check waits with the cut. After a
+kill, a place from a span that ends before it starts is dated at the span's start, so the watch's
+own server row of the cut before it doesn't read as newer.
+
+**Resume records.** `sent-places.json`, the records' ids, a removal's `over` and
+`OpenSpan.after` follow the Apple Watch's [resume records](apple-watch.md#resume-records),
+read at launch by `Outbox.recoverListening` (`SentPlace` in `SentPlaces.kt`, `overtakenBy`).
+Wear differs in the order of its writes, since the sent places have a writer of their own:
+
+- The first cut that replaces a `removed` marker waits for that writer before the engine saves
+  the place. A kill then never finds the place beside the marker that would drop it.
+- The launch's record of a span that follows a marker is on disk before the span leaves its
+  file.
+- A record is dropped on the writer that writes `places.json`, so after every place asked for
+  before it has landed.
 
 ## Downloads
 

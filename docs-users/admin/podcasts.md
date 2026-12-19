@@ -16,7 +16,8 @@ Podcasts need an admin to set them up, a Bridge, and the **Podcasts** module.
 
 1. [Add a Bridge](../getting-started/running-a-bridge.md) and pair it.
 2. In **Library > Libraries**, press **Add library**.
-3. Under **Kind**, choose **Podcasts**. Give it a name and a folder of its own.
+3. Under **Kind**, choose **Podcasts**. Give it a name and a folder of its own. The
+   folder must be empty, or hold only podcasts a Bridge saved.
 4. Leave **Give everyone access** ticked so every listener can follow shows, then
    add it.
 5. Mount the same folder read-write in the Bridge, and check that the library
@@ -25,8 +26,8 @@ Podcasts need an admin to set them up, a Bridge, and the **Podcasts** module.
 
 ![Adding a podcast library](/img/screenshots/admin/library-add-podcasts.png)
 
-A podcast library's folder can't be inside or around another library's folder. You
-can't turn a books library into a podcast library later.
+The console refuses a folder with other audio in it, and one inside or around another
+library's folder. The same rules apply when you change the folder later. You can't turn a books library into a podcast library later.
 
 You can rename a show’s folder. Keep its contents together. At the next scan, followers, settings and saved places follow the show. Downloaded episodes appear then. The others return after the next feed check. If you keep both folders, the original keeps the show.
 

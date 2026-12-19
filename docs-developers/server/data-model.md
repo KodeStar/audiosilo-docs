@@ -2129,10 +2129,10 @@ when its writes move the content generation: [Overview](overview.md#internalstor
   item that leaves (a copy arrived) and comes back is not announced again. Rows
   are kept 400 days, longer than any release window. The table names no
   library, and losing it can at most announce a release again.
-- **`upcoming_held`** *(0104)*: the works a book holds by its title or its series
-  number, beyond the work its own key names, as the last classification placed
-  it (server#678). Primary key `(library_id, series_key, path, work_id)`, index
-  `idx_upcoming_held_work`. `GET /me/upcoming` and the Upcoming covers read it
+- **`upcoming_held`** *(0104)*: the works a book holds by its title or its position,
+  beyond the work its own key names, by the rules in
+  [Held across libraries](api/reference.md#held-across-libraries). Primary key
+  `(library_id, series_key, path, work_id)`, index `idx_upcoming_held_work`. `GET /me/upcoming` and the Upcoming covers read it
   beside the work keys (`UpcomingOwnedWorks`), joined to `books` within the
   caller's scopes, so a removed book holds nothing and a book the caller can't
   see holds nothing for them. The `book_released` announcement reads it the same
@@ -2870,7 +2870,7 @@ The migration history so far:
 | 0101 | `readalong_from_narration` | Adds `libraries.readalong_from_narration` (`INTEGER NOT NULL DEFAULT 0`), the books library's switch for a read-along made from the narration. Adds `books.narration_ebook_path`, `narration_ebook_size` and `narration_ebook_sig`, the EPUB a Bridge wrote from the narration, read only while the book has no real ebook. Creates [`bridge_transcripts`](#bridge_transcripts). No backfill: no narration EPUB exists before it, and a book whose attachments signature lists one is read again by the next scan, since the name is new to its signature |
 | 0102 | `ebook_hashes` | [`ebook_hashes`](#ebook_hashes), KOReader's document id of each file that has been a book's ebook (`library_id` `ON DELETE CASCADE`, no FK to `books`, index `ebook_hashes_md5`). No backfill: every book's ebook is due, so the first scan after the upgrade hashes them all, at most 12 KiB read a file |
 | 0103 | `kosync` | [`kosync_places`](#kosync_places), an e-reader token's sync cache (`token_id` and `library_id` `ON DELETE CASCADE`), the trigger `kosync_places_token_revoked`, which deletes a `reader` token's rows when it is revoked, and the partial index `idx_tokens_reader_user` on `tokens(user_id) WHERE kind = 'reader' AND revoked = 0`. No column changes (`kind` is free text). No data moves |
-| 0104 | `upcoming_held` | [`upcoming_held`](#upcoming-releases), the works a book holds by its title or series number (`library_id` `ON DELETE CASCADE`, no FK to `books`, index `idx_upcoming_held_work`). Derived: empty after the upgrade, the next upcoming run fills it. No data moves |
+| 0104 | `upcoming_held` | [`upcoming_held`](#upcoming-releases), the works a book holds by its title or position (`library_id` `ON DELETE CASCADE`, no FK to `books`, index `idx_upcoming_held_work`). Derived: empty after the upgrade, the next upcoming run fills it. No data moves |
 | 0105 | `podcast_new_episodes` | Adds `podcast_feed_state.last_new_episodes` (`INTEGER`, `NULL` by default), how many episodes a feed's last successful check added (see [Podcasts](#podcasts)). No backfill: `NULL` until a feed's next successful check |
 
 `server_state.progress_feed` identifies the Audible progress feed. A restore renews this ID before

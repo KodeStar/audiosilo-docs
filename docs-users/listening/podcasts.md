@@ -55,6 +55,10 @@ To clear a show that couldn't be added, or one that was cancelled, tap the **X**
 
 You need full access to the library to add shows. Kids accounts and the demo can't add or follow shows. If **Add shows** is missing, your server can't fetch podcasts right now. Ask your admin.
 
+If you are the admin, **Add shows** stays while your Bridge is offline or can't add shows. Open it to see what is wrong. Its button opens the admin console where you fix it.
+
+If the whole podcast library is missing, podcasts may be turned off. An admin can turn on **Podcasts** in [**Server > Settings > Modules**](../admin/server.md#modules).
+
 Offline, **Search**, **Follow** and **Choose a file** wait until you reconnect. If the player can't check whether you can add shows, it says so. Tap **Retry** once you're online.
 
 ### Search a podcast directory {/* #searching-a-podcast-directory */}

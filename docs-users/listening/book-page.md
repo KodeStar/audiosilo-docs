@@ -51,7 +51,7 @@ A finished book shows **Finished** with the date. Tap **Listen again** to clear 
 
 If your server keeps ratings, tap a star to rate the book. It's the same rating as on the [end credits](end-of-book.md#the-end-credits).
 
-## About this book
+## About this book {/* #about-this-book */}
 
 The **About** card describes the book. The description comes from the community database, [AudioSilo Meta](../community/meta-site.md), when your server has that switched on and the book is matched. A book is matched by its ASIN or ISBN, by an admin in the console, or automatically when your server matches new books as they are added (see [Match new books when they are added](../admin/server.md#match-new-books-when-they-are-added)). Otherwise it's the one your server holds. A description the community wrote has a credit line under it: tap the credit to open the book's page on AudioSilo Meta, or tap the licence to read its terms.
 
@@ -70,7 +70,7 @@ Below the About card:
 - **Your listening** shows how long you've listened, your speed, and when you started and finished. On Android it also shows what [Smart speed](full-player.md#smart-speed-and-voice-boost) has saved.
 - **In the house** shows who else on your server is on this book, when you both [share your listening](in-the-house.md).
 
-## More than one recording of a book
+## More than one recording of a book {/* #more-than-one-recording-of-a-book */}
 
 Your server may hold one book in more than one recording, such as two narrators of *The Hobbit*, or an abridged and an unabridged one. AudioSilo keeps them together when it knows they are the same book. It learns that from the community database: each recording is matched by its ASIN or ISBN, or by an admin in the console (see [Recordings of the same book](../admin/books.md#recordings-of-the-same-book)).
 

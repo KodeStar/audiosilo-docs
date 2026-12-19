@@ -326,7 +326,7 @@ chapter does.
 
 ![The Chapters card of A Christmas Carol with two chapter renames waiting for their chapters](/img/screenshots/admin/book-dormant-renames.png)
 
-#### Edit chapter times and titles
+#### Edit chapter times and titles {/* #edit-chapter-times-and-titles */}
 
 **Edit chapters** on the Chapters card lets you move, add, delete and rename
 chapters. Your list is saved on the server. The audio files are not changed.
@@ -484,7 +484,7 @@ book credited to two people counts for each of them.
 
 ![Library > Authors](/img/screenshots/admin/authors.png)
 
-### Merging two spellings
+### Merging two spellings {/* #merging-two-spellings */}
 
 When two names look alike, a suggestion appears above the list, for example
 "“Sanderson, Brandon” looks like Brandon Sanderson". Click **Merge into**

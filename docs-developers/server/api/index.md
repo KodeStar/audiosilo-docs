@@ -480,7 +480,8 @@ reference.
   listening data.
 
 **Library kinds** add `invalid_kind` and `kind_immutable` (`400`), and
-`root_overlaps` (`409`, also from `POST /admin/setup/preview`).
+`root_overlaps` (`409`, also from `POST /admin/setup/preview`) and
+`folder_has_books` (`409`, a podcasts library on a folder that holds audiobooks).
 
 **[Podcast discovery](reference.md#podcast-discovery):**
 

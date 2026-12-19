@@ -367,8 +367,27 @@ tab, is **Add shows**.
   online);
 - else `unavailable`.
 
-Anything but `allowed` is a sentence instead of the page: "Ask a grown-up to add
-shows.", "The demo can't add shows.", "Adding shows isn't available right now".
+Anything but `allowed` is a sentence instead of the page. A kid reads "Ask a
+grown-up to add shows." and the demo "The demo can't add shows."
+
+`unavailable` is `AddShowsUnavailable` (`add-shows-unavailable.tsx`). The `podcasts`
+flag is the module's toggle and its Bridge in one, so the server's admin
+(`useAdminServerUrl`) is told which it is. `useAdminModules` reads
+[`GET /admin/modules`](../server/api/reference.md#get-apiv1adminmodules):
+
+| The module | The admin reads | The button opens |
+|---|---|---|
+| `enabled: false` | "Podcasts are turned off" | Server > Settings > Modules |
+| `bridge_state: "offline"` (no Bridge paired too) | "Your Bridge is offline" | Server > Settings > Bridge |
+| `bridge_state: "no_feature"` | "Your Bridge can't add shows", with the advice to update it | Server > Settings > Bridge |
+
+- The page reads the modules again every `BRIDGE_IDLE_POLL_MS` while its screen is
+  focused and the app is in the foreground, after a failed read too. A refusal (an
+  older server's `404`, a `401` or a `403`) stops it.
+- Once the module is `active`, the page reads `/server` again, which opens Add shows.
+- Everyone else reads "Adding shows isn't available right now", and their player
+  never asks for the modules. An admin reads the same after a failed read, from a
+  server without the route, and for a `bridge_state` this build doesn't know.
 
 While access is `unknown`, `FindShowsAccessState` reads `/server` through
 `useDialogRead`. Held with nothing kept, it is the offline state. A refused read is
@@ -379,7 +398,9 @@ Retry busy while it is asked again. Otherwise it is the skeleton.
 A link whose `library` the server lacks shows `library.detail.badLink`, but only
 from a read of the libraries settled since the page opened on that library. A kept
 list may predate the library, so the page reads it once more on opening when the
-kept list lacks the library or its last read failed. While the list is held or
+kept list lacks the library or its last read failed. The server leaves podcast
+libraries out while the module is off, so the page counts as opened again once
+podcasts are back. While the list is held or
 failed, the page stays, so a typed address, kept results and a running import are
 not dropped.
 
@@ -476,8 +497,8 @@ feed..."), and **Follow**.
   the line turns into the end:
   - `You follow {{title}}.` with Open show once it ended `done`, named as its
     request row is (`requestLabel`);
-  - "Couldn't add the show." and the request's reason (`requestReasonKey`) once it
-    failed;
+  - "Couldn't add the show." and the request's reason (`RequestReason`, see
+    [Follow requests](#follow-requests)) once it failed;
   - "Adding the show was cancelled." once cancelled;
   - nothing once the list no longer holds it (dismissed, or past the list's
     week). It never reads "Adding" again.
@@ -486,7 +507,14 @@ feed..."), and **Follow**.
 
 **Follow requests** (`follow-requests.tsx`) sit under Search and Feed address, as
 "Shows being added". They list every open request, then the ten newest ended ones.
-Each has:
+
+Requests for the same feed share one row (`requestsByFeed`), which shows the open
+request, else the newest. The server lists a request's feed by host only, so
+`src/lib/request-feeds.ts` remembers the feed of each request this player made. It keeps
+them in memory only, because an address may be private. After a restart, each request
+has its own row.
+
+Each row has:
 
 - its name (`requestLabel`): the added show's title from the library's show list,
   else the request's `title` (a directory result's, or an imported list's), else
@@ -494,13 +522,20 @@ Each has:
 - its state (`requestStateKey`): Waiting for its turn, Adding, Added, Couldn't add,
   or Cancelled;
 - the Private feed badge;
-- the reason for a failed one (`requestReasonKey`);
+- the reason for a failed one (`RequestReason`, `request-reason.tsx`, in the words of
+  `requestReasonKey`). For a feed on a local network (`blocked_address`), an admin
+  reads the Bridge setting to change (`podcasts.allow_networks`, with its environment
+  variable) and gets a link to the User Guide's
+  [Feeds on your local network](/users/getting-started/running-a-bridge#feeds-on-your-local-network).
+  Anyone else reads that the person who runs the server can allow it. The feed address
+  form and the import's rows word it the same way;
 - Open show once done;
 - **Dismiss** (a close button, labelled `Dismiss {{title}}`) on a `failed` or
   `cancelled` row, with capability `podcast_request_dismiss`
-  (`useDismissPodcastRequest`). The row leaves the list on a `204`, and on the
-  server's `404 request_not_found` too. Any other failure toasts "Couldn't dismiss
-  that. Try again."
+  (`useDismissPodcastRequest`). It dismisses the feed's other failed and cancelled
+  requests first, so none of them takes the row's place. A request leaves the list on a
+  `204`, and on the server's `404 request_not_found` too. Any other failure toasts
+  "Couldn't dismiss that. Try again."
 
 It polls through `useFollowRequests` only while one is open and the page is
 focused.
@@ -555,13 +590,15 @@ Cancelled.
   row whose request ended `done` reads Following, one that ended `cancelled` reads
   Cancelled, and otherwise it reads Couldn't add with the request's error.
 - A Couldn't add row carries its reason (`importRowReasonKey`). That is the failed
-  request's words when the requests list it, else the row's code. `recently_failed`
-  reads "It couldn't be added a short while ago."
+  request's words when the requests list it (for `recently_failed`, the request the row
+  names), else the row's code. `recently_failed` then reads "It couldn't be added a short
+  while ago."
 - A row that is Couldn't add or Cancelled, and whose address the file holds
   (`outlineFeeds`, `rowFeedUrl` in `opml-feeds.ts`), has its own **Try again**
-  (`canRetryRow`, `retryRow`). That is a single follow by that address, which the
-  server always tries again. It sends the list's name for the show as `title`.
-  Its answer stands over the waves' row (`withRetries`).
+  (`canRetryRow`, `retryRow`), unless only a change elsewhere can help
+  (`PERMANENT_REFUSALS` in `opml-waves.ts`: `privacy_conflict`, `invalid_feed_url`,
+  `blocked_address` and the account refusals). What it sends is in
+  [The import waves](../bridge/podcasts.md#the-import-waves).
 - A queued row whose request was dismissed since it ended (in the requests list,
   or on another device) keeps the state it ended in (`withEndedRequests`).
 - A row's Private feed badge shows only when it has a usable feed (not `invalid` or
@@ -584,7 +621,11 @@ Cancelled.
 end of the sub-nav row on tablet and desktop (`SubNavActions`, id `shows-actions`),
 and above the grid on a phone. The actions are:
 
-- **Add shows**, when access is `allowed`;
+- **Add shows** (`useOffersAddShows`), when access is `allowed`, and for the server's
+  admin while the server sends `podcasts: false`, since the page then says what to fix.
+  In practice that is a Bridge that is offline or can't add shows. With the module off,
+  the server lists no podcast library, so only a page already open or a link reaches
+  "Podcasts are turned off". A server that sends no `podcasts` flag offers nothing;
 - the **More show actions** menu with **Export my shows** (`podcast_opml === true`,
   not the demo). Export works with the module off, so it isn't on the Find shows
   page.
@@ -593,8 +634,7 @@ and above the grid on a phone. The actions are:
 requests are open, and opens the page.
 
 A library with no shows gets an **Add shows** action in its empty state ("Search a
-directory, paste a feed address or import a list from another app.") when access is
-`allowed`.
+directory, paste a feed address or import a list from another app.") by the same rule.
 
 **Export** (`opml-export.ts`, `useExportShows`) saves
 `audiosilo-subscriptions.opml` through the Journal's `saveExport` (mime
@@ -752,8 +792,8 @@ The server's goldens are copied byte-identical into
   failed private request queued again by the next wave, stop and dispose sending
   nothing more, polling stopping, and the background pause.
 - **`use-opml-import.test.tsx`** covers its hook.
-- **`find-shows-model.test.ts`**, **`podcast-requests.test.ts`** and
-  **`paths.test.ts`** cover the rules.
-- Component tests cover the page and its gating, the search and result rows, the
-  artwork retry, the feed address, the follow requests, the import panel, the web
-  picker, export, the Shows mode's actions and the check button.
+- **`find-shows-model.test.ts`**, **`podcast-requests.test.ts`**,
+  **`request-feeds.test.ts`** and **`paths.test.ts`** cover the rules.
+- Component tests cover the page and its gating (an admin's reasons included), the
+  search and result rows, the artwork retry, the feed address, the follow requests, the
+  import panel, the web picker, export, the Shows mode's actions and the check button.

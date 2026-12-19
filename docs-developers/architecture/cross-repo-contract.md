@@ -1944,6 +1944,8 @@ the contract, so a change to one of those shapes changes both repos. A breaking
 - PATCH cannot change it (`400 kind_immutable`).
 - Podcast roots cannot overlap any library (`409 root_overlaps`), including when a
   books root is created or moved.
+- A podcasts library can't be created on, or moved to, a folder that already holds
+  audiobooks or other audio (`409 folder_has_books`).
 
 ### Podcast capability flags
 
@@ -1957,6 +1959,8 @@ the contract, so a change to one of those shapes changes both repos. A breaking
   off. Older servers omit it.
 - With the module off, the server gates actions, stops the scheduler and holds
   queued jobs. Reads stay core.
+- While `podcasts` is false, an admin's player also reads `GET /admin/modules`
+  (`enabled`, `active`, `bridge_state`). See [Add shows](../frontend/podcasts.md#the-page).
 
 ### Which clients see podcasts
 

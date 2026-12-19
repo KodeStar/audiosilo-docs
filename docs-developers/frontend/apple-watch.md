@@ -358,6 +358,60 @@ leaving the account forgets it. A move, a Stay or a cut while playing closes the
 span into the outbox, and the stored span is replaced by the next one in a single
 write (`SpanRecorder.close`'s `clearStore`).
 
+#### A clock set back
+
+Both watches time the 5 s keep and the 15 s cut by the wall clock. While the clock reads
+behind the last keep, a keep is due at once and then every 5 s again (`Spans.due`), so a
+kill loses about 5 s at most. The checks for a minute's pause (`PICKED_UP_AFTER`) and for
+the offers' 10-minute throttle use `Spans.due` too.
+
+The 15 s cut is not made while the clock reads behind the last one (`Spans.cutDue`). Such
+a cut would end the span at its start, on the later clock. The server orders a batch by
+its ends, so it would put the book back there. The span stays whole until the clock
+catches up, or until a pause, a move, a speed change, a Stay or going to the background
+closes it.
+
+#### Resume records
+
+`Outbox` keeps each book's newest resume record in `sent-places.json`, so the place
+survives once the listening behind it is sent. It writes the record as it queues the
+event, before either uploader sends it. A record is one of:
+
+- `heard`: the place of the last heard cut;
+- `finished`: the book's finish;
+- `removed`: the marker left by a removed download or by a finished server row the watch
+  took. It keeps older listening still in the outbox from restoring a place.
+
+Each record has an `id`: its event's, or the removal's own. A removal can also have an
+`over`, the id of the book's last cut or finish still waiting when it was removed.
+Records from an earlier version have neither and still read.
+
+A span keeps the id of the book's newest record as it opens (`OpenSpan.after`). At the
+launch after a kill, `Outbox.restorePlaces` takes the span the kill left over the record
+its `after` names, whatever the clock says (`OpenSpan.follows`). So the place survives a
+kill before the first cut in these cases:
+
+- the listener downloaded the book again after removing it;
+- the listener started the book again after a finished server row;
+- the last cut or pause was sent, then the clock was set back.
+
+Any other span is compared with the record by time, and loses to a `removed` marker.
+
+Two more rules apply at that launch:
+
+- **Which record is newest.** The outbox's last cut or finish replaces the one in
+  `sent-places.json` when it surely came later (`overtaken`): the record's own event, or
+  the one `over` names, waits in the outbox before it. Otherwise the later by time
+  stands, and a `removed` marker over both. The two can differ when a full disk held the
+  outbox's file back.
+- **A book still marked removed** loses its place in `places.json` too, since a full disk
+  can have held that removal back. A marker with no `id` leaves `places.json` as it is.
+
+A record is dropped once none of its book's heard listening waits in the outbox and
+`places.json` holds what it says (`Outbox.placesSaved`, `PlaceStore.saved`).
+
+#### Skipped audio, Jump, Stay and offers
+
 **Audio passed over.** A span never counts audio the player passed over, and never runs
 backwards (both watches, `Spans.passesOver` and `Spans.end`, shared cases in `span-ends.json`).
 `AVQueuePlayer` can skip a failed file before its failure arrives, so a 15 s cut in that gap
