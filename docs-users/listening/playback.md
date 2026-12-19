@@ -64,7 +64,7 @@ Until it reaches the server, your listening waits on the device. Home says how m
 
 **Places from Audible.** If your admin has turned on [Audible sync](../admin/audible.md#syncing-listening-places) for your Audible account, Audible counts as one more device. A place further on in Audible reaches you within about 15 minutes. Your place here goes back to Audible a few minutes after you stop. It never moves your place back.
 
-## Switch between browser tabs
+## Switch between browser tabs {/* #switch-between-browser-tabs */}
 
 If you're signed in to the same account on the same server in two browser tabs, press **Play** in the tab you want to hear. The other pauses and says **Playback started in another tab** when you look at it. Other accounts and devices can keep playing.
 

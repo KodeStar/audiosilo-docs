@@ -79,7 +79,7 @@ Tick a box to send that event there. It saves as you tick.
 Every event shows in the bell whether you send it anywhere or not. When a server
 update adds a new event, it starts unticked on the destinations you already have.
 
-## Podcasts
+## Podcasts {/* #podcasts */}
 
 The podcast events need a [podcast library](podcasts.md). The server sends them
 like this:

@@ -89,7 +89,7 @@ Removing a server **deletes the books you downloaded from it on this device**, a
 
 On the web and Android, **Support AudioSilo** links to GitHub Sponsors.
 
-## Accessibility
+## Accessibility {/* #accessibility */}
 
 The player follows your device's text size and screen reader, and by default its contrast setting. The only accessibility setting in the app is **High contrast**, under Appearance.
 
@@ -115,7 +115,7 @@ The play, skip and chapter buttons grow up to one and a half times their usual s
 
 In the ebook reader, the reader's **−** and **+** buttons also change the text size (see [Read the ebook](reading-the-ebook.md)).
 
-### High contrast
+### High contrast {/* #high-contrast */}
 
 High contrast makes text and status colours stronger and makes cards stand out more from the background, in Light and in Dark. To choose it, open **Settings > Appearance** and set **High contrast**:
 

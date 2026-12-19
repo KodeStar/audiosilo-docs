@@ -75,7 +75,7 @@ The release also has a Wear OS watch APK, like `AudioSilo-wear-2.7.0.apk`. A pho
 
 Obtainium then checks for new releases in the background and offers each update.
 
-### Pick one source and stay with it
+### Pick one source and stay with it {/* #pick-one-source-and-stay-with-it */}
 
 The Google Play app and the APK can't update each other. To switch, uninstall the app, then install it from the other source.
 

@@ -69,7 +69,7 @@ If the watch is still signing in or uses another account, it holds up to 20 book
 
 If your iPhone says the watch is being set up for another account, wait until the watch has signed in. If the watch asks whether to switch, you can instead tap [**Keep this account**](#signing-out-and-switching-accounts) on it. Then send the book again.
 
-### Watch copy or original quality
+### Watch copy or original quality {/* #watch-copy-or-original-quality */}
 
 When you send a book from your iPhone, it can offer **Original quality** instead of the watch copy. It offers it only when every part of the book is AAC audio in an M4B, M4A or MP4 file. MP3 books and books that mix AAC with another format go as the watch copy, with no question. So do books sent to an older Apple Watch app or a [Wear OS watch](wear-os.md).
 

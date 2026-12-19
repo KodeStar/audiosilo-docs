@@ -165,7 +165,7 @@ What is sent:
 Turning the switch **off** stops all of this at once, for everyone. The server
 then never contacts the **Service address** or the cover hosts.
 
-#### Match new books when they are added
+#### Match new books when they are added {/* #match-new-books-when-they-are-added */}
 
 Leave **Match new books when they are added** on to match books after a scan.
 It starts on for a new server, one first started without a `config.yaml`. A
