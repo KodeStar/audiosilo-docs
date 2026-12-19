@@ -9,7 +9,8 @@ When the last track finishes, the engine reports `ended`. The store
 **deliberately keeps `nowPlaying` populated** rather than tearing down: the
 `ended` snapshot is a signal that a UI-layer listener acts on. `selectIsEnded`
 (`snapshot.state === 'ended'`) exposes it. The final `haltAndPersist` on that
-transition records `finished: true`.
+transition records `finished: true`, because the engine ended and whatever the
+place reads (see [A place at the end](#a-place-at-the-end)).
 
 The exception is the end of a download that lacks the book's last file, played with
 no server to stream it from: that `ended` is a pause, never a finish, and the end
@@ -25,6 +26,36 @@ Five pieces then take over:
 | [`end-of-book.ts`](#moving-on-end-of-bookts) | Moving on: `advanceTo`, `dropFromQueue` and `useAutoPlayHold`. |
 | [`/finished`](#the-end-credits-finished) | The end-credits screen, with its countdown and Play now. |
 | [`resolveUpNext`](#what-plays-next-up-next-resolverts) | Decides which book plays next. |
+
+### A place at the end
+
+A save, another tab's claim and the credits' Play now also ask whether a **place**
+is the book's end, with no `ended` from the engine. `queueEndsBook`
+(`book-queue.ts`) answers from the place's file and its whole-book seconds. It is
+the end only when:
+
+- the place is within `FINISHED_TOLERANCE` (5 s) of the book's total;
+- the queue holds the whole book, not part of a download; and
+- the server lists a length for every file from the place's own to the last
+  (`bookEndReachable`).
+
+The last rule is for a file the server could not measure, which it lists at 0 s.
+Such a file adds nothing to the total, so when it is the last one the total is that
+file's **start**, or a chapter end inside it. A pause a few seconds into it would
+read as the end. A file's length here is the one the server lists, never the total
+minus the file's offset (`timelineLength`). The Apple Watch and Wear OS share the
+rule ([The tie rule](playback.md#the-tie-rule)).
+
+A book with such a file still finishes, at the engine's own end:
+
+- `notePlayedOut` records where the engine ended the book (`playedOut`). Every save
+  at that place says finished (`atPlayedEnd`), whatever the engine's state. That
+  lasts until the place moves back, the book plays again or it is loaded again.
+- When the listener moved back and the engine ended before that move landed, the
+  saves don't say finished.
+- A finished save made within 100 ms of the save before it, such as the last file's
+  pause, is dated 1 ms after that one (`stampOfFinish`). The server keeps the first
+  of two saves with the same stamp.
 
 ### Podcast episodes
 
@@ -151,8 +182,8 @@ That covers a paused or errored book too, so a lock-screen pause can't read as
 
 1. A book that has really ended is finished first, and leaves Up next. It has
    really ended when the credits opened with `ended`, when it is in the `ended`
-   state, or when it is within `FINISHED_TOLERANCE` of its end (`queueEndsBook`,
-   never at the end of a download that ends early).
+   state, or when its place is the end (`queueEndsBook`,
+   [A place at the end](#a-place-at-the-end)).
 2. A book still mid-way is only `stop()`ped. Its place is saved, and it stays
    unfinished, in Up next, with its download.
 3. Then `playNext` calls `advanceTo(next)`.
@@ -269,7 +300,7 @@ books off Up next. It acts only on a server the cache knows has `queue`.
 
 **The finished book always leaves Up next where it is finished**, whether or not
 the next one starts. That is when the credits open with `ended`, on a Play now
-within the end tolerance, and in `startBookEndWatch` in the background or with
+[at the end](#a-place-at-the-end), and in `startBookEndWatch` in the background or with
 the credits already open. The queue entry that plays leaves inside `advanceTo`,
 only once it has started.
 

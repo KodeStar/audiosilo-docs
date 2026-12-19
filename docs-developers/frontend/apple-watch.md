@@ -248,7 +248,9 @@ vectors ([Tests](#tests)):
 - The End of chapter sleep timer (`SleepTimer.arm`, on both watches) follows the
   phone's [`chapterTimerTarget`](sleep-timer.md#an-end-it-can-reach), with the book's
   end allowed: it takes the timeline and the playing file and keeps the ends
-  `Timeline.endsReachable(from:)` and `Timeline.bookEndReachable(from:)` keep. With no
+  `Timeline.endsReachable(from:)` and `Timeline.bookEndReachable(from:)` keep. In any
+  book, `bookEndReachable` needs a listed length for every file from the playing one to
+  the last. With no
   end left it arms the 15-minute timer. The playing file and its seconds come from one
   reading (`located(b)` on the Apple Watch; on Wear `where()`, else `locate(position)`),
   so just past a file of unknown length the last tick's seconds still belong to the file
@@ -337,15 +339,22 @@ from 0, with an `unfinish` and a `restart` span. `Resume.plan` takes the timelin
 (`resumePlace`):
 
 - A place in a file of the book is the end only when every file from that one to the
-  last has a known length. A place in a file the server holds at 0 s can count past the
-  next file's start, and past the book's total, while still in that file, so it resumes
-  there (fe#660).
-- A place with no file (a server row) goes by whole-book seconds. The exception is a
-  place past the total that `Timeline.locate` puts in a file of unknown length: it
-  resumes in that file.
+  last has a length the server lists (`Timeline.bookEndReachable(from:)`). This is the
+  phone's rule ([A place at the end](end-of-book.md#a-place-at-the-end)). A place in a
+  file the server holds at 0 s can count past the next file's start, and past the
+  book's total, while still in that file, so it resumes there (fe#660).
+- A place with no file goes by whole-book seconds. That is a server row, or the total
+  the watch keeps for a book played to its end. It resumes instead of restarting where
+  `Timeline.locate` puts it:
+  - in a file with a length, when a later file has none, since the book goes on past
+    the total;
+  - in a file with no length, past the total;
+  - in a last file with no length, short of a total that a chapter end raised past
+    that file's start.
 
-The `resume` cases of the [shared vectors](playback.md#the-tie-rule) say which places
-restart.
+A chapter end inside a last file with no length raises the total. It doesn't give that
+file a length (`lengthOf`). The `resume` cases of the
+[shared vectors](playback.md#the-tie-rule) say which places restart.
 
 **Spans** follow the phone's rules
 ([Listening spans](playback.md#listening-spans-sync-v2)), except that the watch cuts every 15 s

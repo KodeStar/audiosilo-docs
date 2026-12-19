@@ -244,7 +244,8 @@ Chapters that share a start follow the Apple Watch's rules, which are the phone'
 ([Playing and syncing](apple-watch.md#playing-and-syncing)): `ChapterNav.index`,
 `ChapterNav.step`, `Timeline.skipPlace`, `NowPlayingTimes.of` with the offsets and
 `Timeline.resumePlace`, with `PlayerEngine.seek` taking the file path and seconds.
-`Resume.plan` reads the book's end with `Timeline.atEnd`, and `SleepTimer.arm` takes the
+`Resume.plan` reads [the book's end](apple-watch.md#playing-and-syncing) with
+`Timeline.atEnd`, and `SleepTimer.arm` takes the
 timeline and the playing file (`where()`, else `locate(position)`) for End of chapter.
 For a system scrub, `ChapterPlayer.seekTo` passes the
 Media3 item index so the engine seeks in that file.
