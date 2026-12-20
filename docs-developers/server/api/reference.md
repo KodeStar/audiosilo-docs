@@ -5961,6 +5961,9 @@ enough evidence a book holds nothing there, and the work stays listed:
   most the work its title names. A book filed at a number is never read by its title, so
   it holds nothing there. The same goes for a book whose work a borrowed series lists,
   and for one that two borrowed series place at different works (`placedApart`).
+- **A box set the community knows.** When a borrowed series lists a book's known work at
+  a range, such as `1-3`, the book holds the author's works inside that range, even when
+  the two guards above allow only a title.
 - A book never holds a work its own series' items list.
 
 ### `GET /api/v1/me/upcoming`
