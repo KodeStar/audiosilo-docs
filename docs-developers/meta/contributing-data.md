@@ -471,14 +471,23 @@ Every pull request touching `data/**` is checked twice:
   only from the steward's account and only for the exact content it answers.
   Only the new verdict clears the flag.
 
-  It takes one of two repository secrets. `ANTHROPIC_API_KEY`, when set, is
+  It reads up to three repository secrets. `ANTHROPIC_API_KEY`, when set, is
   preferred: the script sends a Messages API request with `curl`, billed per pull
   request. Without it, `CLAUDE_CODE_OAUTH_TOKEN` (a subscription token from
   `claude setup-token`) runs the Claude Code CLI in headless mode, and the
   workflow installs the CLI only in that case. The subscription is shared with
   the [series-completion bot](./sync-bot.md)'s resolver, so the API key keeps a
-  session limit there from stalling every verdict. With neither secret the
-  script writes a skip, which is a failed check.
+  session limit there from stalling every verdict. The optional
+  `CLAUDE_CODE_OAUTH_TOKEN_FALLBACK` is a second subscription's token: when the
+  CLI run on the primary is refused for a usage or rate limit, the script runs
+  it once more on the fallback, within the same time limit. Nothing else (a
+  timeout, a refusal, any other error) makes it switch. A verdict the
+  fallback answered carries a line in its comment saying so ("The primary
+  Claude subscription hit a usage limit, so this ran on the fallback
+  subscription."), and which subscription answered never changes whether a
+  verdict is reused. With none of the secrets the script writes a skip, which
+  is a failed check. audiosilo-meta-community's `ai-verify` reads the same
+  secrets the same way.
 
 Two merges wait on that verdict instead of on a person. The
 [series-completion bot](./sync-bot.md)'s bounded, `data/`-only batch imports

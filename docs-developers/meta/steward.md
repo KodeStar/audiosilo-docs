@@ -42,7 +42,10 @@ run at a time.
 - An agent task starts only when the lock is free and the host has enough memory
   available (`SYNC_STEWARD_MIN_AVAILABLE_MB`).
 - At most `SYNC_STEWARD_DAILY_AGENT_RUNS` agent runs start per day.
-- A subscription usage-limit error pauses agent work until the stated reset.
+- A subscription usage-limit error marks the token that run used as limited
+  until the stated reset (an hour when the message names none), and the next
+  task runs on the other token. Agent work pauses only while every configured
+  token is limited, until the earliest reset. The limits survive a restart.
 
 None of these waits spends an attempt.
 
@@ -629,6 +632,16 @@ subscription token. The agent must hold that token to work, and a prompt-injecte
 run could exfiltrate it over the web. That is why the steward can run on its own
 revocable token (`SYNC_STEWARD_OAUTH_TOKEN`).
 
+The steward can also have a fallback token, from a second Claude subscription
+(`SYNC_STEWARD_OAUTH_TOKEN_FALLBACK`, else the resolver's
+`CLAUDE_CODE_OAUTH_TOKEN_FALLBACK`). Each agent run takes the first of the pair
+that no usage limit holds, and the agent is handed only that one token, as
+`CLAUDE_CODE_OAUTH_TOKEN`. Only a usage or rate limit, read from the CLI's own
+error and never from the agent's text, moves the steward to the other token. A
+refused sign-in does not: `/healthz` reports it as an outage. The steward and the
+sync's resolver keep one record of which token is limited, so a limit one of
+them meets is known to the other.
+
 If the boundary cannot be set up, the steward runs **no** agent task at all and
 `/healthz` reports degraded. It still merges pull requests that are ready. The
 boundary fails when the helper's capabilities are missing, or when the container
@@ -638,9 +651,12 @@ runs with `no-new-privileges`.
 
 With the steward on, `GET /status` gains a `steward` section. It holds whether
 the boundary is available, every tracked item with its class, state, last action,
-attempts and next attempt, and the stuck list. If `SYNC_STEWARD_REPORT_ISSUE`
-names an issue, the steward rewrites that issue's body with the same report
-whenever it changes.
+attempts and next attempt, and the stuck list. Its `subscriptions` list shows
+each token slot (`primary`, `fallback`): whether it is configured, whether it is
+the one in use, and until when a usage limit holds it. If
+`SYNC_STEWARD_REPORT_ISSUE` names an issue, the steward rewrites that issue's
+body with the same report whenever it changes, the slots as one line ("primary
+limited until ...; fallback in use"). Neither ever shows a token.
 
 `POST /run` then needs `Authorization: Bearer <token>`, with the token in
 `/data/admin-token`, because the agent shares the container's loopback.
@@ -649,6 +665,7 @@ whenever it changes.
 |---|---|---|
 | `SYNC_STEWARD` | `off` | `on` runs the steward. Requires `SYNC_AGENT=claude`, a subscription token, and a PAT that also has Issues: read and write. |
 | `SYNC_STEWARD_OAUTH_TOKEN` | - | The steward agent's own subscription token. Falls back to `CLAUDE_CODE_OAUTH_TOKEN`. |
+| `SYNC_STEWARD_OAUTH_TOKEN_FALLBACK` | - | Optional: the steward's token from a second subscription, used while a usage limit holds its primary. Falls back to `CLAUDE_CODE_OAUTH_TOKEN_FALLBACK`. |
 | `SYNC_STEWARD_INTERVAL` | `10m` | The steward's tick. After a round that merged, the next four come three minutes apart, so the pull requests the sweep rebased merge as soon as they are ready again. |
 | `SYNC_STEWARD_MODEL` | `claude-opus-5-5` | The model for every steward agent task. |
 | `SYNC_STEWARD_MAX_TURNS` | `200` | Tool-loop budget for one agent task. |
