@@ -763,19 +763,21 @@ the estimate's `transcripts` says before the job is queued.
 **Retention `0` and a chained read-along.** With `retention_days: 0`, a generate or
 chapters job purges its transcripts at its end. When the server will chain a
 read-along from the narration for the book (the heartbeat says
-`readalong_narration`, and the book's facts say so), the job skips that purge
-(`skipForChain`, held in memory), so the read-along reads the transcript. The
-purge then runs:
+`readalong_narration`, and the book's facts say so), or a read-along of the book is
+already claimed here, the job skips that purge (`skipForChain`, held in memory), so the
+read-along reads the transcript. The purge then runs:
 
 - when any read-along job of that book ends, however it ends (`chainEnded`, from
   `ReadalongJob`'s `Run` and `Abandon`);
-- or `chainPurgeAfter` (1 hour) after the skip, when no read-along of the book
+- or `chainPurgeAfter` (24 hours) after the skip, when no read-along of the book
   ended and none is claimed here. While its server's `readalong.align` of the
   book is running or parked (`store.RunningBookJob`), the purge waits for its end
-  and looks again every hour.
+  and looks again every 24 hours.
 
-Each skip has its own hour. The daily sweep leaves a skipped book alone, and a
-restart forgets the skip, which leaves the book to the sweep.
+Each skip has its own 24 hours. The daily sweep leaves a skipped book alone. A restart
+forgets the skips, so the sweep then asks the Bridge's database (`awaitsReadalong`). It
+leaves a book with a claimed read-along, and one whose generate or chapters job was
+done less than 24 hours ago. So after a restart the transcripts can last about 48 hours.
 
 ## How long it takes
 

@@ -186,7 +186,7 @@ transcripts. Making them again after that transcribes the book again.
 
 With transcripts kept for `0` days, the Bridge still holds them after **Generate**
 or **Detect chapters** until the read-along that follows ends. If that read-along
-hasn't started within an hour, the Bridge deletes them anyway.
+hasn't started within a day or two, the Bridge deletes them anyway.
 
 ## Where it is saved
 
