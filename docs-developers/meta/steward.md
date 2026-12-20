@@ -42,10 +42,9 @@ run at a time.
 - An agent task starts only when the lock is free and the host has enough memory
   available (`SYNC_STEWARD_MIN_AVAILABLE_MB`).
 - At most `SYNC_STEWARD_DAILY_AGENT_RUNS` agent runs start per day.
-- A subscription usage-limit error marks the token that run used as limited
-  until the stated reset (an hour when the message names none), and the next
-  task runs on the other token. Agent work pauses only while every configured
-  token is limited, until the earliest reset. The limits survive a restart.
+- While a usage limit holds every configured subscription token, agent work
+  pauses until the earliest reset (see
+  [the fallback token](#the-agent-and-its-boundary)).
 
 None of these waits spends an attempt.
 
@@ -634,13 +633,14 @@ revocable token (`SYNC_STEWARD_OAUTH_TOKEN`).
 
 The steward can also have a fallback token, from a second Claude subscription
 (`SYNC_STEWARD_OAUTH_TOKEN_FALLBACK`, else the resolver's
-`CLAUDE_CODE_OAUTH_TOKEN_FALLBACK`). Each agent run takes the first of the pair
-that no usage limit holds, and the agent is handed only that one token, as
-`CLAUDE_CODE_OAUTH_TOKEN`. Only a usage or rate limit, read from the CLI's own
-error and never from the agent's text, moves the steward to the other token. A
-refused sign-in does not: `/healthz` reports it as an outage. The steward and the
-sync's resolver keep one record of which token is limited, so a limit one of
-them meets is known to the other.
+`CLAUDE_CODE_OAUTH_TOKEN_FALLBACK`). Each agent run uses the primary unless a
+usage limit holds it, and the agent gets only that one token, as
+`CLAUDE_CODE_OAUTH_TOKEN`. A usage or rate limit, read from the CLI's own error
+and never from the agent's text, marks the token limited until the stated reset
+(an hour when the error names none), and the next task runs on the other token.
+The limits survive a restart. A refused sign-in does not switch tokens:
+`/healthz` reports it as an outage. The steward shares its record of limited
+tokens with [the resolver](./sync-bot.md#the-resolver).
 
 If the boundary cannot be set up, the steward runs **no** agent task at all and
 `/healthz` reports degraded. It still merges pull requests that are ready. The
@@ -652,11 +652,11 @@ runs with `no-new-privileges`.
 With the steward on, `GET /status` gains a `steward` section. It holds whether
 the boundary is available, every tracked item with its class, state, last action,
 attempts and next attempt, and the stuck list. Its `subscriptions` list shows
-each token slot (`primary`, `fallback`): whether it is configured, whether it is
-the one in use, and until when a usage limit holds it. If
-`SYNC_STEWARD_REPORT_ISSUE` names an issue, the steward rewrites that issue's
-body with the same report whenever it changes, the slots as one line ("primary
-limited until ...; fallback in use"). Neither ever shows a token.
+each token slot (`primary`, `fallback`) with `configured`, `active` and
+`limited_until`. If `SYNC_STEWARD_REPORT_ISSUE` names an issue, the steward
+rewrites that issue's body with the same report whenever it changes, the slots
+as one line ("primary limited until ...; fallback in use"). Neither the status
+nor the issue ever shows a token.
 
 `POST /run` then needs `Authorization: Bearer <token>`, with the token in
 `/data/admin-token`, because the agent shares the container's loopback.

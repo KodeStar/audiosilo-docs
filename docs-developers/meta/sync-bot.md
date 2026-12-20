@@ -1278,7 +1278,8 @@ The series its cycle expanded go back on the queue, so the rest of each series i
 re-imported. The next cycle starts at once, except from the second exclusion in a
 row on (see the circuit breaker at the end of this section).
 
-Every attempt that runs is consumed, pushed or not. The count does not reset when
+Every attempt that runs is consumed, pushed or not, except one every
+subscription token refused for a usage limit (see [the resolver](#the-resolver)). The count does not reset when
 the head moves, so the ladder always ends. The service keeps the step reached in
 the state file, so a restart resumes where it was.
 
@@ -1317,14 +1318,14 @@ instructions.
   No key is read from the environment, composed into argv, or written to disk.
 
   An optional second subscription's token, `CLAUDE_CODE_OAUTH_TOKEN_FALLBACK`,
-  keeps the resolver working when the first hits its usage limit. A run the
-  primary's subscription refuses for a usage or rate limit (read from the CLI's
-  own error, never the agent's text) marks the primary limited until the reset
-  its message names, and the same request runs once more on the fallback. A run cut off by
-  its time or turn budget is not retried. An attempt refused on every token
-  spends nothing from `SYNC_RESOLVE_ATTEMPTS` or `SYNC_RESOLVE_MAX_TOTAL`, and
-  while every token is limited no attempt starts. A refused sign-in does not
-  switch tokens. The steward shares the same record of which token is limited.
+  takes over when the primary hits a usage or rate limit. The primary is marked
+  limited until the reset its error names, and the same request runs once more
+  on the fallback. Only the CLI's own error counts, never the agent's text. A
+  run cut off by its time or turn budget is not retried, and a refused sign-in
+  does not switch tokens. An attempt refused on every token does not count
+  against `SYNC_RESOLVE_ATTEMPTS` or `SYNC_RESOLVE_MAX_TOTAL`, and no attempt
+  starts while every token is limited. The [steward](./steward.md) shares the
+  same record of limited tokens.
 - **The agent never sees the GitHub token.** The agent has Bash and a network,
   it is steered by text an automated reviewer wrote, and it has no use for the
   PAT because the service does the pushing. It runs as the service's uid, so
@@ -1340,8 +1341,8 @@ instructions.
     A child is dumpable again once it starts, so a token in its environment
     would be readable;
   - the agent's environment also has `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_PAT`,
-    `SYNC_STEWARD_OAUTH_TOKEN`, both fallback tokens and the intake token
-    cleared.
+    `SYNC_STEWARD_OAUTH_TOKEN`, `SYNC_STEWARD_OAUTH_TOKEN_FALLBACK`,
+    `CLAUDE_CODE_OAUTH_TOKEN_FALLBACK` and the intake token cleared.
 
   This is a barrier against pickup by accident, not a sandbox. The agent can
   still write the sync's clone, so a command it planted in `.git/config` would
@@ -1440,7 +1441,7 @@ config surface is exactly this table. Only `GITHUB_TOKEN` is required.
 | `SYNC_MAX_PARKED` | `3` | Stop opening new pull requests once this many are parked. Only configuration errors park; an excluded pull request never counts. |
 | `SYNC_AGENT` | `none` | `claude`, `codex` or `none`. With `none` a flagged pull request parks, because nobody can climb the ladder. A [lane](#sharing-the-one-slot) pull request is excluded instead. |
 | `CLAUDE_CODE_OAUTH_TOKEN` | - | Claude's subscription token (`claude setup-token`). Preferred over mounting `~/.claude`. |
-| `CLAUDE_CODE_OAUTH_TOKEN_FALLBACK` | - | Optional: a second subscription's token (another account's `claude setup-token`). A run the primary's subscription refuses for a usage or rate limit is retried once on it, and an attempt refused on every token is not spent. Also the steward's fallback unless `SYNC_STEWARD_OAUTH_TOKEN_FALLBACK` is set. Needs `CLAUDE_CODE_OAUTH_TOKEN`. |
+| `CLAUDE_CODE_OAUTH_TOKEN_FALLBACK` | - | Optional: a second subscription's token (another account's `claude setup-token`), used while a usage limit holds the primary ([the resolver](#the-resolver)). Also the steward's fallback unless `SYNC_STEWARD_OAUTH_TOKEN_FALLBACK` is set. Needs `CLAUDE_CODE_OAUTH_TOKEN`. |
 | `SYNC_AGENT_MODEL` | - | Optional backend-specific model id for the resolver. |
 | `SYNC_REGIONS` | all 11 | `us uk ca au de fr es it jp in br`, exactly the meta schema's region enum. |
 | `SYNC_DRY_RUN` | off | Do everything except push and open a pull request. Leaves the diff in the clone and prints the pull request body. |
