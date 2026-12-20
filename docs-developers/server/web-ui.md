@@ -708,8 +708,15 @@ Other series lists, the page drafts the server's series swap beside it
 (`commitField` and `seriesSwap` in `book-model.ts`). It does not when the admin
 drafted Other series themselves. When the admin took a drafted swap back,
 `saveRequest` sends the saved list, so the server never swaps behind the
-dialog. The Undo of a series revert that swapped (`undoRevertRequest`) sends
-the list and position the book had.
+dialog. The Undo of a series revert that swapped sends
+the list and position the book had (`undoRequest`).
+
+**A number read from the title.** While the book page's `title_position` is set, the
+Series number row says "Players show this as book 8, from its title." with a
+**No number** button. The button saves a blank `series_index` at once, with **Undo** in
+the toast. An Undo, here or after a revert, first reads the book again. When one of the
+fields was edited since, it changes nothing and says "It was changed again since, so that
+change was kept." (`changedSince`).
 
 ##### The match dialog
 
@@ -950,7 +957,13 @@ transcript. It never shows over a stale map.
 It shows:
 
 - the ebook's name;
-- "Up to N h, less if the Bridge still has this book's transcript";
+- the transcription line (`readalongDialogView`'s `transcript`):
+  - "Uses the kept transcript (until ...)" while the Bridge keeps it;
+  - "Transcribes: up to N h" when it doesn't, or "Transcribes again: up to N h" for a
+    book that has a read-along or an ebook written from its narration. The player uses the
+    same rule;
+  - "Up to N h, less if the Bridge still has this book's transcript" with a Bridge that
+    doesn't report its transcripts;
 - Agent cost "None: no agent is used";
 - when a ready map it replaces was made;
 - that a match under half of the text stops the job and saves nothing
@@ -966,9 +979,15 @@ refusal in the card's own words.
 **The job's status** is `GenerateStatus`: "99% of the text lined up", "the
 transcript was reused".
 
-- A failed job's "the ebook and the narration don't match: N% lined up"
-  becomes `book.readalong.failed.noMatch`, which says what to do. Any other
-  error is shown starting with a capital (`readalongFailure`).
+- A failed job's "the ebook and the narration don't match: N% lined up" becomes one of
+  three sentences (`readalongFailure`), by the job's `result`:
+  - with `from_narration`, `book.readalong.failed.narration`;
+  - with a `warning`, `book.readalong.failed.lostText`;
+  - with neither, `book.readalong.failed.noMatch`, which tells the admin to check the
+    edition.
+
+  A `warning`, which names the chapters that lost text, shows under the sentence as the
+  Bridge wrote it. Any other error is shown starting with a capital.
 - While aligning, the transcription's last message is hidden.
 - `KIND_READALONG` counts in the page's job poll. The page fetches the book
   again when the job ends, so its new map shows.
@@ -1737,7 +1756,9 @@ row of any kind is `CancelledStatus` (see
 `readalong.align` ("Read-along"), `sidecars.contribute` ("Community share")
 and `meta.correct` ("Corrections").
 
-`GenerateStatus` shows the job's stage, counts, time left and cost. A parked
+`GenerateStatus` shows the job's stage, counts, time left and cost. A job whose
+progress is coded `asr_turn_wait` shows "Waiting for a turn to use speech recognition"
+in place of the stage, with no count or time left, whatever its kind. A parked
 job shows the park's reason with **Open in the Bridge**, a link to
 `<ui_url>#/jobs/<id>`. A finished job shows the counts and cost, and a
 generate job also shows whether its description came.
@@ -2662,10 +2683,15 @@ frame-ancestors 'self'
   address whose query names a sign-in), and `nosniff`.
 
 **Paths.** The `/web/` handler sends every path that would name the file to
-this handler (`web.isReaderPath`: `reader.html` or `reader`, in any case, with
-or without a trailing slash). The file is therefore never served under the
+this handler (`web.IsReaderPath`: `reader.html` or `reader` below `/web/`, in any
+case, with or without a trailing slash). The file is therefore never served under the
 player's policy. The player's own reader route is
 [`/read`](../frontend/reader.md#the-reader-document).
+
+**While the server starts**, the start gate answers a page request with a page that
+reloads itself. That page allows no framing (`frame-ancestors 'none'`), except at the
+reader's path, where it allows `'self'` (`server.startingCSP`, from 2.8.0). So a reader
+opened during the start shows the page and then the book, not a refused frame.
 
 **An older web build.** An export without `reader.html` gets a `404`, never
 the app shell, and the player's service worker never answers it with the shell
