@@ -767,8 +767,9 @@ read-along from the narration for the book (the heartbeat says
 already claimed here, the job skips that purge (`skipForChain`, held in memory), so the
 read-along reads the transcript. The purge then runs:
 
-- when any read-along job of that book ends, however it ends (`chainEnded`, from
-  `ReadalongJob`'s `Run` and `Abandon`);
+- when a read-along job of that book ends, however it ends (`chainEnded`, from
+  `ReadalongJob`'s `Run` and `Abandon`), unless another one of the book is still
+  claimed here. The transcripts then go when that one ends;
 - or `chainPurgeAfter` (24 hours) after the skip, when no read-along of the book
   ended and none is claimed here. While its server's `readalong.align` of the
   book is running or parked (`store.RunningBookJob`), the purge waits for its end
