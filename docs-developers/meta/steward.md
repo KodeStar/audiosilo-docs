@@ -638,8 +638,9 @@ usage limit holds it, and the agent gets only that one token, as
 `CLAUDE_CODE_OAUTH_TOKEN`. A usage or rate limit, read from the CLI's own error
 and never from the agent's text, marks the token limited until the stated reset
 (an hour when the error names none), and the next task runs on the other token.
-The limits survive a restart. A refused sign-in does not switch tokens:
-`/healthz` reports it as an outage. The steward shares its record of limited
+A refused run spends no attempt, but it counts toward
+`SYNC_STEWARD_DAILY_AGENT_RUNS`. The limits survive a restart. A refused sign-in
+does not switch tokens: `/healthz` reports it as an outage. The steward shares its record of limited
 tokens with [the resolver](./sync-bot.md#the-resolver).
 
 If the boundary cannot be set up, the steward runs **no** agent task at all and
@@ -652,9 +653,9 @@ runs with `no-new-privileges`.
 With the steward on, `GET /status` gains a `steward` section. It holds whether
 the boundary is available, every tracked item with its class, state, last action,
 attempts and next attempt, and the stuck list. Its `subscriptions` list shows
-each token slot (`primary`, `fallback`) with `configured`, `active` and
-`limited_until`. If `SYNC_STEWARD_REPORT_ISSUE` names an issue, the steward
-rewrites that issue's body with the same report whenever it changes, the slots
+each token slot (`slot`: `primary`, `fallback`) with `configured`, `active`
+and, while a usage limit holds it, `limited_until`. If
+`SYNC_STEWARD_REPORT_ISSUE` names an issue, the steward rewrites that issue's body with the same report whenever it changes, the slots
 as one line ("primary limited until ...; fallback in use"). Neither the status
 nor the issue ever shows a token.
 
