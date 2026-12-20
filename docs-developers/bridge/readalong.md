@@ -297,17 +297,18 @@ manifest's transcription record.
 Other jobs meet the same engine books:
 
 - **A `sidecars.generate` job continues a read-along run** at `qa_sweep` with
-  goal `""`: one that is done, or one that failed or was cancelled at
-  `readalong_aligning` with every chapter's raw output complete. Before the sweep, it checks chapters marked `from_incomplete_raw`.
-  If complete raw output is available, it rebuilds the chapter and drops any repairs
-  or corrections based on the partial text. Otherwise the partial text keeps its
-  mark and the sweep names the chapter in the warning. Generate skips read-alongs
-  transcribed in windows, since that run's chapters were never found.
+  goal `""`. The run must be done, or have failed or been cancelled at
+  `readalong_aligning` with every chapter's raw output complete. Before the sweep, the job
+  checks chapters marked `from_incomplete_raw`. If complete raw output is available, it
+  rebuilds the chapter and drops any repairs or corrections based on the partial text.
+  Otherwise the partial text keeps its mark and the sweep names the chapter in the warning.
+  Generate skips read-alongs transcribed in windows, since that run's chapters were never
+  found.
   - When the read-along was an audio run beside an ebook run, a generate job
     reading the audio clears the ebook run first, since generate always replaces
     the book's earlier run. Then it re-keys the audio run to the book's path.
   - A generate job reading the **ebook** leaves the audio run alone.
-- **A `chapters.detect` job starts from a done read-along's window
+- **A `chapters.detect` job starts from an earlier read-along's window
   transcripts** at `chapter_detecting` while they are
   [reusable](generating.md#transcript-retention), and otherwise clears the
   read-along run, rather than refusing it as a whole run. The exception is a
@@ -319,9 +320,10 @@ Other jobs meet the same engine books:
 `readalong_aligning` is a mechanical stage, ordered after `retranscribing`, with
 `Next` `[done]`. It runs in the **ASR lane**, because its heal re-transcribes. So
 the lane cap, the worker router, the ETA and parks such as `asr_worker_waiting` all
-apply. It goes ahead of first transcriptions and gets a turn between a long book's
-chapters ([Taking turns](workers.md#taking-turns)). The alignment estimate starts at 180 s per book. The scheduler multiplies
-the time for one alignment by the fraction of heal progress still to go.
+apply. The stage goes ahead of first transcriptions and gets a turn between a long book's
+chapters ([Taking turns](workers.md#taking-turns)). The alignment estimate starts at 180 s
+per book. The scheduler multiplies the time for one alignment by the fraction of heal
+progress still to go.
 
 The job writes its request first, `readalong/request.json`. It holds the ebook's
 Bridge path, the server's files in the server's order (book-relative, with their
@@ -551,11 +553,10 @@ the book now:
 | the book's audio files aren't the map's: another count, another set of book-relative paths, or a length off by more than 0.05 s | `stale`, reason `audio_changed` |
 | otherwise | `ready`, with `coverage` (the text's) and `generated_at` |
 
-- A book with **no ebook now** gets no `readalong` block at all. An ebook that can't be
-  read right now, or a share that doesn't answer, is not that case. From 2.8.0 the server
-  keeps the block then, by the digest it stored last, else `stale`
-  ([While an ebook is copied over](../server/api/reference.md#while-an-ebook-is-copied-over)).
-  A player drops the map its download keeps when the block is gone.
+- A book with **no ebook now** gets no `readalong` block at all, and a player then drops
+  the map its download keeps. From 2.8.0 an ebook that can't be read right now, or a share
+  that doesn't answer, is not that case, and the block stays
+  ([`/item`](../server/api/reference.md#get-apiv1librariesiditem)).
 - The book's `readalong` field rides only on `GET /libraries/{id}/item` and the
   console's book detail, never on a list row.
 - The server checks its digest against the file on disk with one stat, so an
@@ -661,13 +662,11 @@ book's library; nothing was written."
 The 50% coverage floor still applies.
 
 Each CFI in the map covers its own sentence and names the sentence's id, as in
-`/4[as-3]`. The map stays the source of truth, and clients address a sentence by its CFI.
-Don't store a bare id as a place: the same transcript gives the same ids, but another
-transcript may not. The player's reader can save a place with an id in it, for a page that
-starts at a whole sentence, and foliate looks the id up before the steps. Because the numbers
-restart in each chapter, a new transcript of one chapter leaves the saved places in the
-others alone. In the changed chapter such a place moves by the sentences added or
-lost before it.
+`/4[as-3]`. Address a sentence by its CFI, and don't store a bare id: another transcript may
+number the sentences differently. The player's reader can save a place with an id in it, for
+a page that starts at a whole sentence, and foliate looks the id up before the steps. So a
+new transcript of a chapter moves such a place by the sentences added or lost before it. The
+numbers restart in each chapter, so places in the others stay.
 
 ### The EPUB
 
@@ -698,9 +697,9 @@ the EPUB's bytes and its sentences in document order.
 - **Text.** Each word is cleaned (whitespace runs one space, characters XML can't
   hold left out, NFC), joined with one space and escaped.
 - **Sentence ids.** Every sentence, a passage's too, is a `<span id="as-N">`, with one
-  space between two. N starts at 1 in each chapter's file and headings have none. An
-  EPUB with Media Overlays needs an element per sentence. A chapter is always one
-  file, so an id is unique in its file but not in the book.
+  space between two, so that a later export with Media Overlays has an element per
+  sentence. N starts at 1 in each chapter's file, so an id is not unique in the book.
+  Headings have none.
 
 **Byte-deterministic.** The same transcript always gives the same bytes, so the
 file's sha256 and KOReader's partial MD5 stay put across a rebuild:

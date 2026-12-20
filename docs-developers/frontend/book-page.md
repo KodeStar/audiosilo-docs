@@ -236,10 +236,10 @@ until the map-free ones hold:
    turned is a new place.
 
 Only then does `useTimeAtReading` read the map. It uses the download's copy while that is
-the book's map, else the server's (`readalongSource`, the reader's rule). No test of the row's `progression`
-against the share of the audio heard comes first. Front and back matter, and a
-recording of part of the book, skew one against the other, so a place further on in
-the narration can read as behind. The map's time alone decides.
+the book's map, else the server's (`readalongSource`, the reader's rule). No test of the
+row's `progression` against the share of the audio heard comes first. Front and back
+matter, and a recording of part of the book, skew one against the other, so a place
+further on in the narration can read as behind. The map's time alone decides.
 
 **The time.** `timeAtCfi` (see
 [A reading place in the narration](reader.md#a-reading-place-in-the-narration-timeatcfi))

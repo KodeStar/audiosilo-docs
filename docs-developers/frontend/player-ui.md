@@ -466,8 +466,8 @@ The Text tab shows the playing book's ebook following its narration, through a
 | nobody, an admin included | while the server's map waits for the network, or its read failed with no network, and the device holds no copy (`offline`). Nothing can be said or made meanwhile |
 
 The Text tab starts a reader, so the companion never lands on it unasked
-(`activeCompanionTab` falls back to the first tab with something to show that isn't Text). The tab picked
-last still wins while the book has it.
+(`activeCompanionTab` falls back to the first tab with something to show that isn't
+Text). The tab picked last still wins while the book has it.
 
 On a phone, `CompanionChips` shows a **Text** chip while `useTextTab` shows the tab
 for the playing book. The chip has testID `player-chip-text` and sits between Story
@@ -545,10 +545,10 @@ foot (`followPillRoom`), so the pill never covers the last line.
   `readalongDialogView`, for every book. The server sends the estimate's
   `transcripts` whenever its Bridge offers `readalong_narration`, whatever ebook the
   book has. Held, it reads "None: it uses the transcript it kept (until *date*)",
-  without the date when `until` is missing. Not held, it reads "Transcribes: up to *N*",
-  or "Transcribes again: up to *N*" for a book that has a read-along or a narration
-  EPUB. Unknown (null, or an older server), it reads "Up to *N*", or "No
-  transcription needed" at 0 hours. With no `figures`, there is no estimate.
+  without the date when `until` is missing. Not held, it reads "Transcribes: up to *N*" or
+  "Transcribes again: up to *N*", by [the console's rule](../server/web-ui.md#the-read-along-card).
+  Unknown (null, or an older server), it reads "Up to *N*", or "No transcription needed" at
+  0 hours. With no `figures`, there is no estimate.
 - **From the narration** (`readalongFromNarration`: the estimate's
   `from_narration`, or a book whose ebook is a narration EPUB): the lead and the
   source say the Bridge writes the ebook from the transcript.

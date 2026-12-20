@@ -918,8 +918,8 @@ server with `progress_edit`. Both edit them through `catalog.EditProgress`.
 **Reconciliation** is last-write-wins in `catalog.SaveProgress`. Its comparison
 and write are one writer transaction, so an older save can't overwrite a newer
 one that landed in between. Any future realtime layer must reuse that merge.
-Every write of a row raises `version`. From 2.8.0 a `PUT` that sends the row's own
-version, or a lower one, is stored above it too. The conflict rule
+Every write of a row raises `version`, whatever a
+[`PUT`](api/reference.md#put-apiv1librariesidprogress) sends (from 2.8.0). The conflict rule
 (`catalog.ResolvePlace`) relies on this, since a save whose base is the row's version
 counts as having seen that write.
 The index `idx_progress_path` *(0016)* on `(library_id, rel_path)` serves the

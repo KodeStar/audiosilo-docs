@@ -1634,9 +1634,9 @@ guide: [Upcoming releases](/users/listening/upcoming).
     in one series, the "Book N" its title states (`seriesTitlePosition`). The page's
     order, numbers and local gaps go by it, and so do an author page's shelves and the
     Library's Author sort.
-  - **A cleared number.** With `series_unnumbered` the title's number never counts, so
-    `bookSeriesPlace` gives 0. The title then names a work only by a name of its own or by
-    the work's whole title, never by the series and a number.
+  - **A cleared number.** With `series_unnumbered`, `bookSeriesPlace` gives 0, and the title
+    names a work only as the server's rule for
+    [a cleared number](../server/api/reference.md#upcoming-releases) allows.
   - **The work a title names** is `titledWorkOf`'s (`sameSeriesTitle`, `wholeTitleWork`),
     in the server's order. Unlike the server's fallback, a book with its own series
     number is placed by title too, but only at a work of that number. A book with a

@@ -62,10 +62,7 @@ It says the book has no ebook and offers **Make read-along**.
 
 ![The Make read-along confirmation over the Text tab, for a book with no ebook](/img/screenshots/web-player/readalong-narration-dialog.png)
 
-The confirmation says the Bridge writes the ebook from the audio. Under **Transcription**,
-it says **None: it uses the transcript it kept**, with the date the Bridge deletes that
-transcript, or **Transcribes** with how long that can take. It says **Transcribes again** when the book already has a
-read-along.
+The confirmation says the Bridge writes the ebook from the audio. Under **Transcription**, it says whether the Bridge kept the book's transcript, and until when. If it didn't, it says how long transcribing can take.
 
 The tab shows only once the server says the book can have one. It needs your server on
 version 2.8.0 or later, Bridge 0.8.0 or later and, on a phone or tablet, the app on 2.8.0

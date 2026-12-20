@@ -602,14 +602,15 @@ this device's clock:
 
 Three cases come before the clocks:
 
-- **Made since** (`madeSince`): a page captured on the row's version or a later one is the
-  newer.
-- **Stored since** (`storedSince`): a row stored at a higher version than a place the
-  server held before, and no further on than it, is the newer.
-- **No known time** (`unordered`): a page read before this device's clock was set back says
-  nothing of when. It stays, and a row further on is offered with Jump. Pages captured here
-  are in the order they were made (`captureOrder`). After a Jump or an open at that row, the
-  page gives way (`shown`, `gaveWay`), so the book reopens at the place shown.
+- **Made since** (`madeSince`): a page captured on the row's version, or on a later one,
+  is newer than the row.
+- **Stored since** (`storedSince`): the server once held this device's place and now has a
+  row at a higher version. That row is newer when it is no further on than the place.
+- **No known time** (`unordered`): a page read before this device's clock was set back has
+  no usable time. The page stays, and a row further on is offered with Jump. Pages
+  captured here keep the order they were made in (`captureOrder`). After a Jump, or an open
+  at that row, the page gives way (`shown`, `gaveWay`), so the book reopens at the place
+  shown.
 
 **A restored server.** A row below the version this device knew before it asked means the
 server's versions started again, after a restored backup for example (`startedAgain`). The

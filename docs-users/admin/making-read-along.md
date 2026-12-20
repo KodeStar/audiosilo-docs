@@ -50,12 +50,11 @@ The card shows progress and lets you **Cancel**. If the server cancels the job,
 the card says why. You can also follow the job in [Server > Settings > Bridge > Jobs](bridge.md#jobs).
 
 When another book is using speech recognition, the card says **Waiting for a turn to
-use speech recognition**, with no count or time left. A long book being transcribed lets
-a read-along in between its chapters, so the wait is usually short. A read-along that
-has to transcribe its book first waits behind other books' transcription.
+use speech recognition**, with no count or time left. The wait is usually short, because a
+long book lets a read-along go first between two of its chapters. A read-along that has to
+transcribe its own book first can wait longer, behind the books already in line.
 
-Once its turn comes, the card shows the progress again. When the read-along is ready, the book's card says how much
-of the text lined up.
+When the read-along is ready, the book's card says how much of the text lined up.
 
 A finished job can warn that some chapters' text was missing
 ([what to do](bridge.md#when-a-job-warns-about-missing-chapter-text)).
@@ -103,8 +102,9 @@ reuses the transcript.
 
 When chapters near the start or end are missing from the transcript, the
 percentage also counts the ebook's text there, so a ready book can show under 50%.
-Missing chapters can also make a job fail when the EPUB is right. The card then says
-which chapters lost text, and you don't need another EPUB ([what to do](bridge.md#when-a-job-warns-about-missing-chapter-text)).
+Missing chapters can also make a job fail when the EPUB is right. The card then names the
+chapters, and you don't need another EPUB
+([what to do](bridge.md#when-a-job-warns-about-missing-chapter-text)).
 
 A job also fails when the ebook is DRM-protected, isn't a readable EPUB, or is
 over 256 MiB, or when the folder has two EPUBs.
@@ -169,6 +169,10 @@ The console labels it **Ebook · From the narration** on the book's page.
 The ebook and its read-along stay on your server. The Bridge never shares them
 with the community.
 
+When the book's ebook changes, because the Bridge transcribed the book again or you added
+a real one, listeners who read it in KOReader need to
+[download it again](../listening/koreader.md#when-a-books-ebook-is-replaced).
+
 ### When a real ebook arrives
 
 Put an EPUB beside the audio and rescan the book. The EPUB becomes the book's
@@ -180,9 +184,6 @@ ebook and deletes the one it wrote.
 
 The written ebook and its read-along stay when the Bridge deletes its
 transcripts. Making them again after that transcribes the book again.
-
-When you make them again, the Bridge writes a new ebook. Listeners who read the old one in
-KOReader need to [download it again](../listening/koreader.md#when-a-books-ebook-is-replaced).
 
 With transcripts kept for `0` days, the Bridge still holds them after **Generate**
 or **Detect chapters** until the read-along that follows ends. If that read-along

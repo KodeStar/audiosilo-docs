@@ -201,11 +201,12 @@ It refreshes the cached spend figures every 5 minutes or when a job finishes.
 | `monthly_budget_usd`, `month_spent_usd` | `agent.monthly_budget_usd`, and this calendar month's (UTC) agent spend across every book |
 
 The scheduler keeps separate rates for local and worker decodes. Until a route's first
-measured decode, its rate is 10,000 seconds per audio hour on the Bridge's own CPU, about
-2.8 times the audio's length (measured on an Intel N305), and 900 on a worker or a GPU. On the first transcription pass, a completed segment
-qualifies if it contains at least 60 seconds of audio and has a positive decode
-time. The first qualifying segment sets its route's rate. Each later sample
-updates the stored moving average as soon as the segment finishes.
+measured decode, its rate is a fixed guess: 900 seconds per audio hour on a worker or a
+GPU, and 10,000 on the Bridge's own CPU, about 2.8 times the audio's length (measured on an
+Intel N305). On the first transcription pass, a completed segment qualifies if it contains
+at least 60 seconds of audio and has a positive decode time. The first qualifying segment
+sets its route's rate. Each later sample updates the stored moving average as soon as the
+segment finishes.
 
 The server validates the block on its own: a number below 0 or past its (far)
 bound, or a block that doesn't decode, drops the block, never the heartbeat (a
@@ -255,15 +256,15 @@ or parked. One run:
      readable `.epub`, else the job fails. `auto` takes a readable one and falls
      back to the audio, logging why: several `.epub` files, or one whose OPF
      doesn't parse, as a DRM-wrapped one doesn't.
-   - **Regenerating from audio** (`fromKeptTranscript`). A done whole run
+   - **Regenerating from audio** (`fromKeptTranscript`). An earlier whole run
      of the audio at this path, split by markers or files, with
      [reusable transcripts](#transcript-retention) gives a new engine book that
      starts at `sanitizing`, with its own agent passes, costs and contribution
      history. The earlier run goes in the same write.
    - **Another earlier run.** A [chapters run](chapters.md#a-generate-job-after-a-detect-job)
-     (done, or cancelled at its transcription or detection) or a done
-     read-along run not transcribed in windows, its transcripts kept and its
-     audio unchanged
+     (done, or cancelled at its transcription or detection) or a read-along run
+     not transcribed in windows (done, or stopped at `readalong_aligning`), its
+     transcripts kept and its audio unchanged
      ([Other jobs](readalong.md#the-reuse-table), after the table) is
      **continued**, keeping its transcription, after rebuilding the read-along's
      partial chapters it can (`RestorePartialTranscripts`, the same link). Any other engine book at the
@@ -799,11 +800,11 @@ least that long ago and records `swept_at`, so it never looks at it again. With
 A generate job reading the audio starts a new engine book at `sanitizing` from an
 earlier whole run's chapter transcripts, and a
 [chapters job](chapters.md#the-job) starts one at `chapter_detecting` from an earlier
-read-along's window transcripts. The earlier run is one that is done, or one that failed or
-was cancelled at `readalong_aligning` or a later stage (`transcriptRepaired`). One that
-stopped earlier is transcribed again on purpose, since its transcript may be what it
-failed on. The new run is reused only when all of
-these hold, else the earlier run is cleared and the job starts from scratch
+read-along's window transcripts. The earlier run must be done, or have failed or been
+cancelled at `readalong_aligning` or a later stage (`transcriptRepaired`). A run that
+stopped before that is transcribed again on purpose, since its transcript may be what it
+failed on. The transcripts are reused only when all of these hold, else the earlier run is
+cleared and the job starts from scratch
 (audio the Bridge can't look at right now, or an earlier run that stays busy,
 fails the job instead, to be tried again):
 

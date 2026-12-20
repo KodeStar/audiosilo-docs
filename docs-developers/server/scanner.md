@@ -1999,12 +1999,12 @@ left for the next look.
 `catalog.RecordEbookHash` adds or refreshes a row only while a book is indexed at
 the path, and keeps a book's newest 8. A replaced ebook's old ids stay, so a
 device holding an older copy (KOReader keeps the first id it saw) still finds the
-book. It gets no place worked out in the new file
-([An old copy of the ebook](api/reference.md#an-old-copy-of-the-ebook)). A move carries a book's ids (`moveEbookHashes`, dropping any an earlier book
-left at the new path); a join leaves the parts' ids to the prune. After a full
-scan the post-pass marks each present book's current id seen (at most daily), and
-`catalog.PruneEbookHashes` drops the ids of a path no book has been at for 90
-days.
+book. That device gets no place worked out in the new file
+([An old copy of the ebook](api/reference.md#an-old-copy-of-the-ebook)). A move carries a
+book's ids (`moveEbookHashes`, dropping any an earlier book left at the new path); a join
+leaves the parts' ids to the prune. After a full scan the post-pass marks each present
+book's current id seen (at most daily), and `catalog.PruneEbookHashes` drops the ids of a
+path no book has been at for 90 days.
 
 The id samples fixed windows, so an edit outside them keeps it while the text
 changed. KOReader sync therefore converts every place against the book's ebook as

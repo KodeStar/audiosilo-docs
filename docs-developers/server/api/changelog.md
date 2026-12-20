@@ -31,10 +31,7 @@ Additions:
   `POST /kosync/users/create` (always `402`), `PUT /kosync/syncs/progress` and
   `GET /kosync/syncs/progress/{document}`, in KOReader's own shapes. A place
   KOReader pushes becomes the person's reading place in the book, and a pull
-  answers that place, by the same conflict rule as the reader. The server tells the copies
-  of the file on one e-reader apart. A copy from before the ebook was replaced
-  gets only its own place back, else `{}`. A push that is earlier in the same chapter
-  than a place the copy never saw isn't saved. The listening
+  answers that place, by the same conflict rule as the reader. The listening
   progress never moves. See [KOReader sync](reference.md#koreader-sync-kosync).
 - **E-reader tokens.** The credential KOReader signs in with, made from a session
   only: `GET` and `POST /me/reader-tokens` and `DELETE /me/reader-tokens/{id}`.
@@ -69,11 +66,6 @@ Additions:
   in its main series an admin cleared. The server then reads no number from the book's
   title, and a client that reads titles must not either. Omitted otherwise. No capability
   flag. See [A title's number](reference.md#a-titles-number).
-- **`title_position` on the console's book page.** The number players read from the title of
-  a book with no series number. `GET /admin/libraries/{id}/book` only.
-- **`readalong_follows` in the generate estimate.** Whether a generate job that ends
-  `done` would queue a read-along from the narration. It is `false` when the estimate's
-  fresh look finds an ebook no scan has recorded. The `brief=1` form takes no such look.
 - **How many episodes a check found.** `status.new_episodes` on a podcast show:
   how many episodes the last successful check added, `null` before one. See [Podcast read routes](reference.md#podcast-read-routes).
 - **Portraits of authors and narrators.** Capability `person_portraits`, the
