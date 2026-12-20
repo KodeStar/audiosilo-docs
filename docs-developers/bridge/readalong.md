@@ -556,7 +556,9 @@ the book now:
 - A book with **no ebook now** gets no `readalong` block at all, and a player then drops
   the map its download keeps. From 2.8.0 an ebook that can't be read right now, or a share
   that doesn't answer, is not that case, and the block stays
-  ([`/item`](../server/api/reference.md#get-apiv1librariesiditem)).
+  ([`/item`](../server/api/reference.md#get-apiv1librariesiditem)). The exception is a scan
+  that runs while an ebook is copied over. It records no ebook, so the block can be gone
+  until the next scan.
 - The book's `readalong` field rides only on `GET /libraries/{id}/item` and the
   console's book detail, never on a list row.
 - The server checks its digest against the file on disk with one stat, so an

@@ -458,9 +458,10 @@ A book waiting for its turn in the ASR lane stays `running`. The Bridge sends
 "Waiting for a turn to use speech recognition". It keeps the engine's `stage`
 and omits `done`, `total` and `eta_seconds`. The rule covers the ASR lane's
 stages (`asr`, `retranscribing` and `readalong_aligning`) only, so a book still at
-the engine's `queued` step reports its `eta_seconds`. A long book can report it between two
-of its chapters, while [shorter work](workers.md#taking-turns) takes its turn. A book waiting for a
-worker to connect has a [worker park](workers.md#the-asr-router-and-its-fallback).
+the engine's `queued` step reports its `eta_seconds`. A long book can also report
+`asr_turn_wait` between two of its chapters, while [shorter work](workers.md#taking-turns)
+takes its turn. A book waiting for a worker to connect has a
+[worker park](workers.md#the-asr-router-and-its-fallback).
 
 ![The Bridge Jobs tab shows a running job for A Christmas Carol with the message “Waiting for a turn to use speech recognition”.](/img/screenshots/bridge/jobs-asr-turn-wait.png)
 

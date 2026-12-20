@@ -2498,7 +2498,8 @@ The server:
   [`GET /libraries/{id}/readalong`](../server/api/reference.md#get-apiv1librariesidreadalong)).
 - Keeps `Book.readalong` while an ebook is copied over and on a share that doesn't answer
   (from 2.8.0). No `readalong` means no map, so a player may then drop the map its download
-  keeps.
+  keeps. A scan that runs during the copy records no ebook, so `readalong` can still be gone
+  until the next scan.
 
 The player shows its Text panel only for a `ready` map of a book it can read.
 
