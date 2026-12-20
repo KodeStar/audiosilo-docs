@@ -546,7 +546,8 @@ The same file never lets foliate lay out a frame that still holds its first empt
 **`base_version`** is what the reading place adds to that pattern. It is the client
 half of [Sync v2's rule](../server/api/reference.md#the-conflict-rule-sync-v2).
 Every save carries the last server `version` this device **acknowledged**. It is 0
-only when no row was ever seen.
+when no row was ever seen, or when [the server was restored](#which-place-is-newer) and its
+row isn't this device's own.
 
 - **An answer that kept this save** (this device's id, the same cfi and time) is
   acknowledged at once. So is this device's own row at a version it had
@@ -604,13 +605,14 @@ Three cases come before the clocks:
 
 - **Made since** (`madeSince`): a page captured on the row's version, or on a later one,
   is newer than the row.
-- **Stored since** (`storedSince`): the server once held this device's place and now has a
+- **Stored since** (`storedSince`): the server held the place known here before, and now has a
   row at a higher version. That row is newer when it is no further on than the place.
 - **No known time** (`unordered`): a page read before this device's clock was set back has
-  no usable time. The page stays, and a row further on is offered with Jump. Pages
-  captured here keep the order they were made in (`captureOrder`). After a Jump, or an open
-  at that row, the page gives way (`shown`, `gaveWay`), so the book reopens at the place
-  shown.
+  no usable time, and neither has this device's own row once the server stamped it again.
+  The page stays, and a row further on is offered with Jump. Pages captured here keep the
+  order they were made in (`captureOrder`). After a Jump, or an open at that row, a page
+  from before the clock was set back gives way (`shown`, `gaveWay`), so the book reopens at
+  the place shown.
 
 **A restored server.** A row below the version this device knew before it asked means the
 server's versions started again, after a restored backup for example (`startedAgain`). The
