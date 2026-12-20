@@ -70,9 +70,9 @@ The guarantees assume a client that:
 - **sends `X-AudioSilo-Client`**, so the admin can see which client a device
   runs (see
   [Client identification](index.md#client-identification-x-audiosilo-client)).
-- **lists what it can show in `X-AudioSilo-Accepts`**, with every request. The
-  server hides a kind of content that older players would show wrongly until a
-  client lists it. A later kind can arrive the same way (see
+- **lists what it can show in `X-AudioSilo-Accepts`**, with every request. Until a
+  client lists it, the server hides any kind of content that older players would
+  show wrongly. A later kind can arrive the same way (see
   [Say what your app can show](writing-a-client.md#say-what-your-app-can-show)).
 - **sends only the documented request fields.** The server decodes request
   bodies strictly, and an unknown field is a `400`.

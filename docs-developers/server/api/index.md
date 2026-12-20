@@ -327,8 +327,8 @@ what it can show in the header below.
 
 ### Content an app can show: `X-AudioSilo-Accepts`
 
-From 2.8.0 a client can list the kinds of content it can show, for the kinds the
-server hides from a client that would show them wrongly:
+The server hides some kinds of content from a client that would show them wrongly.
+From 2.8.0 a client can list the ones it can show:
 
 ```
 X-AudioSilo-Accepts: podcasts,narration-ebooks
@@ -339,11 +339,12 @@ X-AudioSilo-Accepts: podcasts,narration-ebooks
 
 - The names are separated by commas, in any case and order. The server ignores a
   name it doesn't know.
+- An empty list, or one of only unknown names, clears the stored list. A client
+  behind a proxy that drops empty headers can send `none`.
 - A list over 512 bytes or 32 names counts as not sent. It is never an error.
 
 The server keeps the list on the session or API key, with the app and version that
-sent it. A request with the header replaces the list, and an empty list clears it.
-A request without the header goes by the stored list only when it names the same
+sent it. A request with the header replaces the list. A request without the header goes by the stored list only when it names the same
 app and version, or names no app and that app was the last to use the token. So a
 client sends its list with **every** request. The header grants no access.
 
@@ -448,7 +449,7 @@ Failures a person can fix also carry a machine-readable **`code`** next to
 | `detect_open` | `409` | `POST /admin/bridge/jobs` for `sidecars.generate` while a `chapters.detect` job is queued or working for the book (the generate job after it reuses its transcription), or for `sidecars.describe` or `readalong.align` while one is open |
 | `in_library` | `409` | `POST /admin/librivox/fetch` for a LibriVox recording already on this server, in any library; the body also carries the first book's `library_id` and `path` |
 | `readalong_open` | `409` | `POST /admin/bridge/jobs` for `sidecars.generate` while a `readalong.align` job is queued or working for the book (a parked one is cancelled instead), or for `chapters.detect` while one is open: all three transcribe the same audio on the Bridge |
-| `no_ebook` | `409` | `POST /admin/bridge/jobs` for `readalong.align` for a book the index holds no real ebook for (none, or only one made from the narration), unless its library's `readalong_from_narration` is on, the Bridge says `readalong_narration` and the caller [sees narration EPUBs](../auth-and-security.md#the-narration-epub-and-old-players) (the console, a dev build, a 2.8.0+ player, or an app that lists `narration-ebooks`) |
+| `no_ebook` | `409` | `POST /admin/bridge/jobs` for `readalong.align` for a book the index holds no real ebook for (none, or only one made from the narration), unless its library's `readalong_from_narration` is on, the Bridge says `readalong_narration` and the caller [sees narration EPUBs](../auth-and-security.md#the-narration-epub-and-old-players) |
 | `no_readalong` | `404` | [`GET /libraries/{id}/readalong`](reference.md#get-apiv1librariesidreadalong) for a book with no read-along map (none, one that fails the server's checks, no ebook, a part's path, a podcast library) |
 | `readalong_stale` | `409` | [`GET /libraries/{id}/readalong`](reference.md#get-apiv1librariesidreadalong) for a map made for another ebook or other audio, with `reason` `ebook_changed` or `audio_changed` |
 | `describe_open` | `409` | `POST /admin/bridge/jobs` for `chapters.detect` while a `sidecars.describe` job is open for the book |
