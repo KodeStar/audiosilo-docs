@@ -1,6 +1,6 @@
 {
   "repo": "KodeStar/audiosilo-server",
-  "ref": "963be48dfe6a4dc71ca03ec39e7f7a3fc27ad18e",
+  "ref": "c20fe22e11e24d09ad9530b923028a86904b1efa",
   "capabilities": [
     "addresses",
     "admin_ui",
@@ -468,6 +468,7 @@
     "signin.username_claim_default"
   ],
   "serverFields": [
+    "accepts",
     "api",
     "auth",
     "auth.methods",

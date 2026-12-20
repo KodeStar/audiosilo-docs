@@ -91,6 +91,7 @@ else and gate features on the flags.
   },
   "auth": { "methods": ["auth_code", "password"] },
   "renditions": ["watch"],
+  "accepts": ["podcasts", "narration-ebooks"],
   "demo": { "enabled": false }
 }
 ```
@@ -108,6 +109,9 @@ else and gate features on the flags.
   [Connection identity](../../frontend/state-and-data.md#connection-identity-server_iduser_id)).
 - `version` is stamped from the release tag: `"dev"` for local builds,
   `"dev-<short sha>"` for an `:edge` image.
+- `accepts` lists the content kinds a client can name in
+  [`X-AudioSilo-Accepts`](index.md#content-an-app-can-show-x-audiosilo-accepts).
+  Servers before 2.8.0 don't send it.
 
 The first flags in `capabilities`:
 
@@ -197,7 +201,7 @@ not the module and the Bridge are available. The other three:
 | `podcast_request_dismiss` | always `true` (from 2.7.0) | [dismissing a follow request](#dismissing-a-follow-request), which works with the module off, and the optional `title` on [`POST /podcasts/follow`](#podcast-actions) |
 
 All three describe the server's configuration, not the caller's permissions. The
-routes still refuse a demo account or an unrecognized client, and the module's
+routes still refuse a demo account or a client that doesn't see podcasts, and the module's
 routes a kid too.
 
 The reader, read-along, KOReader sync and the OPDS catalog, always `true` on a
@@ -1674,15 +1678,17 @@ The podcast API covers:
 The [player's podcasts](../../bridge/podcasts.md#player-phase-2d-1) use these routes
 and add none.
 
-Only recognized clients see podcast content. They identify themselves through
-`X-AudioSilo-Client`:
+Only a client that can show podcasts sees podcast content:
 
-- the console's `AudioSilo Admin`;
-- the player's `AudioSilo` with version `dev`;
-- released players from **`AudioSilo/2.2.0`** (`auth.PodcastPlayerMinVersion`).
+- an app that lists `podcasts` in
+  [`X-AudioSilo-Accepts`](index.md#content-an-app-can-show-x-audiosilo-accepts)
+  (from 2.8.0);
+- AudioSilo's own apps, by the name and version in `X-AudioSilo-Client`: the
+  console's `AudioSilo Admin`, the player's `AudioSilo` with version `dev`, and
+  released players from **`AudioSilo/2.2.0`** (`auth.PodcastPlayerMinVersion`).
 
-A missing or other client, or a player older than 2.2.0, is denied podcast content
-even for an admin. See [Podcast visibility](../auth-and-security.md#podcast-visibility).
+Any other client is denied podcast content, even for an admin. See
+[Podcast visibility](../auth-and-security.md#podcast-visibility).
 
 ### Podcast read routes
 
@@ -1985,7 +1991,7 @@ queue that feed again.
 |---|---|
 | `204` | dismissed: a request of the caller's that ended `failed` or `cancelled`, once the server has recorded its outcome, or ended over a day ago |
 | `403 demo_account` | the demo account |
-| `403 no_library_access` | a client the podcast gate turns away (an older or unidentified player) |
+| `403 no_library_access` | a client the podcast gate turns away (an older player, or an app that doesn't list `podcasts`) |
 | `404 request_not_found` | no such request, another user's (the answer never says which), one already dismissed, or an id that is not a number |
 | `409 request_open` | the request is still open, ended `done` (its row opens the show), or ended under a day ago and its outcome is not recorded yet; ask again shortly |
 
@@ -4006,9 +4012,10 @@ From 2.8.0 a book with no `.epub` of its own can have an EPUB its
 [Bridge wrote from the narration](../../bridge/readalong.md#from-the-narration).
 Its `ebook` then carries `"source": "transcript"`, and the three routes serve it
 like any ebook. A real `.epub` always wins: once the scan finds one, it is the
-book's `ebook` and `source` is gone. A client before 2.8.0 never sees a narration
-EPUB (the [client gate](../auth-and-security.md#the-narration-epub-and-old-players)).
-For it the book has no `ebook` and no `readalong`, and these routes and
+book's `ebook` and `source` is gone. A player before 2.8.0, and another app that
+doesn't list `narration-ebooks`, never sees a narration EPUB (the
+[client gate](../auth-and-security.md#the-narration-epub-and-old-players)).
+For them the book has no `ebook` and no `readalong`, and these routes and
 [`/readalong`](#get-apiv1librariesidreadalong) answer `404` as for a book with
 none.
 
@@ -5913,23 +5920,51 @@ From 2.8.0, each book also holds the works the last classification placed on it 
 or by position. The job
 stores them in `upcoming_held` ([data model](../data-model.md#upcoming-releases)),
 so a copy held that way in one library drops the item from the same series in another
-library the caller can see. Four guards:
+library the caller can see.
+
+Two libraries can match one series name to different community series. So the server
+also places each local series on any community series its name has in another library
+and not in its own. That is a **borrowed** series (`sharedWith`, `heldElsewhere` in
+`internal/upcoming/borrowed.go`). It decides only which works the local books hold, and
+never gives the local series an item.
+
+Two guards apply to every series:
 
 - a range that only several books cover together is held by none of them;
 - a book placed only by its position holds nothing on a series that its local books
   number otherwise (`numberedAlike`). That is so when a book of a known work has another
   position there (its own number or its title's), or when no book of a known work has a
   position. A series that numbers no book of a known work passes. The guard covers the
-  holds only. The series' own items keep the position rule;
-- a local series with no community series of its own (none read for it) borrows,
-  for its holds only, those the same series key resolved to in other libraries.
-  It borrows one only when their books share an author (`sameAuthor`, names
-  compared NFC-normalized) and no library files a book of a known work at another
-  number. One filed otherwise is not borrowed, so the series holds nothing of it, not
-  even by title. A borrowed series gives it no items. When the libraries hold books of
-  known works on it and no library's books prove that it numbers them alike, it holds by
-  title only;
-- a book never holds a work its own series' items list.
+  holds only. The series' own items keep the position rule.
+
+A borrowed series is matched by its name alone, so it has stricter guards. Without
+enough evidence a book holds nothing there, and the work stays listed:
+
+- **Numbered differently.** The server doesn't borrow a series when another library
+  files a book of a known work at a different number on it. The local books then
+  hold nothing there, not even by title.
+- **By the book's author.** A book holds only works by a person its author credit names
+  (`borrowedSeries.by`). So in a series by many authors, one author's book 3 never holds
+  another's. The server compares credits person by person (`creditPeople`), so "Jeff
+  Kinney" doesn't match "Jeff Smith & Bob Kinney".
+- **An author spelled another way.** The community may credit none of the book's people.
+  The server then looks for another library's book of a known work in the series by one
+  of them. The people the community credits with that work count as the book's author.
+- **By title only.** A book holds by its title, never by its position, in three cases:
+  - the known works in the other libraries, or in this one, don't show that the series
+    numbers them alike. None is filed at the same number, this library files one at a
+    different number, or a title gives a different one;
+  - this library has no book of a known work that the series numbers, and the series has
+    a work at another position than the local series' own community series does;
+  - the server has not read one of the local series' own community series yet.
+- **A book with a place already.** A book that its own community series places holds at
+  most the work its title names. A book filed at a number is never read by its title, so
+  it holds nothing there. The same goes for a book whose work a borrowed series lists,
+  and for one that two borrowed series place at different works (`placedApart`).
+- **A box set the community knows.** When a borrowed series lists a book's known work at
+  a range, such as `1-3`, the book holds the author's works inside that range, even when
+  the two guards above allow only a title.
+- A book never holds a work its own series' items list.
 
 ### `GET /api/v1/me/upcoming`
 
@@ -10536,7 +10571,8 @@ of one person (`?user_id=`) or of everyone, most recently seen first.
       "username": "sam",
       "kind": "session",
       "name": "Pixel 9",
-      "client": { "app": "AudioSilo", "version": "1.4.2", "platform": "android" },
+      "client": { "app": "AudioSilo", "version": "2.8.0", "platform": "android" },
+      "accepts": ["podcasts", "narration-ebooks"],
       "created_at": "2026-07-02T11:20:31Z",
       "last_seen": "2026-10-04T19:41:56Z",
       "last_ip": "192.168.1.24",
@@ -10550,6 +10586,10 @@ of one person (`?user_id=`) or of everyone, most recently seen first.
   sign-in (an API key's label).
 - `client` - the app the token last reported, `null` until a request names one
   (players released before the header stay `null`).
+- `accepts` - the content kinds that app last listed in
+  [`X-AudioSilo-Accepts`](index.md#content-an-app-can-show-x-audiosilo-accepts)
+  (from 2.8.0). `[]` for none, and when another app or version sent the stored
+  list. `GET /me/devices` doesn't carry it.
 - `last_seen` - the newest authenticated request, `null` before any.
   `last_ip` - that request's address (`""` before any). Both are overwritten
   each time; no history of addresses is kept.
@@ -12697,8 +12737,7 @@ The kinds:
     checked before the queue). From 2.8.0 such a book (none, or only a narration
     EPUB) is queued instead when its library's `readalong_from_narration` is on
     and the Bridge's last heartbeat says `readalong_narration`, and the caller
-    sees narration EPUBs (not a player before 2.8.0, nor a request with no
-    `X-AudioSilo-Client` header): the Bridge then
+    [sees narration EPUBs](../auth-and-security.md#the-narration-epub-and-old-players): the Bridge then
     writes the EPUB from the transcript beside the map
     ([from the narration](../../bridge/readalong.md#from-the-narration)).
   - From 2.8.0 a `sidecars.generate` or `chapters.detect` job that ends `done`

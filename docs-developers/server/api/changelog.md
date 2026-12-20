@@ -57,6 +57,11 @@ Additions:
   carries `"source": "koreader"` on
   [`/reading-progress`](reference.md#get-apiv1librariesidreading-progress) and
   in `other_place`. It is omitted for any other place.
+- **Say what your app can show.** List `podcasts` and `narration-ebooks` in the
+  `X-AudioSilo-Accepts` header to see podcast libraries and ebooks made from a
+  narration. `GET /server` names the kinds in a top-level `accepts`. Before, the
+  server showed them only to AudioSilo's own apps. No capability flag. See
+  [Say what your app can show](writing-a-client.md#say-what-your-app-can-show).
 - **How many episodes a check found.** `status.new_episodes` on a podcast show:
   how many episodes the last successful check added, `null` before one. See [Podcast read routes](reference.md#podcast-read-routes).
 
@@ -65,12 +70,11 @@ Changes to existing routes:
 - `PUT /libraries/{id}/reading-progress` refuses a `device_id` that starts
   `koreader:` (`400 device_id is reserved`). Those ids are KOReader sync's.
 
-- **Older players never see an ebook made from the narration.** A client that
-  isn't `AudioSilo/2.8.0` or later (or the console, or `AudioSilo/dev`) gets such
-  a book with no `ebook` and no `readalong`, and `404` from `/ebook`,
-  `/readalong` and `/reading-progress`, as for a book with no ebook. An API tool
-  sees it only with a recognized client: its `X-AudioSilo-Client` header, or the
-  one its token last sent. See
+- **Older players never see an ebook made from the narration.** The console, the
+  player from 2.8.0 and an app that lists `narration-ebooks` in
+  `X-AudioSilo-Accepts` see it. Any other client gets such a book with no `ebook`
+  and no `readalong`, and `404` from `/ebook`, `/readalong` and
+  `/reading-progress`, as for a book with no ebook. See
   [The narration EPUB and old players](../auth-and-security.md#the-narration-epub-and-old-players).
 
 - **Recovering an invite sign-in after a reload.** The retry of a lost

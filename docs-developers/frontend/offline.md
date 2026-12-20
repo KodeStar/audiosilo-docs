@@ -1691,8 +1691,10 @@ Its end is the downloaded part's, so:
   It streams on when it can, else it shows the notice again.
 - The end credits' Play never finishes such a book by its place
   (`queueEndsBook`): it stops, unfinished. Every check of whether a place ends the
-  book goes through `placeEndsBook` (`queueEndsBook` for a queue), which never reads
-  a partial queue's end as the book's.
+  book goes through `placeEndsBook`, which never reads a partial queue's end as the
+  book's. `queueEndsBook` is the check for a place in a queue, and also asks whether
+  the files' lengths can tell the end
+  ([A place at the end](end-of-book.md#a-place-at-the-end)).
 - **Online again in the same session it streams on** (`playOnPastPart`). A Play
   pressed at that end, or the engine reaching it with the device online and the
   server marked reachable, asks the server's chapters (for up to

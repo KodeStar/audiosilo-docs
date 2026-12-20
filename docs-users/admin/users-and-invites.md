@@ -230,7 +230,9 @@ moments.
 ![The Devices page](/img/screenshots/admin/devices.png)
 
 **People > Devices** lists every signed-in device and API key on the server:
-its name, app, owner and when it was last seen.
+its name, app, owner and when it was last seen. For an app from another
+developer, the row also says when it can show podcasts or ebooks made from the
+narration.
 
 **Sign out** (or **Revoke** for an API key) stops that one device at once. The
 person's other devices stay signed in. To sign out all of someone's devices, use

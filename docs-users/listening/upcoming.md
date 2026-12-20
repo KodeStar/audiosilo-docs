@@ -104,7 +104,9 @@ A copy in one library keeps that book off the list for the same series in your o
 
 For your other libraries, a book's number counts only when its own library numbers that series the way the community database does. Otherwise only its title counts.
 
-A series with no match in one library can use the match from another library. The books in both must share an author, and no matched book may have a different number. So another series with the same name doesn't hide books from your list.
+A series can also use its match from another library, even when the two libraries matched it differently. Your copy then counts only for a book by the same author. The server doesn't use that match if the other library numbers a matched book differently from the community database. If a book already has a place in its own library's match, only its title counts.
+
+These rules stop another series with the same name from hiding books from your list.
 
 ## When you don't see it {/* #when-you-dont-see-it */}
 

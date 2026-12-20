@@ -191,14 +191,14 @@ the account, not the index.
 
 **`tokens`** *(0001; `auth_code_id` added in 0014; `client_app`,
 `client_version`, `client_platform` and `last_ip` in 0018; `created_on_token_id`
-in 0044)* holds opaque bearer tokens. Its columns:
+in 0044; `client_accepts` and `client_accepts_build` in 0106)* holds opaque bearer tokens. Its columns:
 
 - `user_id` (FK CASCADE).
 - `token_hash` (UNIQUE). Only the SHA-256 hash is stored.
 - `kind`: one of the kinds listed below.
 - `device_name`, `created_at`.
 - `last_seen`: bumped by authenticated requests, at most once a minute unless
-  the request's address or `X-AudioSilo-Client` changed
+  the request's address, `X-AudioSilo-Client` or `X-AudioSilo-Accepts` changed
   (`auth.touchInterval`). A progress save is then not also a token write.
   A session's first use (`last_seen` still NULL) must be written before the
   request is authorized
@@ -208,8 +208,9 @@ in 0044)* holds opaque bearer tokens. Its columns:
 - `auth_code_id`: FK CASCADE to `auth_codes`, NULL for sessions and unlinked
   pairing tokens. A pairing token minted by redeeming a code is linked to it,
   inherits its uses and expiry at exchange, and dies with it.
-- `client_app`, `client_version`, `client_platform`, `last_ip` and
-  `created_on_token_id`, described after the kinds.
+- `client_app`, `client_version`, `client_platform`, `client_accepts`,
+  `client_accepts_build`, `last_ip` and `created_on_token_id`, described after the
+  kinds.
 
 `kind` is `'session'`, `'pairing'`, `'api'`, `'cast'`, `'bridge'`, `'feed'`,
 `'oidc'` or `'reader'`:
@@ -243,6 +244,14 @@ released before the header reads as an unknown app. A request without the
 header leaves them alone. `last_ip` is the address of the token's newest
 request. `auth.ResolveRequest` overwrites all four on every authenticated
 request and never keeps a history.
+
+`client_accepts` *(0106)* is the list of content kinds the app last sent in
+[`X-AudioSilo-Accepts`](api/index.md#content-an-app-can-show-x-audiosilo-accepts):
+the names the server knows, joined by commas, and `''` for none.
+`client_accepts_build` *(0106)* is the `<app>/<version>` that sent it, `''` when
+that request named no app. The list holds for that build alone
+([The client gate](auth-and-security.md#the-client-gate)). A request without the
+header leaves both columns alone.
 
 The daily retention job blanks `last_ip` on revoked tokens
 (`auth.ForgetRevokedAddresses`), so an address is kept only while the device is
@@ -2872,6 +2881,7 @@ The migration history so far:
 | 0103 | `kosync` | [`kosync_places`](#kosync_places), an e-reader token's sync cache (`token_id` and `library_id` `ON DELETE CASCADE`), the trigger `kosync_places_token_revoked`, which deletes a `reader` token's rows when it is revoked, and the partial index `idx_tokens_reader_user` on `tokens(user_id) WHERE kind = 'reader' AND revoked = 0`. No column changes (`kind` is free text). No data moves |
 | 0104 | `upcoming_held` | [`upcoming_held`](#upcoming-releases), the works a book holds by its title or position (`library_id` `ON DELETE CASCADE`, no FK to `books`, index `idx_upcoming_held_work`). Derived: empty after the upgrade, the next upcoming run fills it. No data moves |
 | 0105 | `podcast_new_episodes` | Adds `podcast_feed_state.last_new_episodes` (`INTEGER`, `NULL` by default), how many episodes a feed's last successful check added (see [Podcasts](#podcasts)). No backfill: `NULL` until a feed's next successful check |
+| 0106 | `token_accepts` | Adds `tokens.client_accepts` and `tokens.client_accepts_build` (`TEXT`, `''` by default), the content kinds a token's app last listed and the build that listed them (see [Accounts & credentials](#accounts--credentials)). No data moves |
 
 `server_state.progress_feed` identifies the Audible progress feed. A restore renews this ID before
 clients can page it. The separate data-folder mark detects a database restored behind the last

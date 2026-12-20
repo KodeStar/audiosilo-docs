@@ -534,18 +534,23 @@ device (`auth.Presence`):
 - its app, into `tokens.client_app`, `client_version` and `client_platform`. The
   app comes from the
   [`X-AudioSilo-Client`](api/index.md#client-identification-x-audiosilo-client)
-  header, parsed strictly by `auth.ParseClient`, which ignores a malformed value.
+  header, parsed strictly by `auth.ParseClient`, which ignores a malformed value;
+- the content kinds the app can show, into `tokens.client_accepts`, with the app
+  and version that listed them in `client_accepts_build`. They come from the
+  [`X-AudioSilo-Accepts`](api/index.md#content-an-app-can-show-x-audiosilo-accepts)
+  header, parsed by `auth.ParseAccepts`.
 
-The app columns change only when the request names an app. The SQL decides
-this, not the row read just before. So a request without the header (covers
-loading beside an API call) that races one with the header can't write back a
-stale app.
+The app columns change only when the request names an app, and the content kinds
+only when it carries the list. The SQL decides this, not the row read just before.
+So a request without the headers (covers loading beside an API call) that races one
+with them can't write back a stale app or list.
 
 `ResolveRequest` returns the matched token as an `auth.Credential` (id, kind,
-device name, app). The middleware puts it in the request context
-(`credentialFrom`) for three readers:
+device name, app, content kinds). The middleware puts it in the request context
+(`credentialFrom`) for four readers:
 
 - `denyAPIKey`, which reads the credential's kind;
+- the [client gate](#the-client-gate);
 - the listening-session recorder;
 - the admin devices routes.
 
@@ -1402,12 +1407,60 @@ content is touched. A granted podcast library whose scope becomes empty through
 private-show filtering stays readable as empty lists (see
 [Podcast visibility](#podcast-visibility)).
 
+## The client gate
+
+An older player would show some content wrongly, so the server hides it from a
+client that can't show it. `auth.Credential.Sees(kind)`
+(`internal/auth/contentgate.go`) is the one rule. Each kind of such content is a
+constant in `auth.ContentKinds`: `podcasts`, and `narration-ebooks`
+([below](#the-narration-epub-and-old-players)). `Sees` checks in this order:
+
+1. **The token's kind.** A cast token sees neither kind. A Bridge token and an
+   [e-reader token](#e-reader-tokens) always see a narration EPUB.
+2. **The app's list.** A session or API key sees a kind that its app lists in
+   [`X-AudioSilo-Accepts`](api/index.md#content-an-app-can-show-x-audiosilo-accepts),
+   whatever the app's name. No other kind of token gains anything from a list.
+3. **The version of AudioSilo's own apps** (`playerAtLeast`). A player released
+   before the header can't send a list, so these also pass:
+   - `AudioSilo Admin`, with any version or none;
+   - `AudioSilo` with version `dev`;
+   - a released player from the kind's minimum. For podcasts that is
+     `auth.PodcastPlayerMinVersion`, **`"2.2.0"`**, the first player with podcast
+     views.
+
+Everything else fails: no header, another app that lists nothing, and the watch
+apps (`audiosilo-watch/<ver> (watchos|wearos)`), which have no podcasts. The Bridge
+fails for podcasts.
+
+**The version** must be a numeric `X.Y.Z` at least the minimum. Suffixes after `-`
+or `+` are ignored, so `2.2.0-rc.1` counts as 2.2.0. `2.2` and an empty version
+fail. An empty minimum would hide the kind from every released player that doesn't
+list it. The served `/web` export sends its `app.json` version same-origin, so a
+`/web` build from 2.2.0 passes and an older web image does not.
+
+**The app** is this request's valid `X-AudioSilo-Client` header, or otherwise the
+token's stored client (media `?token=` included).
+
+**The list** is this request's `X-AudioSilo-Accepts`, or otherwise the stored one
+while it holds (`tokenRow.acceptsFor`). A stored list belongs to the app and
+version that sent it:
+
+- A request that names another app or version and sends no list goes by an empty
+  list. The stored one stays for the build that sent it. So an old tab of the web
+  player, beside an updated one on the same sign-in, isn't shown a narration EPUB.
+- A request that names no app goes by the list of the app the token last named, or
+  by a list sent with no app named.
+
+**The client headers are compatibility negotiation, not a substitute for
+authentication or grants.** A list opens this gate only. Shares, private shows and a
+household member's rule apply after it.
+
 ## Podcast visibility
 
 Podcast scope adds two checks after authentication:
 
-1. **Client support** (`auth.SeesPodcasts`, `internal/auth/podcastgate.go`).
-   See [The client gate](#the-client-gate).
+1. **Client support** (`api.seesPodcasts`). See
+   [The client gate](#the-client-gate).
 2. **Private shows.** After computing share and household grants, `CallerScope`
    and `CallerScopes` remove the private shows the user does not follow.
    - A whole-library grant expands into the remaining indexed show paths.
@@ -1416,31 +1469,9 @@ Podcast scope adds two checks after authentication:
    - A follow must match both the path and the `show_id`. Replacing a show at
      the same path cannot pass a previous follower's private access on.
 
-### The client gate
+### How podcasts apply the gate
 
-`api.callerOf` uses `Credential.Client`. That is this request's valid
-`X-AudioSilo-Client` header, or otherwise the token's stored client (media
-`?token=` included). `catalog.Caller.Podcasts` is true for:
-
-- `AudioSilo Admin`, with any version or none;
-- `AudioSilo` with version `dev`;
-- a released player from `auth.PodcastPlayerMinVersion`, **`"2.2.0"`**, the
-  first player with podcast views. The version must be a numeric `X.Y.Z` at
-  least that minimum. Suffixes after `-` or `+` are ignored, so `2.2.0-rc.1`
-  counts as 2.2.0. `2.2` and an empty version fail.
-
-`AudioSilo/2.1.x` and older players stay hidden. An empty minimum would hide
-every released player. The served `/web` export sends its `app.json` version
-same-origin, so a `/web` build from 2.2.0 passes and an older web image does
-not.
-
-These fail the gate:
-
-- a missing or malformed client, or another app;
-- API tools without a recognized client;
-- the Bridge;
-- a watch app (`audiosilo-watch/<ver> (watchos|wearos)`), because watch v1 has
-  no podcasts.
+`api.callerOf` puts the podcasts answer in `catalog.Caller.Podcasts`.
 
 `callerByID` defaults the flag to false. Internal podcast scheduling and
 retention set it explicitly before resolving the actual follower grants.
@@ -1449,9 +1480,6 @@ The admin role grants no exception: `CallerScope`, `CallerScopes` and
 `CallerLibraries` apply the gate before any admin shortcut. The gate hides
 libraries, their content, `/me/*` state and household listening. Cast tokens do
 not expose podcasts.
-
-**The client header is compatibility negotiation, not a substitute for
-authentication or grants.**
 
 ### Empty libraries and hidden episodes
 
@@ -1647,24 +1675,15 @@ Nothing about a search is stored, so searches do not become a household history.
 A book with no ebook can carry one the Bridge wrote from its narration
 (`Book.ebook.source` `"transcript"`; see
 [A book's ebook](scanner.md#a-books-ebook)). A player before 2.8.0 would offer
-**Read** on it as a real ebook, so the server hides it from those players by the
-podcast gate's rule.
+**Read** on it as a real ebook, so the server hides it from those players by
+[the client gate](#the-client-gate), as the kind `narration-ebooks`.
 
-`auth.SeesNarrationEbooks` and `auth.SeesPodcasts` share one version compare,
-`playerAtLeast`, with a minimum of their own. `auth.NarrationEbookPlayerMinVersion`
-is **`"2.8.0"`**. The gate passes:
+The player passes from `auth.NarrationEbookPlayerMinVersion`, **`"2.8.0"`**. Two
+kinds of token pass whatever their client:
 
-- `AudioSilo Admin`, with any version or none;
-- `AudioSilo` with version `dev`;
-- a player from `AudioSilo/2.8.0`, a pre-release counting as its base version;
-- a Bridge token, whatever its client, since its jobs read the book's ebook;
-- an [e-reader token](#e-reader-tokens), whatever its client: KOReader is a new
-  client, and opening a book's ebook is all it does.
-
-A cast token never passes. Neither does a missing or other client, a watch, or an
-API key with no recognized client. As for podcasts, the client is this request's
-valid `X-AudioSilo-Client` header, else the token's stored one
-([The client gate](#the-client-gate)).
+- a Bridge token, since its jobs read the book's ebook;
+- an [e-reader token](#e-reader-tokens). KOReader is a new client, and opening a
+  book's ebook is all it does.
 
 `api.withCredential` decides it once per request and puts the answer in the
 context (`catalog.WithNarrationEbooks`). The book readers drop the narration EPUB
@@ -1672,8 +1691,8 @@ there (`bookDest`, `catalog.BookEbookAt`), so no handler has code of its own. A
 caller that fails the gate gets the book with no `ebook` and no `readalong`, and
 `404` from `/ebook`, `/readalong` and `/reading-progress`, as for a book with no
 ebook. A context with no value counts as visible, for the scanner and background
-jobs. The list cache keys on the answer, so a 2.7 player and a 2.8 player never
-share a cached list.
+jobs. The list cache keys on the answer, so a client that sees these ebooks and one
+that doesn't never share a cached list.
 
 The same answer gates a read-along from the narration (`narrationReadalong`). For a
 caller that fails the gate, the read-along estimate answers `from_narration: false`

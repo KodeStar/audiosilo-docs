@@ -779,7 +779,8 @@ Decision 5: a book's transcripts are kept privately in the Bridge's data folder
 `generate_books.ended_at` records the end; a daily sweep
 (`Handler.SweepTranscripts`) purges every finished engine book whose job ended at
 least that long ago and records `swept_at`, so it never looks at it again. With
-`0` a book's transcripts go as its job ends.
+`0` a book's transcripts go as its job ends, or later when
+[a read-along still needs them](readalong.md#transcript-retention).
 
 **Reuse within retention** (`fromKeptTranscript`, `pipeline.KeptTranscription`).
 A generate job reading the audio starts a new engine book at `sanitizing` from a

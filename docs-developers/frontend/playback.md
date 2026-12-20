@@ -706,8 +706,11 @@ order every place.
 - **Ends.** `endsReachableFrom(offsets, trackIndex)` keeps only the chapter ends
   that whole-book seconds can place after the playing place. Each kept end belongs to
   a chapter with a length of its own, in the playing file or in a later file with
-  every length up to it known. `bookEndReachable` is the same test for the book's
-  end.
+  every length up to it known. A book with no shared offsets keeps every end.
+- **The book's end.** `bookEndReachable(queue, trackIndex)` says whether whole-book
+  seconds can tell the book's end from a place in that file, whether or not files
+  share an offset. Where they can't, the book ends when the engine says so
+  ([A place at the end](end-of-book.md#a-place-at-the-end)).
 
 Where the rule is applied:
 
@@ -722,7 +725,7 @@ Where the rule is applied:
 | Play running on past a file of unknown length | `playsOnBehind` ([Listening spans](#listening-spans-sync-v2)) | `Timeline.playsOnBehind`, `SpanRecorder.playsOn` ([Apple Watch](apple-watch.md#playing-and-syncing)) |
 | A chapter's length on screen | the chapter scrubber (a chapter of no length shows 1 s, a known limit) | `NowPlayingTimes.of` with `offsets` ([Apple Watch](apple-watch.md#playing-and-syncing)) |
 | Sleep timer End of chapter | `endsReachableFrom`, `bookEndReachable` ([An end it can reach](sleep-timer.md#an-end-it-can-reach)) | `SleepTimer.arm` over the timeline and the playing file, `Timeline.endsReachable`, `Timeline.bookEndReachable` ([Apple Watch](apple-watch.md#playing-and-syncing)) |
-| A saved place read as the book's end | `queueEndsBook` ([Ending a book](end-of-book.md#ending-a-book)), by whole-book seconds, so a pause inside a file of unknown length past the total still reads as the end (fe#663, open) | `Timeline.atEnd` (`Resume.plan`, [Apple Watch](apple-watch.md#playing-and-syncing)): never for a place saved in a file of unknown length. A place with no file goes by whole-book seconds, unless it is past the total in a file of unknown length |
+| A saved place read as the book's end | `queueEndsBook`, which asks `bookEndReachable` ([A place at the end](end-of-book.md#a-place-at-the-end)) | `Timeline.atEnd`, which asks `Timeline.bookEndReachable` (`Resume.plan`, [Apple Watch](apple-watch.md#playing-and-syncing)). A place with no file goes by whole-book seconds, except where the book goes on past them |
 
 **The shared vectors.** `watch-core/Tests/WatchCoreTests/Fixtures/timeline-ties.json`
 is the rule's single list of cases. The phone's `book-queue.test.ts`, watch-core's
@@ -732,11 +735,11 @@ Previous and Next land, a chapter with no file as marker file -1) or `skips`. Th
 watches also read the `playsOn` cases. The phone's `playsOnBehind` is private to
 `store.ts` and has its own tests. The `sleep` cases say where End of chapter stops when
 armed at a file place (null for the 15-minute duration): `sleep-timer.test.ts` and both
-watches run them. The `resume` cases say whether a saved place restarts the book on the
-watches (`Timeline.atEnd`). `book-queue.test.ts` checks only that `filePlaceIn` maps each
-file place the watches resume at to that same file place. It does not check whether the
-phone reads the place as the book's end, which `queueEndsBook` does by whole-book seconds
-(fe#663). A new case goes in this file, so every test that reads its kind of case runs it.
+watches run them. The `resume` cases say whether a saved place is the book's end, so
+the watches start the book again (`Timeline.atEnd`) and the phone saves it as finished
+(`queueEndsBook`). `book-queue.test.ts` runs the cases with a file place, and also checks
+that `filePlaceIn` maps a place the watches resume at to that same file place. A new
+case goes in this file, so every test that reads its kind of case runs it.
 
 ## The player store (`store.ts`)
 
@@ -1804,7 +1807,8 @@ These are the saves on a server without `listening_sync`. A server with it gets
   `setRate` and on `stop`.
 - Saves go through `saveProgress` (`progress-sync.ts`): the mirror first, then the
   network if reachable, else the offline replay queue (latest save per book).
-  - `finished` is set within 5 s of the end.
+  - `finished` is set where the engine ended the book, and at a place the player can
+    tell is the end ([A place at the end](end-of-book.md#a-place-at-the-end)).
   - Each save carries `version: 0`, a per-install `device_id` and a capture-time
     `updated_at`. The server's last-write-wins reconciliation then orders saves
     correctly, offline replays included.
@@ -1955,6 +1959,9 @@ span was last kept, under the mirror's own rule that the newest record wins:
 - never finished at the end of a download that ends early (`ProgressSave.partial`, or
   `downloadEndsBefore` unless the span ended in the book's last file; see
   [A download that ends early](offline.md#a-download-that-ends-early));
+- never finished where the span ended in, or before, a file the server lists no length
+  for. The recovery has no queue to ask, so the stored span says so
+  (`OpenSpan.endUnknown`; [A place at the end](end-of-book.md#a-place-at-the-end));
 - never stamped later than now: a keep's time ahead of a clock set back since would
   outrank every place saved after it, here and on other devices;
 - never for a connection removed since the recovery began;

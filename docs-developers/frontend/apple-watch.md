@@ -49,7 +49,9 @@ xcodebuild -project ios/AudioSilo.xcodeproj -scheme AudioSiloWatch \
 Build the phone scheme with `-destination` only, never `-sdk iphonesimulator`.
 
 `Info.plist` sets `WKRunsIndependentlyOfCompanionApp`, `UIBackgroundModes: [audio]` and ATS
-`NSAllowsLocalNetworking` with `NSLocalNetworkUsageDescription`, and no arbitrary loads. There is
+`NSAllowsLocalNetworking` with `NSLocalNetworkUsageDescription`, and no arbitrary loads. It also lists
+`sync` in `BGTaskSchedulerPermittedIdentifiers`, or watchOS 27 logs a rejected registration. That key
+doesn't make the [background refresh](#background-sync-and-signing-out) run. There is
 no certificate override. A self-signed server is reached over its
 [home HTTP](connect-and-addresses.md#pairing-at-a-self-signed-servers-home-http), with the same
 home names as the phone.
@@ -335,15 +337,23 @@ from 0, with an `unfinish` and a `restart` span. `Resume.plan` takes the timelin
 (`resumePlace`):
 
 - A place in a file of the book is the end only when every file from that one to the
-  last has a known length. A place in a file the server holds at 0 s can count past the
-  next file's start, and past the book's total, while still in that file, so it resumes
-  there (fe#660).
-- A place with no file (a server row) goes by whole-book seconds. The exception is a
-  place past the total that `Timeline.locate` puts in a file of unknown length: it
-  resumes in that file.
+  last has a length the server lists (`Timeline.bookEndReachable(from:)`). This is the
+  phone's rule ([A place at the end](end-of-book.md#a-place-at-the-end)). The server
+  lists a file it could not measure at 0 s. A place in such a file can count past the
+  next file's start, and past the book's total, while still in that file. So it resumes
+  there.
+- A place with no file goes by whole-book seconds. That is a server row, or the total
+  the watch keeps for a book played to its end. It resumes instead of restarting where
+  `Timeline.locate` puts it:
+  - in a file with a length, when a later file has none, since the book goes on past
+    the total;
+  - in a file with no length, past the total;
+  - in a last file with no length, short of a total that a chapter end raised past
+    that file's start.
 
-The `resume` cases of the [shared vectors](playback.md#the-tie-rule) say which places
-restart.
+A chapter end inside a last file with no length raises the total. It doesn't give that
+file a length (`lengthOf`). The `resume` cases of the
+[shared vectors](playback.md#the-tie-rule) say which places restart.
 
 **Spans** follow the phone's rules
 ([Listening spans](playback.md#listening-spans-sync-v2)), except that the watch cuts every 15 s
@@ -629,9 +639,11 @@ is kept running for that, `BackgroundSession.keepingAlive`), the watch queues th
 chunk with `clock_offset`. It also requests an app refresh. With no address proven now, as after
 a run without the phone, it hands the upload to the system only for a remembered address
 (above), and the system sends it when a network appears. Otherwise nothing is handed over. That
-listening is then sent when a later span closes while the app still runs, at the next background
-refresh, or when the app is opened. The refresh is asked for 15 minutes ahead (`REFRESH_INTERVAL`),
-but watchOS decides when it comes and may not wake the app at all. A refresh is scheduled before a
+listening is then sent when a later span closes while the app still runs, or when the app is
+opened. The refresh is asked for 15 minutes ahead (`REFRESH_INTERVAL`), but watchOS runs it only
+for an app with a complication on the active watch face. AudioSilo has no complication, so the
+request is refused and nothing should count on it. (Seen in the watchOS 26.5 and 27.2 simulators,
+and not yet checked on a real watch.) A refresh is scheduled before a
 background send, since the wake can end during it, and by a background launch that reads back
 listening a crash left (`scheduleRecovered`). Replays are safe (event ids are the idempotency keys). An answer that
 arrives on a wake is applied like a foreground one, for the account it was sent for. An upload's

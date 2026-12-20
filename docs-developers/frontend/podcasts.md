@@ -15,13 +15,16 @@ that passes its [podcast gate](../server/auth-and-security.md#podcast-visibility
   against `app.json` `expo.version`, which `src/lib/client-id.ts` sends as
   `X-AudioSilo-Client: AudioSilo/<version> (<os>)`;
 - the admin console;
-- `AudioSilo/dev`.
+- `AudioSilo/dev`;
+- any app that lists `podcasts` in `X-AudioSilo-Accepts`. The player does so
+  wherever it sends `X-AudioSilo-Client`, so a later gate can go by the list
+  alone.
 
 2.1.x and older builds see no podcasts. The first released player with these views
 is 2.4.0.
 
-The served `/web` export sends the same header same-origin. The cross-origin dev
-loop (`npm run web` on `:8081`) sends no header, so it shows no podcasts. A
+The served `/web` export sends the same headers same-origin. The cross-origin dev
+loop (`npm run web` on `:8081`) sends neither, so it shows no podcasts. A
 development build can opt in with `EXPO_PUBLIC_IDENTIFY_CROSS_ORIGIN=1`
 (`identifiesCrossOrigin` in `client-id.ts`, never true in a production build).
 
@@ -443,7 +446,7 @@ form, the results and, as its footer, the follow requests. The form has a provid
   same search submitted again is asked only after a failure, and not while that
   ask runs.
 - On search, a `no_library_access` means the server shows this client no podcasts
-  (an older or unidentified player). It reads "This app can't use podcasts on this
+  (an older player, or one that sends neither header). It reads "This app can't use podcasts on this
   server. Update the app, then try again."
 
 `DiscoveryResultRow` (`discovery-result-row.tsx`) shows:
