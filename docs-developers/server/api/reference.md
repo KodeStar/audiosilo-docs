@@ -1687,7 +1687,8 @@ Only a client that can show podcasts sees podcast content:
   console's `AudioSilo Admin`, the player's `AudioSilo` with version `dev`, and
   released players from **`AudioSilo/2.2.0`** (`auth.PodcastPlayerMinVersion`).
 
-Any other client is denied podcast content, even for an admin. See [Podcast visibility](../auth-and-security.md#podcast-visibility).
+Any other client is denied podcast content, even for an admin. See
+[Podcast visibility](../auth-and-security.md#podcast-visibility).
 
 ### Podcast read routes
 
@@ -5921,10 +5922,11 @@ stores them in `upcoming_held` ([data model](../data-model.md#upcoming-releases)
 so a copy held that way in one library drops the item from the same series in another
 library the caller can see.
 
-Two libraries can match one series name to different community series. So each local
-series is also placed on the community series its name has in other libraries and not
-in its own (`sharedWith`, `heldElsewhere` in `internal/upcoming/borrowed.go`). That is
-for its holds only. A borrowed series never gives it an item.
+Two libraries can match one series name to different community series. So the server
+also places each local series on any community series its name has in another library
+and not in its own. That is a **borrowed** series (`sharedWith`, `heldElsewhere` in
+`internal/upcoming/borrowed.go`). It decides only which works the local books hold, and
+never gives the local series an item.
 
 Two guards apply to every series:
 
@@ -5935,32 +5937,30 @@ Two guards apply to every series:
   position. A series that numbers no book of a known work passes. The guard covers the
   holds only. The series' own items keep the position rule.
 
-A borrowed series is matched by its name alone, so it has stricter guards. On any doubt
-the book holds nothing there, and the work stays listed:
+A borrowed series is matched by its name alone, so it has stricter guards. Without
+enough evidence a book holds nothing there, and the work stays listed:
 
-- **Not borrowed.** A series is skipped when another library files a book of a known
-  work at a different number on it. Nothing is held there, not even by title.
+- **Numbered differently.** The server doesn't borrow a series when another library
+  files a book of a known work at a different number on it. The local books then
+  hold nothing there, not even by title.
 - **By the book's author.** A book holds only works by a person its author credit names
-  (`borrowedSeries.by`). So in a series by many authors, one author's book 3 never
-  holds another's. The community can spell an author differently. When it credits none
-  of the book's people, another library's book of a known work there, by one of them,
-  shows which credit is theirs.
-- **Credits are read person by person** (`creditPeople`). "Jeff Kinney" doesn't match
-  "Jeff Smith & Bob Kinney". "Surname, Given" order, the spacing of initials and a
-  suffix such as "Jr." make no difference. A placeholder such as "Various" matches only
-  a work the community credits that way.
-- **By title only.** A book holds by its title alone when the numbering isn't shown to
-  agree:
-  - the series numbers books of known works, in the other libraries or in this one, and
-    none of them is filed at the same number;
-  - it numbers none of this series' books, and has a work at another position than the
-    series' own community series does; or
-  - one of the series' own community series has not been read, so it may have a work at
-    any position.
-- **A book its own series already places** holds on a borrowed series at most the work
-  its title names, never one by position. A book filed at a number then holds nothing
-  there. The same limit applies to a book whose work a borrowed series lists, and to
-  one that two borrowed series place at different works (`placedApart`).
+  (`borrowedSeries.by`). So in a series by many authors, one author's book 3 never holds
+  another's. The server compares credits person by person (`creditPeople`), so "Jeff
+  Kinney" doesn't match "Jeff Smith & Bob Kinney".
+- **An author spelled another way.** The community may credit none of the book's people.
+  The server then looks for another library's book of a known work in the series by one
+  of them. The people the community credits with that work count as the book's author.
+- **By title only.** A book holds by its title, never by its position, in three cases:
+  - the known works in the other libraries, or in this one, don't show that the series
+    numbers them alike. None is filed at the same number, this library files one at a
+    different number, or a title gives a different one;
+  - this library has no book of a known work that the series numbers, and the series has
+    a work at another position than the local series' own community series does;
+  - the server has not read one of the local series' own community series yet.
+- **A book with a place already.** A book that its own community series places holds at
+  most the work its title names. A book filed at a number is never read by its title, so
+  it holds nothing there. The same goes for a book whose work a borrowed series lists,
+  and for one that two borrowed series place at different works (`placedApart`).
 - A book never holds a work its own series' items list.
 
 ### `GET /api/v1/me/upcoming`
