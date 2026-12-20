@@ -359,7 +359,9 @@ Pure. It holds:
 - which tabs a book gets (`companionTabs`): the two community tabs only with
   `metadata`, and Text only where `textTab` says, after Story so far;
 - the tab shown (`activeCompanionTab`): the one asked for when it exists, else the
-  first that isn't Text;
+  first with something to show that isn't Text. A book whose lookup found no characters and
+  no recaps opens on Chapters. `Companion` settles this once per book, when the lookup has
+  answered, so notes that arrive later don't move the listener off the tab;
 - Who's who order;
 - Story so far (recaps split by the book page's `splitRecaps`);
 - the chapter rows (through `timeLeft`);
@@ -385,7 +387,8 @@ chips. The loaded book's identity comes from `usePlayingTarget`
 
 `useCompanion` keeps, in memory only:
 
-- the tab;
+- the tab the listener picked. A tab picked in another book that this one lacks doesn't
+  count;
 - **one shared reveal** per book. **Show anyway** in Who's who also reveals Story so
   far, as on the book page;
 - the "Just met" ids of the last crossing.
@@ -463,7 +466,7 @@ The Text tab shows the playing book's ebook following its narration, through a
 | nobody, an admin included | while the server's map waits for the network, or its read failed with no network, and the device holds no copy (`offline`). Nothing can be said or made meanwhile |
 
 The Text tab starts a reader, so the companion never lands on it unasked
-(`activeCompanionTab` falls back to the first tab that isn't Text). The tab picked
+(`activeCompanionTab` falls back to the first tab with something to show that isn't Text). The tab picked
 last still wins while the book has it.
 
 On a phone, `CompanionChips` shows a **Text** chip while `useTextTab` shows the tab
@@ -542,8 +545,9 @@ foot (`followPillRoom`), so the pill never covers the last line.
   `readalongDialogView`, for every book. The server sends the estimate's
   `transcripts` whenever its Bridge offers `readalong_narration`, whatever ebook the
   book has. Held, it reads "None: it uses the transcript it kept (until *date*)",
-  without the date when `until` is missing. Not held, it reads "Transcribes again:
-  up to *N*". Unknown (null, or an older server), it reads "Up to *N*", or "No
+  without the date when `until` is missing. Not held, it reads "Transcribes: up to *N*",
+  or "Transcribes again: up to *N*" for a book that has a read-along or a narration
+  EPUB. Unknown (null, or an older server), it reads "Up to *N*", or "No
   transcription needed" at 0 hours. With no `figures`, there is no estimate.
 - **From the narration** (`readalongFromNarration`: the estimate's
   `from_narration`, or a book whose ebook is a narration EPUB): the lead and the

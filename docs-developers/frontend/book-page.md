@@ -177,7 +177,7 @@ actions can offer to play from where the listener read
 | Control | Gate | Notes |
 |---|---|---|
 | `DownloadControl` | - | an outline button per state: Download for offline, "N% · Cancel" with a `ProgressRing`, **Downloaded** (a menu with the size and Remove download), Retry download. Disabled where this device can't keep the book |
-| Read the ebook | `canRead` (see [Read on the book page](reader.md#read-on-the-book-page)) | an outline button after the download (its own row when stacked) that pushes `readerHref` to the `/read` modal; see [The ebook reader](reader.md) |
+| Read the ebook | `canRead` (see [Read on the book page](reader.md#read-on-the-book-page)) | an outline button after the download (its own row when stacked), with the percent read, that pushes `readerHref` to the `/read` modal; see [The ebook reader](reader.md) |
 | Up next menu | `queue` | Play next (at position 0, with an Undo that puts it back where it was); Add to the end / Remove from Up next (`useQueueActions`) |
 | Favourite | - | ink, never pink |
 | Add to collection | `collections`, not stacked | the book menu's dialog. When stacked it is the menu's own item instead |
@@ -205,7 +205,8 @@ a press plays there. The user's view is
 Resume plays from (`progress`, from `useBookProgress`), `here` (`resumePosition`),
 whether the book is playing, and the chapters. It asks `useListeningOffer` first. While that hook has an
 offer, answered or not, or is still working one out (`undefined` while it reads this
-device's id and mirror), `ListeningOfferLine` wins and the reading offer asks nothing.
+device's id and mirror), `ListeningOfferLine` wins and the reading offer asks for nothing of
+its own.
 Otherwise it shows `ListenFromReadingLine` when `useListenFromReading` has an offer.
 Either press plays from the place through `onPlay`, which `book-page.tsx` wires to
 `play({ at: { position } })`, so listening sync records a `jump` span. `PlaceOfferLine`
@@ -226,11 +227,16 @@ until the map-free ones hold:
    30 s fresh). It is the server's row alone, never this device's queued places. A save
    by this device's reader (`onReadingSaved`) cancels a read of the row in flight and
    puts the save's answer in the cache, so a slower, older answer can't replace it.
-5. `readingNewer`: the row's `updated_at` is after the listening place's (the newer of
-   the place's own stamp and its server row's), or there is no listening place, or the
-   place has no stamp (a loaded book with no saved place, read from `here`).
+5. `readingNewer`: the row was saved after the listening place, or there is no listening
+   place, or the place has no stamp (a loaded book with no saved place, read from `here`).
+   Both sides are read on this device's clock: the row by
+   [`readingSavedAt`](reader.md#which-place-is-newer), the listening place by
+   `listeningSideOf`.
+6. The page's screen is focused. It stays mounted under the reader, where every page
+   turned is a new place.
 
-Only then does `useReadalong` fetch the map. No test of the row's `progression`
+Only then does `useTimeAtReading` read the map. It uses the download's copy while that is
+the book's map, else the server's (`readalongSource`, the reader's rule). No test of the row's `progression`
 against the share of the audio heard comes first. Front and back matter, and a
 recording of part of the book, skew one against the other, so a place further on in
 the narration can read as behind. The map's time alone decides.
@@ -242,11 +248,16 @@ offers it only when it is more than `MOVE_THRESHOLD_S` (30 s) past where Resume 
 from. An undefined time (a place before the first sentence or a CFI that names no
 place) offers nothing.
 
-**`placedTimes`.** The times found are kept in a module-level map by connection,
-library, path, the map's `generated_at` and the CFI, the last 64 (the oldest goes
-first). A place already placed needs no map again, so a reading place behind the
-listening place is read off the map once, and a later visit to the page while the same
-row stands asks only for the row.
+**`useMapNotes`.** One note per book says what its map answered, for the map's
+`generated_at`. The last 64 books are kept, in memory only.
+
+- **A time**, with the CFI it is for. While the same row stands, a later visit asks only for
+  the row.
+- **A failure.** The map can be 16 MiB, so it isn't asked for again for 10 minutes
+  (`MAP_RETRY_MS`), unless the server was down and answers again. A page already open
+  doesn't ask again by itself after the 10 minutes.
+
+The query cache lets the map go 30 seconds after its place is read (`MAP_CACHE_MS`).
 
 **The line.** `ListenFromReadingLine` draws the shared `OfferLine`
 (`listen-from-reading`) with the place as `describePlace(chapters, position, { bare: true })`.
@@ -256,11 +267,12 @@ The label follows the row's `source` and `device_name`:
 |---|---|
 | `source: 'koreader'`, a name | `Your e-reader ({device}) is further: {place}` (`book.readingOffer.ereader`) |
 | `source: 'koreader'`, no name | `Your e-reader is further: {place}` (`book.readingOffer.ereaderUnnamed`) |
+| this device's own row | `You read further here: {place}` (`book.readingOffer.here`) |
 | no `source`, a name | `You read further on {device}: {place}` (`book.readingOffer.device`) |
 | no `source`, no name | `You read further: {place}` (`book.readingOffer.unknown`) |
 
 The action is **Listen from there** (`book.readingOffer.listen`), with the accessibility
-label `Listen from {place}` (`book.readingOffer.listenLabel`). A press hides the line at
+label `Listen from there: {place}` (`book.readingOffer.listenLabel`). A press hides the line at
 once. Playing makes the listening place the newer, which closes the offer, so no
 answer is saved.
 

@@ -363,7 +363,7 @@ The server's
 [`GET /libraries/{id}/next`](../server/api/reference.md#get-apiv1librariesidnext)
 ends in the same rule. `library.NextSibling` is a port of `findNextSibling` that
 compares names as this `localeCompare` does. So a book that neither the community
-order nor its series numbering places gets the same folder answer with or without
+order nor its series numbering (its title's number included) places gets the same folder answer with or without
 `next_book`.
 
 ## Auto-download on play
