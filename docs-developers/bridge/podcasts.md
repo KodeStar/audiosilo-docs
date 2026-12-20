@@ -47,9 +47,8 @@ bounded stream wait. Three further parts need no Bridge change:
 External chapters and transcripts arrive later.
 
 **Who sees podcast libraries.** Players from **2.2.0**
-(`auth.PodcastPlayerMinVersion`), the admin console and `AudioSilo/dev` see them.
-Players 2.1.x and older, the manager, API keys and requests with no client header
-do not.
+(`auth.PodcastPlayerMinVersion`), the admin console, `AudioSilo/dev` and any app that
+lists `podcasts` in `X-AudioSilo-Accepts` see them. No other client does.
 
 The read routes are core. They stay available without the module or the Bridge,
 subject to the

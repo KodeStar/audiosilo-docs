@@ -579,11 +579,9 @@ the chaining:
   `readalong.align`. The Bridge sends the field only once a reply's `accepts`
   lists it ([Optional blocks](pairing-and-jobs.md#optional-blocks-accepts));
 - the caller
-  [sees narration EPUBs](../server/auth-and-security.md#the-narration-epub-and-old-players):
-  the console, a dev build, a 2.8.0+ player, or another app that lists
-  `narration-ebooks` in `X-AudioSilo-Accepts`. Any other caller gets
-  `from_narration: false` and a `409 no_ebook`. The chaining runs as the Bridge,
-  which always sees them.
+  [sees narration EPUBs](../server/auth-and-security.md#the-narration-epub-and-old-players).
+  Any other caller gets `from_narration: false` and a `409 no_ebook`. The chaining
+  runs as the Bridge, which always sees them.
 
 Otherwise `readalong.align` on such a book is `409 no_ebook`, as before. A
 narration EPUB's re-make is refused the same way while the switch is off, since

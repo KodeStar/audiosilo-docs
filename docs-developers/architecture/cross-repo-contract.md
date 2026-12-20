@@ -653,8 +653,6 @@ By what decides their value, the flags are:
 - **Server setup:** `web_player` (whether `/web` is populated), `transcode` (ffmpeg
   availability) and `renditions` (true with ffmpeg and a data directory, else
   `false`; the kinds are a top-level `renditions` list, seam 5).
-- **Not a flag:** the content kinds a client can list in `X-AudioSilo-Accepts` are a
-  top-level `accepts` list (`ServerInfo.accepts`, from 2.8.0, seam 17).
 - **Always true:** `admin_ui`, `api_keys` (the server accepts user-minted API keys)
   and `export`.
 - **The runtime metadata switch:** `metadata`, `meta_bundle`, `meta_covers` and
@@ -700,6 +698,10 @@ By what decides their value, the flags are:
   names the provider (see [Single sign-on in the web player](#single-sign-on-in-the-web-player)).
 - **Reserved:** `upload` and `websocket` are reserved for **planned** phases.
   `POST /uploads` and WebSocket sync are not shipped.
+
+Beside `capabilities`, a top-level `accepts` list (`ServerInfo.accepts`, from 2.8.0)
+names the content kinds a client can list in `X-AudioSilo-Accepts`
+([seam 17](#which-clients-see-podcasts)).
 
 **Frontend:**
 
@@ -814,8 +816,8 @@ doesn't (`X-AudioSilo-Accepts` is from 2.8.0).
   `src/lib/client-id.ts`). Native always sends them.
 - Keep that rule when adding any custom request header (see
   [Client identification](../server/api/index.md#client-identification-x-audiosilo-client)).
-- The server shows podcasts only to an identified 2.2.0 or later player, so the
-  cross-origin dev loop shows none. A development build can opt in with
+- The cross-origin dev loop sends neither header, so the server shows it no podcasts. A
+  development build can opt in with
   `EXPO_PUBLIC_IDENTIFY_CROSS_ORIGIN=1`, never a production build.
 
 For an allowed origin the server allows `Range` and exposes `Retry-After`, the OPML export’s
@@ -1970,15 +1972,10 @@ the contract, so a change to one of those shapes changes both repos. A breaking
 `auth.Credential.Sees(ContentPodcasts)` feeds `catalog.Caller.Podcasts`
 ([The client gate](../server/auth-and-security.md#the-client-gate)).
 
-- A session or API key whose app lists `podcasts` in `X-AudioSilo-Accepts`
-  qualifies, whatever the app. The player's list is `ACCEPTED_KINDS` in
-  `src/lib/client-id.ts`, and the server's is `auth.ContentKinds`.
-- `AudioSilo Admin` qualifies.
-- `AudioSilo` version `dev` qualifies.
-- A released player qualifies from `auth.PodcastPlayerMinVersion` = `"2.2.0"`. The
-  version is numeric `X.Y.Z`, and a pre-release counts as its base version.
-- Players 2.1.x and older, and any other client that lists nothing, do not qualify,
-  admins included.
+- An app qualifies by listing `podcasts` in `X-AudioSilo-Accepts`. The player's list is
+  `ACCEPTED_KINDS` in `src/lib/client-id.ts`, and the server's is `auth.ContentKinds`.
+- Released players that can't send a list qualify from
+  `auth.PodcastPlayerMinVersion` = `"2.2.0"`.
 
 The served `/web` identifies as its `app.json` version, so release the 2.2.0 web
 image before the server that bakes it in.

@@ -446,7 +446,7 @@ form, the results and, as its footer, the follow requests. The form has a provid
   same search submitted again is asked only after a failure, and not while that
   ask runs.
 - On search, a `no_library_access` means the server shows this client no podcasts
-  (an older or unidentified player). It reads "This app can't use podcasts on this
+  (an older player, or one that sends neither header). It reads "This app can't use podcasts on this
   server. Update the app, then try again."
 
 `DiscoveryResultRow` (`discovery-result-row.tsx`) shows:

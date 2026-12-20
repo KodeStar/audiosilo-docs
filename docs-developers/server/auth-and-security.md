@@ -1407,21 +1407,7 @@ content is touched. A granted podcast library whose scope becomes empty through
 private-show filtering stays readable as empty lists (see
 [Podcast visibility](#podcast-visibility)).
 
-## Podcast visibility
-
-Podcast scope adds two checks after authentication:
-
-1. **Client support** (`api.seesPodcasts`). See
-   [The client gate](#the-client-gate).
-2. **Private shows.** After computing share and household grants, `CallerScope`
-   and `CallerScopes` remove the private shows the user does not follow.
-   - A whole-library grant expands into the remaining indexed show paths.
-   - A scoped grant inside a denied show is dropped.
-   - An admin's player-facing scopes follow the same rule.
-   - A follow must match both the path and the `show_id`. Replacing a show at
-     the same path cannot pass a previous follower's private access on.
-
-### The client gate
+## The client gate
 
 An older player would show some content wrongly, so the server hides it from a
 client that can't show it. `auth.Credential.Sees(kind)`
@@ -1465,6 +1451,26 @@ version that sent it:
 - A request that names no app goes by the list of the app the token last named, or
   by a list sent with no app named.
 
+**The client headers are compatibility negotiation, not a substitute for
+authentication or grants.** A list opens this gate only. Shares, private shows and a
+household member's rule apply after it.
+
+## Podcast visibility
+
+Podcast scope adds two checks after authentication:
+
+1. **Client support** (`api.seesPodcasts`). See
+   [The client gate](#the-client-gate).
+2. **Private shows.** After computing share and household grants, `CallerScope`
+   and `CallerScopes` remove the private shows the user does not follow.
+   - A whole-library grant expands into the remaining indexed show paths.
+   - A scoped grant inside a denied show is dropped.
+   - An admin's player-facing scopes follow the same rule.
+   - A follow must match both the path and the `show_id`. Replacing a show at
+     the same path cannot pass a previous follower's private access on.
+
+### How podcasts apply the gate
+
 `api.callerOf` puts the podcasts answer in `catalog.Caller.Podcasts`.
 
 `callerByID` defaults the flag to false. Internal podcast scheduling and
@@ -1474,10 +1480,6 @@ The admin role grants no exception: `CallerScope`, `CallerScopes` and
 `CallerLibraries` apply the gate before any admin shortcut. The gate hides
 libraries, their content, `/me/*` state and household listening. Cast tokens do
 not expose podcasts.
-
-**The client headers are compatibility negotiation, not a substitute for
-authentication or grants.** A list opens this gate only. Shares, private shows and a
-household member's rule apply after it.
 
 ### Empty libraries and hidden episodes
 
@@ -1676,17 +1678,12 @@ A book with no ebook can carry one the Bridge wrote from its narration
 **Read** on it as a real ebook, so the server hides it from those players by
 [the client gate](#the-client-gate), as the kind `narration-ebooks`.
 
-The gate passes:
+The player passes from `auth.NarrationEbookPlayerMinVersion`, **`"2.8.0"`**. Two
+kinds of token pass whatever their client:
 
-- an app that lists `narration-ebooks` in `X-AudioSilo-Accepts`;
-- the console, and the player from `auth.NarrationEbookPlayerMinVersion`,
-  **`"2.8.0"`**;
-- a Bridge token, whatever its client, since its jobs read the book's ebook;
-- an [e-reader token](#e-reader-tokens), whatever its client: KOReader is a new
-  client, and opening a book's ebook is all it does.
-
-A cast token never passes. Neither does a watch, or any other app that lists
-nothing.
+- a Bridge token, since its jobs read the book's ebook;
+- an [e-reader token](#e-reader-tokens). KOReader is a new client, and opening a
+  book's ebook is all it does.
 
 `api.withCredential` decides it once per request and puts the answer in the
 context (`catalog.WithNarrationEbooks`). The book readers drop the narration EPUB
