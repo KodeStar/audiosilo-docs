@@ -57,6 +57,15 @@ KOReader syncs a book only when it has the same EPUB file your server has. Get i
 - **From the catalog.** Download it from your server's [OPDS catalog](#browse-your-books-in-koreader). This is the easier way.
 - **As a file.** Copy the `.epub` from the book's folder onto the e-reader, then open it from KOReader's file browser.
 
+### When a book's ebook is replaced {/* #when-a-books-ebook-is-replaced */}
+
+An admin can put a newer ebook in the book's folder, or have the Bridge make one again [from the narration](reading-the-ebook.md#an-ebook-written-from-the-narration). The copy on your e-reader is then out of date, and KOReader stops fetching your place from other devices for it. To get the new one:
+
+1. In KOReader's file browser, delete the old copy **with its book settings**. KOReader recognizes a book by those settings, so it would treat the new file as the old one.
+2. Download the book again from the catalog, or copy the new file over.
+
+KOReader then fetches your place again when you open the book.
+
 ## Browse your books in KOReader {/* #browse-your-books-in-koreader */}
 
 Your server has an **OPDS catalog** of every book with an ebook that you can open.

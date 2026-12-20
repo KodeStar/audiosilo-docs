@@ -29,7 +29,7 @@ On a phone it opens the [full player](full-player.md). On a tablet or computer t
 Beside it:
 
 - **Download for offline** keeps the book on this device. See [Listen offline](offline-downloads.md#downloading-a-book).
-- **Read the ebook**, for a book with an EPUB. It reads **Read · From the narration** for an ebook a Bridge [wrote from the narration](reading-the-ebook.md#an-ebook-written-from-the-narration). See [Read the ebook](reading-the-ebook.md).
+- **Read the ebook**, for a book with an EPUB. It reads **Read · From the narration** for an ebook a Bridge [wrote from the narration](reading-the-ebook.md#an-ebook-written-from-the-narration). Once you've started reading, it also shows how far you are, such as **42%**. See [Read the ebook](reading-the-ebook.md).
 - **Up next**: **Play next** or **Add to the end of Up next**. See [Choose what plays next](up-next.md).
 - **The heart** makes it a [favourite](browsing.md#favourites).
 - **Add to collection**. On a phone it's in the **More** menu.

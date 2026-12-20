@@ -96,7 +96,7 @@ A book on your server counts as yours even before it is matched to the community
 
 - **By its series number**, the one in the book's details. It always wins over the title, whether it came from your files or an admin [set it](../admin/books.md#editing-details).
 - **By the book's name in its title.** "Diary of a Wimpy Kid: Hard Luck (Book 8)" and "Hard Luck - Diary of a Wimpy Kid, Book 8" both count as **Hard Luck**.
-- **By the number in its title**, such as "Book 5" or "Book Five", when the book has no series number and is in one series. Numbers spelled as words work in English, from one to twenty.
+- **By the number in its title**, such as "Book 5" or "Book Five", when the book has no series number and is in one series. Numbers spelled as words work in English, from one to twenty. If an admin [removed the book's number](../admin/books.md#editing-details), the number in its title doesn't count either.
 
 When a book has no series number and its whole title is in the community database, the title decides, whatever number it contains. A number that may mean something else doesn't count, such as a part ("1 of 5"), an era ("Era 2") or a smaller series inside this one.
 

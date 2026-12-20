@@ -30,7 +30,7 @@ A [podcast episode](podcasts.md#when-an-episode-ends) doesn't show end credits.
 AudioSilo picks the next book the same way everywhere:
 
 1. The **first book in your [Up next](up-next.md) queue**, skipping any you've finished.
-2. Otherwise, the **next book in the series**. Your server uses the reading order from the community database, then the series numbers, then the next book in the same folder.
+2. Otherwise, the **next book in the series**. Your server uses the reading order from the community database, then the series numbers, then the next book in the same folder. A book with no series number is placed by the number in its title, such as "Book 5". Another copy of the book you just finished is skipped.
 
 A book in more than one series follows its main series first, then its others. After an omnibus of books 1-3, the next book is book 4.
 
