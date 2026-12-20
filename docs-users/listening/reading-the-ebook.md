@@ -122,7 +122,7 @@ KOReader on an e-reader can share this place too. See [KOReader and e-readers](k
 
 When you've read further in the ebook than you've listened, the book's page offers to play the audiobook from where you stopped reading. A line under the buttons shows the chapter and time, such as *"Your e-reader (Kobo Clara) is further: Chapter 3, 26:26"*. Tap **Listen from there** to play from that sentence.
 
-![A book's page with the line Your e-reader (Kobo Clara) is further: Chapter 3, 26:26 and Listen from there under the buttons](/img/screenshots/web-player/book-listen-from-reading.png)
+![A book's page with Read the ebook · 33%, and the line Your e-reader (Kobo Clara) is further: Chapter 3, 26:26 and Listen from there under the buttons](/img/screenshots/web-player/book-listen-from-reading.png)
 
 The line names where you read:
 
