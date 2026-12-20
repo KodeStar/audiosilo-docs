@@ -53,9 +53,9 @@ A book with such a file still finishes, at the engine's own end:
   lasts until the place moves back, the book plays again or it is loaded again.
 - When the listener moved back and the engine ended before that move landed, the
   saves don't say finished.
-- A finished save made within 100 ms of the save before it, such as the last file's
-  pause, is dated 1 ms after that one (`stampOfFinish`). The server keeps the first
-  of two saves with the same stamp.
+- A finished save is dated at least 1 ms after the save just before it, such as the
+  last file's pause (`stampOfFinish`). The web player can make both in the same
+  millisecond, and the server keeps the first of two saves with the same stamp.
 
 ### Podcast episodes
 

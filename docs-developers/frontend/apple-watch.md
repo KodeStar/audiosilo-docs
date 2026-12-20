@@ -248,9 +248,7 @@ vectors ([Tests](#tests)):
 - The End of chapter sleep timer (`SleepTimer.arm`, on both watches) follows the
   phone's [`chapterTimerTarget`](sleep-timer.md#an-end-it-can-reach), with the book's
   end allowed: it takes the timeline and the playing file and keeps the ends
-  `Timeline.endsReachable(from:)` and `Timeline.bookEndReachable(from:)` keep. In any
-  book, `bookEndReachable` needs a listed length for every file from the playing one to
-  the last. With no
+  `Timeline.endsReachable(from:)` and `Timeline.bookEndReachable(from:)` keep. With no
   end left it arms the 15-minute timer. The playing file and its seconds come from one
   reading (`located(b)` on the Apple Watch; on Wear `where()`, else `locate(position)`),
   so just past a file of unknown length the last tick's seconds still belong to the file
@@ -340,9 +338,10 @@ from 0, with an `unfinish` and a `restart` span. `Resume.plan` takes the timelin
 
 - A place in a file of the book is the end only when every file from that one to the
   last has a length the server lists (`Timeline.bookEndReachable(from:)`). This is the
-  phone's rule ([A place at the end](end-of-book.md#a-place-at-the-end)). A place in a
-  file the server holds at 0 s can count past the next file's start, and past the
-  book's total, while still in that file, so it resumes there (fe#660).
+  phone's rule ([A place at the end](end-of-book.md#a-place-at-the-end)). The server
+  lists a file it could not measure at 0 s. A place in such a file can count past the
+  next file's start, and past the book's total, while still in that file. So it resumes
+  there.
 - A place with no file goes by whole-book seconds. That is a server row, or the total
   the watch keeps for a book played to its end. It resumes instead of restarting where
   `Timeline.locate` puts it:

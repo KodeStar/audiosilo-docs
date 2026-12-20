@@ -221,11 +221,12 @@ together, retuning the fade silently changed what "one more chapter" retargets.
 The timer stops at a whole-book position. In a book whose files share a start (a
 file the server holds at duration 0), it can stop at an end only when whole-book
 seconds place that end after the playing place, so `chapterTimerTarget` passes the
-playing file (fe#462). The tie rule's `endsReachableFrom`
+playing file. The tie rule's `endsReachableFrom`
 ([The tie rule](playback.md#the-tie-rule)) keeps those ends. Any other end lies
 inside a file of unknown length on the timeline, and the timer would stop mid-file.
-In any book, the timer stops at the end of the **book** only when the server lists
-a length for every file from the playing one to the last (`bookEndReachable`).
+In any book, the timer stops at the end of the **book** only when `bookEndReachable`
+says that end can be told from the playing file
+([A place at the end](end-of-book.md#a-place-at-the-end)).
 With no end left, the tile is hidden, and a shake or Keep listening arms the
 15-minute duration timer (`FALLBACK_MINUTES`). The tile, a shake's retarget and the
 "Or stop after" rows all read this one rule. Both watches' End of chapter

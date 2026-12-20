@@ -708,9 +708,8 @@ order every place.
   a chapter with a length of its own, in the playing file or in a later file with
   every length up to it known. A book with no shared offsets keeps every end.
 - **The book's end.** `bookEndReachable(queue, trackIndex)` says whether whole-book
-  seconds can tell the book's end from a place in that file. They can only when the
-  server lists a length for every file from it to the last, whether or not files
-  share an offset. Otherwise the book ends when the engine says so
+  seconds can tell the book's end from a place in that file, whether or not files
+  share an offset. Where they can't, the book ends when the engine says so
   ([A place at the end](end-of-book.md#a-place-at-the-end)).
 
 Where the rule is applied:
@@ -739,7 +738,8 @@ armed at a file place (null for the 15-minute duration): `sleep-timer.test.ts` a
 watches run them. The `resume` cases say whether a saved place is the book's end, so
 the watches start the book again (`Timeline.atEnd`) and the phone saves it as finished
 (`queueEndsBook`). `book-queue.test.ts` runs the cases with a file place, and also checks
-that `filePlaceIn` maps a place the watches resume at to that same file place. A new case goes in this file, so every test that reads its kind of case runs it.
+that `filePlaceIn` maps a place the watches resume at to that same file place. A new
+case goes in this file, so every test that reads its kind of case runs it.
 
 ## The player store (`store.ts`)
 
