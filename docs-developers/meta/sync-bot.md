@@ -104,7 +104,10 @@ instead, and nothing in it widens these rules.
   pull request GitHub opened without the service hearing back is found again
   (see [A pull request opened without an answer](#a-pull-request-opened-without-an-answer)).
 - **Coming-soon (preorder) titles are included**, imported with their announced
-  release date.
+  release date. One whose listing names no narrator yet, or only a placeholder
+  such as "To Be Announced", is imported without narrators, which are filled
+  once a listing of the same production names them
+  ([Preorders without a narrator](./import-format.md#preorders-without-a-narrator)).
 - **Every record it writes carries the typed `libex-import` provenance**, so the
   whole source stays retractable in one act. The trust tiers rank these records
   exactly as any other bulk-mirror record. The first user-library import, or Add
@@ -116,8 +119,23 @@ instead, and nothing in it widens these rules.
 
 Alongside the new works it runs `metaimport libex --enrich` over the touched
 series' existing members. Enrichment fills only absent facts (a missing cover or
-chapter table, a year-only release date refined to the stated day) and never
-overwrites a recorded value.
+chapter table, a year-only release date refined to the stated day, the
+narrators of a recording that has none) and, outside the post-release refresh
+below, never overwrites a recorded value.
+
+### The post-release refresh
+
+Each recording imported from a preorder listing is read again from libex's
+mirror. While it is upcoming it is read once a week, and its row is written
+only when the listing has moved the release date or, for a recording with no
+narrators, credits one (a "To Be Announced" counts, though it fills nothing).
+After the release it is read 2 and 14 days on. The released listing's runtime,
+cover, chapters and date replace the preorder's, and its narrators fill a
+recording that has none
+([Preorders without a narrator](./import-format.md#preorders-without-a-narrator)).
+The pull request says what the enrichment refreshed, moved and filled, and
+which narrators the [copies run](#every-stores-copy-of-a-book) filled. One
+that did nothing else is titled for the refresh.
 
 ## The daily cycle
 
@@ -326,7 +344,10 @@ their own after the create import,
 each handed over with the catalogued ASIN it is a copy of. The importer resolves
 nothing from a copy's credits or series, so an earlier selector refusal of the
 row, such as a doubled author credit or a claimed position, does not keep the
-copy out. It still refuses a copy that does not fit the recording, and the
+copy out. The one use of its credits: a copy that names its cast fills the
+narrators of a recording catalogued without them
+([Preorders without a narrator](./import-format.md#preorders-without-a-narrator)).
+The importer still refuses a copy that does not fit the recording, and the
 service memoizes that refusal under the run's refusal code, so the copy is not
 sent again until the memo entry expires. Only a memo entry under one of the
 copies run's refusal codes, a review's refusal (an `ai-verify` exclusion, a
@@ -346,10 +367,14 @@ one of them keeps the copy out too. A memo entry from before the service kept
 the recording holds against every recording until it expires.
 
 A refusal memo entry lasts 45 days. `missing-narrator` and
-`credit-cast-placeholder` last 72 hours instead, since both are usually a
-preorder whose narrator or cast is announced later (a placeholder narrator is a
-cast not booked yet). The selector also writes `credit-cast-placeholder` for a
-placeholder author, which the copies run does not check. The code can't tell
+`credit-cast-placeholder` last 72 hours instead, since a listing's narrator or
+cast is often named late (a placeholder narrator is a cast not booked yet).
+These codes come mostly from released listings, since a preorder with no
+narrator, or a placeholder one, is imported without narrators
+([Preorders without a narrator](./import-format.md#preorders-without-a-narrator)).
+The copies run refuses a placeholder narrator whatever the release date. The
+selector also writes `credit-cast-placeholder` for a placeholder author, which
+the copies run does not check. The code can't tell
 the two apart, so that copy waits out the 72 hours too. A refusal with no
 recorded reason lasts 7 days.
 
@@ -611,7 +636,8 @@ found nothing. The cycle log names the rows that wait.
 A waiting row is marked with the time it first went unanswered, like an ASIN no
 store answers (step 2), and later turns ask it after the rest of the queue. One
 whose chapter list has still not arrived after three days is held off for 7
-days, never shipped without. The post-release refresh re-reads only a recording
+days, never shipped without. The
+[post-release refresh](#the-post-release-refresh) re-reads only a recording
 catalogued from a preorder listing, so a released book imported without its
 chapter list would never get one.
 
@@ -721,8 +747,9 @@ refresh, under the same windows, even when no series lists its work:
   position for the selector to attach a copy at. On an older pin it stays due
   and unasked, with one log line. The last cycle's `follow_up_standalones`
   counts the standalones the follow-up checked.
-- The post-release refresh re-reads a lane recording catalogued from a preorder
-  listing once it is out, as it does a feed record.
+- The [post-release refresh](#the-post-release-refresh) re-reads a lane
+  recording catalogued from a preorder listing once it is out, as it does a
+  feed record.
 - A standalone with no lane stamp (a hand edit, another source) is not
   collected.
 
