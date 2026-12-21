@@ -2562,10 +2562,12 @@ full seam.
 ### The ack rule
 
 Each span carries `base_version`, the progress version the device last acknowledged
-for the book. The device keeps it in its local mirror as `ack_version`, and reads it
-when the span closes. A span left open by a killed tab or app is sent with the base
-stored with it, the one its own tab had seen, not one another tab acknowledged later
-([What a kill leaves behind](../frontend/playback.md#what-a-kill-leaves-behind)).
+for the book. The device keeps it in its local mirror as `ack_version`. On the web
+each tab sends the version it has seen itself: the one its span opened on, raised only
+by that tab's own acknowledgements, never one another tab acknowledged; a span left
+open by a killed tab goes on the base stored with it
+([What a kill leaves behind](../frontend/playback.md#what-a-kill-leaves-behind)). In the
+app, one process, that is the mirror's version.
 
 The server resolves the place by
 [the conflict rule](../server/api/reference.md#the-conflict-rule-sync-v2). An event

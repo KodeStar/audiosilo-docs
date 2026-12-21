@@ -1282,10 +1282,12 @@ A span runs from where playing began to where it ended. It carries:
   [A download that ends early](offline.md#a-download-that-ends-early));
 - the speed and the device's times;
 - why it began (`start`);
-- the version this device has acknowledged for the book (`base_version`), read when
-  the span closes. `baseAtClose` takes the higher of the one it opened with and the
-  one now. A span left open by a killed tab or app is sent with the base kept with it
-  instead (see below).
+- the version this tab has seen for the book (`base_version`, `seenBase`): the one
+  the span opened on, raised only by what this tab acknowledged since (`acked-here.ts`),
+  never a version another tab acknowledged. Every close takes it: the 15 s cut, a pause,
+  a move, `pagehide`, and a span a kill left (see below). A span opened right after this
+  tab's own span of the same book (a cut, a move or Stay while playing) opens on it. In
+  the app there is one process, so it equals the mirror's `ack_version`.
 
 A span's life:
 
@@ -1986,9 +1988,8 @@ kept it.
 
 A recovered span goes on the `base_version` stored with it, never on the version
 acknowledged when it is recovered (`closeLeftBehind`, fe#689). Each 5 s keep stores the
-base its own tab has seen (`keptBase`): the one the span opened on, raised only by what
-that tab acknowledged since (`acked-here.ts`). A version another tab acknowledged while
-it played, such as one resuming from an old app's newer place, is one the span never
+base its own tab has seen (`keptBase`, the same `seenBase` rule every close takes). A
+version another tab acknowledged while it played, such as one resuming from an old app's newer place, is one the span never
 saw: sent with it, the server would take the span as made after that place and replace
 it. With the stored base the server sees a diverged span, keeps the further place and
 offers the other. A span an older build stored goes on the base it was stored with.
