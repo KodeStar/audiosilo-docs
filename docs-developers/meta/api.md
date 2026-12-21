@@ -791,7 +791,9 @@ Errors are the usual envelope:
 
 The full work document, or 404 `work not found`. It carries the work's identifiers,
 its `authors[]` and `series[]`, and every `recordings[]` entry (with narrators,
-ASINs, ISBNs, and a `chapter_count`).
+ASINs, ISBNs, and a `chapter_count`). A recording's `narrators` is always an
+array. It is empty for a preorder catalogued before its listing named a
+narrator.
 
 Each recording also carries its `language` and, only when the source states it,
 `abridgement` (`abridged` or `unabridged`); an absent `abridgement` means unknown.
@@ -998,7 +1000,8 @@ response also carries the series' optional `language`, `ordering`, `ordering_of`
 `orderings`, `translation_of` and `translations`, as on `series/{id}`. Members sort
 as on `series/{id}`, and `works_total` is the unpaged member count.
 
-Each `RecordingSummary` has `id` and `narrators[]`; `language`, `abridgement`,
+Each `RecordingSummary` has `id` and `narrators[]` (possibly empty, as on
+`works/{id}`); `language`, `abridgement`,
 `runtime_min`, `release_date`, `publisher` and `chapter_count` are omitted when
 unstated or zero. Summaries contain no identifiers or chapter bodies. A work
 gets at most **five** alternatives; `recordings_total` counts all its recordings
