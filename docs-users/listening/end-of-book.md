@@ -46,6 +46,7 @@ Turn on **Automatically play next book** in [Settings](settings.md#up-next-and-d
 
 - After a book finishes, a ring counts down **15 seconds**, then the next book starts. **Not now** stops it.
 - **A sleep timer stops it.** If a book ends while a [sleep timer](sleep-timer.md) is running, nothing starts by itself.
+- **So does a pause at the very end.** If you pause just as a book ends, or drag to its end while paused, the credits wait for you to press Play.
 - If the app is in the background when a book ends, there's no countdown. With auto-play on, the next book starts straight away.
 
 Two related settings are **Automatic downloads** and **Remove a download when you finish the book**, in [Settings](settings.md#up-next-and-downloads).

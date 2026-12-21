@@ -143,8 +143,16 @@ since there is no native queue. Key points:
   `pause` just before `ended`. When another file follows, the engine ignores that
   `pause`, and the store keeps its intent through the next file's load. A chapter
   sleep timer aimed at that boundary therefore finds the book live and pauses it.
-  A load plays on `loadedmetadata` only while `pendingAutoplay` is still set. A
-  `pause()` during the load clears it and settles the snapshot on `paused`.
+  Every load plays on `loadedmetadata` only while `wantsPlay`, the engine's one play
+  wish, is still set: the next file, an early-end reload, a skip, a transcoded seek and
+  a download swap. A `pause()` during the load clears it and settles the snapshot on
+  `paused`.
+- **A pause at a file's end holds** (fe#681). An ended element ignores `pause()`, so
+  the wish, not the element, decides: a pause (the button, a media key, the sleep
+  timer) that lands at the file's last moments, or on the element's own `pause` at its
+  end, clears `wantsPlay`, and the next file loads paused at 0. The saved place is the
+  boundary, the file not finished. After the book's last file the next book does not
+  start on its own either (see [End of book](end-of-book.md#moving-on-end-of-bookts)).
 - Auto-rewind on resume: `play()` rewinds by up to `autoRewindMax` seconds, scaled
   by how long the pause lasted.
 - **Voice boost** routes the element through one Web Audio compressor, built
@@ -2075,7 +2083,7 @@ byte ranges and no length the `<audio>` element can know (`duration` reads
   dropped the paused, back-pressured transcode.
   - `loadSeq` makes a stale `loadedmetadata` handler do nothing, when a second seek
     comes before the first source loaded.
-  - `pendingAutoplay` keeps the play intent across the `loading` window, which now
+  - `wantsPlay` keeps the play intent across the `loading` window, which now
     recurs on every seek.
 - The snapshot's `position` stays **track-absolute**. `transcodedTrackPosition`
   returns `currentTime + offset`, clamped to the queue's known file duration. The
