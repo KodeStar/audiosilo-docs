@@ -104,8 +104,9 @@ instead, and nothing in it widens these rules.
   pull request GitHub opened without the service hearing back is found again
   (see [A pull request opened without an answer](#a-pull-request-opened-without-an-answer)).
 - **Coming-soon (preorder) titles are included**, imported with their announced
-  release date. One whose listing names no narrator yet is imported without
-  narrators, which are filled in later
+  release date. One whose listing names no narrator yet, or only a placeholder
+  such as "To Be Announced", is imported without narrators, which are filled
+  once a listing of the same production names them
   ([Preorders without a narrator](./import-format.md#preorders-without-a-narrator)).
 - **Every record it writes carries the typed `libex-import` provenance**, so the
   whole source stays retractable in one act. The trust tiers rank these records
@@ -119,19 +120,21 @@ instead, and nothing in it widens these rules.
 Alongside the new works it runs `metaimport libex --enrich` over the touched
 series' existing members. Enrichment fills only absent facts (a missing cover or
 chapter table, a year-only release date refined to the stated day, the
-narrators of a recording that has none) and never overwrites a recorded value.
+narrators of a recording that has none) and, outside the post-release refresh
+below, never overwrites a recorded value.
 
 ### The post-release refresh
 
 Each recording imported from a preorder listing is read again from libex's
 mirror. While it is upcoming it is read once a week, and its row is written
 only when the listing has moved the release date or, for a recording with no
-narrators, names one. After the release it is read 2 and 14 days on. The
-released listing's runtime, cover, chapters and date replace the preorder's, and
-its narrators fill a recording that has none
+narrators, credits one (a "To Be Announced" counts, though it fills nothing).
+After the release it is read 2 and 14 days on. The released listing's runtime,
+cover, chapters and date replace the preorder's, and its narrators fill a
+recording that has none
 ([Preorders without a narrator](./import-format.md#preorders-without-a-narrator)).
-The pull request says what was refreshed, moved and filled. One that did
-nothing else is titled for the refresh.
+The pull request says what the enrichment refreshed, moved and filled. One
+that did nothing else is titled for the refresh.
 
 ## The daily cycle
 
@@ -340,7 +343,10 @@ their own after the create import,
 each handed over with the catalogued ASIN it is a copy of. The importer resolves
 nothing from a copy's credits or series, so an earlier selector refusal of the
 row, such as a doubled author credit or a claimed position, does not keep the
-copy out. It still refuses a copy that does not fit the recording, and the
+copy out. The one use of its credits: a copy that names its cast fills the
+narrators of a recording catalogued without them
+([Preorders without a narrator](./import-format.md#preorders-without-a-narrator)).
+The importer still refuses a copy that does not fit the recording, and the
 service memoizes that refusal under the run's refusal code, so the copy is not
 sent again until the memo entry expires. Only a memo entry under one of the
 copies run's refusal codes, a review's refusal (an `ai-verify` exclusion, a
