@@ -125,7 +125,7 @@ a second record.
 |---|---|---|
 | `id` | yes | slug |
 | `work` | yes | parent work slug |
-| `narrators` | yes, except on a preorder | array of person slugs, at least one. Left out, never an empty list, only on a [preorder with no narrator yet](./import-format.md#preorders-without-a-narrator) |
+| `narrators` | no (schema) | array of person slugs, at least one, never an empty list. The schema lets it be left out so a [preorder with no narrator yet](./import-format.md#preorders-without-a-narrator) can be catalogued. The importers leave it out only on such a preorder, and `metacheck` lists a released recording without it as an advisory |
 | `abridged` | no | **tri-state**: absence means *unknown*, so importers omit it rather than guess |
 | `language` | yes | |
 | `runtime_min` | no | integer minutes, > 0 |

@@ -722,7 +722,8 @@ The identity rules:
   abridged checks, rather than minting a sibling.
 - **Preorders without a narrator.** A preorder that names no narrator, or only
   a placeholder, is catalogued without narrators, which are filled later. A
-  released row with neither is still refused. The rule is in
+  released row with neither is still refused, and so is a `--copies-of` copy
+  naming a placeholder. The rule is in
   [the import format](./import-format.md#preorders-without-a-narrator).
 - **Series.** A series claim joins a same-named catalogued series only when its
   authors and its language fit that series (see

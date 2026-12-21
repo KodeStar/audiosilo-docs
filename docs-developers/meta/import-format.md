@@ -237,10 +237,16 @@ so the same identity and dedup rules apply as any other import (full detail unde
 ### Preorders without a narrator
 
 A book with an `asin` and a `release_date` after the day of the run (in UTC) is
-a preorder. The date is compared at its own precision, so `2027` is after
-`2026-12-21` and `2026-12` is not. A preorder that names no narrator is still
-catalogued. The libex importer reads a placeholder narrator such as "To Be
-Announced" (`credit-cast-placeholder`) on a preorder as no narrator.
+a preorder. (A [store listing](./contributing-data.md#store-listings-audiobook-guild-and-graphicaudio)
+carries its store page instead of an ASIN, and the page counts the same way.)
+The date is compared at its own precision, so `2027` is after `2026-12-21` and
+`2026-12` is not. A preorder that names no narrator is still catalogued.
+
+The libex import, `libex-select` and the store-listing import read a placeholder
+narrator such as "To Be Announced" (`credit-cast-placeholder`) on a preorder as
+no narrator. A `--copies-of` copy with one is still refused. This envelope has no
+placeholder rule, so leave `narrators` out of a preorder whose listing names
+none rather than writing a placeholder, which would be recorded as a person.
 
 - The recording has no `narrators` field at all, never an empty list.
 - Its id is `unknown-narrator-<year>`, from the release year. It keeps that id
@@ -255,11 +261,12 @@ Announced" (`credit-cast-placeholder`) on a preorder as no narrator.
   joins them.
 
 A released book with no narrator is still skipped as `missing-narrator`, and
-so is a preorder with no `asin`, since nothing could match it again on a later
-run. The run's notes count the preorders catalogued without a narrator and the
-recordings whose narrators were filled.
+so is a preorder with no `asin` (or store page), since nothing could match it
+again on a later run. The run's notes count the preorders catalogued without a
+narrator and the recordings whose narrators were filled.
 
-Once its release date has come, a recording still without narrators is listed by
+A recording without narrators whose release date has come (on the day
+`metacheck` runs, in UTC), or which states no release date at all, is listed by
 `metacheck` as the advisory `released-without-narrators`, so a maintainer can
 fill it. An advisory never fails a check.
 
