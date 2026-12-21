@@ -1000,8 +1000,8 @@ response also carries the series' optional `language`, `ordering`, `ordering_of`
 `orderings`, `translation_of` and `translations`, as on `series/{id}`. Members sort
 as on `series/{id}`, and `works_total` is the unpaged member count.
 
-Each `RecordingSummary` has `id` and `narrators[]` (empty for a preorder whose
-narrator is not named yet); `language`, `abridgement`,
+Each `RecordingSummary` has `id` and `narrators[]` (possibly empty, as on
+`works/{id}`); `language`, `abridgement`,
 `runtime_min`, `release_date`, `publisher` and `chapter_count` are omitted when
 unstated or zero. Summaries contain no identifiers or chapter bodies. A work
 gets at most **five** alternatives; `recordings_total` counts all its recordings

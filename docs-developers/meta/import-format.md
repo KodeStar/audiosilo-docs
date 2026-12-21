@@ -57,10 +57,8 @@ previews in the browser.
 Each entry in `books` is a flat object with these keys (all snake_case). A book
 is imported only if it carries a `title`, at least one author, at least one
 narrator, and a recognized `language`. A book missing any of those **four
-required fields is skipped** with a warning. The one exception is the narrator
-of a **preorder**, a book with an `asin` whose `release_date` is after the day of
-the import run (in UTC). Its listing often names no narrator yet, so it is
-imported without one (see
+required fields is skipped** with a warning. The one exception is a
+**preorder**, which may have no narrator (see
 [Preorders without a narrator](#preorders-without-a-narrator)). Every other field
 is optional; **omit a field you cannot verify rather than guessing a value**.
 
@@ -223,8 +221,8 @@ so the same identity and dedup rules apply as any other import (full detail unde
 
   A book left with no individual author is skipped as `missing-author`, and one
   left with no narrator as `missing-narrator`, each with a warning naming the
-  names. A preorder is skipped this way too: it named a narrator, just not one
-  the catalogue can record. The intake verdict says how many books were skipped
+  names. This holds for a preorder too: only one that names no narrator at all
+  is catalogued without one. The intake verdict says how many books were skipped
   this way, and that they need a maintainer. So an export of nothing but such
   books is `needs-human` for that reason, not because the file is the wrong
   format.
@@ -241,18 +239,18 @@ so the same identity and dedup rules apply as any other import (full detail unde
 A book with an `asin` and a `release_date` after the day of the run (in UTC) is
 a preorder. The date is compared at its own precision, so `2027` is after
 `2026-12-21` and `2026-12` is not. A preorder that names no narrator is still
-catalogued (the libex importer also reads a placeholder such as "To Be
-Announced" on a preorder as no narrator):
+catalogued. The libex importer reads a placeholder narrator such as "To Be
+Announced" (`credit-cast-placeholder`) on a preorder as no narrator.
 
-- the recording has no `narrators` field at all (never an empty list);
-- its id is `unknown-narrator-<year>`, from the release year, and it keeps that
-  id when its narrators arrive, because the AudioSilo server remembers a
-  recording by its id;
-- its narrators are filled in later, and only while it has none, by a row
-  proven to be the same production: one with the same ASIN, or another
-  store's copy the [sync bot](./sync-bot.md) matched by SKU group. A recorded
-  narrator list is never replaced;
-- a recording with no narrators never matches another one on narrators alone,
+- The recording has no `narrators` field at all, never an empty list.
+- Its id is `unknown-narrator-<year>`, from the release year. It keeps that id
+  when its narrators arrive, because the AudioSilo server remembers a recording
+  by its id.
+- Its narrators are filled later, only while it has none, by a row proven to be
+  the same production: one with the same ASIN, or another store's copy the
+  [sync bot matched by SKU group](./sync-bot.md#every-stores-copy-of-a-book). A
+  recorded narrator list is never replaced.
+- A recording with no narrators never matches another one on narrators alone,
   so two such preorders of one book stay two recordings unless an identifier
   joins them.
 
@@ -260,6 +258,10 @@ A released book with no narrator is still skipped as `missing-narrator`, and
 so is a preorder with no `asin`, since nothing could match it again on a later
 run. The run's notes count the preorders catalogued without a narrator and the
 recordings whose narrators were filled.
+
+Once its release date has come, a recording still without narrators is listed by
+`metacheck` as the advisory `released-without-narrators`, so a maintainer can
+fill it. An advisory never fails a check.
 
 ## Submitting a generated file
 
