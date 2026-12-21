@@ -2223,13 +2223,12 @@ pushed and which version of the reading place the token last saw. Columns:
   `ON DELETE CASCADE`) and `rel_path`, the book's path. The primary key is the
   three;
 - `document`, the KOReader document id of the copy of the file the row is about: the
-  one last pulled or pushed. A push that stored no place leaves a row about another
-  copy as it is;
+  one last pulled or pushed. A push that stored no place leaves the row as it is;
 - `device` and `device_id`, KOReader's own (the id without `koreader:`);
-- `progress`, the XPointer KOReader pushed, verbatim, and `percentage`, which a
+- `progress`, the XPointer of the token's last kept push, verbatim, and `percentage`, which a
   pull echoes while the reading place is still that push;
-- `wrote_version`, the `reading_progress` version the token's last push stored
-  (`0` when it was not kept), and `seen_version`, the version it last pulled or
+- `wrote_version`, the `reading_progress` version the token's last kept push
+  stored, and `seen_version`, the version it last pulled or
   wrote in `document`. That is the copy's next push's `base_version`. Another copy's
   base is `0`. A pull that answers nothing to an
   [old copy](api/reference.md#an-old-copy-of-the-ebook) sets it back to `0`

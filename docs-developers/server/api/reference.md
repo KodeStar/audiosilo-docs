@@ -4533,10 +4533,10 @@ place and one of these holds (`behindInChapter`):
   another device wrote the stored place.
 
 Without a CFI (an XPointer from another copy of the file, a document
-the converter can't follow), the reading place is left alone. Either way the
-server keeps what the token pushed, as it was sent. The exception is a push that
-stored nothing while the token's row is about another copy of the file. That row stays,
-so the other copy keeps the version it saw. A pull hands a push back only
+the converter can't follow), the reading place is left alone. The server keeps a push,
+as it was sent, only when it stored the reading place. A push that stored nothing (no
+CFI, refused, or a further place kept) leaves the token's row as it was: its last kept
+push, the version it saw and the copy it is about. A pull hands a push back only
 while the reading place is the version the push stored, so a push that stored
 nothing is never echoed.
 
@@ -4568,8 +4568,8 @@ book, as KOReader reads one:
   `device_name` (`"AudioSilo"` when it has none) and `device_id` its device id
   (without `koreader:` for a place KOReader pushed).
 - `timestamp` is the place's `updated_at` in Unix seconds. When the place replaced this
-  token's last stored push but a slow clock dated it before that push, `timestamp` is one
-  second after the push. KOReader doesn't go to a place older than its own last page
+  token's last stored push in the same document (pushes refused since then included)
+  but a slow clock dated it before that push, `timestamp` is one second after the push. KOReader doesn't go to a place older than its own last page
   turn.
 
 The answer is never a CFI, an empty `progress` or a percentage alone (KOReader
