@@ -242,21 +242,23 @@ See [E-reader tokens](../auth-and-security.md#e-reader-tokens).
 ### Media requests: `?token=` for media GETs and the calendar feed only {/* #media-requests-token---media-gets-and-the-calendar-feed-only */}
 
 Browser `<img>` and `<audio>` elements cannot set an `Authorization` header. So
-four media routes accept the session token **either** as the bearer header
+these media routes accept the session token **either** as the bearer header
 **or** as a `?token=` query parameter:
 
 - `GET /libraries/{id}/cover`;
 - `GET /libraries/{id}/stream`;
 - `GET /libraries/{id}/meta/cover`, a community cover (`meta_covers`);
-- `GET /me/upcoming/cover`, an upcoming release's cover (`upcoming_covers`).
+- `GET /me/upcoming/cover`, an upcoming release's cover (`upcoming_covers`);
+- `GET /meta/portrait`, a person's portrait (`person_portraits`);
+- `GET /podcasts/discovery/artwork`, a podcast search result's artwork (`podcast_discovery`).
 
-The query fallback is deliberately confined to these four routes and the
+The query fallback is deliberately confined to these routes and the
 calendar feed, whose `?token=` is a **feed** token, never a session token. A
 token in a query string can leak into access logs and `Referer` headers, so no
 other route accepts it. Native clients should keep using the header even for
 media. The guards are all `mediaAuth` in `internal/api/middleware.go`:
 `requireBookMediaAuth` for cover and stream, `requireMediaAuth` for the two
-community covers and `requireFeedAuth` for the feed.
+community covers, the portrait and the discovery artwork, and `requireFeedAuth` for the feed.
 
 A book's **ebook** ([`GET /libraries/{id}/ebook`](reference.md#get-apiv1librariesidebook),
 capability `ebooks`) is deliberately not one of them. It takes the header only,
@@ -395,7 +397,7 @@ Failures a person can fix also carry a machine-readable **`code`** next to
 | `upcoming_off` | `404` | the same upcoming routes as `metadata_off` while community metadata is on but the upcoming releases job is switched off (`upcoming.enabled`, the console's Settings > Metadata) |
 | `too_large` | `400` / `413` | a bulk edit or an issue ignore over 1000 books, a cover batch over 60, a community cover batch over 12, a work-id batch over 100, or a match run apply or [apply preview](reference.md#post-apiv1adminmatch-runsidpreview) including more than 20,000 items (`400`); a custom cover upload over 5 MiB, or a community cover over 16 MiB or 40 megapixels (`413`); a [listening sync](reference.md#post-apiv1melisteningsync) body over 1 MiB (`413`) |
 | `unsupported_image` | `415` | a custom cover (uploaded or community) that is not a JPEG, PNG or WebP image |
-| `cover_unavailable` | `502` | `PUT /admin/libraries/{id}/cover/community`, `GET /libraries/{id}/meta/cover` or [`GET /me/upcoming/cover`](reference.md#get-apiv1meupcomingcover) when the server couldn't fetch the image (the latter two also for a minute after a failed fetch, without asking again) |
+| `cover_unavailable` | `502` | `PUT /admin/libraries/{id}/cover/community`, `GET /libraries/{id}/meta/cover`, [`GET /me/upcoming/cover`](reference.md#get-apiv1meupcomingcover) or [`GET /meta/portrait`](reference.md#get-apiv1metaportrait) when the server couldn't fetch the image (all but the first also for a minute after a failed fetch, without asking again) |
 | `share_not_answering` | `503` | On server version 2.7.0 or later, the server sends `Retry-After: 30` when a file lookup or a wait for [on-demand indexing](../scanner.md#on-demand-indexing-indexpath) times out. File lookups allow 45 seconds for a [stream](reference.md#get-apiv1librariesidstream) and 10 seconds for covers, thumbnails, show artwork, [renditions](reference.md#post-apiv1librariesidrenditions--get-apiv1librariesidrenditions), [read-along](reference.md#get-apiv1librariesidreadalong) and on-demand book lookups. The same code covers a Re-read or Bridge rescan that kept the book because a file did not answer, a move the server could not check, or a share already at its [stuck-read limit](../scanner.md#bounded-reads-on-a-hung-share). |
 | `stopping` | `503` | from 2.7.0, with `Retry-After: 10`: the server's shutdown ended the read of the book the request was waiting on (`POST /admin/libraries/{id}/book/rescan`, `POST /bridge/rescan`, or a book route reading a book not yet indexed, such as `/item`); before, a `500` |
 | `not_found` | `404` | an [unknown API route](#error-envelope-and-status-conventions) (below), `DELETE /admin/libraries/{id}` for a library that doesn't exist, `GET /admin/authors`, `/narrators` and `/series` with a `library_id` that names no library (from 2.7.0), and [`GET /me/upcoming/cover`](reference.md#get-apiv1meupcomingcover) for a work the caller's upcoming list doesn't hand out a cover for (not listed for them, or listed without one); also `GET /admin/librivox/work` for an unknown work and `POST /admin/librivox/fetch` for a LibriVox project the community metadata doesn't know, and [`GET /admin/books/match-proposal`](reference.md#get-apiv1adminbooksmatch-proposal) for a work, or a recording of it, the community doesn't have |
@@ -750,6 +752,7 @@ therefore never staler than one built fresh, and nothing on the wire changes
     "meta_bundle": true,
     "meta_covers": true,
     "other_recordings": true,
+    "person_portraits": true,
     "browse_people": true,
     "series_memberships": true,
     "series_books": true,
@@ -827,6 +830,7 @@ has them. For the others, each row says when the flag is `true`.
 | `meta_bundle` | `include=previous` and `spoilers=hide` on [`/meta`](reference.md#get-apiv1librariesidmeta). Always equal to `metadata` |
 | `meta_covers` | the server serving the community covers that a book's `/meta` envelope hands out, at [`/meta/cover`](reference.md#get-apiv1librariesidmetacover). Always equal to `metadata`. Without it the web player shows placeholders for those covers, since its CSP takes images only from the server. Native apps load the `cover_url` directly |
 | `other_recordings` | a work's other recordings together: [`other_recordings`](reference.md#other-recordings) on `/item`, [`local_others`](reference.md#owned-entries-local) on `/meta` and [the pick](reference.md#the-pick-among-recordings) among them. Always equal to `metadata` |
+| `person_portraits` | illustrated portraits of authors and narrators: the list at [`/people/portraits`](reference.md#get-apiv1peopleportraits) and each image at [`/meta/portrait`](reference.md#get-apiv1metaportrait), both experimental. Always equal to `metadata` |
 | `browse_people` | the browse lists [`/authors`, `/narrators`](reference.md#get-apiv1librariesidauthors--get-apiv1librariesidnarrators) and [`/series`](reference.md#get-apiv1librariesidseries), and `narrator=` on [`/books`](reference.md#get-apiv1librariesidbooks) |
 | `cover_sizes` | `?size=160\|320\|640` thumbnails on [`/cover`](reference.md#get-apiv1librariesidcover). The server takes `96` too from 2.5.1, but the flag is also true on older servers, which refuse `96` |
 | `next_book` | [`/next`](reference.md#get-apiv1librariesidnext), the server's answer to what plays after a book |
@@ -1017,7 +1021,7 @@ when to try again.
 |---|---|---|
 | Address token bucket | Public routes (including `POST /bridge/pair`), all `/auth/*` routes, unproved tokens and demo accounts' API and media requests. Health probes and static files are exempt. | 50 requests/second, burst 200, per IP |
 | Credential token bucket | Other authenticated API requests, including admin routes, the [KOReader sync](reference.md#koreader-sync-kosync) routes and the [OPDS catalog](opds.md)'s feeds and ebooks, once the server verifies the token | 50,000 requests/second, burst 100,000, per session, API key or e-reader token. Reaching this limit also charges the address. |
-| Media token bucket | Library covers and streams, the OPDS catalog's covers, community covers, Upcoming covers and calendar feeds, and podcast discovery artwork | 200 requests/second, burst 2,000, per credential (a cast token has a bucket of its own) |
+| Media token bucket | Library covers and streams, the OPDS catalog's covers, community covers, Upcoming covers, person portraits and calendar feeds, and podcast discovery artwork | 200 requests/second, burst 2,000, per credential (a cast token has a bucket of its own) |
 | Bridge token bucket | A paired Bridge's `/bridge/*` requests after the server verifies its token | Fixed at 2,000 requests/second, burst 20,000, per Bridge token. Reaching this limit leaves the address bucket alone, and a paired Bridge is still served while its address bucket is empty. |
 | Login lockout | `POST /auth/login` | 10 *failed* attempts per 15 min per IP; a success resets the counter |
 | Redeem lockout | `POST /auth/redeem`, `POST /auth/exchange`, `POST /bridge/pair` (one shared counter) | 10 *failed* attempts per 15 min per IP; a success resets |

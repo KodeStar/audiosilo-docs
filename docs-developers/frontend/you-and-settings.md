@@ -231,6 +231,9 @@ shortcuts, never a second copy. The rules are the pure `settings-model.ts`:
     sits in the Appearance pane under Light, Dark and System (see
     [High contrast](styling.md#high-contrast)). Text size follows the system, and the
     style guide says not to show a switch that does nothing.
+  - The Appearance pane ends with **Portraits** (`portraitStyle`, see
+    [Person portraits](library-and-browse.md#person-portraits)), a wrapping
+    `SegmentedControl` in a block row.
 - `parseSettingsSection` maps `preferences`, absent, unknown or a hidden pane to the
   first pane (`playback`). `accounts` is the signed-in servers. `household`
   (`isHouseholdSection`) is the Household page, so the route replaces itself with

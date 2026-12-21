@@ -198,9 +198,11 @@ attacker read files on the user's NAS.
 - **Confined token-in-URL**: the server accepts the `?token=` media-auth fallback
   **only** on these routes. Every other route is header-only, so session tokens
   can't leak into logs or Referer headers elsewhere.
-  - The cover, stream and community cover GETs: a book's `/meta/cover` and an
-    upcoming release's `/me/upcoming/cover` (`bearerToken(r, true)` through
-    `requireBookMediaAuth` or `requireMediaAuth` in `internal/api/middleware.go`).
+  - The cover, stream and community image GETs: a book's `/meta/cover`, an
+    upcoming release's `/me/upcoming/cover`, a person's `/meta/portrait` and
+    podcast discovery's `/podcasts/discovery/artwork` (`bearerToken(r, true)`
+    through `requireBookMediaAuth` or `requireMediaAuth` in
+    `internal/api/middleware.go`).
   - The calendar feed, `GET /me/upcoming/releases.ics`, which takes a `feed` token
     and no other kind (`requireFeedAuth`).
 - **Tested both ways**: security-critical code (`SafeJoin`, scope checks, rate

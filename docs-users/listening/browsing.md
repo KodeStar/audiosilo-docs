@@ -106,7 +106,7 @@ The menu holds:
 
 ### Authors and narrators
 
-Each person gets a card showing how many of their books you have and their total length. Tap a card to open their page: a shelf for each of their series, their other books, and the narrators who read them (or, for a narrator, the authors).
+Each person gets a card showing how many of their books you have and their total length. Their picture is an illustration or their initials, as you choose in [Portraits](settings.md#portraits). Tap a card to open their page: a shelf for each of their series, their other books, and the narrators who read them (or, for a narrator, the authors).
 
 ![An author's page: the stat tiles, a series shelf and their other books](/img/screenshots/web-player/author.png)
 

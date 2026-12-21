@@ -51,6 +51,7 @@ internal/metamirror/  metadata mirror mode's local copy
 internal/automatch/   schedules community matches and recording refreshes after indexing
 internal/coverage/    optional daily report of unknown ASINs
 internal/upcoming/    daily series release and missing-volume checks
+internal/metapeople/  links credited names to community people, for portraits
 internal/kosync/      KOReader sync: a push or pull's book and place
 internal/epubpos/     KOReader XPointer <-> EPUB CFI, KOReader's document id
 internal/diskspace/   free disk space per OS
@@ -199,6 +200,21 @@ and missing volumes in the series the server holds, while metadata and
 affected series after library changes. Its first run records a baseline and
 announces nothing; later runs announce newly released books. The API filters its stored rows to the caller's scope.
 See [Upcoming releases](api/reference.md#upcoming-releases).
+
+### `internal/metapeople`
+
+`metapeople.Runner` is the person portraits job. It runs only while metadata is on:
+daily, and at most hourly after book changes (a scan, a match applied), once a
+burst of changes settles. It reads the people of each work the books are
+(`catalog.workIDExpr`, `meta.Service.WorkPeople`), links the books' credit names to
+them (`names.Split`, `names.MatchKey`; the rule is in
+[`GET /people/portraits`](api/reference.md#get-apiv1peopleportraits)), and reads
+each linked person's portraits (`people/{id}?limit=1`). Both reads are kept a week.
+
+Requests go through the pacer, so a run never bursts at the remote service (in
+mirror mode the local copy answers). The first run waits for a mirror's local copy.
+Its tables are in [Person portraits](data-model.md#person-portraits). See
+[`GET /people/portraits`](api/reference.md#get-apiv1peopleportraits).
 
 ### `internal/automatch`
 

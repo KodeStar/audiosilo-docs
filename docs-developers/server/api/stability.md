@@ -25,7 +25,7 @@ the same treatment as an old player.
 | **KOReader sync** | `/kosync/*`, outside the prefix (from 2.8.0) | Built for KOReader's sync client and answered in its shapes, not this page's error envelope. The [API changelog](changelog.md) lists their changes |
 | **OPDS catalog** | `/opds` and the routes under it, outside the prefix (from 2.8.0) | An [OPDS 1.2](opds.md) catalog for e-reader apps, answered in Atom XML, not this page's error envelope. The [API changelog](changelog.md) lists their changes |
 | **Bridge-internal** | `/api/v1/bridge/*` | Built for the Bridge, which negotiates what it can do with the server in its heartbeat. A route or field can change in any release |
-| **Experimental** | A Stable-path route or field the [API reference](reference.md) marks as experimental | Can change or go in any release. No route is marked experimental today |
+| **Experimental** | A Stable-path route or field the [API reference](reference.md) marks as experimental | Can change or go in any release. The reference marks each such route **Experimental**, with the version it arrived in |
 
 A client that calls a console or Bridge route takes on that route's churn, and
 the [API changelog](changelog.md) does not list those changes.

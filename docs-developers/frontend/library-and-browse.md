@@ -42,8 +42,9 @@ plain link stays `/library`.
 - **Mode bodies** live in `src/components/library/modes/`:
   - `BooksMode` (see [Books mode](#books-mode));
   - `AuthorsMode` and `NarratorsMode`, on the shared `PeopleMode` in
-    `src/components/series/people-mode.tsx`: portrait cards, letter heads, and
-    the "no author listed" count;
+    `src/components/series/people-mode.tsx`: portrait cards (see
+    [Person portraits](#person-portraits)), letter heads, and the "no author
+    listed" count;
   - `SeriesMode`: series cards with a mini shelf of owned spines and dashed gaps.
     The shelf shows a work held in several recordings as one spine
     ([one entry per work](#one-entry-per-work)), but the card's line counts
@@ -333,6 +334,32 @@ Where each one goes is
   the list row's action. It opens its own dialog (a sheet on a phone) of every
   recording, each a `RecordingRow` (`src/components/library/recording-row.tsx`, shared
   with the book page's Other recordings card); a press opens that book.
+
+### Person portraits
+
+`Portrait` (`src/components/series/portrait.tsx`) is every author's and narrator's
+picture, wherever one shows. It draws the
+monogram, and over it, in the same shape (a circle for an author, a rounded square
+with radius `0.28 * size` for a narrator), the person's illustrated portrait when the
+server has one (capability `person_portraits`).
+
+- `usePersonPortraits(cid)` reads `GET /people/portraits` once per connection (fresh
+  for an hour, shared by every portrait on screen) and
+  looks a person up by exact name **and** role (`portraitLookup`). A name linked only
+  as a narrator draws an author's monogram: a wrong face is worse than a monogram.
+- The style is the listener's `portraitStyle` (Settings > Appearance > Portraits).
+  `portraitStyles` tries the chosen style first, then the others in the order
+  painted, engraved, flat, keeping those the person has. An image that fails to load
+  moves to the next, and after the last the monogram shows. Failed URLs are
+  remembered until the next reconnect, in a `failedImages` set of their own
+  (`failedPortraits`, as `BookCover` keeps one for covers).
+- **Initials** mounts no illustrated portrait, so it makes no request at all.
+- The image is `client.portraitUrl`, from the server only: the smallest of 160, 320
+  or 640 that covers `size` times the pixel ratio (`portraitSizeFor`). A story card
+  asks for its 1080-wide share image's size.
+- It is decorative: hidden from screen readers (`aria-hidden` on the web), because
+  the name is always written beside it.
+- A listener's avatar (`kind="user"`) never shows a portrait.
 
 ### One entry per work
 

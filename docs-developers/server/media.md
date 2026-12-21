@@ -39,9 +39,10 @@ On every media request, two things happen before any bytes are read:
    parameter, because browser `<img>` and `<audio>` elements cannot set an
    `Authorization` header. On these two routes it also accepts a
    [cast token](auth-and-security.md#cast-tokens). Every other route rejects
-   query tokens, with two exceptions:
-   - the Upcoming cover (`/me/upcoming/cover`), which also uses
-     `requireMediaAuth`;
+   query tokens, with these exceptions:
+   - the Upcoming cover (`/me/upcoming/cover`), a person's portrait
+     (`/meta/portrait`) and podcast discovery artwork
+     (`/podcasts/discovery/artwork`), which also use `requireMediaAuth`;
    - the calendar feed (`releases.ics`), which takes a `feed` token only (see
      [Auth & security](auth-and-security.md#calendar-feed-tokens)).
 2. **Path safety.** `library.SafeJoin` joins the relative path to the library

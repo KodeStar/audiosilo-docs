@@ -53,6 +53,7 @@ else and gate features on the flags.
     "meta_bundle": true,
     "meta_covers": true,
     "other_recordings": true,
+    "person_portraits": true,
     "browse_people": true,
     "series_memberships": true,
     "series_books": true,
@@ -139,6 +140,7 @@ series flags:
 |---|---|---|
 | `meta_bundle` | the same as `metadata` | the [`/meta`](#get-apiv1librariesidmeta) query params `include=previous` and `spoilers=hide` (an older server ignores both and sends the full envelope) |
 | `other_recordings` | the same as `metadata`, sent `false` (not absent) while it is off | a work's other recordings together: [`other_recordings`](#other-recordings) on `/item` and [`local_others`](#owned-entries-local) on `/meta`'s rail entries. A book's [`work_id`](#get-apiv1librariesidbooks) rides on every book whatever the flag, whenever the server knows it. A client reads the fields themselves (absent means one recording per work), so nothing needs to wait on the flag |
+| `person_portraits` | the same as `metadata`, sent `false` (not absent) while it is off | illustrated portraits of authors and narrators: [`GET /people/portraits`](#get-apiv1peopleportraits) and [`GET /meta/portrait`](#get-apiv1metaportrait), both experimental (from 2.8.0) |
 | `browse_people` | always `true` | the browse lists [`/authors`, `/narrators`](#get-apiv1librariesidauthors--get-apiv1librariesidnarrators) and [`/series`](#get-apiv1librariesidseries), and the `narrator` filter on [`/books`](#get-apiv1librariesidbooks) |
 | `cover_sizes` | always `true` | cover thumbnails, [`/cover?size=`](#get-apiv1librariesidcover) |
 | `next_book` | always `true` | [`/next`](#get-apiv1librariesidnext), what to play after a book |
@@ -3680,6 +3682,105 @@ is no book here either, so positions are the work's own, beside their `position_
 | `404` | `no such work` - the upstream has no work with that id |
 | `404` | `metadata lookup not enabled` - the lookup is off on this server |
 | `502` | `metadata service unavailable` - the upstream was unreachable or errored |
+
+### `GET /api/v1/people/portraits`
+
+*Session.* **Experimental** (from 2.8.0; see [route tiers](stability.md#route-tiers)):
+the shape can change in any release. Lists the authors and narrators in the caller's
+books that have an illustrated portrait in the community metadata: the fanart.tv
+illustrations it lists for a person, in up to three styles, `painted`, `engraved` and
+`flat`. Gated by the `person_portraits`
+[capability](#get-apiv1server), which follows `metadata`: when it is false the route
+returns 404.
+
+The server works out which community person a name is in a background job, daily
+and at most hourly after the books change (a scan, a match applied). A name in a
+book's Author credit links only to the authors of the book's community work, and a
+name in its Narrator credit only to the narrators of the work's recordings. The
+names are compared exactly after normalising case, accents, punctuation and
+spacing. A name that two community people answer to in one role links to neither,
+so it gets no portrait. A co-credit (`"Michael Kramer, Kate Reading"`) is split
+into its names first. Each linked person's portraits are read again weekly.
+
+Response `200`:
+
+```json
+{
+  "people": [
+    {
+      "name": "Andy Weir",
+      "role": "author",
+      "person_id": "andy-weir",
+      "portraits": { "painted": "0a1b2c3d", "engraved": "4e5f6a7b", "flat": "8c9d0e1f" }
+    }
+  ]
+}
+```
+
+- One entry per name and role. `name` is spelled exactly as the caller's books
+  credit it, and `role` is `"author"` or `"narrator"`, the credit the name was
+  matched in. A name has a portrait only in the role it was matched in: a client
+  looks a person up by name **and** role, so a narrator's face never shows on an
+  author of the same name. A name linked in both roles has two entries.
+- `portraits` holds each style's content version, a short hex string. A style
+  with no portrait is omitted, and a person with none is not listed. Pass the
+  version as `v=` on [`/meta/portrait`](#get-apiv1metaportrait), so a replaced
+  image gets a new URL. The list never carries a fanart.tv URL.
+- Only names in books the caller can see are listed (their share scope). The
+  links themselves are worked out over every library on the server.
+- The entries are sorted by name, then role. `people` is `[]` when there are none.
+- `ETag` follows the server's content generation and the caller's scope, with
+  `Cache-Control: private, no-cache`. A matching `If-None-Match` is a `304` until a
+  link, a portrait or a book changes. The answer is gzip-compressed when the client
+  accepts it.
+
+| Status | Meaning |
+|---|---|
+| `200` | `{ "people": [...] }` |
+| `304` | `If-None-Match` matched |
+| `401` | missing/invalid token |
+| `404` | `metadata lookup not enabled` (`person_portraits` false) |
+| `500` | `could not load portraits` |
+
+### `GET /api/v1/meta/portrait`
+
+*Session (media).* **Experimental** (from 2.8.0; see
+[route tiers](stability.md#route-tiers)). A person's portrait in one style, as a
+JPEG thumbnail the server fetched. This is how the player draws a portrait: the web
+player's CSP takes images only from the server, and with this route a listener's
+device never contacts fanart.tv. Gated by the `person_portraits`
+[capability](#get-apiv1server): when it is false the route returns 404. Like
+`/cover` it takes media auth, so the session token may ride as `?token=` on an
+`<img>`. It is not scope-checked: a person id says nothing about the caller's
+books.
+
+| Query param | Type | Required | Notes |
+|---|---|---|---|
+| `person` | string | yes | a `person_id` from [`/people/portraits`](#get-apiv1peopleportraits) |
+| `style` | string | yes | `painted`, `engraved` or `flat` |
+| `size` | int | no | `96`, `160`, `320` (default) or `640`: the thumbnail's longest side in pixels |
+| `v` | string | no | the style's version from `/people/portraits`, a cache buster the server ignores |
+| `token` | string | no | media-auth fallback |
+
+The route is not an image proxy. It serves only a portrait URL the server's job
+stored for a person some name links to, in that style, and only while that URL is
+an `https` URL on `assets.fanart.tv` with a `/people/<style>/` path. Anything else
+is `404 no such portrait` before the server fetches anything, and the fetch's
+redirects must stay on that host. Then it is
+[`/meta/cover`](#get-apiv1librariesidmetacover)'s tail through a fetcher of its own: the same fetch slots,
+re-encoded JPEG, thumbnail cache and one-minute failure memory. `ETag` is
+`"portrait-<size>-<rev>-<v>"`, where `v` is the style's version, with
+`Cache-Control: private, max-age=86400`; a match is a `304` without a fetch.
+
+| Status | Meaning |
+|---|---|
+| `200` | the JPEG thumbnail |
+| `304` | `If-None-Match` matched |
+| `400` | `person is required`; `invalid person` (over 200 bytes, or control characters); `size must be one of [96 160 320 640]` |
+| `401` | missing/invalid token |
+| `404` | `no such portrait` for an unknown style, a person no name links to, or a style the person has no portrait in. `no cover` when the image is too large or cannot be decoded, or its fetch was redirected off `assets.fanart.tv` (or to `http`). `metadata lookup not enabled` (`person_portraits` false) |
+| `500` | `could not load the portrait` |
+| `502` | `code: "cover_unavailable"`: the image couldn't be fetched, or its fetch failed less than a minute ago |
 
 ## Streaming & media
 

@@ -57,7 +57,13 @@ Choose **Light**, **Dark**, or **System** to follow your device. On a tablet or 
 
 **High contrast** has three choices: **System**, **On** and **Off**. See [High contrast](#high-contrast).
 
-![Settings on a computer with Appearance open: Light, Dark and System, and High contrast (System, On or Off) below them with System selected](/img/screenshots/web-player/settings-appearance.png)
+![Settings on a computer with Appearance open: Light, Dark and System, High contrast (System, On or Off) with System selected, and Portraits (Painted, Engraved, Flat or Initials) with Painted selected](/img/screenshots/web-player/settings-appearance.png)
+
+### Portraits {/* #portraits */}
+
+**Portraits** sets how authors and narrators are pictured. Choose **Painted**, **Engraved** or **Flat** for an illustration, or **Initials** for just their initials. Painted is the default.
+
+A person has an illustration only when an admin has turned on [community metadata](../admin/server.md#community-metadata) and your server has found that person. If your style is missing for someone, the app shows another style, then their initials.
 
 ## Language
 
