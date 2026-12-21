@@ -30,7 +30,7 @@ A [podcast episode](podcasts.md#when-an-episode-ends) doesn't show end credits.
 AudioSilo picks the next book the same way everywhere:
 
 1. The **first book in your [Up next](up-next.md) queue**, skipping any you've finished.
-2. Otherwise, the **next book in the series**. Your server uses the reading order from the community database, then the series numbers, then the next book in the same folder.
+2. Otherwise, the **next book in the series**. Your server uses the reading order from the community database, then the series numbers, then the next book in the same folder. When a book has no series number, the one in its title counts, such as "Book 5".
 
 A book in more than one series follows its main series first, then its others. After an omnibus of books 1-3, the next book is book 4.
 
@@ -46,6 +46,7 @@ Turn on **Automatically play next book** in [Settings](settings.md#up-next-and-d
 
 - After a book finishes, a ring counts down **15 seconds**, then the next book starts. **Not now** stops it.
 - **A sleep timer stops it.** If a book ends while a [sleep timer](sleep-timer.md) is running, nothing starts by itself.
+- **So does a pause at the very end.** If you pause just as a book ends, or drag to its end while paused, the credits wait for you to press Play.
 - If the app is in the background when a book ends, there's no countdown. With auto-play on, the next book starts straight away.
 
 Two related settings are **Automatic downloads** and **Remove a download when you finish the book**, in [Settings](settings.md#up-next-and-downloads).

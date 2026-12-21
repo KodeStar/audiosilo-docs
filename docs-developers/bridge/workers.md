@@ -145,6 +145,38 @@ backend.
 One ASR lane still runs one segment at a time, so a second worker is a standby, not
 a second lane.
 
+### Taking turns
+
+Read-along aligning and corrective re-transcription go ahead of every first transcription in the
+lane (`state.JumpsASRQueue`). They also get a turn in the middle of one. After each
+chapter, the `asr` stage asks whether such a book could start now
+(`StageReport.YieldWanted`). If one could, the stage returns `scheduler.ErrYield` and the
+lane runs the shorter work.
+
+- The stage first finishes at least one chapter in each run, so a long book always moves on.
+- A yield is not a failure. The run is closed as `{"yielded":true}`, the next one keeps the
+  attempt number, and no finished chapter is transcribed again.
+- The book that gave way goes on before other books' first transcriptions.
+- First transcriptions never give way to each other.
+
+The book's events say "asr: 3 of 12 chapters transcribed; letting shorter work waiting
+for speech recognition go first". The queue's time estimate doesn't count these turns.
+
+### How long a decode may take
+
+Each chapter's decode has a bound (`asrChapterDecodeBound`): 10 times the chapter's
+length on the Bridge's own CPU and 3 times on a worker or a GPU, and at least 10 minutes. Past
+it the decode is stopped and tried once more with `NoContext`. If that runs out too, the book
+parks `asr_decode_timeout`.
+
+The bound follows the segment. When a worker drops out or connects during a decode, the new
+route's bound counts from that move. The attempt still ends at the latest at the longest bound
+it had, counted from its start.
+
+The transcription tool on the Bridge has a longer limit of its own (`asr.DecodeLimit`),
+which ends one that hangs: 12 times the audio on a CPU, 4 times otherwise, and at least
+2 hours.
+
 ### What decoded each segment
 
 On the first transcription pass, the Bridge writes each segment's record to

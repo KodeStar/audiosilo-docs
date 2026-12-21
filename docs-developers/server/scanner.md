@@ -1580,6 +1580,9 @@ there are abandoned, a new call is refused at once. The calls are:
   [A folder that does not answer](#a-folder-that-does-not-answer)), the
   tag-only suspect check (`suspectFromTags`) and the read-along ebook's
   hashing, each of its reads a call of its own;
+- in a scan, the look at each book's ebook (`ebooksOfWalk`, from 2.8.0), one call a
+  book and `walkWidth` books at a time. A look given up on keeps the stored
+  ebook and records the problem on the file;
 - the backfill's embedded cover read;
 - an on-demand read's looks (`/item`'s index of a book not indexed yet, an
   admin's Re-read and the Bridge's rescan): the path's join and stat, the
@@ -1587,6 +1590,9 @@ there are abandoned, a new call is refused at once. The calls are:
   files' lstats, the `metadata.json` and `.audiosilo/` looks, the move check
   (`bookOnDisk`), the ebook's first look (`ebookOnDisk`) and the files beside
   the audio;
+- the generate estimate's search for an ebook (`BookEbook`) and the folder
+  override's path check, from 2.8.0. An estimate that gets no answer quotes the ebook the
+  index holds;
 - in the API, `/item`'s look at the book's ebook, every cover, thumbnail and
   show artwork, `GET /readalong`'s read of the map and its look at the ebook,
   and every look a stream makes at its file: the path's join
@@ -1880,6 +1886,10 @@ the file the rule names, recorded whether or not the file is readable.
 - An unreadable file is not opened again until its signature changes.
 - A file that can't be read right now (a folder that won't list, a permission,
   a flaky mount) keeps what is stored, so the next scan looks again.
+- A scan that meets an EPUB still being copied records none for the book. The
+  next scan finds it. A request answers the book's other ebook meanwhile
+  (`RefreshEbook`, see
+  [While an ebook is copied over](api/reference.md#while-an-ebook-is-copied-over)).
 
 Every open, the scan's and the route's, goes through `library.OpenEbook`. It
 checks that the path is a regular file inside the library before opening it,
@@ -1989,11 +1999,12 @@ left for the next look.
 `catalog.RecordEbookHash` adds or refreshes a row only while a book is indexed at
 the path, and keeps a book's newest 8. A replaced ebook's old ids stay, so a
 device holding an older copy (KOReader keeps the first id it saw) still finds the
-book. A move carries a book's ids (`moveEbookHashes`, dropping any an earlier book
-left at the new path); a join leaves the parts' ids to the prune. After a full
-scan the post-pass marks each present book's current id seen (at most daily), and
-`catalog.PruneEbookHashes` drops the ids of a path no book has been at for 90
-days.
+book. That device gets no place worked out in the new file
+([An old copy of the ebook](api/reference.md#an-old-copy-of-the-ebook)). A move carries a
+book's ids (`moveEbookHashes`, dropping any an earlier book left at the new path); a join
+leaves the parts' ids to the prune. After a full scan the post-pass marks each present
+book's current id seen (at most daily), and `catalog.PruneEbookHashes` drops the ids of a
+path no book has been at for 90 days.
 
 The id samples fixed windows, so an edit outside them keeps it while the text
 changed. KOReader sync therefore converts every place against the book's ebook as

@@ -189,12 +189,16 @@ whose own tail is squeezed can still be adopted over a looped original when it r
 the narration the loop replaced, though its tail words count against it in all
 three checks.
 
-On either goal, a chapter transcript that is missing or can't be read is rebuilt
-from the chapter's raw ASR output, the same way the first pass made it. The
+On either goal, a chapter transcript that is missing, or that was read and isn't a
+transcript, is rebuilt from the chapter's raw ASR output, the same way the first pass
+made it. A note in the book's log names the chapter. The
 re-transcribing stage, the clip repair, the QA sweep and read-along aligning all
 do this.
 
-- **A file that couldn't be read** stays beside the new one as
+- **A read that fails** (an I/O error, a permission, too many open files) never leads to a
+  rebuild, since the file may be whole. The Bridge tries it three times, a second apart
+  (`retryRead`), and then the stage fails.
+- **A file that holds no transcript** stays beside the new one as
   `chNNN.json.unreadable` (a hard link, or a copy on a share without hard links),
   and the transcript is replaced atomically, so it is never missing. If the raw
   output is missing, unreadable or incomplete too, the stage fails naming both
@@ -229,10 +233,9 @@ On either goal, a chapter with no length in the manifest is measured by its FLAC
 hour, the choice between a chapter's original and its re-run, and the clip repair all
 use that length, except that a mid-chapter clip keeps its own window.
 
-A resumed stage reuses a complete re-run it already decoded. When the rule keeps the
-original but the chapter's raw already holds that re-run (adopted before a
-restart), the read-along adopts it again, which only derives the same layers once
-more.
+A resumed stage reuses a complete re-run it already decoded. An adoption that a stop
+cut short is finished, not judged again
+([Adopting a re-run](generating.md#adopting-a-re-run)).
 
 **One repair round.** `CountStageSuccesses` counts successful `retranscribing`
 runs for the book that have not been superseded. After one success the sweep
@@ -293,17 +296,19 @@ manifest's transcription record.
 
 Other jobs meet the same engine books:
 
-- **A `sidecars.generate` job continues a done read-along run** at `qa_sweep` with
-  goal `""`. Before the sweep, it checks chapters marked `from_incomplete_raw`.
-  If complete raw output is available, it rebuilds the chapter and drops any repairs
-  or corrections based on the partial text. Otherwise the partial text keeps its
-  mark and the sweep names the chapter in the warning. Generate skips read-alongs
-  transcribed in windows, since that run's chapters were never found.
+- **A `sidecars.generate` job continues a read-along run** at `qa_sweep` with
+  goal `""`. The run must be done, or have failed or been cancelled at
+  `readalong_aligning` with every chapter's raw output complete. Before the sweep, the job
+  checks chapters marked `from_incomplete_raw`. If complete raw output is available, it
+  rebuilds the chapter and drops any repairs or corrections based on the partial text.
+  Otherwise the partial text keeps its mark and the sweep names the chapter in the warning.
+  Generate skips read-alongs transcribed in windows, since that run's chapters were never
+  found.
   - When the read-along was an audio run beside an ebook run, a generate job
     reading the audio clears the ebook run first, since generate always replaces
     the book's earlier run. Then it re-keys the audio run to the book's path.
   - A generate job reading the **ebook** leaves the audio run alone.
-- **A `chapters.detect` job starts from a done read-along's window
+- **A `chapters.detect` job starts from an earlier read-along's window
   transcripts** at `chapter_detecting` while they are
   [reusable](generating.md#transcript-retention), and otherwise clears the
   read-along run, rather than refusing it as a whole run. The exception is a
@@ -315,8 +320,10 @@ Other jobs meet the same engine books:
 `readalong_aligning` is a mechanical stage, ordered after `retranscribing`, with
 `Next` `[done]`. It runs in the **ASR lane**, because its heal re-transcribes. So
 the lane cap, the worker router, the ETA and parks such as `asr_worker_waiting` all
-apply. The alignment estimate starts at 180 s per book. The scheduler multiplies
-the time for one alignment by the fraction of heal progress still to go.
+apply. The stage goes ahead of first transcriptions and gets a turn between a long book's
+chapters ([Taking turns](workers.md#taking-turns)). The alignment estimate starts at 180 s
+per book. The scheduler multiplies the time for one alignment by the fraction of heal
+progress still to go.
 
 The job writes its request first, `readalong/request.json`. It holds the ebook's
 Bridge path, the server's files in the server's order (book-relative, with their
@@ -352,6 +359,11 @@ first looks, or when the server moved the job with its book.
      even when the padding starts in the previous chapter. An earlier limit
      applies if the next section's first aligned sentence starts sooner
      (with 0.5 s of padding).
+   - a section's **leading** unaligned run of 100 characters or more. Its window ends at
+     the first aligned sentence's start + 0.5 s and reaches back as far as its text could
+     take, by the same rate and limits. It never starts before its chapter's start or the
+     last aligned sentence before the section. A shorter run, such as a chapter heading
+     nobody reads aloud, isn't heard again;
    - every `tail_verdicts.json` window, since a clip-repaired chapter's
      `transcripts-json` still holds its loop;
    - each local run of repeated words that `qa.LoopSpans` finds in a chapter's
@@ -364,6 +376,12 @@ first looks, or when the server moved the job with its book.
    clips of at most 600 s, so a long loop can be healed in full. It transcribes
    each clip with `NoContext`, using a worker when one is connected, splices in
    the words and aligns the book again.
+
+   The splice (`splice.go`) swaps whole words, never the pieces whisper.cpp writes. A
+   word cut by a window's edge is taken from the decode that heard it whole. A word both
+   decodes heard at an edge is kept once, but only when the word next to it and the time
+   agree too, so a word the narrator says twice stays. A few words at an edge can
+   still be lost or come out twice, because the clip is cut exactly there.
 6. **Snap** each sentence's start to its speech onset. The stage reads 10 ms frame
    energies from an `ffmpeg` f32le pipe per chapter FLAC, keeping only the
    energies. The threshold is p10 + 0.3 x (p95 - p10).
@@ -412,9 +430,14 @@ The job reads the map from the work folder and:
    read body alone, never widened for lost chapters. For an older report without
    that field, it uses the map's `coverage.text`. Below **50%**, it leaves any existing map in place
    and reports "the ebook and the narration don't match: N% lined up", with the
-   body percentage rounded down. If the report has a warning, the failed job
-   returns only `{"warning": "..."}`, shown below the error on the Bridge's
-   **Jobs** card. With no warning, the refusal has no result.
+   body percentage rounded down. The failed job's result holds only the reasons the
+   edition isn't to blame:
+   - `warning`, when the report has one, also shown below the error on the Bridge's
+     **Jobs** card;
+   - `from_narration: true` for a read-along [from the narration](#from-the-narration).
+
+   A refusal with neither has no result. The console picks its
+   [sentence](../server/web-ui.md#the-read-along-card) by them.
 2. Refuses a map over 16 MiB, which the server wouldn't read.
 3. **Hashes the current EPUB again.** If the digest differs from the one recorded
    during alignment, the job fails "the ebook changed while aligning; run it
@@ -530,7 +553,12 @@ the book now:
 | the book's audio files aren't the map's: another count, another set of book-relative paths, or a length off by more than 0.05 s | `stale`, reason `audio_changed` |
 | otherwise | `ready`, with `coverage` (the text's) and `generated_at` |
 
-- A book with **no ebook now** gets no `readalong` block at all.
+- A book with **no ebook now** gets no `readalong` block at all, and a player then drops
+  the map its download keeps. From 2.8.0 an ebook that can't be read right now, or a share
+  that doesn't answer, is not that case, and the block stays
+  ([`/item`](../server/api/reference.md#get-apiv1librariesiditem)). The exception is a scan
+  that runs while an ebook is copied over. It records no ebook, so the block can be gone
+  until the next scan.
 - The book's `readalong` field rides only on `GET /libraries/{id}/item` and the
   console's book detail, never on a list row.
 - The server checks its digest against the file on disk with one stat, so an
@@ -594,8 +622,8 @@ It is its own job, with its own estimate, cancel, failure and notification. The
 queue's dedupe makes it nothing when one is open. A generate job that read an
 ebook (its result's `source` is `ebook`: an `.epub` the index hasn't recorded
 yet) chains nothing. The generate estimate's `readalong_follows` says whether
-one would follow by the three conditions above; it doesn't foresee a generate
-job reading such an `.epub`. The Bridge reuses the run's transcript by the
+one would follow by the three conditions above, and is `false` when the estimate finds
+such an `.epub`. Its brief form doesn't look. The Bridge reuses the run's transcript by the
 [reuse table](#the-reuse-table).
 
 **The job's mode.** The book route's `book` carries `readalong_from_narration` and
@@ -635,6 +663,13 @@ book's library; nothing was written."
 
 The 50% coverage floor still applies.
 
+Each CFI in the map covers its own sentence and names the sentence's id, as in
+`/4[as-3]`. Address a sentence by its CFI, and don't store a bare id: another transcript may
+number the sentences differently. The player's reader can save a place with an id in it, for
+a page that starts at a whole sentence, and foliate looks the id up before the steps. So a
+new transcript of a chapter moves such a place by the sentences added or lost before it. The
+numbers restart in each chapter, so places in the others stay.
+
 ### The EPUB
 
 `internal/narration` is a pure leaf (the standard library and `x/text`): no
@@ -656,13 +691,17 @@ the EPUB's bytes and its sentences in document order.
   section, titled the book. An untitled chapter is "Part N". The `<h1>` is the
   chapter's title.
 - **Sentences** end at a word ending in `.`, `!`, `?` or `…` (closing quotes and
-  brackets after it allowed), at a pause of 2.0 s or more, or after 60 words.
+  brackets after it allowed), at a pause of 2.0 s or more, or after 60 words. The marks
+  of Chinese and Japanese text don't end one yet, so such a text is cut at pauses only.
 - **Paragraphs** break before a sentence that follows a pause of 1.0 s or more,
   once the paragraph holds 2 sentences or 30 words. A paragraph reaching 250
   words breaks at its longest pause.
 - **Text.** Each word is cleaned (whitespace runs one space, characters XML can't
-  hold left out, NFC), joined with one space and escaped. Paragraphs carry no
-  ids.
+  hold left out, NFC), joined with one space and escaped.
+- **Sentence ids.** Every sentence, a passage's too, is a `<span id="as-N">`, with one
+  space between two, so that a later export with Media Overlays has an element per
+  sentence. N starts at 1 in each chapter's file, so an id is not unique in the book.
+  Headings have none.
 
 **Byte-deterministic.** The same transcript always gives the same bytes, so the
 file's sha256 and KOReader's partial MD5 stay put across a rebuild:
@@ -784,7 +823,8 @@ done less than 24 hours ago. So after a restart the transcripts can last about 4
 
 Speech recognition dominates. The
 [estimate](../server/api/reference.md#get-apiv1adminbridgeestimate) quotes the whole
-audio once at the Bridge's `asr_seconds_per_audio_hour` (`asr_hours`). Up to one
+audio once at the Bridge's
+[`asr_seconds_per_audio_hour`](generating.md#the-bridges-figures) (`asr_hours`). Up to one
 round of loop re-transcription and the heal's windows come on top, and the align
 and snap add minutes. A re-align with a kept transcript skips the transcription,
 so it takes minutes rather than hours.

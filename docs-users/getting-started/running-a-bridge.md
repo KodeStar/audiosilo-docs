@@ -214,7 +214,9 @@ place.
 
 The Bridge transcribes a book before it writes characters and recaps, finds
 chapters or makes a read-along. The `:latest` image does this itself, on the
-processor. That is slow on a typical NAS: hours for a long book.
+processor. That is slow on a typical NAS. On a small processor, such as an Intel N305, it
+takes about three times as long as the book plays, so a 10-hour book takes
+more than a day.
 
 To make it faster, or to give a `:latest-slim` Bridge a way to transcribe:
 

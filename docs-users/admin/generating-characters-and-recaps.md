@@ -210,4 +210,5 @@ cap.
   then deletes them. They never go into your
   library and are never shared. A [read-along](making-read-along.md) reuses a
   kept transcript while the audio is unchanged. **Regenerate** can reuse complete
-  transcripts when the audio, transcription model and language are the same.
+  transcripts when the audio, transcription model and language are the same, also after a
+  job that failed or was cancelled once its transcript was finished.

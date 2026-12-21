@@ -1441,6 +1441,7 @@ probed; `added_at` when unknown. Every book response (lists, search, recent,
 | `cover_color` | object | the cover's palette, lowercase `#rrggbb`: `bg` is its dominant colour; `accent` a vibrant colour of the cover adjusted to a WCAG contrast of at least 4.5:1 against `bg`, and `on_accent` (`#ffffff` or `#000000`) the text colour on it. `accent` and `on_accent` are omitted together when the cover has no usable vibrant colour |
 | `cover_version` | string | an opaque token (10 characters) for the cover art. Append it to a cover URL as `v=` so a client cache refetches a replaced cover |
 | `series_index_end` | number | the end of a main series position that is a **range** (an omnibus of books 1-3: `series_index` `1`, `series_index_end` `3`). `series_index` stays the start, so a client that doesn't know the field reads the omnibus as book 1. Omitted for a single position |
+| `series_unnumbered` | boolean | from 2.8.0, `true` when an admin cleared the book's number in its main `series`. The server then reads no number from the book's title ([A title's number](#a-titles-number)), and a client that reads titles must not either. Omitted otherwise, which includes a number nobody ever set, one a community match left blank, and a cleared number that was reverted. No capability flag |
 | `series_list` | array | every series the book is in, `[{"name", "position", "position_end"?}]` (position `0` = unnumbered; `position_end` only for a range, as `series_index_end`): its main `series` first (at `series_index`), then the others an [admin edit](#patch-apiv1adminlibrariesidbook) or a community match added. Sent only for a book in more than one series; otherwise `series`/`series_index` say it all |
 | `subtitle` | string | the book's subtitle: from an Audiobookshelf `metadata.json`, the work's subtitle on an accepted community match, or an [admin edit](#patch-apiv1adminlibrariesidbook). Never from the audio tags |
 | `publisher` | string | the publisher, from the same sources as `subtitle` (the recording's publisher on a match) |
@@ -1586,6 +1587,12 @@ expect. With `?memberships=1` (`series_memberships` capability) it counts in eve
 series of its `series_list`, at its position there, and `extra_books` is how many
 of `books` are in the series that way (without the param it is always `0`). Load
 such a series' books with `/books?series=...&memberships=1`.
+
+From 2.8.0, `positions` with `memberships=1` also counts the number a book's title
+states, for a book in one series that has no number of its own
+([A title's number](#a-titles-number)). It is read from the title alone, so it can
+differ from the place the community series gives the book. A number an admin cleared
+is never counted.
 
 ### `GET /api/v1/libraries/{id}/series/books`
 
@@ -2615,7 +2622,7 @@ response carries it; list, search, recent and `/next` books leave it out. It is
 not the community-written `community_description` on
 [`/meta`](#get-apiv1librariesidmeta). The other fields every book carries
 (`published`, `subtitle`, `publisher`, `language`, `abridged`, `genres`, `tags`,
-`cover_color`, `cover_version`, and `series_index_end`, `series_list`,
+`cover_color`, `cover_version`, and `series_index_end`, `series_unnumbered`, `series_list`,
 `generated`, `ebook` and `work_id` when they apply) are described under
 [`/books`](#get-apiv1librariesidbooks); each is omitted when empty or unknown.
 
@@ -2649,8 +2656,10 @@ up (0 to 1), `generated_at` when it was made; fetch it from
 ebook (`reason` `ebook_changed`) or other audio (`audio_changed`; the rules:
 [Read-along](../../bridge/readalong.md#on-the-server)), so a client hides it until an admin
 makes it again. Omitted when the book has no ebook, no map, or a map that fails the
-server's checks. Only this single-book response (and the console's book page)
-carries it, never a list row: working it out may read the ebook's digest.
+server's checks. An ebook that can't be read right now doesn't omit it
+([While an ebook is copied over](#while-an-ebook-is-copied-over)). Only this single-book
+response (and the console's book page) carries `readalong`, never a list row: working it
+out may read the ebook's digest.
 
 `direct_playable` reports whether the book plays in browsers **as the server
 serves it** (unknown codec ⇒ `true`). A book with a Matroska (`.mka`) file is
@@ -2679,11 +2688,31 @@ indexed on its behalf. The same holds for `/chapters`, `/cover`, `/meta` and `/n
 | `503` | On server version 2.7.0 or later, `stopping` (`Retry-After: 10`) means shutdown ended the book read. `share_not_answering` (`Retry-After: 30`) means the request reached its wait limit for [on-demand indexing](../scanner.md#on-demand-indexing-indexpath), a file lookup timed out after 10 seconds, or the server could not check [a possible move](../scanner.md#a-move-found-on-demand). |
 
 From 2.7.0 `/item`'s looks at an indexed book's files wait at most 10 seconds
-each. On a share that stopped answering it answers with the stored book: the
-stored `ebook` and no `readalong`. For a Matroska book it stops once the join
-of a file it would warm a remux for goes unanswered, so it answers after about
-10 seconds. Otherwise the ebook's look and the read-along's each wait their 10
-seconds, so a book with an ebook and a read-along map answers after about 20.
+each. On a share that stopped answering, `/item` answers with the stored book and its
+stored `ebook`. From 2.8.0 that answer keeps `readalong` too. Its state is worked out
+from the ebook digest the server stored last, and is `stale` with `ebook_changed` when
+no digest is stored for that ebook.
+
+For a Matroska book, `/item` stops once the join of a file it would warm a remux for goes
+unanswered, so it answers after about 10 seconds. Otherwise the ebook's look and the
+read-along's each wait their 10 seconds, so a book with an ebook and a read-along map
+answers after about 20.
+
+##### While an ebook is copied over
+
+A new `.epub` copied over a book's ebook can't be read until the copy is complete.
+From 2.8.0 `/item` answers one of these meanwhile, and reads the file again on the
+next request:
+
+- The EPUB made from the narration, when the book has one and the caller sees
+  [narration EPUBs](#ebooks-and-the-reading-place). `readalong` is then that EPUB's.
+- Otherwise the stored `ebook`. A book with a map then has `readalong` `stale` with
+  `ebook_changed`.
+
+Before 2.8.0 such an answer had no `ebook` and no `readalong`.
+[`/ebook`](#get-apiv1librariesidebook) and
+[`/readalong`](#get-apiv1librariesidreadalong) follow the same answer. A scan that runs
+during the copy records no ebook for the book, and the next scan finds it.
 
 #### Other recordings
 
@@ -2868,14 +2897,29 @@ Otherwise the local steps decide, in order, and the first one with an answer win
      rail has a next entry: no current position is a number, the current work is
      last on every rail, or every later entry steps back. A rail can lag the
      library.
-2. **`series`**: the book's series with a position above 0, main series first
+2. **`series`**: the series the book has a position above 0 in, main series first
    (`series` at `series_index`, then each other series at its position there).
    - **The candidate.** For each series, the candidate is the book of that series
      with the smallest higher position, within the caller's scope. It counts the
      series in any spelling, as [`/series`](#get-apiv1librariesidseries) groups
      them, in the same library, by a book's main series or one of its other series
      at its position in that series. Ties go to a single position before a range
-     starting there, then by path.
+     starting there, then to a book's own number before one its title states, then
+     by path.
+   - **A number from the title.** From 2.8.0 a book in one series with no number of its
+     own takes the one its title states ([A title's number](#a-titles-number)). That
+     holds for the book just finished and for the candidates. So "..., Book 5"
+     follows book 3 and comes before 6.
+   - **The community series' place wins.** When the community series lists the
+     work a title-numbered book is, the book is at that work's position there. After
+     "The Lion Mistress: Book 3", which is number 7 of The Eburosi Chronicles, comes
+     8, not 4. The server takes that series from the finished book's `/meta`. For a
+     book with no match it takes the series the [upcoming releases](#upcoming-releases)
+     job last stored. Until that job has read the series, or with metadata off, the title's
+     number counts.
+   - **Copies.** A title-numbered book that is a copy of another book, by the same work or
+     the same title, shares that book's place. So a copy of the book just finished
+     doesn't follow it.
    - **Ranges.** A book at a range counts from its end: after an omnibus of 1-3,
      the next is 4. A candidate counts by its start: from book 2, an omnibus of
      1-3 is no step forward.
@@ -3287,9 +3331,18 @@ after the cache and on a copy of the rails, and is never stored: the cached
 envelope is shared by every caller.
 
 The candidates are the caller's books, in every library they can reach and only
-the paths their shares grant, whose `series` matches a rail or ordering name with
-case, accents, punctuation and spacing ignored (`The Expanse` matches `the
-Expanse!`). Each entry gets at most one book, the first that applies:
+the paths their shares grant. They are the books whose recorded
+[`work_id`](#get-apiv1librariesidbooks) is an entry's, in any series or none, and the
+books of a series that matches a rail:
+
+- A series matches a rail or ordering by name with case, accents, punctuation and
+  spacing ignored (`The Expanse` matches `the Expanse!`).
+- From 2.8.0, a series the requested book is in also matches when the names differ
+  only by a leading article or a trailing "Series" (`The Primal Hunter` matches
+  `Primal Hunter`). This applies only when no rail or ordering has the exact name. Rail
+  names are tried before orderings' names.
+
+Each entry gets at most one book, the first that applies:
 
 1. the current work's entry: the book the request is for;
 2. a book the server already knows to be that work: its
@@ -3307,14 +3360,25 @@ Expanse!`). Each entry gets at most one book, the first that applies:
    whose range starts there. A book numbered by its `series_index` comes before one
    only its title numbers. A book only its title numbers goes first to the entry of its
    whole title, by `meta.WholeTitleWork`'s rule in [What counts](#upcoming-releases).
+   That entry is the only one that can take a book whose number an admin cleared
+   (`series_unnumbered`).
+
+**A book of another library needs an author in common.** Two libraries can each hold a
+series with the same name that are different series. So from 2.8.0 a book of another
+library than the requested book's is placed by rule 4 only when its author credit names
+an author of the requested book or of the entry's work (`upcoming.SharedAuthor`).
+Accents and the word order of a credit don't matter. A book with no author shares none.
+Rule 2 places a book whoever wrote it, and a book of the requested book's own library
+needs no author in common.
 
 A book known to be a particular work is placed by that identity only, never by
-its number, so a novella numbered like the next volume holds no slot. When two
-books qualify, [the pick](#the-pick-among-recordings) decides which is `local`.
+its number, so a novella numbered like the next volume holds no slot. The exception is
+a book matched in the console to a work this view doesn't list, which is placed by its
+number. When two books qualify, [the pick](#the-pick-among-recordings) decides which is
+`local`.
 
 **`local_others`** (capability `other_recordings`) lists every **other** candidate
-of the entry's work (a book of the caller's in a series named like a rail or
-ordering, as above), `[{ "library_id": …, "path": … }]`, in the pick's order,
+of the entry's work, `[{ "library_id": …, "path": … }]`, in the pick's order,
 beside `local`. Each recording appears once: a copy of `local` or of one already
 listed (the same rule as [`other_recordings`](#other-recordings)) is left out:
 
@@ -3332,12 +3396,10 @@ listed (the same rule as [`other_recordings`](#other-recordings)) is left out:
   (rule 4) has none.
 - On the current work's entry, it is every other candidate of the work: `local`
   is the requested book.
-- It can differ from [`/item`'s `other_recordings`](#other-recordings), which
-  reads the book's `work_id` over every book the caller can open. A recording
-  filed under no series, or under a series named unlike the rail, is on `/item`
-  only. And the current work is the envelope's, found by the book's ASIN or ISBN
-  first: when a console match names another work than the identifiers lead to,
-  `/item` lists the match's work and this entry the identifiers' work.
+- It can differ from [`/item`'s `other_recordings`](#other-recordings). The current work
+  is the envelope's, found by the book's ASIN or ISBN first. When a console match names
+  another work than the identifiers lead to, `/item` lists the match's work and this
+  entry the identifiers' work.
 - A copy of `local` or of a book already listed is the same recording again and
   is left out, by the copy rule of [`/item`](#other-recordings).
 - It is worked out per request like `local`, never cached, and omitted when
@@ -4141,6 +4203,13 @@ Range, an `ETag` from its size and mtime, `Last-Modified`. Headers:
 | `Cache-Control` | `private, no-cache` |
 | `X-Content-Type-Options`, `Cross-Origin-Resource-Policy` | the site-wide `nosniff` and `same-site` |
 
+**During a copy.** From 2.8.0, while another `.epub` is
+[copied over the book's ebook](#while-an-ebook-is-copied-over), the route sends the EPUB
+made from the narration when `/item` names it. Otherwise it answers
+`503 share_not_answering` until the copy is complete, so a client never keeps a file that
+is cut short. The server notices the copy by the file's size, so a half-copied file of
+exactly the stored size is still sent. [`/opds/ebook`](opds.md) does the same.
+
 **No `?token=`.** Unlike [`/cover` and `/stream`](#streaming--media), this route
 never reads a token from the URL, and there is no URL token for it of any kind (a
 [cast token](#cast-tokens-as-media-auth) is refused either way). The web player
@@ -4161,7 +4230,7 @@ bucket ([rate limiting](index.md#rate-limiting)).
 | `401` | no `Authorization` header, or a bad token (a `?token=` alone is a `401`) |
 | `403` | the book is outside the caller's share scope |
 | `404` | `this book has no ebook`: the book has none (no `.epub`, several, an unreadable one, or only a narration EPUB the client gate hides), the file is gone or no longer a regular file inside the library, the path is inside the book but not its own (a track, the `.epub` in its folder), or the library is a podcast library; `no book at this path` when there is no book there; `not found` for a hidden or `.audiosilo/` path |
-| `503` | `share_not_answering` with `Retry-After: 30` for a transient storage fault. A lasting refusal or an out-of-root file returns 404. |
+| `503` | `share_not_answering` with `Retry-After: 30` for a transient storage fault and, from 2.8.0, while another file is still being copied over the ebook. A lasting refusal or an out-of-root file returns 404. |
 | `500` | An unexpected local read error such as running out of open files. |
 | `503` | `request timed out`: the book lookup ran past the request timeout |
 
@@ -4200,6 +4269,11 @@ renamed a new map in as it was opened. The server checks it against the book
   stored digest only while the file on disk still has the signature it was
   computed for, and otherwise hashes the file now;
 - its `audio.files` must be the book's files.
+
+From 2.8.0, while another `.epub` is
+[copied over the book's ebook](#while-an-ebook-is-copied-over) the server checks the map
+against the ebook `/item` names meanwhile. The map of the EPUB made from the narration is
+still served. Any other map is `409 readalong_stale` with `ebook_changed`.
 
 From 2.7.0 a revalidation of an unchanged map the server has indexed is
 checked against the book now (the ebook's digest and the audio files, as above)
@@ -4305,12 +4379,20 @@ Response `200`:
   version; otherwise the stored row stays, and a tie keeps the stored row) and
   answers the place it did not keep as `other_place`. The web player offers it
   ("On Pixel 8 you were at 60%. Jump there?").
-- **Anything else** (the same device's own queued saves made on a version it saw,
-  a save made on the stored version, a save with no `base_version`) is **last-write-wins** exactly as
-  [`PUT /progress`](#put-apiv1librariesidprogress): the later `updated_at` wins,
-  the version breaking a tie. A stale save is not an error: the stored row comes
-  back, with no `other_place`. This is how moving back on purpose works: once the
-  device has seen the newer row (and sends its version), its save applies.
+- **It saw the stored place**: `base_version` is the row's `version` and another
+  device wrote the row. From 2.8.0 the save applies whatever the two `updated_at` say,
+  so a device whose clock is slow keeps what it saves. This is how moving back on purpose
+  works: once the device has seen the newer row and sends its version, its save applies.
+- **Anything else** (a save of the device that wrote the row, or one with no
+  `base_version`) is **last-write-wins** exactly as
+  [`PUT /progress`](#put-apiv1librariesidprogress). The later `updated_at` wins,
+  the version breaking a tie. A stale save is not an error. The stored row comes
+  back, with no `other_place`.
+
+The device that wrote the row is ordered by time even when its `base_version` is the
+row's version, because a queued save can be sent on a newer version than it was made on.
+So an older save of that device that arrives late, or twice, is still stale. A device whose
+clock was set back has its own saves refused until the clock passes the row's time.
 
 A save records no listening session (reading isn't listening).
 
@@ -4434,15 +4516,27 @@ place through the [conflict rule](#the-conflict-rule-sync-v2) as any reader save
 - `device_id` `koreader:` and KOReader's `device_id`, `device_name` the token's name;
 - `updated_at` the server's time, but always after the stored place's (KOReader
   sends no time);
-- `base_version` the reading place's version this token last saw, from a pull or
-  from its own push that was stored. A token that has seen none sends `0`, so its
-  first push is a diverged save: the **further** place is kept.
+- `base_version` the reading place's version this token last saw **in this copy of
+  the file**, from a pull or from its own push that was stored. A copy that has seen
+  none has base `0`, so its first push is a diverged save and the **further** place is
+  kept.
 
 So a push made offline on an older place doesn't move the reading place back, and
-once KOReader has pulled the newer place, its next push applies as the
-last write. Without a CFI (an XPointer from another copy of the file, a document
-the converter can't follow), the reading place is left alone. Either way the
-server keeps what the token pushed, as it was sent. A pull hands that back only
+once KOReader has pulled the newer place, its next push applies.
+
+A push is not saved when it is earlier in the same chapter (spine item) as the stored
+place and one of these holds (`behindInChapter`):
+
+- the copy never saw the stored place. For a place the same KOReader device wrote, any
+  version it has seen is enough;
+- the copy is [from before the ebook was replaced](#an-old-copy-of-the-ebook) and
+  another device wrote the stored place.
+
+Without a CFI (an XPointer from another copy of the file, a document
+the converter can't follow), the reading place is left alone. The server keeps a push,
+as it was sent, only when it stored the reading place. A push that stored nothing (no
+CFI, refused, or a further place kept) leaves the token's row as it was: its last kept
+push, the version it saw and the copy it is about. A pull hands a push back only
 while the reading place is the version the push stored, so a push that stored
 nothing is never echoed.
 
@@ -4473,16 +4567,39 @@ book, as KOReader reads one:
   through the book. `percentage` is the place's `progression`, `device` its
   `device_name` (`"AudioSilo"` when it has none) and `device_id` its device id
   (without `koreader:` for a place KOReader pushed).
-- `timestamp` is the place's `updated_at` in Unix seconds.
+- `timestamp` is the place's `updated_at` in Unix seconds. When the place replaced this
+  token's last stored push in the same document (pushes refused since then included)
+  but a slow clock dated it before that push, `timestamp` is one second after the push. KOReader doesn't go to a place older than its own last page
+  turn.
 
 The answer is never a CFI, an empty `progress` or a percentage alone (KOReader
 would open the book at its start). When there is nothing it can open, it is
 `200 {}`, KOReader's "no progress": no book for the document within the caller's
-access, no reading place, or a place that converts to nothing (an ebook the
-server can't read now). A `404` would show KOReader's generic error.
+access, no reading place, a place that converts to nothing (an ebook the
+server can't read now), or a place an [old copy](#an-old-copy-of-the-ebook) can't be
+given. A `404` would show KOReader's generic error.
 
 After it answers a place, the server records that place's version as the one this
-token has seen: its next push's `base_version`.
+token has seen in this copy. It is that copy's next push's `base_version`.
+
+#### An old copy of the ebook
+
+A book's ebook gets a new document id when it is replaced, or when its Bridge makes the
+narration EPUB again. A KOReader that still holds the old file finds the book by the old
+id. The server compares the id with the file the book has now, so this applies as soon as
+the file changes, before any scan.
+
+- **A pull** answers only that copy's own push, while the reading place is still that
+  push. Otherwise it answers `200 {}`. A place worked out in the new file may not exist in
+  the old one, and KOReader then opens the book at its start and pushes that.
+- **After `{}`** the copy counts as having seen nothing, so its next push has base `0`.
+- **A push** is converted against the new file, and then follows the
+  [push rules](#put-kosyncsyncsprogress).
+
+The reader gets the new file by deleting the old copy
+[with its book settings](/users/listening/koreader#when-a-books-ebook-is-replaced).
+KOReader keeps the first document id it saw in those settings, also when the file is
+replaced in place.
 
 | Status | Meaning |
 |---|---|
@@ -4663,7 +4780,7 @@ returns the *effective stored* progress, so clients converge.
 | `duration` | float | book duration as the client knows it |
 | `finished` | bool | |
 | `playback_speed` | float | values ≤ 0 are normalized to `1.0` |
-| `version` | int | send the last version you saw; `0` lets the server assign (stored + 1) |
+| `version` | int | send the last version you saw, or `0`. The server stores at least the stored version + 1. Before 2.8.0 it stored a non-zero `version` as sent |
 | `device_id` | string | free-form writer identifier |
 | `updated_at` | string | RFC 3339; empty = server time. **This drives the merge** - send the real client-side write time when replaying offline queues |
 | `library_id`, `path` | - | accepted but ignored; taken from the URL and `?path=` |
@@ -4685,7 +4802,7 @@ them), so a client changes them only through
 
 On a server with `listening_sync` the `PUT` is otherwise unchanged (last-write-wins,
 `finished` included, its listening session at server time), so a shipped player
-behaves exactly as before. Three things are added:
+behaves as before. Three things are added:
 
 - The save is logged as a `put` event in
   [the listening-event log](#post-apiv1melisteningsync), in the same transaction.
@@ -4905,6 +5022,13 @@ opens one):
   whole-book seconds as the progression and the span's corrected end as its time).
   The result is `applied`, `not_applied` `older`, or `diverged` (the further place
   kept).
+  - **Having seen the row.** A span whose `base_version` is the version of a row another
+    device wrote applies whatever the clocks say (from 2.8.0), when it can have seen that
+    row (`sawRow`). It can when it ended no earlier than the row's `updated_at`, or no
+    earlier than 2 s before the server received the row's place (`writtenAt`). Otherwise
+    the span is ordered by time, as one sent with no base. Players close a span that a
+    killed app or tab left open on the version acknowledged since, so the version alone
+    proves nothing.
   - Within one batch, a `base_version` of `0` on a book the batch already wrote
     resolves on that version, so a device's first spans in one post don't diverge
     from each other.
@@ -5020,10 +5144,16 @@ reader's [conflict rule](#the-conflict-rule-sync-v2) is unchanged.
   most that version, is a plain `jump`. A row written again after the undo (a
   sync, a `PUT`, a `PATCH` or an import) starts at least one version above the
   reset, so a base acknowledged before the undo never names the new row;
-- the row's `updated_at` is no more than 2 minutes (`staySlack`) after the Stay's
-  corrected end. Listening that went on longer after it, or a Stay made offline long
-  ago, is not beaten. The rule reads `updated_at`, never `span_at`, because an old
-  place applied over newer listening keeps the later `updated_at`.
+- one of these holds for the time:
+  - its base is the version of a row another device wrote, and the Stay can have
+    [seen that row](#how-a-batch-is-applied) (from 2.8.0). Nothing was written since, so a
+    row dated later only says that a clock is wrong;
+  - the row's `updated_at` is no more than 2 minutes (`staySlack`) after the Stay's
+    corrected end. Listening that went on longer after it, or a Stay made offline long
+    ago, is not beaten. The rule reads `updated_at`, never `span_at`, because an old
+    place applied over newer listening keeps the later `updated_at`. When the Stay's base
+    is the version of its own device's row, the 2 minutes count from when the server
+    received that device's last span.
 
 A Stay that wins is `applied`: the row takes its place and its device, the offered
 place is cleared, and `progress.stay_version` is set to the version it writes.
@@ -5972,6 +6102,9 @@ only when the title names no member. A title names a member like this:
 - **One work per book.** The first member the title names exactly, in any of
   the local series' community series in their order, else the first it names
   loosely. That work is held in every series that lists it.
+- **A cleared number.** A book whose number an admin cleared can still name a member by
+  a name of its own or by the member's whole title. The series' name and a number alone
+  name none.
 - **A title that states a position** names a member in this order:
   1. the member of that whole title, "Book N" included, wherever it sits
      (`meta.WholeTitleWork`). "The Lion Mistress: Book 3" is number 7 of The Eburosi
@@ -5996,7 +6129,10 @@ is a preorder or a release like any other member.
 From 2.8.0, a book with no series number of its own, in one series only, takes the
 whole "Book N" its title states as its position there (`meta.BookPosition`,
 `meta.TitlePosition` in `internal/meta/seriestitle.go`). A book's own number always
-wins. Upcoming and `/meta`'s [`local`](#owned-entries-local) both go by this position.
+wins. A number an admin cleared stays cleared, so the title then gives none
+([`series_unnumbered`](#get-apiv1librariesidbooks)). Upcoming, `/meta`'s
+[`local`](#owned-entries-local), [`/next`](#get-apiv1librariesidnext) and the `positions`
+of [`/series`](#get-apiv1librariesidseries) with `memberships=1` go by this position.
 The stored `series_index` doesn't change.
 
 N is up to three digits, or `one` to `twenty` in English. "Diary of a Wimpy Kid, Book
@@ -7438,7 +7574,9 @@ folder directly under `path`: `400 invalid_dest_path` with `reason:
 
 Response `200`: `{ "status": "override set", "path": "…", "mode": "collection" }`.
 `400` for any other mode or a path over 4096 bytes (`path is too long`, before
-the library is looked up); `404` library not found.
+the library is looked up); `404` library not found. `503 share_not_answering`
+(`Retry-After: 30`) when the library's drive or share doesn't answer. From 2.8.0 that look is
+given up on after 10 seconds.
 
 ### `DELETE /api/v1/admin/libraries/{id}/folder-override`
 
@@ -8510,6 +8648,16 @@ book path).
   names that source ("Audiobookshelf file: ...", "Folder and file names: ...",
   "File tag: ..."), or "Community: ..." when `enrichment` is the revert target,
   or "Empty once reverted" when there is nothing to go back to.
+- `title_position` - from 2.8.0, the number players read from the book's title while
+  it has no series number of its own ([A title's number](#a-titles-number)). The
+  console's [book page](../web-ui.md#book-page) shows it with a **No number** button. It is
+  omitted when:
+  - the title states no number, or the book is in several series;
+  - an admin cleared the number;
+  - players place the book as a work of its community series instead, by its work id or
+    its whole title. The server goes by the series the
+    [upcoming releases](#upcoming-releases) job last read. With metadata off, this case
+    doesn't apply.
 - `chapters` - every chapter with its effective `title`, the `scanned_title`
   and whether an edit renames it (never while an edited list applies: its titles
   are its own). Each carries its `file_path`, in-file `start` and `end`, and
@@ -8786,8 +8934,11 @@ The swapped `more_series` and `series_index` are written as the edit's own
 overrides, so they read as edited and can be reverted like any other edit. The
 exception is a value equal to what the book has without an edit, which goes back
 to following the scan instead. For `series_index` that holds only when the new
-main series is the series the file's number belongs to. So swapping and reverting
-`series` leaves the number read off the file again, as it was.
+main series is the series the file's number belongs to, or when neither has a number.
+So swapping and reverting `series` leaves the number read off the file again, as it was.
+Swapping to a series with no position, over a file that has a number for its own series,
+writes a blank `series_index` edit. That blank reads as a number an admin cleared
+(`series_unnumbered`).
 
 - An edit that sets `more_series` never swaps, and neither does a community edit
   (`source: "community"`), because a match lays out the series itself.
@@ -13064,7 +13215,7 @@ How each figure is worked out is in
 | `has.community_unknown` | `true` when the community couldn't be asked right now, so `has.community` is no answer (never read it as "none"); omitted otherwise |
 | `has.local` | what the book's indexed [`.audiosilo/` files](../../bridge/attachments.md) carry: `characters`, `recaps` and `description`. Every file the book has counts, one the community's own part masks on `/meta` included; `recaps` only with a recap list, never a `recaps.json` holding a whole-book summary alone. A part is generated here **and shown** when `has.local` has it and `has.community` doesn't, the rule the player reads from `/meta` as `work.generated` naming the part while the work carries its list (`work.generated.recaps` alone can mean a generated summary; see [who sees the action](../../bridge/generating.md#who-sees-the-action)) |
 | `earlier` | the books of the same library before this one in its first numbered series (any spelling), with no recap list generated here (a book whose `recaps.json` holds only a summary is listed) and, metadata on, none in the community (a book the community couldn't be asked about is left out): the nearest 10, in reading order, each with its own `asr_hours` and `agent_cost_usd` (costed from its audio). `[]` for none, and with `brief=1` |
-| `readalong_follows` | from 2.8.0: a generate job ending `done` would queue a `readalong.align` from the narration for the book (no real ebook, the library's switch on, a Bridge with `readalong_narration`). Always `false` for a caller that [doesn't see narration EPUBs](../auth-and-security.md#the-narration-epub-and-old-players), such as a player before 2.8.0. Also with `brief=1` |
+| `readalong_follows` | from 2.8.0: a generate job ending `done` would queue a `readalong.align` from the narration for the book (no real ebook, the library's switch on, a Bridge with `readalong_narration`). `false` when the answer names an `ebook`, also one no scan has recorded yet. With `brief=1` there is no such look, so it goes by the index. Always `false` for a caller that [doesn't see narration EPUBs](../auth-and-security.md#the-narration-epub-and-old-players), such as a player before 2.8.0 |
 | `open_job` | the book's open `sidecars.generate` [job](#the-job-object), else the open job of another kind that refuses a generate job now, whose `kind` says so: a queued or working `chapters.detect`, `sidecars.contribute` (not a queued one held while the `contributions` module is off) or `readalong.align` job. Omitted when there is neither |
 
 | Status | Meaning |

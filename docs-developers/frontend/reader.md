@@ -160,6 +160,19 @@ A host keeps only what is its own: the web's reopen of a reloaded frame and its
 fetch, the app's chunked transfer, crash reloads and the last place. A new message
 type goes through the session, never into one host.
 
+**The opened EPUB and its map.** A read-along map may go only to the EPUB it was made
+from. So the host hashes the file it opens and tells the screen (`onEbook`). One hook holds
+a map back until that digest is the map's `ebook.sha256`: `useReaderReadalong`, for both
+hosts. A new reader document starts over (`opening`). While a map is held back the reader
+hears nothing, since `null` would mean "no map".
+
+- A book with no map that could apply isn't hashed (`readalongPossible`, from
+  `useBookReadalong`'s `possible`). The host hashes it later if a map appears.
+- On the web the browser hashes with `crypto.subtle`. On a plain HTTP server, where that is
+  missing, the player hashes in JS (`ebookSha256`).
+- In the app, a file another download has replaced meanwhile is never named as the one
+  opened (`ebookStamp`).
+
 **The bytes and the place together.** Both hosts start the EPUB's fetch (or its
 local read) as soon as they mount, while the screen still looks the place up. They
 hand the book over only once `placeKnown` is true (`usePlaceGate`), so the open
@@ -405,6 +418,11 @@ largest top inset seen for the window size (`useHeldTopInset` in
 inset drops when Android's status bar hides. Otherwise the bar sits above the
 page.
 
+A shown bar can be taller than the page's own top margin (`PAGE_MARGIN`, 32 px). The page
+then moves down by the rest, at most 32 px (`pageShift`), so the bar doesn't cover the first
+line. The move is a transform, so the book isn't laid out again. On the web it slides after
+300 ms, so a double click still selects the word it was made on.
+
 **In the apps** the bar is an `Animated.View` that slides, with no slide under
 reduce motion. expo-status-bar hides the status bar with the bar, only while the
 reader is the focused screen, so Reconnect's sign-in opened over it keeps its status
@@ -437,6 +455,12 @@ not. The reader screen applies the same rule.
 
 The hero shows an outline **Read the ebook** button after the download (its own row
 on a phone). It pushes `readerHref(connectionId, libraryId, book.rel_path)`.
+
+The button adds how far the listener read, "Read the ebook · 42%" (`reader.readAt`), or
+"Read · From the narration · 42%" (`reader.readNarrationAt`). The percent is the server's
+reading row, rounded (`useServerReadingProgress`, the query the
+[reading offer](book-page.md#listen-from-where-you-read) uses). At 0% or with no row the
+button shows none.
 
 ### An ebook written from the narration
 
@@ -514,12 +538,16 @@ relocate before it, and the layout changed since then. The layout is the
 paginator's width and height, the section's `viewSize` and its text size. Contents
 jumps, page turns and the two `anchor` moves above still save.
 
+The same file never lets foliate lay out a frame that still holds its first empty page
+(`about:blank`, `canLayout`). Doing so reported a place in no section.
+
 ### `base_version` and the Jump offer
 
 **`base_version`** is what the reading place adds to that pattern. It is the client
 half of [Sync v2's rule](../server/api/reference.md#the-conflict-rule-sync-v2).
 Every save carries the last server `version` this device **acknowledged**. It is 0
-only when no row was ever seen.
+when no row was ever seen, or when [the server was restored](#which-place-is-newer) and its
+row isn't this device's own.
 
 - **An answer that kept this save** (this device's id, the same cfi and time) is
   acknowledged at once. So is this device's own row at a version it had
@@ -562,9 +590,39 @@ only when no row was ever seen.
   (`reader.offer.ereaderUnnamed`) when `device_name` is empty. A row with no `source`,
   from an older server too, gets the generic label.
 
+### Which place is newer {/* #which-place-is-newer */}
+
+Two places can be stamped by two clocks, so `newer` in `reading-progress.ts` reads both on
+this device's clock:
+
+- **A page captured here** counts as it stands.
+- **The server's row** goes through `readingSavedAt`. This device's own save counts as it
+  stands. Any other row, KOReader's too, is taken as stamped by the server's clock and moved
+  by the measured difference (`knownSkew`). So is an own save the server stamped again
+  because this clock ran more than 5 minutes ahead.
+
+Three cases come before the clocks:
+
+- **Made since** (`madeSince`): a page captured on the row's version, or on a later one,
+  is newer than the row.
+- **Stored since** (`storedSince`): the server held the place known here before, and now has a
+  row at a higher version. That row is newer when it is no further on than the place.
+- **No known time** (`unordered`): a page read before this device's clock was set back has
+  no usable time, and neither has this device's own row once the server stamped it again.
+  The page stays, and a row further on is offered with Jump. Pages captured here keep the
+  order they were made in (`captureOrder`). After a Jump, or an open at that row, a page
+  from before the clock was set back gives way (`shown`, `gaveWay`), so the book reopens at
+  the place shown.
+
+**A restored server.** A row below the version this device knew before it asked means the
+server's versions started again, after a restored backup for example (`startedAgain`). The
+mirror then drops what it acknowledged, and only the clocks decide. A row below a version
+acknowledged while the request was on its way is an old answer, and is ignored.
+
 ### Where it opens
 
-`lookupReadingPlace` and `readingPlaceQuery` pick the newest of:
+`lookupReadingPlace` and `readingPlaceQuery` pick the
+[newest](#which-place-is-newer) of:
 
 - the server's row;
 - this device's mirror;

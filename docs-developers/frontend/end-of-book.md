@@ -61,7 +61,7 @@ A book with such a file still finishes, at the engine's own end:
 
 A podcast episode (`FinishedBook.episode`) never opens the end credits.
 `startBookEndWatch`'s `endEpisode` drops it from Up next. Then, with auto-play on
-and the sleep timer not running, it starts Up next's head only
+and the sleep timer not running (nor a pause just as it ended), it starts Up next's head only
 (`resolveUpNext(..., {queueOnly: true})`). Otherwise playback stops, and a full
 player left open on the episode closes once the app is active. See
 [Podcasts](podcasts.md#what-episodes-never-do).
@@ -106,8 +106,9 @@ read `nowPlaying`. It also takes a book that had already ended before it started
 On Android the activity, and the root layout with it, can close while the service
 plays the book to its end. The book is then finished when the app opens again.
 
-On the edge it records whether a sleep timer was running for the book
-(`useAutoPlayHold`, see [Moving on](#moving-on-end-of-bookts)), then calls
+On the edge it records whether a sleep timer was running for the book, or the
+listener paused since the last play (`pausedSincePlay`, a pause that landed just as the
+last file ended) (`useAutoPlayHold`, see [Moving on](#moving-on-end-of-bookts)), then calls
 `finishBook()`. What it does next depends on the route and the app state:
 
 - **The credits are already open** (`/finished`, opened early from the menu).
@@ -161,9 +162,11 @@ the book's queue entry off Up next.
 queue (see [Leaving the queue](#leaving-the-queue)).
 
 **`useAutoPlayHold`** holds the `contentKey` of a book that ended while a sleep
-timer was running for it. The listener asked the timer to end the night there.
-So the background start is skipped, and the credits hold their countdown. Play
-now still plays.
+timer was running for it, or after a pause that landed as its last file ended
+(fe#681). The listener asked to stop there. So the background start is skipped, and
+the credits hold their countdown. Play now still plays. A pause and resume earlier in
+the book does not hold it, and a play from the car or a cast receiver clears an
+earlier pause.
 
 ### The end credits (`/finished`)
 
@@ -362,9 +365,9 @@ to `null`.
 The server's
 [`GET /libraries/{id}/next`](../server/api/reference.md#get-apiv1librariesidnext)
 ends in the same rule. `library.NextSibling` is a port of `findNextSibling` that
-compares names as this `localeCompare` does. So a book that neither the community
-order nor its series numbering places gets the same folder answer with or without
-`next_book`.
+compares names as this `localeCompare` does. So a book placed by neither the community
+order nor its series numbering (its title's number included) gets the same folder answer
+with or without `next_book`.
 
 ## Auto-download on play
 

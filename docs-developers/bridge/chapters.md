@@ -284,7 +284,7 @@ exactly as [`sidecars.generate`](generating.md#how-the-bridge-runs-it) does
    `chapters_detected.json` current for its manifest and audio. It needs no kept
    transcript, so it works after retention swept them, and it doesn't compare
    the ASR settings.
-3. **Starts from a done read-along's transcripts** (`fromKeptTranscript`) on a
+3. **Starts from an earlier read-along's transcripts** (`fromKeptTranscript`) on a
    single file inspect finds markerless: a new engine book at
    `chapter_detecting`, from the read-along's window transcripts, when they are
    [reusable](generating.md#transcript-retention). Otherwise the read-along run

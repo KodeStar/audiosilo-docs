@@ -181,8 +181,8 @@ named too. If the Bridge transcribes a chapter, or part of one, again and the ne
 ends early, it keeps the text it had and names the chapter so you can check it.
 
 To see the warning, choose **Open its page** on the Bridge card above, then
-**Jobs**. The job's card lists the chapters. A read-along that fails because too
-little text matched shows them below the error.
+**Jobs**. The job's card lists the chapters. When a read-along fails because too little
+text matched, the book's **Read-along** card lists them too.
 
 - **Characters and recaps**: the first **Generate** after a read-along fills in a
   chapter's missing text when the Bridge still has it. Otherwise the warning names

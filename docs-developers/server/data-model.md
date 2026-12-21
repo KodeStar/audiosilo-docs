@@ -918,6 +918,10 @@ server with `progress_edit`. Both edit them through `catalog.EditProgress`.
 **Reconciliation** is last-write-wins in `catalog.SaveProgress`. Its comparison
 and write are one writer transaction, so an older save can't overwrite a newer
 one that landed in between. Any future realtime layer must reuse that merge.
+Every write of a row raises `version`, whatever a
+[`PUT`](api/reference.md#put-apiv1librariesidprogress) sends (from 2.8.0). The conflict rule
+(`catalog.ResolvePlace`) relies on this, since a save whose base is the row's version
+counts as having seen that write.
 The index `idx_progress_path` *(0016)* on `(library_id, rel_path)` serves the
 per-path lookups that the primary key can't, because the key leads with
 `user_id`. Those lookups are the admin book page's listeners and
@@ -965,6 +969,10 @@ them. With a stale version, the old rule applies.
   listening: a `PATCH`, an import's apply or undo, a move or join, a sync `finish`
   or an `unfinish` of a finished row, never a `PUT`. A Stay on a base below it does
   not win.
+
+A listening row has no column for when the server got its place. The rule that needs it
+(`writtenAt`) reads `received_at` of the row's device's newest event in
+`listening_events` that took the row.
 
 See [A Stay](api/reference.md#a-stay) for the rule.
 
@@ -2214,14 +2222,17 @@ pushed and which version of the reading place the token last saw. Columns:
 - `token_id` (FK `tokens` `ON DELETE CASCADE`), `library_id` (FK `libraries`
   `ON DELETE CASCADE`) and `rel_path`, the book's path. The primary key is the
   three;
-- `document`, the KOReader document id last pushed (or the one pulled, for a row
-  a pull made);
+- `document`, the KOReader document id of the copy of the file the row is about: the
+  one last pulled or pushed. A push that stored no place leaves the row as it is;
 - `device` and `device_id`, KOReader's own (the id without `koreader:`);
-- `progress`, the XPointer KOReader pushed, verbatim, and `percentage`, which a
+- `progress`, the XPointer of the token's last kept push, verbatim, and `percentage`, which a
   pull echoes while the reading place is still that push;
-- `wrote_version`, the `reading_progress` version the token's last push stored
-  (`0` when it was not kept), and `seen_version`, the version it last pulled or
-  wrote: its next push's `base_version`;
+- `wrote_version`, the `reading_progress` version the token's last kept push
+  stored, and `seen_version`, the version it last pulled or
+  wrote in `document`. That is the copy's next push's `base_version`. Another copy's
+  base is `0`. A pull that answers nothing to an
+  [old copy](api/reference.md#an-old-copy-of-the-ebook) sets it back to `0`
+  (`catalog.ForgetKosyncSeen`);
 - `updated_at`.
 
 It is not durable state. A lost row only means the token's next push has no

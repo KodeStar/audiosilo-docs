@@ -200,11 +200,13 @@ It refreshes the cached spend figures every 5 minutes or when a job finishes.
 | `can_contribute` | a GitHub token resolves and isn't refused (below); the `setup` block carries the same answer, which the server prefers |
 | `monthly_budget_usd`, `month_spent_usd` | `agent.monthly_budget_usd`, and this calendar month's (UTC) agent spend across every book |
 
-The scheduler keeps separate rates for local and worker decodes. Each starts at
-900 seconds per audio hour. On the first transcription pass, a completed segment
-qualifies if it contains at least 60 seconds of audio and has a positive decode
-time. The first qualifying segment sets its route's rate. Each later sample
-updates the stored moving average as soon as the segment finishes.
+The scheduler keeps separate rates for local and worker decodes. Until a route's first
+measured decode, its rate is a fixed guess: 900 seconds per audio hour on a worker or a
+GPU, and 10,000 on the Bridge's own CPU, about 2.8 times the audio's length (measured on an
+Intel N305). On the first transcription pass, a completed segment qualifies if it contains
+at least 60 seconds of audio and has a positive decode time. The first qualifying segment
+sets its route's rate. Each later sample updates the stored moving average as soon as the
+segment finishes.
 
 The server validates the block on its own: a number below 0 or past its (far)
 bound, or a block that doesn't decode, drops the block, never the heartbeat (a
@@ -254,15 +256,15 @@ or parked. One run:
      readable `.epub`, else the job fails. `auto` takes a readable one and falls
      back to the audio, logging why: several `.epub` files, or one whose OPF
      doesn't parse, as a DRM-wrapped one doesn't.
-   - **Regenerating from audio** (`fromKeptTranscript`). A done whole run
+   - **Regenerating from audio** (`fromKeptTranscript`). An earlier whole run
      of the audio at this path, split by markers or files, with
      [reusable transcripts](#transcript-retention) gives a new engine book that
      starts at `sanitizing`, with its own agent passes, costs and contribution
      history. The earlier run goes in the same write.
    - **Another earlier run.** A [chapters run](chapters.md#a-generate-job-after-a-detect-job)
-     (done, or cancelled at its transcription or detection) or a done
-     read-along run not transcribed in windows, its transcripts kept and its
-     audio unchanged
+     (done, or cancelled at its transcription or detection) or a read-along run
+     not transcribed in windows (done, or stopped at `readalong_aligning`), its
+     transcripts kept and its audio unchanged
      ([Other jobs](readalong.md#the-reuse-table), after the table) is
      **continued**, keeping its transcription, after rebuilding the read-along's
      partial chapters it can (`RestorePartialTranscripts`, the same link). Any other engine book at the
@@ -697,6 +699,7 @@ of those:
   completion sentinel before the crash, the scheduler records the run as
   successful. A completed paid round counts toward its cap, and the book can
   resume from the sentinel. Otherwise the scheduler closes the open run as interrupted.
+- **An adoption finishes** when a stop cut it short (below).
 - **The server's identity**: `server_jobs.server_id` records which server handed
   each job out (the pairing's `server_id`); an open row of another server is
   treated as lost, never reported to the wrong one.
@@ -707,6 +710,17 @@ of those:
   move it missed (the book's path in the claim against the mapping and the
   engine book's source) as a running job does
   ([When the book moves](#when-the-book-moves)), parking until it can.
+
+### Adopting a re-run
+
+When `retranscribing` takes a chapter's new decode in place of the old one, it first writes
+a marker, `retranscribe/chNNN.adopt`, with the re-run's sha256. Then it replaces the raw
+output, drops the chapter's repaired and corrected text and writes the transcript again.
+
+A resumed stage that finds a marker finishes the adoption from the raw output the marker
+names and reports "adopted" (`resumeAdopt`). It drops a marker that names neither the
+re-run nor the chapter's own raw output. The Bridge removes every marker just before it
+writes the next round's plan, so an old one never undoes a later clip repair.
 
 ## Contributing
 
@@ -783,11 +797,14 @@ least that long ago and records `swept_at`, so it never looks at it again. With
 [a read-along still needs them](readalong.md#transcript-retention).
 
 **Reuse within retention** (`fromKeptTranscript`, `pipeline.KeptTranscription`).
-A generate job reading the audio starts a new engine book at `sanitizing` from a
-done whole run's chapter transcripts, and a
-[chapters job](chapters.md#the-job) starts one at `chapter_detecting` from a
-done read-along's window transcripts. The new run is reused only when all of
-these hold, else the earlier run is cleared and the job starts from scratch
+A generate job reading the audio starts a new engine book at `sanitizing` from an
+earlier whole run's chapter transcripts, and a
+[chapters job](chapters.md#the-job) starts one at `chapter_detecting` from an earlier
+read-along's window transcripts. The earlier run must be done, or have failed or been
+cancelled at `readalong_aligning` or a later stage (`transcriptRepaired`). A run that
+stopped before that is transcribed again on purpose, since its transcript may be what it
+failed on. The transcripts are reused only when all of these hold, else the earlier run is
+cleared and the job starts from scratch
 (audio the Bridge can't look at right now, or an earlier run that stays busy,
 fails the job instead, to be tried again):
 

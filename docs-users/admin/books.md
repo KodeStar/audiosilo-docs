@@ -289,6 +289,12 @@ the rest in **Other series**, written like `Discworld: City Watch #1; Omnibus`.
 To make another series the main one, type its name into **Series** and the two
 swap places.
 
+When **Series number** is empty but the title holds a number, such as "Book 8", players
+use that one. The card then says *"Players show this as book 8, from its title."* If the
+number is wrong, click **No number**. Players then show the book without a
+number, also after a rescan. **Undo** in the message takes it back, and so does
+**Revert** later.
+
 Each value has a marker saying where it came from: **File tag**, **Path** (the
 folder names), **Audiobookshelf**, **Edited** or **Community**. An edited or
 community value has a **Revert** button. Point at it to see the value it puts

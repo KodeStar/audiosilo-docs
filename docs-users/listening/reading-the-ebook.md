@@ -60,6 +60,8 @@ It needs your server on version 2.8.0 or later and, on a phone or tablet, the ap
 3. Turn pages by tapping the right or left **edge** of the page, swiping, or pressing **→** and **←**.
 4. Close the reader with the **×** at the left of the [top bar](#show-the-top-bar), or **Esc** in the web player.
 
+Once you've started the ebook, the button on the book's page shows how far you've read, such as **Read the ebook · 42%**.
+
 A book written right to left turns the other way.
 
 In the top bar, **Contents** lists the chapters. The **−** and **+** buttons change the text size, which is remembered on this device.
@@ -120,12 +122,13 @@ KOReader on an e-reader can share this place too. See [KOReader and e-readers](k
 
 When you've read further in the ebook than you've listened, the book's page offers to play the audiobook from where you stopped reading. A line under the buttons shows the chapter and time, such as *"Your e-reader (Kobo Clara) is further: Chapter 3, 26:26"*. Tap **Listen from there** to play from that sentence.
 
-![A book's page with the line Your e-reader (Kobo Clara) is further: Chapter 3, 26:26 and Listen from there under the buttons](/img/screenshots/web-player/book-listen-from-reading.png)
+![A book's page with Read the ebook · 33%, and the line Your e-reader (Kobo Clara) is further: Chapter 3, 26:26 and Listen from there under the buttons](/img/screenshots/web-player/book-listen-from-reading.png)
 
 The line names where you read:
 
 - **An e-reader** with KOReader: *"Your e-reader (Kobo Clara) is further"*.
-- **The AudioSilo reader** on any of your devices: *"You read further on Pixel 8"*.
+- **The AudioSilo reader** on another device: *"You read further on Pixel 8"*.
+- **The device you're using now**: *"You read further here"*.
 
 The line shows when all of these are true:
 

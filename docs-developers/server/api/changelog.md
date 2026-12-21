@@ -62,6 +62,10 @@ Additions:
   narration. `GET /server` names the kinds in a top-level `accepts`. Before, the
   server showed them only to AudioSilo's own apps. No capability flag. See
   [Say what your app can show](writing-a-client.md#say-what-your-app-can-show).
+- **A series number an admin removed.** `series_unnumbered: true` on a book whose number
+  in its main series an admin cleared. The server then reads no number from the book's
+  title, and a client that reads titles must not either. Omitted otherwise. No capability
+  flag. See [A title's number](reference.md#a-titles-number).
 - **How many episodes a check found.** `status.new_episodes` on a podcast show:
   how many episodes the last successful check added, `null` before one. See [Podcast read routes](reference.md#podcast-read-routes).
 - **Portraits of authors and narrators.** Capability `person_portraits`, the
@@ -76,6 +80,41 @@ Changes to existing routes:
 
 - `PUT /libraries/{id}/reading-progress` refuses a `device_id` that starts
   `koreader:` (`400 device_id is reserved`). Those ids are KOReader sync's.
+
+- **The next book counts numbers in titles.** In the local series step of
+  [`GET /libraries/{id}/next`](reference.md#get-apiv1librariesidnext), a book in one
+  series with no number takes the one its title states. When the community series lists
+  the book's work, that work's position counts instead. A copy of the book just
+  finished is no longer its next book.
+- [`GET /libraries/{id}/series`](reference.md#get-apiv1librariesidseries) with
+  `memberships=1` counts those title numbers in `positions`.
+- **`local` on `/meta`** ([Owned entries](reference.md#owned-entries-local)).
+  - A series the book is in matches a rail whose name differs only by a leading article or
+    a trailing "Series".
+  - A book of another library is placed by its series only when it shares an author with
+    the requested book or the entry's work.
+  - A book whose number an admin cleared is placed by its whole title only.
+
+- **While an ebook is copied over, or on a share that doesn't answer**, `/item` keeps
+  `ebook` and `readalong`. Before, such an answer had no `ebook` or no `readalong`, and a
+  player could drop its downloaded map. See
+  [While an ebook is copied over](reference.md#while-an-ebook-is-copied-over).
+  - [`/ebook`](reference.md#get-apiv1librariesidebook) answers `503 share_not_answering`
+    during the copy, or sends the EPUB made from the narration when `/item` names it.
+    Before, it could send a file cut short.
+  - [`/readalong`](reference.md#get-apiv1librariesidreadalong) answers `409
+    readalong_stale` with `ebook_changed` during the copy, or serves the map of the EPUB
+    `/item` names.
+
+- **Places from devices with wrong clocks.**
+  - A save to [`/reading-progress`](reference.md#the-conflict-rule-sync-v2) that has seen
+    another device's row applies whatever the two `updated_at` say. Before, it also had to
+    be the later one.
+  - On [`POST /me/listening/sync`](reference.md#how-a-batch-is-applied) the same holds for
+    a span and for [a Stay](reference.md#a-stay), when its time shows that it can have seen
+    the row.
+  - [`PUT /libraries/{id}/progress`](reference.md#put-apiv1librariesidprogress) always
+    stores a `version` above the one before. Before, it stored a non-zero `version` as sent.
 
 - **Older players never see an ebook made from the narration.** The console, the
   player from 2.8.0 and an app that lists `narration-ebooks` in

@@ -1062,7 +1062,9 @@ These are all additive:
 - `local` `{library_id, path}` on each rail entry the caller owns, in the main view
   and the orderings. The server resolves `local` **per request, after the shared
   cache, on a copy**, and never stores it there. A failure placing the caller's books
-  sends the envelope without `local` rather than failing it.
+  sends the envelope without `local` rather than failing it. From 2.8.0 a book of another
+  library than the requested book's is placed by its series only when it shares an author
+  ([Owned entries](../server/api/reference.md#owned-entries-local)).
 - `local_others` `[{library_id, path}]` beside `local`: the caller's other recordings
   of that work (see [Other recordings of a work](#other-recordings-of-a-work)), per
   request like `local`.
@@ -1096,7 +1098,20 @@ other series.
 4. When one of those answers, an unplaced community next work rides along as `work`
    without `local`.
 
-The wire shape is the same as for one series.
+The wire shape is the same as for one series. From 2.8.0 the local series step also places
+a book with no series number by the number its title states, and passes over a copy of
+the book just finished ([`/next`](../server/api/reference.md#get-apiv1librariesidnext)).
+
+### A number read from a title
+
+The server and the player both place a book with no series number by the "Book N" its title
+states ([A title's number](../server/api/reference.md#a-titles-number)). The server's
+`BookPosition` and the player's `bookSeriesPlace` follow the same rules, and the player's
+tests run the server's vectors in the same order.
+
+From 2.8.0 a book can carry `series_unnumbered: true`: an admin cleared its number. Neither
+side then reads a number from the title. An older server never sends the field, and an older
+player ignores it and still shows the title's number.
 
 ### Other recordings of a work
 
@@ -1664,6 +1679,10 @@ instead of `409 no_ebook`.
   `from_narration`, and the generate estimate `readalong_follows`.
 - A real ebook's map replaces the narration one, and the Bridge then removes the
   EPUB. The contribute path never sends either file.
+- A refused job's result always carries `from_narration: true`. The console then
+  doesn't tell the admin to check the ebook's edition.
+- Each sentence in the EPUB has an id (`as-N`), which the map's CFIs name. A client reads
+  only the CFIs.
 
 See [From the narration](../bridge/readalong.md#from-the-narration).
 
@@ -2387,6 +2406,8 @@ path, under Sync v2's rule:
 - A save carries `base_version`.
 - A diverged save keeps the further place and answers the other as `other_place`
   (see [the conflict rule](../server/api/reference.md#the-conflict-rule-sync-v2)).
+- A save made on the version of another device's row applies whatever the two clocks say
+  (from 2.8.0). So a client must send only a version it has shown to the reader.
 - `device_name` is the server's, taken from the saving token.
 
 The player mirrors it as `ReadingProgress`, `ReadingProgressInput`,
@@ -2406,7 +2427,10 @@ of the same reading place. It talks to the server's
 [e-reader token](../server/auth-and-security.md#e-reader-tokens), a credential
 valid there and nowhere else. A push is converted from KOReader's XPointer to a CFI
 and saved by the same conflict rule, as device `koreader:<id>` with the token's
-name. A pull converts the place back. The listening place never moves.
+name. A pull converts the place back. The listening place never moves. The server keeps the
+version each copy of the file last saw, and answers nothing to a copy from before the
+ebook was replaced, except that copy's own place
+([An old copy of the ebook](../server/api/reference.md#an-old-copy-of-the-ebook)).
 
 What the player sees, with no change:
 
@@ -2432,8 +2456,8 @@ after the server's away address, else the address the player reaches it at
 (`serverLinkUrl`). A household owner lists and ends a member's tokens on the
 member's card, over
 [`/me/household/members/{id}/reader-tokens`](../server/api/reference.md#get-apiv1mehouseholdmembersidreader-tokens),
-gated on `kosync`; the member routes need no flag of their own. Labelling a
-KOReader place by its `source` is still to come.
+gated on `kosync`; the member routes need no flag of their own. The reader's Jump offer and
+the book page's "Listen from there" name an e-reader by the place's `source`.
 
 ### The reader document
 
@@ -2472,6 +2496,10 @@ The server:
   re-checks the file against the book on every request, and answers
   `404 no_readalong` or `409 readalong_stale` (see
   [`GET /libraries/{id}/readalong`](../server/api/reference.md#get-apiv1librariesidreadalong)).
+- Keeps `Book.readalong` while an ebook is copied over and on a share that doesn't answer
+  (from 2.8.0). No `readalong` means no map, so a player may then drop the map its download
+  keeps. A scan that runs during the copy records no ebook, so `readalong` can still be gone
+  until the next scan.
 
 The player shows its Text panel only for a `ready` map of a book it can read.
 
@@ -2534,13 +2562,19 @@ full seam.
 ### The ack rule
 
 Each span carries `base_version`, the progress version the device last acknowledged
-for the book. The device keeps it in its local mirror as `ack_version`, and reads it
-when the span closes.
+for the book. The device keeps it in its local mirror as `ack_version`. On the web
+each tab sends the version it has seen itself: the one its span opened on, raised only
+by that tab's own acknowledgements, never one another tab acknowledged; a span left
+open by a killed tab goes on the base stored with it
+([What a kill leaves behind](../frontend/playback.md#what-a-kill-leaves-behind)). In the
+app, one process, that is the mirror's version.
 
 The server resolves the place by
 [the conflict rule](../server/api/reference.md#the-conflict-rule-sync-v2). An event
 made without seeing the stored row is `diverged`. The server keeps the further place
-and offers the other.
+and offers the other. From 2.8.0 a span that has seen another device's row applies whatever
+the two clocks say. It must also have ended late enough to have seen it
+([How a batch is applied](../server/api/reference.md#how-a-batch-is-applied)).
 
 When the player acknowledges a row is listed in
 [the mirror's Sync v2 fields](../frontend/state-and-data.md#progress-sync-srcplaybackprogress-syncts).

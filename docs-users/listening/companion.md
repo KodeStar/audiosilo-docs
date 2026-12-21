@@ -12,7 +12,7 @@ The companion is a set of tabs about the book you're playing, inside the [full p
 
 ![The full player on a computer, with the companion column on the right](/img/screenshots/web-player/player.png)
 
-On a computer it's a column beside the player. On a tablet it's under the controls. On a phone, the chips under the controls open it as a sheet. It reopens on the tab you used last.
+On a computer it's a column beside the player. On a tablet it's under the controls. On a phone, the chips under the controls open it as a sheet. It opens on the first tab with something to show, such as **Chapters** for a book with no characters or recaps. Once you pick a tab, it reopens on that one.
 
 ## Who's who and Story so far
 
@@ -62,9 +62,7 @@ It says the book has no ebook and offers **Make read-along**.
 
 ![The Make read-along confirmation over the Text tab, for a book with no ebook](/img/screenshots/web-player/readalong-narration-dialog.png)
 
-The confirmation says the Bridge writes the ebook from the audio. Under **Transcription**,
-it says **None: it uses the transcript it kept**, with the date the Bridge deletes that
-transcript, or **Transcribes again** with how long that can take.
+The confirmation says the Bridge writes the ebook from the audio. Under **Transcription**, it says whether the Bridge kept the book's transcript, and until when. If it didn't, it says how long transcribing can take.
 
 The tab shows only once the server says the book can have one. It needs your server on
 version 2.8.0 or later, Bridge 0.8.0 or later and, on a phone or tablet, the app on 2.8.0
