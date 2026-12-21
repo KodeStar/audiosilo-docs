@@ -249,7 +249,8 @@ these media routes accept the session token **either** as the bearer header
 - `GET /libraries/{id}/stream`;
 - `GET /libraries/{id}/meta/cover`, a community cover (`meta_covers`);
 - `GET /me/upcoming/cover`, an upcoming release's cover (`upcoming_covers`);
-- `GET /meta/portrait`, a person's portrait (`person_portraits`).
+- `GET /meta/portrait`, a person's portrait (`person_portraits`);
+- `GET /podcasts/discovery/artwork`, a podcast search result's artwork (`podcast_discovery`).
 
 The query fallback is deliberately confined to these routes and the
 calendar feed, whose `?token=` is a **feed** token, never a session token. A
@@ -257,7 +258,7 @@ token in a query string can leak into access logs and `Referer` headers, so no
 other route accepts it. Native clients should keep using the header even for
 media. The guards are all `mediaAuth` in `internal/api/middleware.go`:
 `requireBookMediaAuth` for cover and stream, `requireMediaAuth` for the two
-community covers and the portrait, and `requireFeedAuth` for the feed.
+community covers, the portrait and the discovery artwork, and `requireFeedAuth` for the feed.
 
 A book's **ebook** ([`GET /libraries/{id}/ebook`](reference.md#get-apiv1librariesidebook),
 capability `ebooks`) is deliberately not one of them. It takes the header only,

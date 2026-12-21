@@ -343,14 +343,16 @@ monogram, and over it, in the same shape (a circle for an author, a rounded squa
 with radius `0.28 * size` for a narrator), the person's illustrated portrait when the
 server has one (capability `person_portraits`).
 
-- `usePersonPortraits(cid)` reads `GET /people/portraits` once per connection and
+- `usePersonPortraits(cid)` reads `GET /people/portraits` once per connection (fresh
+  for an hour, shared by every portrait on screen) and
   looks a person up by exact name **and** role (`portraitLookup`). A name linked only
   as a narrator draws an author's monogram: a wrong face is worse than a monogram.
 - The style is the listener's `portraitStyle` (Settings > Appearance > Portraits).
   `portraitStyles` tries the chosen style first, then the others in the order
   painted, engraved, flat, keeping those the person has. An image that fails to load
   moves to the next, and after the last the monogram shows. Failed URLs are
-  remembered for the session (`failedImages`, shared with `BookCover`).
+  remembered until the next reconnect, in a `failedImages` set of their own
+  (`failedPortraits`, as `BookCover` keeps one for covers).
 - **Initials** mounts no illustrated portrait, so it makes no request at all.
 - The image is `client.portraitUrl`, from the server only: the smallest of 160, 320
   or 640 that covers `size` times the pixel ratio (`portraitSizeFor`). A story card

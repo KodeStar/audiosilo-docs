@@ -3767,7 +3767,7 @@ stored for a person some name links to, in that style, and only while that URL i
 an `https` URL on `assets.fanart.tv` with a `/people/<style>/` path. Anything else
 is `404 no such portrait` before the server fetches anything, and the fetch's
 redirects must stay on that host. Then it is
-[`/meta/cover`](#get-apiv1librariesidmetacover)'s tail: the same guarded fetch,
+[`/meta/cover`](#get-apiv1librariesidmetacover)'s tail through a fetcher of its own: the same fetch slots,
 re-encoded JPEG, thumbnail cache and one-minute failure memory. `ETag` is
 `"portrait-<size>-<rev>-<v>"`, where `v` is the style's version, with
 `Cache-Control: private, max-age=86400`; a match is a `304` without a fetch.
@@ -3778,7 +3778,7 @@ re-encoded JPEG, thumbnail cache and one-minute failure memory. `ETag` is
 | `304` | `If-None-Match` matched |
 | `400` | `person is required`; `invalid person` (over 200 bytes, or control characters); `size must be one of [96 160 320 640]` |
 | `401` | missing/invalid token |
-| `404` | `no such portrait` for an unknown style, a person no name links to, or a style the person has no portrait in. `no cover` when the image is too large or cannot be decoded. `metadata lookup not enabled` (`person_portraits` false) |
+| `404` | `no such portrait` for an unknown style, a person no name links to, or a style the person has no portrait in. `no cover` when the image is too large or cannot be decoded, or its fetch was redirected off `assets.fanart.tv` (or to `http`). `metadata lookup not enabled` (`person_portraits` false) |
 | `500` | `could not load the portrait` |
 | `502` | `code: "cover_unavailable"`: the image couldn't be fetched, or its fetch failed less than a minute ago |
 
