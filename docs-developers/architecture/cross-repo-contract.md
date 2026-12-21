@@ -245,8 +245,9 @@ param on every platform.
 `bearerToken(r, true)`, all through `mediaAuth`:
 
 - The cover and stream routes (`requireBookMediaAuth`, which also takes a cast token).
-- The two community cover routes, `/meta/cover` and `/me/upcoming/cover`
-  (`requireMediaAuth`).
+- The community image routes, `/meta/cover`, `/me/upcoming/cover` and
+  `/meta/portrait` (`requireMediaAuth`; the full list is the wrapper table in
+  [Auth and security](../server/auth-and-security.md)).
 - The calendar feed, `/me/upcoming/releases.ics` (`requireFeedAuth`), which takes a
   `feed` token only.
 
@@ -1171,36 +1172,22 @@ With metadata on, the server, not listeners' devices, contacts the cover hosts. 
 
 `person_portraits` tracks `metadata`. Both routes are experimental (from 2.8.0).
 
-- The server's `internal/metapeople` job links each name in the books' Author and
-  Narrator credits to a community person, in that role only. It reads the work's
-  authors and its recordings' narrators from the community metadata and matches
-  names exactly after `names.MatchKey`. A name two people answer to in a role links
-  to neither: a wrong face is worse than a monogram. It reads each linked person's
-  portraits (`people/{id}?limit=1`) weekly.
-- `GET /people/portraits` (session) lists the linked names in the caller's books, one
-  entry per name and role: `{name, role, person_id, portraits: {painted?, engraved?,
-  flat?}}`, each style a content version. The wire golden is
+- The server's [`internal/metapeople`](../server/overview.md#internalmetapeople) job
+  links each name in the books' Author and Narrator credits to a community person,
+  **in that role only**.
+- [`GET /people/portraits`](../server/api/reference.md#get-apiv1peopleportraits)
+  (session) lists the linked names in the caller's books, one entry per name and
+  role, each style a content version, never a URL. The wire golden is
   `testdata/wire/people-portraits.json`.
-- `GET /meta/portrait?person=&style=&size=[&v=]` (media auth) serves only a stored
-  URL that passes `model.ParsePortraitURL` (https, host `assets.fanart.tv`, path
-  `/people/<style>/`). Anything else is `404 no such portrait` before any fetch, and
-  redirects stay on that host. It is the community covers' thumbnail path:
-  `502 cover_unavailable` for a minute after a failed fetch, `ETag`
-  `"portrait-<size>-<rev>-<v>"`, `private, max-age=86400`.
+- [`GET /meta/portrait`](../server/api/reference.md#get-apiv1metaportrait) (media
+  auth) serves only a stored URL that passes `model.ParsePortraitURL` (https, host
+  `assets.fanart.tv`). Anything else is a `404` before any fetch.
 
-On the frontend:
+On the frontend: `Capabilities.person_portraits`, `client.personPortraits()`,
+`client.portraitUrl(id, style, { size, version })`, and the lookup by name **and**
+role (see [Person portraits](../frontend/library-and-browse.md#person-portraits)).
 
-- `Capabilities.person_portraits`, `client.personPortraits()` and
-  `client.portraitUrl(id, style, { size, version })`.
-- `usePersonPortraits(cid)` reads the list only while the flag is on, and is looked
-  up by name **and** role.
-- `Portrait` draws an author's or narrator's portrait over the monogram in the
-  listener's chosen style (Settings > Appearance > Portraits, default Painted). It
-  tries the chosen style first, then the others in the order painted, engraved,
-  flat, then the monogram. Initials makes no request.
-
-A listener's device never contacts fanart.tv, and the player never sees a fanart.tv
-URL.
+A listener's device never contacts fanart.tv.
 
 ### Mirror mode
 

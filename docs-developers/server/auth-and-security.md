@@ -568,7 +568,7 @@ The wrappers live in `internal/api/middleware.go`:
 | Wrapper | Accepts | Used on |
 |---|---|---|
 | `requireAuth` | A **session token or an API key**, from the `Authorization` header only (`ResolveRequest(secret, presence, KindSession, KindAPI)`) | Routes that take a session or an API key, including a book's ebook (`GET /libraries/{id}/ebook`) |
-| `requireMediaAuth` | The same, plus `?token=` as a query parameter | **Only** the media GETs `/meta/cover` (a community cover), `/me/upcoming/cover` (an upcoming release's cover) and `/podcasts/discovery/artwork` (a search result's artwork) |
+| `requireMediaAuth` | The same, plus `?token=` as a query parameter | **Only** the media GETs `/meta/cover` (a community cover), `/me/upcoming/cover` (an upcoming release's cover), `/meta/portrait` (a person's portrait) and `/podcasts/discovery/artwork` (a search result's artwork) |
 | `requireBookMediaAuth` | `requireMediaAuth`, whose one token lookup also accepts a [cast token](#cast-tokens) (`ResolveCastRequest`, then `castOwnBook`) | Only a book's own `/cover` and `/stream` |
 | `requireFeedAuth` | The same sequence, accepting **only** a [calendar feed token](#calendar-feed-tokens), in the header or as `?token=` | Only `GET /me/upcoming/releases.ics` |
 | `requireReaderAuth` | `requireAuth`'s sequence (`limitedBy`), accepting **only** an [e-reader token](#e-reader-tokens), from `x-auth-user` and `x-auth-key`, with KOReader's `401` body | The `/kosync` routes, except the public `POST /kosync/users/create` |

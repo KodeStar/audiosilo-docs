@@ -3686,10 +3686,10 @@ is no book here either, so positions are the work's own, beside their `position_
 ### `GET /api/v1/people/portraits`
 
 *Session.* **Experimental** (from 2.8.0; see [route tiers](stability.md#route-tiers)):
-the shape can change in any release. The authors and narrators in the caller's books
-that have an illustrated portrait in the community catalogue. The portraits are the
-fanart.tv illustrations the community metadata lists for a person, in up to three
-styles: `painted`, `engraved` and `flat`. Gated by the `person_portraits`
+the shape can change in any release. Lists the authors and narrators in the caller's
+books that have an illustrated portrait in the community metadata: the fanart.tv
+illustrations it lists for a person, in up to three styles, `painted`, `engraved` and
+`flat`. Gated by the `person_portraits`
 [capability](#get-apiv1server), which follows `metadata`: when it is false the route
 returns 404.
 
@@ -3765,21 +3765,12 @@ books.
 The route is not an image proxy. It serves only a portrait URL the server's job
 stored for a person some name links to, in that style, and only while that URL is
 an `https` URL on `assets.fanart.tv` with a `/people/<style>/` path. Anything else
-is `404 no such portrait` before the server fetches anything. The fetch stays on
-that host, its redirects included, and keeps the other guards of
-[`/meta/cover`](#get-apiv1librariesidmetacover): public addresses only and 15
-seconds.
-
-Response `200`: `image/jpeg`, the image decoded and re-encoded within `size` x
-`size` pixels (never scaled up), as on `/meta/cover`.
-
-- Thumbnails come from the same in-memory thumbnail cache as community covers.
-  Requests for the same thumbnail at once share one fetch.
-- `ETag` is `"portrait-<size>-<rev>-<v>"`, where `v` is the style's version, and
-  `Cache-Control` is `private, max-age=86400`. A matching `If-None-Match` is a
-  `304` without the image being fetched.
-- A failed fetch is remembered for 1 minute: until then the same portrait is
-  answered `502 cover_unavailable` straight away.
+is `404 no such portrait` before the server fetches anything, and the fetch's
+redirects must stay on that host. Then it is
+[`/meta/cover`](#get-apiv1librariesidmetacover)'s tail: the same guarded fetch,
+re-encoded JPEG, thumbnail cache and one-minute failure memory. `ETag` is
+`"portrait-<size>-<rev>-<v>"`, where `v` is the style's version, with
+`Cache-Control: private, max-age=86400`; a match is a `304` without a fetch.
 
 | Status | Meaning |
 |---|---|

@@ -63,7 +63,7 @@ Choose **Light**, **Dark**, or **System** to follow your device. On a tablet or 
 
 **Portraits** sets how authors and narrators are pictured. Choose **Painted**, **Engraved** or **Flat** for an illustration, or **Initials** for just their initials. Painted is the default.
 
-The illustrations come from the community database, through your server. A person has one only when an admin has [community metadata](../admin/server.md#community-metadata) turned on and the server has found that person. When your style is missing for someone, the app shows another style, then their initials.
+A person has an illustration only when an admin has turned on [community metadata](../admin/server.md#community-metadata) and your server has found that person. If your style is missing for someone, the app shows another style, then their initials.
 
 ## Language
 

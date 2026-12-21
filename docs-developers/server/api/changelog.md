@@ -66,12 +66,11 @@ Additions:
   how many episodes the last successful check added, `null` before one. See [Podcast read routes](reference.md#podcast-read-routes).
 - **Portraits of authors and narrators.** Capability `person_portraits`, the
   same as `metadata` (`false`, not absent, while it is off). It gates two
-  experimental routes, whose shape can still change in any release:
-  [`GET /people/portraits`](reference.md#get-apiv1peopleportraits), the names in
-  the caller's books that link to a community person with an illustrated
-  portrait, one entry per name and role, and
-  [`GET /meta/portrait`](reference.md#get-apiv1metaportrait), a portrait as a
-  JPEG thumbnail from the server, with media auth (`?token=` works).
+  experimental routes, whose shape can still change in any release.
+  [`GET /people/portraits`](reference.md#get-apiv1peopleportraits) lists the
+  names in the caller's books that have a portrait, one entry per name and role.
+  [`GET /meta/portrait`](reference.md#get-apiv1metaportrait) serves one as a JPEG
+  thumbnail, with media auth (`?token=` works).
 
 Changes to existing routes:
 

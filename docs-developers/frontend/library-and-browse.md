@@ -338,8 +338,7 @@ Where each one goes is
 ### Person portraits
 
 `Portrait` (`src/components/series/portrait.tsx`) is every author's and narrator's
-picture: the Authors and Narrators grids, the person page, person chips, search and
-the command palette, Your listening and the Year in listening cards. It draws the
+picture, wherever one shows. It draws the
 monogram, and over it, in the same shape (a circle for an author, a rounded square
 with radius `0.28 * size` for a narrator), the person's illustrated portrait when the
 server has one (capability `person_portraits`).
