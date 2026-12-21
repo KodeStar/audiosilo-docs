@@ -1276,7 +1276,8 @@ A span runs from where playing began to where it ended. It carries:
 - why it began (`start`);
 - the version this device has acknowledged for the book (`base_version`), read when
   the span closes. `baseAtClose` takes the higher of the one it opened with and the
-  one now.
+  one now. A span left open by a killed tab or app is sent with the base kept with it
+  instead (see below).
 
 A span's life:
 
@@ -1974,6 +1975,15 @@ failed would lose the recovered place.
 
 On the web it also runs for a span another tab left behind, dated when that tab
 kept it.
+
+A recovered span goes on the `base_version` stored with it, never on the version
+acknowledged when it is recovered (`closeLeftBehind`, fe#689). Each 5 s keep stores the
+base its own tab has seen (`keptBase`): the one the span opened on, raised only by what
+that tab acknowledged since (`acked-here.ts`). A version another tab acknowledged while
+it played, such as one resuming from an old app's newer place, is one the span never
+saw: sent with it, the server would take the span as made after that place and replace
+it. With the stored base the server sees a diverged span, keeps the further place and
+offers the other. A span an older build stored goes on the base it was stored with.
 
 ##### On the web the recovery can wait 30 s
 

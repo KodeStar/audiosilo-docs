@@ -2563,7 +2563,9 @@ full seam.
 
 Each span carries `base_version`, the progress version the device last acknowledged
 for the book. The device keeps it in its local mirror as `ack_version`, and reads it
-when the span closes.
+when the span closes. A span left open by a killed tab or app is sent with the base
+stored with it, the one its own tab had seen, not one another tab acknowledged later
+([What a kill leaves behind](../frontend/playback.md#what-a-kill-leaves-behind)).
 
 The server resolves the place by
 [the conflict rule](../server/api/reference.md#the-conflict-rule-sync-v2). An event
