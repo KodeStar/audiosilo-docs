@@ -293,6 +293,13 @@ is a JPEG thumbnail of a community `cover_url` that the server fetched. The web
 player's CSP stays `img-src 'self' data: blob:`, so the web player never contacts a
 cover host. See [seam 13](#13-community-metadata-a-three-repo-seam).
 
+### Person portraits
+
+`GET /meta/portrait?person=&style=&size=` (capability `person_portraits`) is the same
+kind of thumbnail for a person's illustrated portrait, on the same media-auth path. It
+serves only a portrait the server's job stored for a linked person. See
+[Person portraits](#person-portraits-through-the-server).
+
 ### Upcoming covers
 
 `GET /me/upcoming/cover?work=&size=` (capability `upcoming_covers`) is the same kind
@@ -655,8 +662,9 @@ By what decides their value, the flags are:
   `false`; the kinds are a top-level `renditions` list, seam 5).
 - **Always true:** `admin_ui`, `api_keys` (the server accepts user-minted API keys)
   and `export`.
-- **The runtime metadata switch:** `metadata`, `meta_bundle`, `meta_covers` and
-  `other_recordings` (each `false`, not absent, while it is off).
+- **The runtime metadata switch:** `metadata`, `meta_bundle`, `meta_covers`,
+  `other_recordings` and `person_portraits` (each `false`, not absent, while it is
+  off).
 - **Always true on a server that has them:** `browse_people`, `cover_sizes`,
   `next_book` and every flag added after it, including `household` and `cast`
   ([seam 14](#14-listening-in-the-house-and-casting)), `household_members`
@@ -1158,6 +1166,41 @@ On the frontend:
 
 With metadata on, the server, not listeners' devices, contacts the cover hosts. See
 [`/meta/cover`](../server/api/reference.md#get-apiv1librariesidmetacover).
+
+### Person portraits through the server
+
+`person_portraits` tracks `metadata`. Both routes are experimental (from 2.8.0).
+
+- The server's `internal/metapeople` job links each name in the books' Author and
+  Narrator credits to a community person, in that role only. It reads the work's
+  authors and its recordings' narrators from the community metadata and matches
+  names exactly after `names.MatchKey`. A name two people answer to in a role links
+  to neither: a wrong face is worse than a monogram. It reads each linked person's
+  portraits (`people/{id}?limit=1`) weekly.
+- `GET /people/portraits` (session) lists the linked names in the caller's books, one
+  entry per name and role: `{name, role, person_id, portraits: {painted?, engraved?,
+  flat?}}`, each style a content version. The wire golden is
+  `testdata/wire/people-portraits.json`.
+- `GET /meta/portrait?person=&style=&size=[&v=]` (media auth) serves only a stored
+  URL that passes `model.ParsePortraitURL` (https, host `assets.fanart.tv`, path
+  `/people/<style>/`). Anything else is `404 no such portrait` before any fetch, and
+  redirects stay on that host. It is the community covers' thumbnail path:
+  `502 cover_unavailable` for a minute after a failed fetch, `ETag`
+  `"portrait-<size>-<rev>-<v>"`, `private, max-age=86400`.
+
+On the frontend:
+
+- `Capabilities.person_portraits`, `client.personPortraits()` and
+  `client.portraitUrl(id, style, { size, version })`.
+- `usePersonPortraits(cid)` reads the list only while the flag is on, and is looked
+  up by name **and** role.
+- `Portrait` draws an author's or narrator's portrait over the monogram in the
+  listener's chosen style (Settings > Appearance > Portraits, default Painted). It
+  tries the chosen style first, then the others in the order painted, engraved,
+  flat, then the monogram. Initials makes no request.
+
+A listener's device never contacts fanart.tv, and the player never sees a fanart.tv
+URL.
 
 ### Mirror mode
 

@@ -680,6 +680,7 @@ didn't answer, and draw no "couldn't load" card when every failure is one.
 | `nextBook(lib, path)` | `useNextBook(lib, path, enabled?, connectionId?)` | `next_book` | `GET /libraries/{id}/next` (`NextBook`) |
 | `bookMeta(lib, path, signal, { includePrevious, hideSpoilers })` | `useBookMeta(lib, path, enabled, opts?)` | `meta_bundle` (the caller checks it; the hook gates only on `enabled`) | `GET /libraries/{id}/meta?include=previous&spoilers=hide` |
 | `coverUrl(lib, path, { size, version })` | - | `cover_sizes` for `size` | `GET /libraries/{id}/cover?size=&v=` |
+| `personPortraits()` / `portraitUrl(id, style, { size, version })` | `usePersonPortraits(cid)` (1 h fresh, `retryOnMount: false`; a name and role lookup, `portrait-lookup.ts`) | `person_portraits` | `GET /people/portraits`, `GET /meta/portrait?person=&style=&size=&v=` (see [Person portraits](library-and-browse.md#person-portraits)) |
 | `communityCoverUrl(lib, path, coverUrl, { size })` | `useCommunityCover(cid, lib, path)` (a resolver, not a query) | `meta_covers` | `GET /libraries/{id}/meta/cover?path=&url=&size=` (see [Community covers](#community-covers-clientcommunitycoverurl)) |
 | `readalong(lib, path)` | `useReadalong(lib, path, { enabled, generatedAt }, connectionId?)`, behind `useBookReadalong` | `readalong` | `GET /libraries/{id}/readalong` (the map, checked span by span into a `CheckedReadalongMap`; see [Read-along](#read-along-usereadalong-and-usebookreadalong)) |
 | `readingProgress(lib, path)` | `useServerReadingProgress(lib, path, connectionId, enabled)`, the book page's [Listen from where you read](book-page.md#listen-from-where-you-read) | `ebooks` | `GET /libraries/{id}/reading-progress` (the server's row alone, 30 s fresh; key `qk.readingProgress`, which this device's reader saves also write) |
@@ -2006,6 +2007,11 @@ sleep timer's settings:
   stored value that isn't one of these as off (see
   [Offline](offline.md#keep-the-next-books-ready-keep-aheadts--keep-ahead-controllerts)).
 - `autoDeleteFinished` (on).
+
+`portraitStyle` (`'painted' | 'engraved' | 'flat' | 'initials'`, default
+`'painted'`) is how authors and narrators are pictured (see
+[Person portraits](library-and-browse.md#person-portraits)). A stored value that
+isn't one of these reads as `'painted'`.
 
 The stored document carries a schema `version` (`SETTINGS_VERSION`). A document
 without one is version 0. Every save writes the version, and hydrate drops it

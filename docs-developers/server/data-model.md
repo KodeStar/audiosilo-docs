@@ -2153,6 +2153,32 @@ The calendar feed adds no table. Its secret is a `tokens` row of kind `feed`
 (above, `0060`), and the calendar and the Upcoming covers are read from these
 tables at the request.
 
+### Person portraits
+
+*(0107)* These tables hold what the person portraits job (`internal/metapeople`,
+`catalog/personportraits.go`) works out for
+[`GET /people/portraits`](api/reference.md#get-apiv1peopleportraits) and
+[`GET /meta/portrait`](api/reference.md#get-apiv1metaportrait). Every table is
+**derived**: the next run rebuilds it from the books and the community metadata.
+They are keyed by a name or a community id, not by a book or a user, so no book
+move or user purge touches them. They are written through the user-state path, and
+a write that changes a link or a portrait moves the content generation.
+
+- **`person_links`**: a credited name in a role and the one community person it
+  is. Primary key `(name_key, role)`: `name_key` is the name's `names.MatchKey`,
+  `role` is `author` or `narrator`. Also `person_id` (index
+  `idx_person_links_person`) and `books`, how many books' credits named it in that
+  role. A name two people answer to in a role has no row.
+- **`meta_person_portraits`**: a linked person's portrait URL per style (`flat`,
+  `painted`, `engraved`, `''` for none; each already held to
+  `model.ParsePortraitURL`) and `fetched_at` (unix milliseconds), so it is read
+  again weekly. A person with no portrait keeps an all-`''` row for that clock.
+  Rows of people no name links to any more are removed.
+- **`meta_work_people`**: a community work's people as the job last read them
+  (`work_id` primary key, `people` JSON of its authors and its recordings'
+  narrators, `''` for a work the catalogue no longer has, `fetched_at`), read again
+  weekly.
+
 ### KOReader sync
 
 [KOReader sync](api/reference.md#koreader-sync-kosync) (2.8.0) keeps the place
@@ -2882,6 +2908,7 @@ The migration history so far:
 | 0104 | `upcoming_held` | [`upcoming_held`](#upcoming-releases), the works a book holds by its title or position (`library_id` `ON DELETE CASCADE`, no FK to `books`, index `idx_upcoming_held_work`). Derived: empty after the upgrade, the next upcoming run fills it. No data moves |
 | 0105 | `podcast_new_episodes` | Adds `podcast_feed_state.last_new_episodes` (`INTEGER`, `NULL` by default), how many episodes a feed's last successful check added (see [Podcasts](#podcasts)). No backfill: `NULL` until a feed's next successful check |
 | 0106 | `token_accepts` | Adds `tokens.client_accepts` and `tokens.client_accepts_build` (`TEXT`, `''` by default), the content kinds a token's app last listed and the build that listed them (see [Accounts & credentials](#accounts--credentials)). No data moves |
+| 0107 | `person_portraits` | [`person_links`, `meta_person_portraits` and `meta_work_people`](#person-portraits), the person portraits job's derived tables (index `idx_person_links_person`). Empty after the upgrade: the job's first run fills them. No data moves |
 
 `server_state.progress_feed` identifies the Audible progress feed. A restore renews this ID before
 clients can page it. The separate data-folder mark detects a database restored behind the last
