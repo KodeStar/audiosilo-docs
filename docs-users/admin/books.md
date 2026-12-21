@@ -72,6 +72,13 @@ how many other books are in your series, and that ticking it moves this book
 to the community's series on its own. If the console can't count them, the
 row starts unticked too and the note says so.
 
+When your title is another title the community lists for the same book, such
+as "Harry Potter and the Sorcerer's Stone" for "Harry Potter and the
+Philosopher's Stone", the **Title** row starts unticked. Fills and
+**Match automatically** keep your title too. A title followed only by "Full-Cast
+Edition", "Full-Cast Edition Dolby Atmos" or "Unabridged" still counts. Tick the
+row to use the community's title instead.
+
 On a phone, each field is a block of its own: the tick and the field's name,
 then your value under **On your server**, then the community's.
 

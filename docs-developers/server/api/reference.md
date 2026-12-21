@@ -9801,6 +9801,16 @@ different part. If only the styling differs, Fill uses the community title
 only when the file title is all uppercase or all lowercase. See the
 [before and after examples](/users/admin/health#tidied-titles).
 
+**Alternate titles.** A work's `alternate_titles` (from the work's record in
+audiosilo-meta) ride on the match candidate and the proposal
+(`alternate_titles`, omitted when empty). When the book's title is one of them,
+word for word as `titleWords` reads it, or one of them followed only by "full
+cast edition", "full cast edition dolby atmos" or "unabridged"
+(`matchrun.isAlternateTitle`), no scope writes the title: the dialog's
+default leaves it unticked, and Fill skips the title tidy. A longer title, such
+as a sequel that starts with an alternate title, is not kept. The community
+title stays in `values`, so the dialog still offers it.
+
 The rules an apply follows:
 
 - Under every scope, a field an admin **edited** (`source: "edited"`) is never
