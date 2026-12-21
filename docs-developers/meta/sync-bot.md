@@ -104,7 +104,9 @@ instead, and nothing in it widens these rules.
   pull request GitHub opened without the service hearing back is found again
   (see [A pull request opened without an answer](#a-pull-request-opened-without-an-answer)).
 - **Coming-soon (preorder) titles are included**, imported with their announced
-  release date.
+  release date. A preorder whose listing names no narrator yet is imported
+  without narrators, and they are filled in once a listing of the same ASIN
+  names them.
 - **Every record it writes carries the typed `libex-import` provenance**, so the
   whole source stays retractable in one act. The trust tiers rank these records
   exactly as any other bulk-mirror record. The first user-library import, or Add
@@ -116,8 +118,19 @@ instead, and nothing in it widens these rules.
 
 Alongside the new works it runs `metaimport libex --enrich` over the touched
 series' existing members. Enrichment fills only absent facts (a missing cover or
-chapter table, a year-only release date refined to the stated day) and never
+chapter table, a year-only release date refined to the stated day, the
+narrators of a preorder imported before its cast was named) and never
 overwrites a recorded value.
+
+The **post-release refresh** re-reads a recording imported from a preorder
+listing from libex's mirror. While the recording is upcoming it is read once a
+week, and its row is written when the listing moved the release date or, for a
+recording with no narrators, names a narrator now. After the release it is read
+2 and 14 days on, and the released listing's runtime, cover, chapters and date
+replace the preorder's, and its narrators fill a recording that has none. A filled recording
+keeps its `unknown-narrator-<year>` id, since a recording is never renamed. The
+pull request says what was refreshed, moved and filled, and one that did nothing
+else is titled by it.
 
 ## The daily cycle
 
@@ -346,9 +359,11 @@ one of them keeps the copy out too. A memo entry from before the service kept
 the recording holds against every recording until it expires.
 
 A refusal memo entry lasts 45 days. `missing-narrator` and
-`credit-cast-placeholder` last 72 hours instead, since both are usually a
-preorder whose narrator or cast is announced later (a placeholder narrator is a
-cast not booked yet). The selector also writes `credit-cast-placeholder` for a
+`credit-cast-placeholder` last 72 hours instead, since a listing's narrator or
+cast is often named late (a placeholder narrator is a cast not booked yet). A
+preorder is no longer refused for a missing or placeholder narrator, since it is
+imported without narrators, so these codes now come mostly from released
+listings. The selector also writes `credit-cast-placeholder` for a
 placeholder author, which the copies run does not check. The code can't tell
 the two apart, so that copy waits out the 72 hours too. A refusal with no
 recorded reason lasts 7 days.
