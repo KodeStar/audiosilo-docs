@@ -109,7 +109,7 @@ A rescan never touches your files. Listening progress and bookmarks survive
 rescans, and follow a book when you move or rename its folder.
 
 :::tip[Faster scans]
-With ffmpeg 7.1 or 8.1, which the official Docker images have, the server
+With ffmpeg 7.1, 8.1 or 9.1, which the official Docker images have, the server
 reads most files itself, so a first scan finishes much sooner (see
 [ffmpeg and ffprobe](../getting-started/install-binary.md#ffmpeg-and-ffprobe)).
 On a slow disk or busy network share you can make scans do fewer things at

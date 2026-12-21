@@ -320,7 +320,8 @@ answers, with and without ffprobe installed:
   `metaflac`. Regenerating rewrites every fixture, since encoders differ by
   version. Commit the files and the goldens together, and review the goldens'
   diff.
-- **Goldens.** `golden-<release>.json` (`golden-7.1.json`, `golden-8.1.json`)
+- **Goldens.** `golden-<release>.json` (`golden-7.1.json`, `golden-8.1.json`,
+  `golden-9.1.json`)
   is a known release's normalised answer for every fixture, written by
   `cmd/probediff -golden`. The script writes one for the local ffprobe and,
   through docker, one for the Docker image's. `probe_golden_test.go` checks the
@@ -334,7 +335,12 @@ answers, with and without ffprobe installed:
   with one of a release the probe has no rules for. When `AUDIOSILO_PROBE_LIVE`
   is set, either case is a failure instead. The `probe-drift` workflow sets it.
 - **Adding a release.** Add its rules where they differ, its golden and a
-  `knownRules` entry. The live test and the CI job then cover it.
+  `knownRules` entry. The live test and the CI job then cover it. A new
+  release's golden doesn't need new fixtures: with a `knownRules` entry in
+  place, `go run ./cmd/probediff -golden internal/metadata/testdata/probe`
+  writes it from the existing ones, and fails on any fixture the probe answers
+  differently. Regenerating the fixtures would leave the older releases'
+  goldens behind. 9.1 was added this way and follows 8.1's rules.
 - **Stand-in ffprobe scripts.** A test whose ffprobe is a script on *valid*
   files (to fake a rejection or a time-out) would otherwise be answered by the
   probe and never run the script. Such a test calls

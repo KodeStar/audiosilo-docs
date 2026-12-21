@@ -72,7 +72,7 @@ library's root and default view.
 | Flag | Default | Meaning |
 |---|---|---|
 | `--data` | `./data` | Data directory: config, SQLite database, generated certs, downloaded tools, the Matroska remux cache (`cache/remux/`), the watch rendition cache (`cache/renditions/watch/`) |
-| `--ffprobe` | `ffprobe` | Path to ffprobe (durations, chapters, codec detection). With FFmpeg 7.1 or 8.1 the scanner reads most files in-process by that release's rules and runs ffprobe only for the rest. With any other release ffprobe reads every file (see [The in-process probe](scanner.md#the-in-process-probe)). **`""` disables it.** The in-process probe still runs, by FFmpeg 8.1's rules, so most files keep their duration, codec and chapters. A file the probe is unsure of gets none: its `codec` is empty, so `direct_playable` defaults to true (see [With no ffprobe](scanner.md#with-no-ffprobe)) |
+| `--ffprobe` | `ffprobe` | Path to ffprobe (durations, chapters, codec detection). With FFmpeg 7.1, 8.1 or 9.1 the scanner reads most files in-process by that release's rules and runs ffprobe only for the rest. With any other release ffprobe reads every file (see [The in-process probe](scanner.md#the-in-process-probe)). **`""` disables it.** The in-process probe still runs, by FFmpeg 8.1's rules, so most files keep their duration, codec and chapters. A file the probe is unsure of gets none: its `codec` is empty, so `direct_playable` defaults to true (see [With no ffprobe](scanner.md#with-no-ffprobe)) |
 | `--ffmpeg` | `ffmpeg` | Path to ffmpeg for on-the-fly transcoding, the MP3-in-Matroska remux and the watch renditions. **`""` disables it.** Then `?transcode=1` returns 503 and the `transcode` capability reports false. An `.mka` is served as stored (no remux, `direct_playable: false`). The `renditions` capability is false, and `rendition=` answers `404 rendition_unavailable` |
 | `--setup` | `false` | First-run **setup page**. Instead of auto-creating the admin and printing credentials once, the server mints a one-time token and enables the guarded `/setup` page, where the admin's username and password are chosen in the browser (see [Built-in web UI](web-ui.md#first-run-setup-page-setup)). Either way, the admin console's [first-run setup flow](web-ui.md#the-first-run-setup-flow) then adds the books folder and the rest on the first `/admin` visit |
 
@@ -1504,7 +1504,7 @@ download yields both tools. On macOS each tool is its own zip.
   - The macOS download is the same 8.1 branch, so the probe runs with it too.
     Before 2.8.0 the macOS source was evermeet.cx, whose download API now
     answers `410`. A Mac that cached an evermeet download keeps it, and the
-    probe runs with that copy only while its release is 7.1 or 8.1.
+    probe runs with that copy only while its release is 7.1, 8.1 or 9.1.
   - A local ffprobe of a known release, found first, avoids both.
   - If the pinned 8.1 asset is gone (a 404) in the foreground download, with no
     tools cached, the launcher falls back to BtbN's master build. The tools work,
