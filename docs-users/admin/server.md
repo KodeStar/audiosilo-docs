@@ -161,9 +161,12 @@ What is sent:
   (see [Community chapters](books.md#community-chapters)).
 - **Cover images**: your server downloads them from where the community
   database keeps them. Listeners' devices never contact those hosts.
+- **Portraits**: the server asks the community database who wrote and narrated
+  your books, then downloads those people's illustrations from fanart.tv.
+  Listeners' devices never contact fanart.tv.
 
 Turning the switch **off** stops all of this at once, for everyone. The server
-then never contacts the **Service address** or the cover hosts.
+then never contacts the **Service address**, the cover hosts or fanart.tv.
 
 #### Match new books when they are added {/* #match-new-books-when-they-are-added */}
 
