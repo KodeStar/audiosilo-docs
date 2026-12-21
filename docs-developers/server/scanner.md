@@ -1390,10 +1390,11 @@ Every other format goes to ffprobe.
 The probe follows the configured ffprobe release's rules (`ffRules`). The
 exception is an [MP3 length](#mp3-lengths) measured by counting frames.
 
-- **With 7.1 or 8.1**, the scanner uses the in-process rules for that release
-  (`knownRules`). The releases differ in MP3 gapless durations and in empty
-  UTF-16 ID3 strings. The official and LinuxServer.io images are both Alpine
-  3.24, whose ffprobe is 8.1.3.
+- **With 7.1, 8.1 or 9.1**, the scanner uses the in-process rules for that
+  release (`knownRules`). 7.1 and 8.1 differ in MP3 gapless durations and in
+  empty UTF-16 ID3 strings; 9.1 reads every fixture as 8.1 does. The official
+  image is Alpine 3.25, whose ffprobe is 9.1. The LinuxServer.io image is
+  Alpine 3.24, whose ffprobe is 8.1.3.
 - **With any other release**, the scanner calls ffprobe for each file. It
   still reads tags and can count MP3 frames in-process. If the count succeeds,
   it replaces ffprobe's duration estimate. If ffprobe fails on that file, the
