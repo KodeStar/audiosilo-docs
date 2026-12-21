@@ -133,7 +133,8 @@ After the release it is read 2 and 14 days on. The released listing's runtime,
 cover, chapters and date replace the preorder's, and its narrators fill a
 recording that has none
 ([Preorders without a narrator](./import-format.md#preorders-without-a-narrator)).
-The pull request says what the enrichment refreshed, moved and filled. One
+The pull request says what the enrichment refreshed, moved and filled, and
+which narrators the [copies run](#every-stores-copy-of-a-book) filled. One
 that did nothing else is titled for the refresh.
 
 ## The daily cycle
