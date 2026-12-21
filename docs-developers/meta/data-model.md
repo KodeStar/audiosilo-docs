@@ -125,7 +125,7 @@ a second record.
 |---|---|---|
 | `id` | yes | slug |
 | `work` | yes | parent work slug |
-| `narrators` | yes | array of person slugs, at least one |
+| `narrators` | yes, except on a preorder | array of person slugs, at least one. Left out (never an empty list) only on a **preorder** whose listing names no narrator yet; see [Preorders without a narrator](./import-format.md#preorders-without-a-narrator). `metacheck` lists a recording with none whose release date has come, or that states no release date, as the advisory `released-without-narrators`, never a failure |
 | `abridged` | no | **tri-state**: absence means *unknown*, so importers omit it rather than guess |
 | `language` | yes | |
 | `runtime_min` | no | integer minutes, > 0 |

@@ -104,6 +104,8 @@ These behaviors are worth knowing:
   - the stated runtime, release date, publisher and cover replace the mirror's (a
     stated date never coarsens a recorded one);
   - a stated recording ISBN is appended when no recording carries it yet;
+  - the stated narrators are recorded when the record has none (a preorder
+    catalogued before its narrator was named), and the verdict says so;
   - blank fields keep the mirror's values;
   - genres are added to the work's set;
   - a `user` source citing the form's Sources field is appended, to the work too
@@ -119,7 +121,8 @@ These behaviors are worth knowing:
     release date that is not the same date at another precision;
   - it describes a different book than the record its ASIN names (authors,
     narrators or language), because a mistyped ASIN must not attest somebody
-    else's record;
+    else's record. A record with no narrators conflicts with none: the
+    submission's narrators fill it instead;
   - a submitted ISBN is recorded on a different recording;
   - its ASINs name two different recordings.
 
@@ -431,7 +434,9 @@ Every pull request touching `data/**` is checked twice:
 - **`check.yml` (mechanical, blocking).** It runs these as parallel jobs:
   - `go build`, `go vet` and `go test`;
   - `metacheck`: schema, pack placement and caps, referential integrity,
-    uniqueness, chapter and series rules, LibriVox id rules;
+    uniqueness, chapter and series rules, LibriVox id rules. It also lists
+    advisories, which never fail it, such as `released-without-narrators`: a
+    recording catalogued as a preorder with no narrators whose release has come;
   - `metafmt --check`: canonical JSON and pack invariants.
 
   Its `check` job is [the verdict](#check-is-the-verdict) over all of them. A red
@@ -714,6 +719,14 @@ The identity rules:
 - **Recordings.** A same-work, same-narrator entry whose only new fact is another
   ASIN **merges that ASIN into the existing recording**, guarded by runtime and
   abridged checks, rather than minting a sibling.
+- **Preorders without a narrator.** A row whose release date is after the day of
+  the run (in UTC), that carries an ASIN or a store page and names no narrator,
+  is catalogued with no `narrators` field under the id `unknown-narrator-<year>`. On such a row
+  the libex importer drops a placeholder narrator ("To Be Announced",
+  `credit-cast-placeholder`) instead of refusing the row. A released row with no
+  narrator, or with a placeholder, is still refused. The narrators are filled
+  later, only while the recording has none, and its id is kept. The full rule is
+  in [the import format](./import-format.md#preorders-without-a-narrator).
 - **Series.** A series claim joins a same-named catalogued series only when its
   authors and its language fit that series (see
   [the import format](./import-format.md)). Otherwise the row founds its own
@@ -732,7 +745,7 @@ exclusive planning modes:
 | Mode | Effect |
 |---|---|
 | Default | Creates works and recordings from a selected row set. |
-| `--enrich` | Fills absent facts on ASIN-matched records. |
+| `--enrich` | Fills absent facts on ASIN-matched records, including the narrators of a recording that has none. |
 | `--recordings-only` | Adds alternate narrations to existing works; creates no work or series. |
 | `--relocate` | Moves a cross-language recording to the work its source rows resolve to in its stated language, creating that work when needed. |
 | `--regenerate-genres` | Re-derives catalogued works' `genres` from their own recordings' rows; touches no other field and creates nothing. |
@@ -749,7 +762,10 @@ of the production the catalogued `anchor` ASIN belongs to, as the caller proved
 it. [The series-completion bot](./sync-bot.md#every-stores-copy-of-a-book)
 proves it by SKU group, as libex or Audible's catalogue states it. The import
 merges the row's ASIN onto the anchor's recording and resolves nothing from the
-row's credits or series, so it mints no person, work or series.
+row's credits or series, so it mints no person, work or series. The one exception
+is an anchor recording with no narrators (a preorder catalogued before its
+narrator was named): the row's narrators fill it, creating their people as a
+create run would.
 
 It still refuses a row that does not fit the recording, under these codes:
 

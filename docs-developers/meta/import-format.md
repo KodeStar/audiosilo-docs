@@ -57,15 +57,19 @@ previews in the browser.
 Each entry in `books` is a flat object with these keys (all snake_case). A book
 is imported only if it carries a `title`, at least one author, at least one
 narrator, and a recognized `language`. A book missing any of those **four
-required fields is skipped** with a warning. Every other field is optional;
-**omit a field you cannot verify rather than guessing a value**.
+required fields is skipped** with a warning. The one exception is the narrator
+of a **preorder**, a book with an `asin` whose `release_date` is after the day of
+the import run (in UTC). Its listing often names no narrator yet, so it is
+imported without one (see
+[Preorders without a narrator](#preorders-without-a-narrator)). Every other field
+is optional; **omit a field you cannot verify rather than guessing a value**.
 
 | Key | Type | Notes |
 |---|---|---|
 | `title` | string | **Required.** The work title. If it is already `"Title: Subtitle"`, the subtitle is split back off to form the short work title. |
 | `subtitle` | string | The subtitle, when carried separately from the title. |
 | `authors` | string array | **Required** (at least one). Canonical form is an array; a comma-joined string is also accepted. Names should already be clean (no trailing role qualifiers). |
-| `narrators` | string array | **Required** (at least one). Same shape as `authors`. |
+| `narrators` | string array | **Required** (at least one), except on a preorder. Same shape as `authors`. |
 | `series` | string | The series name. |
 | `series_position` | string | A number (`"1"`, `"2.5"`) or an omnibus range (`"1-3.5"`). If it fails the position pattern the book still imports, but is **not placed in the series**. |
 | `asin` | string | The Audible ASIN. This is the **identity and dedup key**. The envelope carries no marketplace region, so a present ASIN defaults to region `us`. |
@@ -219,9 +223,11 @@ so the same identity and dedup rules apply as any other import (full detail unde
 
   A book left with no individual author is skipped as `missing-author`, and one
   left with no narrator as `missing-narrator`, each with a warning naming the
-  names. The intake verdict says how many books were skipped this way, and that
-  they need a maintainer. So an export of nothing but such books is `needs-human`
-  for that reason, not because the file is the wrong format.
+  names. A preorder is skipped this way too: it named a narrator, just not one
+  the catalogue can record. The intake verdict says how many books were skipped
+  this way, and that they need a maintainer. So an export of nothing but such
+  books is `needs-human` for that reason, not because the file is the wrong
+  format.
 - **Edition markers.** A trailing `(Unabridged)` or `(Abridged)` in the title is
   stripped before identity. If `abridged` was not set, it seeds the recording's
   tri-state abridged flag.
@@ -229,6 +235,31 @@ so the same identity and dedup rules apply as any other import (full detail unde
   a repair merge has already retired is matched against the surviving record
   rather than minted fresh at the old address (see
   [the data model](./data-model.md#slug-is-identity-the-file-is-only-storage)).
+
+### Preorders without a narrator
+
+A book with an `asin` and a `release_date` after the day of the run (in UTC) is
+a preorder. The date is compared at its own precision, so `2027` is after
+`2026-12-21` and `2026-12` is not. A preorder that names no narrator is still
+catalogued (the libex importer also reads a placeholder such as "To Be
+Announced" on a preorder as no narrator):
+
+- the recording has no `narrators` field at all (never an empty list);
+- its id is `unknown-narrator-<year>`, from the release year, and it keeps that
+  id when its narrators arrive, because the AudioSilo server remembers a
+  recording by its id;
+- its narrators are filled in later, and only while it has none, by a row
+  proven to be the same production: one with the same ASIN, or another
+  store's copy the [sync bot](./sync-bot.md) matched by SKU group. A recorded
+  narrator list is never replaced;
+- a recording with no narrators never matches another one on narrators alone,
+  so two such preorders of one book stay two recordings unless an identifier
+  joins them.
+
+A released book with no narrator is still skipped as `missing-narrator`, and
+so is a preorder with no `asin`, since nothing could match it again on a later
+run. The run's notes count the preorders catalogued without a narrator and the
+recordings whose narrators were filled.
 
 ## Submitting a generated file
 
