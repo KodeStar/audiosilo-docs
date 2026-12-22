@@ -409,11 +409,43 @@ What differs:
 
 - **A community fix is delete-only.** The agent has not read the book, so it may
   cut words, sentences or whole members the pull request added or changed. It
-  never writes, rephrases or moves prose.
+  never writes, rephrases or moves prose, and it never answers a finding that
+  something is missing by deleting the `ending`, the `in_short`, the final
+  recap or a whole member: it keeps them and says a person must add the
+  missing text.
 - **It triages no community issues.** A contributor's pull request answers them,
   never prose the steward writes.
+- **A flag only an author can answer gets no fix at all** (see
+  [A flag only an author can answer](#a-flag-only-an-author-can-answer)).
 - **A `keys` failure that is `main`'s gets no fix at all** (see
   [When `keys` fails because of `main`](#when-keys-fails-because-of-main)).
+
+### A flag only an author can answer
+
+Some of `ai-verify`'s concerns are about text the pull request lacks, such as
+an `ending` that never says how the book comes out. Deleting cannot add it:
+earlier delete-only rounds on such a flag cut a stated ending, the `in_short`
+and whole recaps, and still did not pass. So `ai-verify` lists these concerns
+apart, under
+[Needs an author](./contributing-data.md#two-validation-layers-on-a-pull-request).
+
+When the head carries `ai-flagged` and the newest verdict lists anything under
+Needs an author, the steward parks the pull request before any agent runs,
+whatever else the flag says:
+
+- it posts one comment quoting what a person must add, and saying that taking
+  the `sync:needs-human` label off hands it back;
+- it puts that label on at its next pass;
+- it runs no agent, so it spends no attempt and no daily budget.
+
+A person adds the text on the branch, and `ai-verify` judges the new head. That
+person also handles the flag's other findings. A new head alone does not end
+the park: a head that passes its checks merges as ever, but one that is flagged
+again stays parked until the label comes off. Taking the label off while the
+newest verdict still has the section parks the pull request again at once. The
+same head and section get no second comment; a new head, or changed lines, get
+a new one quoting them. Once the label is off, a verdict without the section,
+which includes every older one, gets the usual delete-only fix.
 
 ### When `keys` fails because of `main`
 
