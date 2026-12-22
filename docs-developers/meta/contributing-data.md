@@ -500,15 +500,14 @@ Every pull request touching `data/**` is checked twice:
   but it judges a change in chunks: the time limit is per chunk, and once the
   primary is refused, the later chunks go straight to the fallback.
 
-  audiosilo-meta-community's verdict has one more list. A concern only an
-  author can answer, because the fix is to add text the change lacks (an
-  `ending` or `in_short` that never states the outcome, a final recap that
-  stops early with nothing else stating it), goes under its own heading,
-  `#### Needs an author`, one `>` quote per concern beginning
-  `<work-slug> <member>:`. Every other concern stays a finding. Each concern goes
-  in exactly one list, and either kind flags the pull request. When every
-  concern needs an author, a one-line note points at the section in place of
-  the findings list. The steward
+  audiosilo-meta-community's verdict also sets apart the concerns only an
+  author can answer, because the fix is to add missing text: an `ending` or
+  `in_short` that never states the outcome, or a final recap that stops early
+  with nothing else stating it. These go under `#### Needs an author`, one `>`
+  quote per concern beginning `<work-slug> <member>:`. Every other concern stays
+  a finding, and either kind flags the pull request. When every concern needs
+  an author, a one-line note points at the section in place of the findings
+  list. The steward
   [parks such a flag for a person](./steward.md#a-flag-only-an-author-can-answer)
   instead of running a delete-only fix.
 
