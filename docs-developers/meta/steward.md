@@ -439,10 +439,13 @@ whatever else the flag says:
 - it runs no agent, so it spends no attempt and no daily budget.
 
 A person adds the text on the branch, and `ai-verify` judges the new head. That
-person also handles the flag's other findings. Taking the label off while the
-newest verdict still has the section parks the pull request again at once,
-with no second comment. A verdict without the section, which includes every
-older one, gets the usual delete-only fix.
+person also handles the flag's other findings. A new head alone does not end
+the park: a head that passes its checks merges as ever, but one that is flagged
+again stays parked until the label comes off. Taking the label off while the
+newest verdict still has the section parks the pull request again at once. The
+same head and section get no second comment; a new head, or changed lines, get
+a new one quoting them. Once the label is off, a verdict without the section,
+which includes every older one, gets the usual delete-only fix.
 
 ### When `keys` fails because of `main`
 
