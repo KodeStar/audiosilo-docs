@@ -132,6 +132,10 @@ Nothing is left red or flagged, and nothing is closed unmerged:
    it stands, or [retitle the work](#retitling-an-intake-work) when the flag is
    about a retailer-decorated title on an intake pull request.
 
+   On audiosilo-meta-community, a flag with a **Needs an author** section gets
+   no FIX task at all: the steward parks the pull request for a person (see
+   [A flag only an author can answer](#a-flag-only-an-author-can-answer)).
+
 ### Confirming a flag
 
 Sometimes `ai-verify` flags items that are correct: a series removed with no
@@ -412,8 +416,40 @@ What differs:
   never writes, rephrases or moves prose.
 - **It triages no community issues.** A contributor's pull request answers them,
   never prose the steward writes.
+- **A flag only an author can answer gets no fix at all** (see
+  [A flag only an author can answer](#a-flag-only-an-author-can-answer)).
 - **A `keys` failure that is `main`'s gets no fix at all** (see
   [When `keys` fails because of `main`](#when-keys-fails-because-of-main)).
+
+### A flag only an author can answer
+
+Some of `ai-verify`'s concerns are about text the pull request does not have:
+an `ending` or `in_short` that never says how the book comes out, or a final
+chaptered recap that stops before the outcome while nothing else in the entry
+states it. Deleting cannot add that text. Earlier delete-only rounds on such a
+flag cut a stated ending, the `in_short` and whole recaps, and still did not
+pass. So `ai-verify` lists these concerns in their own section of its verdict
+comment, `#### Needs an author`, one `>` quote each (see
+[the advisory layer](./contributing-data.md#two-validation-layers-on-a-pull-request)).
+
+Before any agent runs, the steward reads that section from the newest
+`ai-verify` verdict while the head carries `ai-flagged`. If it lists anything,
+whatever else the flag says, the steward:
+
+- labels the pull request `sync:needs-human`;
+- posts one comment quoting what a person must add, and saying that taking the
+  label off hands it back;
+- runs no agent, so no attempt and no daily budget is spent.
+
+A person adds the text on the branch, and `ai-verify` judges the new head. The
+person also handles the flag's other findings, since the pull request cannot
+pass until the text is added. Handed back while the newest verdict still has
+the section, the pull request is parked again at once. A verdict without the
+section, every one from before it existed, gets the usual delete-only fix.
+
+As a second guard, the delete-only agent is told never to answer a finding
+about missing text by deleting the `ending`, the `in_short`, the final recap or
+a whole member. It leaves that text and says a person must add it.
 
 ### When `keys` fails because of `main`
 
