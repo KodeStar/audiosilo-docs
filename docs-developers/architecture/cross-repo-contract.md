@@ -2340,7 +2340,7 @@ rules.
 - The server consumes valid times directly and returns the optional
   `chapters_source` as the file's `from`. It skips a file whose `from` it does not know.
 - Invalid lists, and lists of 0 or 1 chapters, install the audio without chapters.
-- The Bridge writes the file once per audio generation and backfills nothing
+- The Bridge writes the file once per download of the audio and backfills nothing
   ([Written once](../bridge/podcasts.md#written-once)).
 - **Upgrade order.** Either side may be upgraded first. An older server skips the
   new files, and the upgraded server re-reads every podcast show once

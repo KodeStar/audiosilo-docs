@@ -1562,12 +1562,15 @@ list:
 
 ### Written once
 
-The Bridge makes the list once per audio generation. A poll never rewrites it, even
-when the show notes changed, and neither does a fetch that reuses the audio
-(`reused:true`). The Bridge backfills nothing, so an episode downloaded before it
-read these sources keeps no chapters until a new generation. After the upgrade, the
-Bridge writes each `feed.json` whose notes have stamps once, on the show's next
-poll, adding `notes_chapters`.
+The Bridge makes the list once per download of the audio, when the fetch installs
+it. A poll never rewrites it, even when the show notes changed, and neither does a
+fetch that reuses the audio (`reused:true`). The Bridge backfills nothing, so an
+episode downloaded before it read these sources keeps no chapters until its audio
+is downloaded again. That is a new generation, or a fetch after the episode was
+deleted, which keeps the generation when the audio is the same. After the upgrade,
+the Bridge writes each `feed.json` whose notes have stamps once, adding
+`notes_chapters`. It does so on the show's first poll that gets the feed back in
+full, since a `304 Not Modified` answer writes nothing.
 
 ### Private feeds and the size cap
 
