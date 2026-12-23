@@ -161,7 +161,8 @@ No choice shows when each would queue the book alone (`seriesChoices`). Only
 `missing` books are queued (`seriesChoiceBooks`), so a book that is `done`, has
 an open generate job, is `unknown` or is `busy` never is. The dialog counts the
 `busy` books in the chosen range apart ("N books busy with another job are
-skipped this time"). The player reads a state it doesn't know as `unknown`.
+skipped this time"). The console and the player read a state they don't know
+(a newer server's) as `unknown` (`seriesStateKey`).
 
 One sentence says what the run builds on (`seriesSentence`), from the nearest
 earlier book that starts below this book's place:
