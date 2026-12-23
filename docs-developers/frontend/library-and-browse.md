@@ -376,8 +376,9 @@ metadata says of the author or narrator, in `PersonHeader`.
 - The text runs under the name as reading text (`READING_CLASS`), at most 640 wide
   and never clamped. On a phone, and under large text, it runs below the portrait.
   It can be selected.
-- With no description (an older server, a `404`, a failed read, offline) the header
-  leaves no gap and shows no placeholder.
+- With no description (an older server, a `404`, or a read that failed or is waiting
+  for the network with nothing cached) the header leaves no gap and shows no
+  placeholder.
 - It doesn't depend on `portraitStyle`, so **Initials** keeps it. The page's portrait
   still comes from `/people/portraits`, not from the profile's `portraits`.
 

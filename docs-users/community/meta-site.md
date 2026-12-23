@@ -278,7 +278,7 @@ their person page here. To report a wrong one, or to send one that is missing:
 2. Select **Report a problem with this person**. A form opens on GitHub.
 3. Under **Field**, enter `description`.
 4. Under **Corrected value**, write one to three sentences in English, in your own
-   words, up to 350 characters. The [guide to descriptions](https://github.com/KodeStar/audiosilo-meta/blob/main/PEOPLE-DESCRIPTIONS.md)
+   words, with no links. It must be 30 to 350 characters long. The [guide to descriptions](https://github.com/KodeStar/audiosilo-meta/blob/main/PEOPLE-DESCRIPTIONS.md)
    says what to include.
 5. Under **Evidence / source**, paste the address of the web page your facts come
    from.

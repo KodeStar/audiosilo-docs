@@ -204,9 +204,9 @@ See [Upcoming releases](api/reference.md#upcoming-releases).
 ### `internal/metapeople`
 
 `metapeople.Runner` is the job behind person portraits and descriptions. It runs
-only while metadata is on: daily, and at most hourly after book changes (a scan, a match applied), once a
-burst of changes settles. It reads the people of each work the books are
-(`catalog.workIDExpr`, `meta.Service.WorkPeople`), links the books' credit names to
+only while metadata is on: daily, and at most hourly after book changes (a scan, a
+match applied), once a burst of changes settles. It reads the people of each work
+the books are (`catalog.workIDExpr`, `meta.Service.WorkPeople`), links the books' credit names to
 them (`names.Split`, `names.MatchKey`; the rule is in
 [`GET /people/portraits`](api/reference.md#get-apiv1peopleportraits)), and reads
 each linked person's portraits and description (`people/{id}?limit=1`). Both reads

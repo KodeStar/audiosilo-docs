@@ -1589,7 +1589,7 @@ chapter pages are Go-rendered only, with no payload:
 | `/works/{id}` | Every recording, comparison links to `#recording-{rid}`, and detailed cards |
 | `/works/{id}/characters`, `/works/{id}/recap` | Existing community guides. Spoiler bodies and aliases stay in the DOM inside closed native `details`, marked `data-nosnippet`; work tab panels stay mounted with `hidden` semantics |
 | `/series/{id}` | Up to 50 ordered works and their bounded listening-guide alternatives |
-| `/people/{id}` | Page one: the written, narrated and translated lists and the first 50 narrated recording credits. A later page (`?page=N`): the next 50 recording credits only, with a link back to page one for those lists |
+| `/people/{id}` | Every page: the person's `description` when the record has one. Page one: the written, narrated and translated lists and the first 50 narrated recording credits. A later page (`?page=N`): the next 50 recording credits only, with a link back to page one for those lists |
 | `/works/{id}/recordings/{rid}/chapters` | Up to 100 chapter titles, starts and durations for a validated recording |
 
 **Directory filters.** The five browse directories accept `q` (search within that
