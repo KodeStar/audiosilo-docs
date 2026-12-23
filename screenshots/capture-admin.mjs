@@ -656,12 +656,9 @@ await step("an author's books", async () => {
     await open(page, '/library/authors');
     await page.getByRole('link', {name: new RegExp(`^${name}`)}).first().click({timeout: 8000});
     await page.getByText(description, {exact: true}).waitFor({timeout: 15000});
-    await page.waitForFunction(
-      (n) => [...document.querySelectorAll('section')].some((s) =>
-        s.querySelector('h2')?.textContent === n && s.querySelector('img')?.naturalWidth > 0),
-      name,
-      {timeout: 15000},
-    ).catch(() => console.log('  ! no portrait (fanart.tv may be unreachable)'));
+    // The header is a region named after him; its img is there once the portrait has loaded.
+    await page.getByRole('region', {name, exact: true}).locator('img').waitFor({timeout: 15000})
+      .catch(() => console.log('  ! no portrait (fanart.tv may be unreachable)'));
     await page.mouse.move(0, 0);
     await sleep(1500);
     await shoot(page, 'admin/books-author.png');
