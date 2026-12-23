@@ -81,6 +81,11 @@ Changes to existing routes:
 - `PUT /libraries/{id}/reading-progress` refuses a `device_id` that starts
   `koreader:` (`400 device_id is reserved`). Those ids are KOReader sync's.
 
+- `chapters_source` on a podcast episode can now also be `podcast_chapters` or
+  `show_notes` (additive). They say the Bridge found the chapters in the feed's
+  `<podcast:chapters>` JSON or in timestamps in the show notes. Treat a value you
+  don't know as absent. See [`/chapters`](reference.md#get-apiv1librariesidchapters).
+
 - **The next book counts numbers in titles.** In the local series step of
   [`GET /libraries/{id}/next`](reference.md#get-apiv1librariesidnext), a book in one
   series with no number takes the one its title states. When the community series lists

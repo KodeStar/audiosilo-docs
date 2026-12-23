@@ -48,11 +48,21 @@ its episodes, with or without audio files.
   no book move detection.
 
 **The show signature** combines the feed's size and mtime with the listings of
-the show folder and its `.audiosilo` folder, including the audio, CHAP and
-publication journals. So the scan notices a change to those files even when
+the show folder and its `.audiosilo` folder, including the audio, chapters
+files and publication journals, and the server's podcast index revision
+(`podcastIndexRev`). So the scan notices a change to those files even when
 the feed's stat is unchanged. A refresh observes regular file presence, sizes,
-artwork, barriers and matching CHAP, then updates the show and episode index
-atomically.
+artwork, barriers and matching chapters files, then updates the show and
+episode index atomically.
+
+The revision changes when the server learns to read more of a show folder
+than its predecessor did, so the first scan after an upgrade re-reads every
+podcast show once. A server that did not know a chapters file's `from` skipped
+the file but still recorded the folder's signature; without the revision, that
+file would stay unread until the folder changed again. The re-read costs one
+pass over the podcast shows, moves each show's `cover_version` once and sends
+no new-episode notices. The revision is bumped whenever
+`catalog.PodcastChapterSource` gains a source.
 
 An unchanged signature skips the show only while its episodes are still
 indexed:
@@ -106,20 +116,29 @@ not hash during requests.
 ### Episode chapters
 
 `<show>/.audiosilo/<stem>.chapters.json` goes through
-`metadata.ParseChapterList`. It must carry `from:id3_chap` and the current
-Fetch timestamp, and its single basename, size and duration must match. The
-scanner uses its times directly, without the book path's generated-chapter
-filling or alignment.
+`metadata.ParseChapterList`. Its `from` must be one of the sources
+`catalog.PodcastChapterSource` accepts:
 
-- Usable CHAP sets `chapters_source:id3_chap`.
-- Present audio without usable CHAP gets one whole-file chapter.
+| `from` | Where the Bridge found the chapters |
+|---|---|
+| `id3_chap` | the episode file's own ID3 CHAP frames |
+| `podcast_chapters` | the feed's `<podcast:chapters>` JSON |
+| `show_notes` | timestamps in the episode's show notes |
+
+It must also carry the current Fetch timestamp, and its single basename, size
+and duration must match. The scanner uses its times directly, without the book
+path's generated-chapter filling or alignment.
+
+- A usable list sets `chapters_source` to its `from`.
+- Another `from`, such as a newer Bridge's, leaves the file unread.
+- Present audio without a usable list gets one whole-file chapter.
 - Absent audio gets empty chapters and files.
 - A bad sidecar is logged safely and the scanner falls back.
 
 The scanner synthesizes a single-file episode's files from the Book row, with
 no redundant `book_files` rows. Eviction clears the derived presence, files and
 chapters but keeps the episode and its durable state. A full index rebuild
-reconstructs them from the feed, the committed audio and CHAP.
+reconstructs them from the feed, the committed audio and the chapters files.
 
 ### What survives
 

@@ -1679,7 +1679,7 @@ The podcast API covers:
 - feed following;
 - indexed show and episode reads;
 - scheduled and admin-requested downloads, and retention;
-- CHAP chapters;
+- episode chapters;
 - on-demand fetch, status and Retry;
 - [directory search](#podcast-discovery) and
   [OPML import and export](#opml-import-and-export), API only.
@@ -1802,9 +1802,11 @@ Both the episode list and `Book.episode` add optional fields:
 An episode without a file has empty `chapters` and `files`. A stream request for it
 triggers shared work and waits up to two seconds before a status-bearing 503. The
 server never indexes podcast audio on demand itself. Present episodes use the
-probed duration and codec. Valid MP3 CHAP is served through the existing chapters
-and files envelope with optional `chapters_source:"id3_chap"`. Without usable CHAP
-a present file gets one whole-file chapter.
+probed duration and codec. A valid chapters attachment is served through the
+existing chapters and files envelope, with the optional `chapters_source` naming
+where the Bridge found the chapters: `"id3_chap"`, `"podcast_chapters"` or
+`"show_notes"`. Without a usable attachment a present file gets one whole-file
+chapter.
 
 Direct podcast streams/downloads use
 `ETag: "podcast-g<generation>-<sha256>"`, `Cache-Control: private, no-cache` and
@@ -2634,8 +2636,15 @@ not the community-written `community_description` on
   of its own (see [Generated chapters](../community-chapters.md#generated-chapters)).
 - `"edited"`: a list an admin made in the console's chapter editor (see
   [Edited chapters](../community-chapters.md#edited-chapters)).
-- `"id3_chap"`: a podcast's validated MP3 CHAP attachment.
+- `"id3_chap"`: a podcast episode's chapters from its MP3 file's own ID3 CHAP
+  frames.
+- `"podcast_chapters"`: a podcast episode's chapters from its feed's
+  `<podcast:chapters>` JSON.
+- `"show_notes"`: a podcast episode's chapters from timestamps in its show notes.
 - absent otherwise.
+
+A newer server may add a value, so a client treats one it does not know as
+absent.
 
 It is additive. The chapters have the same shape either way, and only this
 single-book response (and [`/chapters`](#get-apiv1librariesidchapters)) carries
@@ -2803,7 +2812,9 @@ multi-file mp3 parts render identically.
 - `"generated"` when they are the chapters a Bridge found in the narration of a
   book with no chapters of its own (its `.audiosilo/chapters.json`);
 - `"edited"` when they are a list an admin made in the console's chapter editor;
-- `"id3_chap"` for a podcast's validated MP3 CHAP attachment;
+- `"id3_chap"`, `"podcast_chapters"` or `"show_notes"` for a podcast episode whose
+  Bridge found its chapters in the MP3 file's CHAP frames, the feed's
+  `<podcast:chapters>` JSON or the show notes;
 - **absent** for other files' own chapters, and on servers before it.
 
 The chapters keep the same shape either way, so an old client
@@ -13674,7 +13685,7 @@ episode whose show is refreshed from `feed.json`. Response is
 `200 {"path":"<show>","episodes":N}`; missing/invalid feed is
 `404 not_indexable`. `mode:"attachments"` and any supplied `from` are `400`.
 No arbitrary audio is indexed. Podcast feed details, committed audio presence,
-publication barriers and matching CHAP attachments are read without probing or
+publication barriers and matching chapters attachments are read without probing or
 hashing audio. A pending journal leaves its episode unready.
 
 The re-read runs detached from the request for up to 10 minutes, like the
