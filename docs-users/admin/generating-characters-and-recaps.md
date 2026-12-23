@@ -83,8 +83,9 @@ generate:
 
 The choices show only when another book is missing. A later book waits for the
 one before it and builds on it. That can be a book with only community recaps,
-even one your library doesn't have, while the Bridge can reach the community
-database. A sentence under the list says what this book builds on.
+even one your library doesn't have. For that, this book must be matched with
+community metadata, and the Bridge must reach the community database. A sentence
+under the list says what this book builds on.
 
 In the console, **Also write the missing description for N books** queues a
 [description](#a-description-for-the-book) for the listed books your Bridge
