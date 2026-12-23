@@ -353,6 +353,9 @@ A held request neither fails nor marks its server down. So a surface that says
 `usePlayableHere`). Whether one server answers is a different question, which
 [Reachability](#reachability-srcapireachabilityts) answers.
 
+The flag does not say which network it is. For the Wi-Fi itself, see `watchLanBack` and
+`isOnLan` in [Chromecast](chromecast.md#when-it-searches-for-the-device).
+
 The tests are `src/lib/device-online.test.ts` and `src/api/online-wiring.test.ts`.
 A test that mocks this module spreads `jest.requireActual`, because the provider
 imports `watchDeviceOnline`.

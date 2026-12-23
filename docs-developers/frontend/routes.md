@@ -263,7 +263,7 @@ The headless listeners come first, then the framework-free controllers:
 | `startChapterRefresh()` | A downloaded book takes its server's changed chapters. | [Offline](offline.md#lifecycle) |
 | `startWidgetSync()` | iOS only. The widget and the sleep timer Live Activity. | [Native integrations](native-integrations.md#widgets-and-the-live-activity-ios) |
 | `startCarSync()` | CarPlay and Android Auto. Never stopped. | [Native integrations](native-integrations.md#the-car-snapshot-srccar) |
-| `startCastSync()` | Cast sessions switch the player's route. | [Chromecast](chromecast.md) |
+| `startCastSync()` | Cast sessions switch the player's route. Android rejoins a cast it lost. | [Chromecast](chromecast.md) |
 
 ### The `(app)` layouts
 
