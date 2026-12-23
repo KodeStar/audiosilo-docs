@@ -47,22 +47,21 @@ its episodes, with or without audio files.
   Audiobookshelf import, no community enrichment, no book health analysis and
   no book move detection.
 
-**The show signature** combines the feed's size and mtime with the listings of
-the show folder and its `.audiosilo` folder, including the audio, chapters
-files and publication journals, and the server's podcast index revision
+**The show signature** combines three things: the feed's size and mtime, the
+listings of the show folder and its `.audiosilo` folder (the audio, chapters files
+and publication journals), and the server's podcast index revision
 (`podcastIndexRev`). So the scan notices a change to those files even when
 the feed's stat is unchanged. A refresh observes regular file presence, sizes,
 artwork, barriers and matching chapters files, then updates the show and
 episode index atomically.
 
-The revision changes when the server learns to read more of a show folder
-than its predecessor did, so the first scan after an upgrade re-reads every
-podcast show once. A server that did not know a chapters file's `from` skipped
-the file but still recorded the folder's signature; without the revision, that
-file would stay unread until the folder changed again. The re-read costs one
-pass over the podcast shows, moves each show's `cover_version` once and sends
-no new-episode notices. The revision is bumped whenever
-`catalog.PodcastChapterSource` gains a source.
+The revision changes when the server learns to read more of a show folder than
+its predecessor did, so the first scan after such an upgrade re-reads every
+podcast show once. A server that did not know a chapters file's `from` skipped the
+file but still recorded the folder's signature. Without the revision, that file
+would stay unread until the folder changed again. The re-read costs one pass over
+the podcast shows, moves each show's `cover_version` once and sends no new-episode
+notices. Bump the revision whenever `catalog.PodcastChapterSource` gains a source.
 
 An unchanged signature skips the show only while its episodes are still
 indexed:
@@ -133,7 +132,7 @@ path's generated-chapter filling or alignment.
 - Another `from`, such as a newer Bridge's, leaves the file unread.
 - Present audio without a usable list gets one whole-file chapter.
 - Absent audio gets empty chapters and files.
-- A bad sidecar is logged safely and the scanner falls back.
+- The scanner logs a bad chapters file safely and falls back.
 
 The scanner synthesizes a single-file episode's files from the Book row, with
 no redundant `book_files` rows. Eviction clears the derived presence, files and

@@ -26,7 +26,7 @@ The server and the Bridge split the work:
 | Side | Holds | Code |
 |---|---|---|
 | The server | follows, feed status, HTTP validators, schedules and job intents, per-show retention policies and aggregate deletion eligibility. It never writes into the library | `internal/podcast`, `internal/catalog/podcasts.go`, `internal/library/podcasts.go` |
-| The Bridge | `feed.json`, artwork, audio, chapter attachments and private credentials. It then asks the server to index the show | `internal/podcast`, `internal/podcastjob`, `internal/netguard` |
+| The Bridge | `feed.json`, artwork, audio, chapters files and private credentials. It then asks the server to index the show | `internal/podcast`, `internal/podcastjob`, `internal/netguard` |
 
 A download starts in one of these ways:
 
@@ -541,9 +541,9 @@ Do not confuse the public `fetch: PodcastFetchStatus` with the on-disk
   listener has progress. It never resets or rescales progress, bookmarks or the
   finished mark.
 - An episode's `chapters_source` is never `generated` or `edited`. The chapters
-  tab captions `id3_chap` (embedded MP3 metadata) "Chapters from the episode file",
-  `podcast_chapters` "Chapters from the show's chapter list" and `show_notes`
-  "Chapters from the show notes". A source the build doesn't know gets no caption.
+  tab captions each episode source
+  ([the Chapters tab](../frontend/book-page.md#the-chapters-tab)), and a source the
+  build doesn't know gets no caption.
 
 **Client** (`src/api/client.ts`). Each method but the two follow writes takes
 the optional abort `signal`:
@@ -1526,8 +1526,8 @@ list never takes the time the publication after it needs.
 
 ### The show-notes stamps
 
-The parse reads the stamps from the raw item, `content:encoded` first and then the
-description. The stored `description` can't serve, since it is plain text with its
+The Bridge's feed parse reads the stamps from the raw item, `content:encoded` first
+and then the description. The stored `description` can't serve, since it is plain text with its
 lines joined and clipped. A stamp:
 
 - starts a line or a list item. Block elements and line breaks end a line, and
@@ -1537,9 +1537,9 @@ lines joined and clipped. A stamp:
   `[1:02:03] Wrap-up`;
 - may follow a plain-text bullet (`- 00:50 Intro`).
 
-A time followed by anything else (`10:30am`, `1:02.5`) is no stamp. The notes keep
-stamps only when there are at least 2 and at most 200, each later than the one
-before. Otherwise the episode keeps none, since a cut list would give its last
+A time followed by anything else (`10:30am`, `1:02.5`) is no stamp. The Bridge keeps
+the notes' stamps only when there are at least 2 and at most 200, each later than
+the one before. Otherwise the episode keeps none, since a cut list would give its last
 chapter the rest of the episode.
 
 ### Making the list
@@ -1555,28 +1555,29 @@ list:
   Intro.
 - The list passes the same check as a CHAP list (`podcast.ValidChapterList`): at
   least 2 chapters, each later than the one before, and every stamp inside the
-  audio. A JSON list that fails falls through to the show notes; notes that fail
+  audio. A JSON list that fails falls through to the show notes. Notes that fail
   give no chapters.
-- Titles are cleaned as CHAP titles are: control, replacement and bidi characters
-  dropped, at most 200 bytes.
+- The Bridge cleans the titles as it cleans CHAP titles. It drops control,
+  replacement and bidi characters, and caps a title at 200 bytes.
 
 ### Written once
 
-The list is made once per audio generation. A poll, whether the show notes changed
-or not, and a fetch that reuses the audio (`reused:true`) never rewrite it. The
-Bridge backfills nothing, so an episode downloaded before it read these sources keeps
-no chapters until a new generation. After the upgrade, each feed whose notes have
-stamps gains `notes_chapters` and is written once, on its next poll.
+The Bridge makes the list once per audio generation. A poll never rewrites it, even
+when the show notes changed, and neither does a fetch that reuses the audio
+(`reused:true`). The Bridge backfills nothing, so an episode downloaded before it
+read these sources keeps no chapters until a new generation. After the upgrade, the
+Bridge writes each `feed.json` whose notes have stamps once, on the show's next
+poll, adding `notes_chapters`.
 
 ### Private feeds and the size cap
 
 - A private `feed.json` keeps no `chapters_url`. The fetch takes the URL from the
   feed it fetches again for the enclosure
   ([Fetching a private episode](#private-urls-and-recovery)). That lookup reads no
-  show-notes stamps; those come from `feed.json`.
-- The URLs in a private feed's stamp titles are redacted as the rest of its text
-  is (`podcast.RedactStamps`): the JSON's titles in the chapters file, and
-  `notes_chapters` in `feed.json`.
+  show-notes stamps. Those come from `feed.json`.
+- For a private feed, `podcast.RedactStamps` redacts the URLs in the stamp titles
+  as the Bridge redacts the rest of the feed's text. That covers the JSON's titles
+  in the chapters file and `notes_chapters` in `feed.json`.
 - `notes_chapters` is optional. When `feed.json` would pass its cap, the Bridge
   drops the removed episodes' descriptions and stamps, then every episode's stamps.
   It compares the feed as it would be written, so an unchanged feed over the cap

@@ -488,10 +488,10 @@ caption is a `SOURCE_CAPTION` entry drawn by `SourceLine`:
 | `"show_notes"` | a podcast episode's chapters from timestamps in its show notes | a notes icon and "Chapters from the show notes" | `book.chapters.showNotes`, `book-chapters-show-notes` |
 
 The caption shows only when the rows are real chapters. `BookChaptersTab` takes the
-answer's `source` only while `list.kind === 'chapters'`. The wire field stays
-open. `knownChaptersSource` (`book-page-model.ts`) reads a source this build does not
-know as none, so a newer server's value gets no caption. Nothing else changes; the
-chapters have the same shape either way.
+answer's `source` only while `list.kind === 'chapters'`. `knownChaptersSource`
+(`book-page-model.ts`) reads a source this build does not know as none, so a newer
+server's value gets no caption. The chapters have the same shape whatever the
+source.
 
 "The whole book" is the player's `BookTimeline` for **any** book, with pins from
 `useBookAnnotations` (`pinsOf`):

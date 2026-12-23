@@ -767,9 +767,9 @@ plays a community recording's chapter list instead of its own, the chapters a
 Bridge found in its narration, or an admin's edited list, the rows hold those
 chapters. `books.chapters_source` says which: `''` for the scan's own,
 `'community'`, `'generated'` or `'edited'`. `chapters_fit` names the fit in the
-rows, so an unchanged one is not rewritten. A podcast episode stores its validated chapters
-attachment's `from` (`'id3_chap'`, `'podcast_chapters'` or `'show_notes'`), without the book source-choice pipeline (see
-[Podcasts](#podcasts)). `books.scanned_chapters` always holds the scan's own
+rows, so an unchanged one is not rewritten. A podcast episode stores the `from` of
+its validated chapter attachment: `'id3_chap'`, `'podcast_chapters'` or
+`'show_notes'`. It skips the book source-choice pipeline (see [Podcasts](#podcasts)). `books.scanned_chapters` always holds the scan's own
 chapters as JSON with their scanned titles. `UpsertBook` writes it, as it
 writes `scanned`.
 

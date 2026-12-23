@@ -1802,10 +1802,10 @@ Both the episode list and `Book.episode` add optional fields:
 An episode without a file has empty `chapters` and `files`. A stream request for it
 triggers shared work and waits up to two seconds before a status-bearing 503. The
 server never indexes podcast audio on demand itself. Present episodes use the
-probed duration and codec. A valid chapters attachment is served through the
-existing chapters and files envelope, with the optional `chapters_source` naming
-where the Bridge found the chapters: `"id3_chap"`, `"podcast_chapters"` or
-`"show_notes"`. Without a usable attachment a present file gets one whole-file
+probed duration and codec. The server serves a valid chapter attachment through
+the existing chapters and files envelope, with the optional
+[`chapters_source`](#get-apiv1librariesidchapters) naming where the Bridge found
+the chapters. Without a usable attachment a present file gets one whole-file
 chapter.
 
 Direct podcast streams/downloads use
@@ -2812,9 +2812,11 @@ multi-file mp3 parts render identically.
 - `"generated"` when they are the chapters a Bridge found in the narration of a
   book with no chapters of its own (its `.audiosilo/chapters.json`);
 - `"edited"` when they are a list an admin made in the console's chapter editor;
-- `"id3_chap"`, `"podcast_chapters"` or `"show_notes"` for a podcast episode whose
-  Bridge found its chapters in the MP3 file's CHAP frames, the feed's
-  `<podcast:chapters>` JSON or the show notes;
+- `"id3_chap"` for a podcast episode's chapters from its MP3 file's CHAP frames;
+- `"podcast_chapters"` for a podcast episode's chapters from its feed's
+  `<podcast:chapters>` JSON;
+- `"show_notes"` for a podcast episode's chapters from timestamps in its show
+  notes;
 - **absent** for other files' own chapters, and on servers before it.
 
 The chapters keep the same shape either way, so an old client
@@ -13685,7 +13687,7 @@ episode whose show is refreshed from `feed.json`. Response is
 `200 {"path":"<show>","episodes":N}`; missing/invalid feed is
 `404 not_indexable`. `mode:"attachments"` and any supplied `from` are `400`.
 No arbitrary audio is indexed. Podcast feed details, committed audio presence,
-publication barriers and matching chapters attachments are read without probing or
+publication barriers and matching chapter attachments are read without probing or
 hashing audio. A pending journal leaves its episode unready.
 
 The re-read runs detached from the request for up to 10 minutes, like the

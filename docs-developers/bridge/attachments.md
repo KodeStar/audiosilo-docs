@@ -34,9 +34,8 @@ attachment. The server skips the name and serves nothing from it.
 the episode file name's last extension. It uses the version-1
 [chapter-list shape](#chaptersjson) with:
 
-- `from` naming the source: `id3_chap` (the audio's ID3 CHAP frames),
-  `podcast_chapters` (the feed's `<podcast:chapters>` JSON) or `show_notes`
-  (timestamps in the show notes);
+- `from` naming the source: `id3_chap`, `podcast_chapters` or `show_notes`
+  ([Episode chapters](podcasts.md#episode-chapters));
 - `generator:"audiosilo-bridge"` and `generated_at:Fetch.fetched_at`;
 - exactly one `files` entry: the audio's base name, the Fetch's bytes and the
   probed `duration_ms`;
@@ -44,10 +43,8 @@ the episode file name's last extension. It uses the version-1
 
 No ASR, agent, `bridge.json` or `Book.generated` flag is involved.
 
-The Bridge reads the episode's ID3 CHAP frames first, then the other two sources
-in turn ([Episode chapters](podcasts.md#episode-chapters)). When no source gives a
-valid list of at least two chapters, there is no sidecar, and valid audio still
-installs. The
+When no source gives a valid list of at least two chapters, the Bridge writes no
+attachment and still installs valid audio. The
 [Spike 6 decisions](podcasts.md#spike-results-extensions-and-mp3-chapters) give the
 CHAP ordering, title, timing and size rules. How the server checks and consumes the
 file is in [the scanner](../server/scanner.md#podcast-libraries).
@@ -58,9 +55,9 @@ While it exists, the server neither indexes nor serves the episode.
 - Podcast publication commits the audio, the chapters and the Fetch before
   removing the journal. Then it asks for a targeted `POST /bridge/rescan`, without
   `mode:"attachments"` or `from`.
-- A generation without chapters removes its old sidecar.
-- Retention moves the owned audio and chapters files to trash on the same filesystem,
-  and keeps the Fetch as a tombstone.
+- A generation without chapters removes its old attachment.
+- Retention moves the owned audio and chapter attachments to trash on the same
+  filesystem, and keeps the Fetch as a tombstone.
 
 See [publication](podcasts.md#publication-generations-and-serving).
 
@@ -160,8 +157,8 @@ timeline**, in the shape of a community recording's chapter list:
 - `version` is `1`, the one version the server reads.
 - `generator`, `generated_at` (RFC 3339) and `from` say what made the file. `from`
   is `narration` for book detection, and `id3_chap`, `podcast_chapters` or
-  `show_notes` for podcasts. The shared parser
-  cleans them like a provenance value, and never refuses the file over them.
+  `show_notes` for podcasts. The shared parser cleans them like a provenance value,
+  and never refuses the file over them.
 - `files` are the audio files the chapters were found on, in play order. Each
   `path` is **relative to the book's folder**:
   - a single-file book's is its file name, the folder being the one its
