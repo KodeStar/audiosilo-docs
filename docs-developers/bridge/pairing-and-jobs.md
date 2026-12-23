@@ -141,7 +141,7 @@ pairing and after a mapping check finishes:
 | `estimates` | its figures for costing a job before it is queued, one block per family (`sidecars`: [the Bridge's figures](generating.md#the-bridges-figures)); absent until its engine has started |
 | `setup` | **only once the server accepts it** (below): the setup checklist (`items`), `can_contribute` and `github_login` |
 | `readalong_narration` | **only once the server accepts it** (below): `true`, its `readalong.align` can write an EPUB from the narration of a book with no ebook ([From the narration](readalong.md#from-the-narration)). The server then lists the feature `readalong_narration` |
-| `flags` | **only once the server accepts it** (below): a list of the Bridge's optional abilities that need no block of their own. Today `carryover_community`, sent while its metadata client is on: a generate run builds on an earlier volume's community recaps ([carrying a series over](generating.md#carrying-a-series-over)) |
+| `flags` | **only once the server accepts it** (below): a list of the Bridge's optional abilities that need no block of their own. Today `carryover_community`, sent while its metadata client is on, so a generate run can build on an earlier volume's community recaps ([carrying a series over](generating.md#carrying-a-series-over)) |
 
 The server checks the heartbeat's structure and refuses it when that is wrong:
 
@@ -167,10 +167,9 @@ carries `accepts`, the optional protocol features this server reads
 "readalong_narration", "flags"]` today). An older server sends none. `setup` names a
 heartbeat block. `internet_reachable` and `readalong_narration` are top-level
 booleans. `flags` is a top-level list of strings, so a later flag needs no
-negotiation of its own: the server reads it leniently (a malformed list is no
-flags, never a `400`) and keeps only the flags it knows.
-`claim_min_priority` permits a claim query option, not a new heartbeat
-request field. The Bridge
+negotiation of its own. The server reads it leniently (a malformed list is no
+flags, never a `400`) and keeps only the flags it knows. `claim_min_priority`
+permits a claim query option, not a new heartbeat request field. The Bridge
 (`link.StatusReply.Accepting`, `internal/app`):
 
 - sends `setup`, `internet_reachable`, `readalong_narration` or `flags` only after a

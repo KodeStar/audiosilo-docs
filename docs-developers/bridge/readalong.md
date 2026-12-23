@@ -380,19 +380,20 @@ first looks, or when the server moved the job with its book.
    crosses a file. It transcribes each clip with `NoContext`, using a worker when
    one is connected, splices in the words and aligns the book again. A decoded clip
    is kept under a key of its own span (`c<file>_<start>_<end>`, in milliseconds),
-   so a resumed stage reuses it, and one kept before the wider clips is never read.
+   so a resumed stage reuses it and never reads a clip of another span.
 
    The splice (`splice.go`) swaps whole words, never the pieces whisper.cpp writes.
    At each edge it stitches the clip's words in at a word both decodes heard within
-   0.5 s of each other, the first transcript's starting within 1 s of the edge.
+   0.5 s of each other. The first transcript's copy of that word must start within
+   1 s of the edge.
    Of several such words it takes the one whose next two words outside the window
    agree furthest, then the nearest in time, so a word the narrator says twice
    ("no, no") pairs with its own. The
    first transcript's words run up to that word and the clip's take over from it
    (at the window's end, the other way round). Where the two decodes share no word
    at an edge, each word goes by its middle: the first transcript's outside the
-   window, the clip's inside. On the 19a-2 edges corpus (264 windows, 517 edges,
-   four speech recognition models) the wider clips lost 116 words where the clips
+   window, the clip's inside. On a test set of 264 windows (517 edges, four
+   speech recognition models) the wider clips lost 116 words where the clips
    cut at the window lost 203, and said 25 twice where they said 68. A pad of
    1.5 s or 2 s scored worse.
 

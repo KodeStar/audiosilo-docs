@@ -1481,10 +1481,10 @@ instead of charging the feeds, and after 10 minutes raises one
 With an older Bridge or an older server the field is never sent, and the
 per-feed rules apply.
 
-`accepts` also lists `flags` (2.8.0), a top-level list of the Bridge's optional
-abilities that need no block of their own, so a later flag needs no negotiation
-of its own. The server reads it leniently (a malformed list is no flags, never a
-`400`) and keeps only the flags it knows: today `carryover_community`.
+`accepts` also lists `flags` (2.8.0), one top-level list for the Bridge's
+optional abilities that need no block, so a later flag needs no negotiation.
+Today it holds `carryover_community`. How the server reads it is in
+[Optional blocks](../bridge/pairing-and-jobs.md#optional-blocks-accepts).
 
 ### The claim floor
 
@@ -1606,20 +1606,17 @@ See [Characters and recaps](../bridge/generating.md).
 The full generate estimate (2.8.0) gains three additive fields, which the console
 and the player read by one rule each:
 
-- `series`: the book's numbered series around it, up to 30 books each side, each
-  with a server-computed `state` (`done`, `queued`, `generating`, `waiting`, `busy`,
-  `missing`, `unknown`), `recaps_from`, `job_id` and `description`. `null` for a
-  book in no numbered series, absent under `brief=1`. The dialogs queue only
-  `missing` books, in reading order.
-- `has.files`: every generated file the book has, a summary-only `recaps.json`
-  included, for the replace warning.
-- `can_carryover`: the Bridge's `features` hold `carryover_community`. The
-  Bridge's fact pass then builds a later volume on an earlier volume's community
-  recaps when it holds no notes of its own of it, and the dialogs' sentence says
-  the book builds on that volume rather than starting fresh.
+- `series`: the book's numbered series around it, each book with a
+  server-computed `state` ([the series block](../bridge/generating.md#the-series-block)).
+  The dialogs queue only `missing` books, in reading order.
+- `has.files`: every generated file the book has, for the replace warning.
+- `can_carryover`: the Bridge's `features` hold `carryover_community`
+  ([Carrying a series over](../bridge/generating.md#carrying-a-series-over)), so
+  the dialogs' sentence can say a book builds on a volume whose recaps are only
+  the community's.
 
-`earlier` keeps its shape for shipped players, now drawn from `series`, so it no
-longer lists a book with an open generate job. The server pins the full answer
+`earlier` keeps its shape for shipped players and is drawn from `series`, so it
+lists no book with an open generate job. The server pins the full answer
 with the goldens `admin-bridge-estimate.json` and
 `admin-bridge-estimate-outage.json`, which the player's wire-parity check reads.
 See [Queueing it](../bridge/generating.md#queueing-it) and

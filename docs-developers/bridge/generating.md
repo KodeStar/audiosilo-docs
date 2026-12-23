@@ -80,14 +80,13 @@ together (`TestGeneratedShownAgrees`).
 
 `has.local` keeps the masked files because other checks need them, and Write a
 description reads them. Both dialogs warn that a run rewrites what the book has
-(`replaceWarning`, the console's and the player's): "This replaces the characters
-and recaps generated before" while `has.local` has characters or recaps (a masked
-file included) or `has.files` has characters, else "This replaces the book's
-recaps.json, which holds a summary only" while `has.files.recaps` is set.
-`has.files` counts every generated file by the book's attachments signature, so
-a hand-placed `recaps.json` with only a summary counts there and not in
-`has.local`. An answer without `has.files` (an older server) falls back to
-`has.local`.
+(`replaceWarning`, the console's and the player's). They say "This replaces the
+characters and recaps generated before" while `has.local` has characters or
+recaps, a masked file included, or `has.files` has characters. Otherwise, while
+`has.files.recaps` is set, they say "This replaces the book's recaps.json, which
+holds a summary only", since a `recaps.json` with only a summary counts in
+[`has.files`](#the-estimate) and not in `has.local`. An answer without
+`has.files` (an older server) falls back to `has.local`.
 
 The console's covered line links to the book page's Characters and recaps card;
 the player's, shown only to an admin `mayGenerate` allows, opens the book page's
@@ -173,7 +172,7 @@ earlier book that starts below this book's place:
 | `queued`, `generating`, `waiting` | "Book 3 will wait for book 2 and build on it." |
 | `missing`, and the choice queues it | "Book 2 goes first; book 3 waits for it and builds on it." |
 | `missing`, with **Just this book** | "Book 3 starts without book 2, so its recaps won't know what happened there." |
-| `done` | "Book 3 builds on book 2.", unless its recaps are only the community's and the estimate's `can_carryover` is false: then "Book 3 starts fresh: book 2's recaps are the community's, and the Bridge has no notes of it to build on." |
+| `done` | "Book 3 builds on book 2." When its recaps are only the community's and the estimate's `can_carryover` is false, it is "Book 3 starts fresh: book 2's recaps are the community's, and the Bridge has no notes of it to build on." instead |
 | `busy` | "Book 2 is busy with another job and isn't generated now, so book 3 may start without it." |
 | `unknown` | "Book 2 couldn't be checked, so book 3 may start without it." |
 
@@ -221,7 +220,7 @@ The server costs the run from the figures in the Bridge's last heartbeat
 - **`earlier`** is the nearest 10 `missing` books of `series` that start below
   this book's place, in reading order, each with its own `asr_hours` and
   `agent_cost_usd` (`earlierOf`). It keeps its shape for shipped players, which
-  queue it before the book; it no longer lists a book with an open job.
+  queue it before the book.
 - **`open_job`** is the book's open `sidecars.generate` job, else the open job of
   another kind that refuses one now (`Service.Blocker`): a queued or working
   `chapters.detect` job or `sidecars.contribute` job (not a queued one held while
@@ -233,12 +232,12 @@ scan (`earlier: []`, no `series`).
 
 ### The series block
 
-`catalog.SeriesAround` lists the book's first numbered series (its main series
-when that has a position, else the first of its others that does), any spelling
-of it, in the book's library: the nearest 30 numbered books before the book and
-the nearest 30 after it, in reading order (position, a range's end, then path),
-with `more_before` and `more_after` saying whether the series holds more beyond
-either end. Each book carries its place (`series_index`), what generating it
+`catalog.SeriesAround` takes the book's first numbered series (its main series
+when that has a position, else the first of its others that does), in any
+spelling, in the book's library. It lists the nearest 30 numbered books before
+the book and the nearest 30 after it, in reading order (position, a range's end,
+then path). `more_before` and `more_after` say whether the series holds more
+beyond either end. Each book carries its place (`series_index`), what generating it
 would cost from its audio, `job_id` while its generate job is open, and
 `description` when it is known whether it has one (generated or the
 community's). Its `state` is one server rule for both clients (`seriesState`),
@@ -253,9 +252,9 @@ taken in this order:
 | `missing` | none of the above |
 
 The open jobs of every listed book are read in two queries
-(`Service.OpenJobsFor`, `Service.BlockersFor`). The community is asked
-(`meta.Service.Coverages`, ten books an ask, the asks at once) only about the
-books with no open generate job that lack a generated recap list or
+(`Service.OpenJobsFor`, `Service.BlockersFor`). The server asks the community
+in asks of ten books, sent together (`meta.Service.Coverages`), and only about
+the books with no open generate job that lack a generated recap list or
 description. An outage leaves them `unknown` rather than failing the estimate.
 
 ### The Bridge's figures
@@ -386,22 +385,26 @@ start (`resolveCarryover` in `internal/pipeline/series.go`):
   City Watch book walks City Watch, not Discworld. Only a volume that ends before
   the book's own position counts: an omnibus reaching the book, a copy at the
   same position and an unpositioned member are never read. The first volume with
-  community characters or recaps gives the carryover, also a volume the library
-  doesn't have.
+  community characters or recaps gives the carryover, even when the library
+  doesn't hold that volume.
 - **None.** The book runs as a series opener.
 
 Own notes win when they are as near as the community volume or nearer (by work
-id, else by position; an omnibus counts as its last volume). Without a series,
-a work id or the metadata client, or when the service doesn't answer within its
-60 s budget (`metaops.CarryoverBudget`), the fact pass uses its own notes or none,
-as before, and never parks. A stage note names the choice and why, such as
+id, else by position; an omnibus counts as its last volume). When the book has
+no series or work id, the metadata client is off, or the service doesn't answer
+within its 60 s budget (`metaops.CarryoverBudget`), the fact pass uses its own
+notes or none. It never parks. A stage note names the choice and why, such as
 `carryover: community recaps of "Saga One" (book 1)`.
 
-The community sheet (`renderCommunityCarryover`) is markdown with SOURCE (the
-volume, CC BY-SA, "no chapter notes"), ROSTER (by role, at most 80 cards, each
-description cut near 400 characters), STORY SO FAR (the volume's series recap,
-then its furthest chapter recap) and ENDING (`recap_summary.ending`, else
-`in_short`), capped at 2,500 words with the roster trimmed first. It has no
+The community sheet (`renderCommunityCarryover`) is markdown, capped at 2,500
+words with the roster trimmed first:
+
+- **SOURCE**: the volume, CC BY-SA, "no chapter notes".
+- **ROSTER**: by role, at most 80 cards, each description cut near 400 characters.
+- **STORY SO FAR**: the volume's series recap, then its furthest chapter recap.
+- **ENDING**: `recap_summary.ending`, else `in_short`.
+
+It has no
 reveals, threads or spelling ledger; the fact-pass and assembly prompts say so
 under `InheritedCommunity` and tell the agent to use it only to recognise
 returning cast and threads, in its own words.

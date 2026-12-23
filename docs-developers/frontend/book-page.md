@@ -319,12 +319,16 @@ queues, `runEstimate`), "On this server", and the replace warning (`replaceWarni
 from `has.local` and `has.files`).
 
 For a book in a numbered series it shows the estimate's `series` as the console does
-(`SeriesSection` in `generate-dialog.tsx`, the rules ported to `bridge-model.ts` with
-the console's test vectors): each book's state (`seriesStateKey`), **What to generate**
-(`seriesChoices`, `defaultSeriesChoice`), the busy books skipped and the one sentence
-(`seriesSentence`, `can_carryover`). `queueOrder` queues the chosen books before this
-one, this one, then the chosen books after it, so their ids ascend in reading order.
-The choices, states and sentence are in
+(`SeriesSection` in `generate-dialog.tsx`). The rules are ported to `bridge-model.ts`
+with the console's test vectors:
+
+- each book's state (`seriesStateKey`);
+- **What to generate** (`seriesChoices`, `defaultSeriesChoice`);
+- the count of busy books skipped;
+- the one sentence (`seriesSentence`, `can_carryover`).
+
+`queueOrder` queues the chosen books before this one, this one, then the chosen
+books after it, so their ids ascend in reading order. The choices, states and sentence are in
 [Queueing it](../bridge/generating.md#queueing-it). The player offers no descriptions.
 
 The list scrolls on its own, capped by the window, and opens with this book in view.
