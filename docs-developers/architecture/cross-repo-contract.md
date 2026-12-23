@@ -1953,8 +1953,9 @@ Read-along from the narration:
 A series in the Generate dialog:
 
 - An older server doesn't accept `flags`, so a newer Bridge sends none. It still
-  carries a series over from community recaps, but the dialogs, reading no
-  `can_carryover`, say such a book starts fresh.
+  carries a series over from community recaps. That server's estimate has no
+  `series` (nor `can_carryover`), so no dialog shows the series list or its
+  sentence.
 - An older Bridge sends no flag, so `can_carryover` is `false` and the sentence
   after a community-only book says it starts fresh, which is what that Bridge does.
 - A player before 2.8.0 reads only `earlier` and its switch. An older server sends
