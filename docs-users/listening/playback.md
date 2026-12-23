@@ -19,9 +19,9 @@ While a book plays, a small player stays with you on every screen.
 
 After a jump, an [undo button](full-player.md#undo-a-jump) floats just above the bar.
 
-The bar shows speed, bookmark, output and Cast only when there's room for them beside a chapter scrubber at least 440 pixels wide. In a narrower window, the bar keeps the sleep timer, Up next and the arrow. Below 800 pixels, it also hides the scrubber.
+At the usual text size, the bar shows speed, bookmark, output and Cast only when there's room for them beside a chapter scrubber at least 440 pixels wide. In a narrower window, the bar keeps the sleep timer, Up next and the arrow. Below 800 pixels, it also hides the scrubber.
 
-With [larger text](settings.md#text-size), the play and skip buttons and the chapter scrubber can move below the book. The buttons beside the book can then wrap onto a second line.
+With [larger text](settings.md#text-size), the play and skip buttons and the chapter scrubber can move below the book. The buttons on the right then share a row with the book alone. Where that leaves the book enough room, the bar shows all of them, even in a narrower window. They can also wrap onto a second line.
 
 The full player still has all the controls. The bookmark button marks where you are. See [Add bookmarks and notes](bookmarks-and-notes.md).
 
