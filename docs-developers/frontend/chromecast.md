@@ -1,6 +1,6 @@
 ---
 title: Chromecast
-description: "Casting in the player (src/cast/): a playback route behind the store's service indirection, cast tokens in the receiver's URLs, the native and web drivers, the Cast button, the withCast config plugin, the Android notification decision, and the known limits."
+description: "Casting in the player (src/cast/): a playback route behind the store's service indirection, cast tokens in the receiver's URLs, the native and web drivers, the Android rejoin, the Cast button, the withCast config plugin, the Android notification decision, and the known limits."
 ---
 
 The player casts a book to a Chromecast or any Google Cast device, such as a TV with
@@ -63,7 +63,8 @@ Switching routes is a pause on one side and a paused load on the other:
   ends, `refresh({ final: true })` reads the receiver once more. While a skipped
   file is held ([When the receiver skips a file](#when-the-receiver-skips-a-file)),
   the phone takes back the held place. The final read cancels the timers and
-  prevents a pending token request from reloading the receiver.
+  prevents a pending token request from reloading the receiver. A session that begins
+  meanwhile waits for that read and the hand-back before it takes the route.
 
 `CastPlaybackService` implements the engine contract over one session's
 `CastRemote`. `load` sends the receiver a queue with **one item per track**, in the
@@ -71,10 +72,14 @@ store's track order, so a queue index is a track index. Each item has:
 
 - the stream URL as its `contentId`, with its MIME type (`castContentType`),
 - `streamDuration`,
-- `musicTrack` metadata and the book's cover.
+- `musicTrack` metadata, and the book's cover when the
+  [server has one](#the-receiver-never-gets-the-session-token),
+- `customData` (`itemCustomData`) with the track index, the book (`connectionId`,
+  `libraryId`, `path`) and the [sender mark](#the-sender-mark).
 
 The queue goes in an `audioBook` container, starting at `(startIndex, startTime)` with
-the store's `playbackRate`.
+the store's `playbackRate`. In the last two seconds of a transcoded file the start moves
+([Where a transcoded start begins](#where-a-transcoded-start-begins)).
 
 The receiver's status maps back into the same per-track snapshot (`castTrackIndex`,
 `castState`). A buffer during play keeps the `playing` state until the stall
@@ -98,7 +103,11 @@ On native, a session can resume with our media playing while the app has no book
 loaded, because the app was killed or relaunched mid-cast. The session sync adopts that
 session the way the Android car adoption works (`adoptLoaded`, so the
 [play rule](profiles.md#switching-and-the-play-rule) applies), then gives it the queue
-the store built.
+the store built. It adopts only media that carries this install's
+[sender mark](#the-sender-mark). When it adopts nothing, it leaves the session without
+stopping the receiver. The exception is iOS, where it keeps a session whose receiver gave
+no answer. On Android, [the rejoin](#rejoining-a-cast-on-android) covers the sessions the
+SDK does not resume.
 
 `adoptReceiverBook` identifies the current file by the library-relative `path`
 in the current item's URL. `receiverContentId` reads the status's `contentId`, else
@@ -191,6 +200,136 @@ These guards keep a route switch correct:
   the book back paused there, then ends the session. So the car's play starts on this
   device, never on the TV.
 
+## Rejoining a cast on Android
+
+On Android the receiver can play on after the app has lost its session, in two ways:
+
+- The app's process ends mid-cast. At the next launch the SDK resumes its saved session,
+  but that resume can stall. It then never connects, and the library reports no failure.
+- The phone's Wi-Fi drops and the SDK ends the session. The book then comes back to the
+  phone paused.
+
+So the app keeps its own record of the session (`src/cast/cast-rejoin.ts`), and
+`startCastSync` uses it to join the receiver again. iOS and the web keep no record. The
+iOS SDK resumes its own sessions, and [one web tab](#web) follows its own.
+
+### A session the SDK holds at launch
+
+`awaitResume` treats that session as `connecting` until its receiver answers a status
+read or the SDK reports `resumed`. Only then does the session sync take it as a resumed
+session.
+
+- **No answer within 10 seconds** (`SDK_RESUME_WAIT_MS`). `leaveForRejoin` ends the
+  session with `endSession(false)`, which leaves the receiver alone, and keeps the
+  record. The rejoin looks once that session's `ended` arrives, or after 3 seconds
+  without one.
+- **A play on the phone during the wait** stands. The app leaves the session, and the
+  receiver keeps what it plays.
+- **An `ended` event during the wait** drops the record when its error is not a network
+  end, such as Google Home's Stop casting. Any other end keeps the record, and the rejoin
+  looks next.
+
+A resumed session whose receiver never answers the adoption's reads is left for the
+rejoin in the same way.
+
+### The rejoin record
+
+The record is stored under `audiosilo.castRejoin` (`CAST_REJOIN_KEY`). It never holds a
+URL, a token, a path or a title.
+
+| Field | What it holds |
+|---|---|
+| `deviceId` | The Cast device's id. |
+| `connectionId` | The connection of the book on the receiver. |
+| `at` | When the session took the route. |
+| `droppedAt` | When the network ended the session. |
+| `searches` | How many looks the record has used. |
+
+**When it is written.** `remember` writes it once a session has become the route. For a
+resumed or rejoined session that is after the adoption. A session the listener starts
+clears the earlier record first. A session whose device id could not be read leaves no
+record. `named` updates `connectionId` when the receiver plays another connection's book.
+
+**When it is kept.** A session the network ended keeps its record, with `droppedAt` set.
+The app learns of the end from the driver's `ended` event, and `isNetworkEnd` reads that
+event's error. It accepts the SDK's network and timeout codes, and
+`Cast session status code 2155`, which a Pixel reports for a Wi-Fi drop.
+
+**When it is dropped:**
+
+- The session ended with no error. That is Stop casting in the app, the Cast dialog or
+  the notification, or a car taking the book.
+- The session ended with any other error. Google Home's Stop casting reports
+  `Cast controller status code 2055`.
+- A session failed to start.
+- The phone's own engine plays. Two devices playing one book are worse than a missed
+  rejoin.
+- The record's connection was removed.
+- The record is 24 hours old (`REJOIN_MAX_AGE_MS`), or 30 minutes have passed since the
+  drop (`DROP_REJOIN_MS`).
+- It names no connection, so this phone never had a book on that receiver.
+- Its looks are used up, or a joined receiver held nothing to take back.
+
+### When it looks for the device
+
+`tryRejoin` runs at three moments:
+
+- at launch, when the SDK holds no session or its session was left;
+- when the phone is back on Wi-Fi or Ethernet (`watchLanBack` in `src/lib/network.ts`).
+  `watchDeviceOnline` would not do, because mobile data keeps the phone online through a
+  Wi-Fi drop;
+- when the network ends a session and the Wi-Fi is already back (`isOnLan`).
+
+It does nothing while a session is connecting or connected, or while the phone plays.
+Coming back to the foreground is not a reason to look. A look that falls due in the
+background waits for the foreground, because Android discovers devices only while the
+app is resumed. That wait does not count as a look.
+
+A record gets three looks in all (`REJOIN_MAX_SEARCHES`), counted in `searches` as each
+one starts. The third one that finds no device drops the record.
+
+One look is the driver's `rejoin(deviceId, waitMs, cancelled)`. It starts discovery and
+gives the SDK's own resume 3 seconds. Then it calls `startSession(deviceId)` every second
+until the SDK accepts it, for 15 seconds from the start (`REJOIN_WAIT_MS`). `cancelled`
+stops it when the phone plays or another session comes.
+
+### What it takes back
+
+The rejoined session's `started` goes to `connect` as `rejoined`. An SDK `resumed` for
+the same device during a look is treated the same way. The app reads the receiver up to
+four times, 750 ms apart, until it answers. It takes the route only when all of these
+hold (`holdsOurCast`, `phonePlaying`):
+
+- the receiver holds media that is not idle;
+- the media carries this install's sender mark;
+- the media's connection is the record's;
+- the phone is not playing.
+
+It then calls `beginCast(cast, { adopt: true })`, which hands nothing over. The book the
+phone took back at the drop would reload the receiver at that older place. The store
+adopts the receiver's book and place instead (`adoptReceiverBook`), with no new load on
+the receiver. Until it has, the router forwards none of the receiver's reports, because
+the store would save them as the place of the book it holds. If the session ends first,
+the phone keeps its own place. `beginCast` also gives way to a book the store is loading
+on the phone.
+
+A book the listener sends to the receiver while the adoption runs keeps the session as an
+ordinary cast. In every other case the app leaves with `endSession(false)`, so it never
+stops media it did not take back. A rejoin that fails shows no message. Its steps go to
+the device log as `[cast] rejoin` lines (`castTrailLine`).
+
+### The sender mark
+
+Every item a session loads carries `customData.sender`, on native and on the web
+(`markedRemote`, `itemCustomData`). It is a random id for this install (`castSender`),
+made once and stored under `audiosilo.castSender` (`CAST_SENDER_KEY`). When the stored
+mark can't be read, the app uses a new one for that launch and leaves the stored one
+alone.
+
+The mark tells this device's cast from one the same person started on another device,
+which `connectionId` can't. That other cast is left to its own device. Media without a
+mark, from an older build, is never adopted.
+
 ## The receiver never gets the session token
 
 `prepareCast` (`src/cast/cast-prepare.ts`) builds the receiver's queue:
@@ -210,6 +349,12 @@ These guards keep a route switch correct:
   persisted, and a removed connection's tokens are dropped (`onConnectionRemoved`). What
   a cast token may read and how long it lives are the server's rules (see
   [Cast tokens](../server/auth-and-security.md#cast-tokens)).
+- `castCovers` asks the server whether the book has a cover, with one `HEAD` of the
+  cover URL the receiver would get. On a `404` the queue carries no image, because the
+  Default Media Receiver asks for a missing cover again about once a second. The answer
+  is kept in memory per book and `cover_version`, until the connection is removed. With
+  no answer within 3 seconds, or with any other status, the cover is sent and the next
+  cast asks again.
 - When the receiver refuses its token, `prepareCast(..., { freshToken })` mints a
   new one to replace the cached one (see
   [A receiver refused its token](#a-receiver-refused-its-token)).
@@ -235,8 +380,24 @@ The pure rules are `cast-media.ts`:
   seek inside one asks for the stream from that point (`&t=`, `itemStartingAt`). A full
   transcoder (`503`) can also cause the receiver to report a refusal.
 
-The web player's Remote Playback prompt (`el.remote.prompt()`) was **removed** for this
-reason. It hands the receiver the element's own URL, which carries the session token.
+### Where a transcoded start begins
+
+The Default Media Receiver keeps buffering on a transcoded stream that is only a second
+or two long. `castStartPlace` therefore moves a start or seek that falls within two
+seconds of a transcoded file's end (`CAST_TRANSCODE_TAIL_S`):
+
+- **The book has a later file.** The queue starts at that file's beginning, with no
+  `&t=`.
+- **It is the book's last file.** The queue starts five seconds before the file's end
+  (`LAST_FILE_TAIL_START_S`), so the receiver plays it out and the book ends.
+
+The snapshot follows the place the queue starts at. A start anywhere else in the file,
+and any start in a file the receiver plays directly, stays as asked.
+
+### AirPlay and the browser's own prompt
+
+The web player does not use the browser's Remote Playback prompt (`el.remote.prompt()`),
+because it hands the receiver the element's own URL, which carries the session token.
 
 The web's route picker is now Safari's AirPlay only. `service.web.ts`'s
 `canShowRoutePicker` and `showRoutePicker` answer only where the element has
@@ -434,7 +595,9 @@ sends no status event and never confirms the requested place for 20 seconds.
 
 `castDriver` (`driver.native.ts`, `driver.web.ts`, behind the `CastDriver` type)
 reports the session's life (`starting`, `started`, `resumed`, `startFailed`,
-`suspended`, `ending`, `ended`) and gives a connected session's `CastRemote`.
+`suspended`, `ending`, `ended`) and gives a connected session's `CastRemote`, with the
+device's name and, on native, its id. On Android it also has `rejoin`
+([When it looks for the device](#when-it-looks-for-the-device)).
 
 ### Reading the receiver
 
@@ -601,7 +764,10 @@ that order, over the SDK 58 AppDelegate fixture.
   are in place.
 - **Stop casting stops the receiver's app**, with the book, on both platforms. Left
   alone, the Cast dialog's Stop casting only leaves the session, so the TV plays on
-  while the book comes back to the phone paused. A network drop never stops it.
+  while the book comes back to the phone paused. A network drop never stops it, and
+  [the rejoin](#rejoining-a-cast-on-android) can take the cast back. Stop casting in the
+  Google Home app also ends an Android session, and the book comes back paused at the
+  receiver's place.
   - iOS sets `stopReceiverApplicationWhenEndingSession` in the plugin's options
     block (`addStopReceiverOnEnd`). A Wi-Fi drop suspends an iOS session rather than
     ending it, so the option does not apply there.
@@ -651,7 +817,8 @@ where the TV got to when it comes back (`refresh`).
 ## Testing
 
 The tests in `src/cast/` are `cast-media.test.ts` (the pure rules),
-`cast-token.test.ts`, `cast-prepare.test.ts`, `cast-service.test.ts`,
+`cast-rejoin.test.ts` (the record and the sender mark), `cast-token.test.ts`,
+`cast-prepare.test.ts`, `cast-service.test.ts`,
 `routed-service.test.ts`, `cast-session.test.ts`, `cast-store.test.ts`,
 `cast-button-model.test.ts`, `cast-button.test.tsx`, `driver.native.test.ts`,
 `driver.web.test.ts` (one tab owns a session), `sdk-shapes.test.ts` and

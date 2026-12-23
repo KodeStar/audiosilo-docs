@@ -353,6 +353,10 @@ A held request neither fails nor marks its server down. So a surface that says
 `usePlayableHere`). Whether one server answers is a different question, which
 [Reachability](#reachability-srcapireachabilityts) answers.
 
+The flag says nothing about which network it is. The Android Cast rejoin needs the
+Wi-Fi itself, so it uses `watchLanBack` and `isOnLan` in `src/lib/network.ts` (see
+[Chromecast](chromecast.md#when-it-looks-for-the-device)).
+
 The tests are `src/lib/device-online.test.ts` and `src/api/online-wiring.test.ts`.
 A test that mocks this module spreads `jest.requireActual`, because the provider
 imports `watchDeviceOnline`.
