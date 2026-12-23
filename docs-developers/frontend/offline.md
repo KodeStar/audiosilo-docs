@@ -252,7 +252,7 @@ wrong server.
 
 An episode row hands `download()` a list shape with no chapters. When its server has
 the file, the store reads the item and its chapters first, so the download gets the
-file's own size and `id3_chap` chapters. It keeps the show's title from the cache in
+file's own size and chapters, whatever their `chapters_source`. It keeps the show's title from the cache in
 `manifest.showTitle`.
 
 An episode its server doesn't have answers `503` to the stream until the server has

@@ -171,4 +171,7 @@ can read it.
   copy still plays.
 - After a failed download, the episode isn't tried again for a while (30 minutes at
   first).
-- Episodes keep their MP3 chapter markers.
+- Episodes keep their MP3 chapter markers. An episode with none gets its chapters
+  from the show's chapter list, or from the times written in its show notes. The
+  Bridge reads them when it downloads the episode, so an episode downloaded before
+  your Bridge could read them has no chapters.

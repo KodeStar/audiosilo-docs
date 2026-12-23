@@ -193,8 +193,10 @@ library. The page has:
   ([Downloading episodes](#downloading-episodes));
 - the description;
 - the chapters, through `BookChaptersTab` with `episode`. Its card reads "The whole
-  episode", its parts notice speaks of the episode, and its `id3_chap` caption reads
-  "Chapters from the episode file";
+  episode", and its parts notice speaks of the episode. Its caption names where the
+  Bridge found the chapters ([the Chapters tab](book-page.md#the-chapters-tab)):
+  "Chapters from the episode file" for `id3_chap`, "Chapters from the show's chapter
+  list" for `podcast_chapters` and "Chapters from the show notes" for `show_notes`;
 - `usePodcastFetchStatus` while the episode is not on its server. From 2.7.0 the
   server's `409 show_unreadable` (it can't read the show's folder) reads as an
   `unavailable` status with that code (`unreadableShowStatus` in `hooks.ts`), so
