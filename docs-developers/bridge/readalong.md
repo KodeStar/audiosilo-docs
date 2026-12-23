@@ -664,8 +664,8 @@ book's library; nothing was written."
    counts as healed only when its new words hold no loop (`qa.LoopSpans`) that
    bears on it (`loopedIn`): one over the window, or one after its end when the
    clip heard no word in the window's last second. A loop heard only in the
-   clip's padding, in a neighbour's audio, leaves the window healed. No alignment
-   pass runs.
+   clip's start padding, or after the end of a window the clip heard to its end,
+   leaves the window healed. No alignment pass runs.
 2. **Choose each chapter's text.** A chapter whose every touched window healed
    takes its words. A chapter with a window that didn't heal takes its
    `transcripts-repaired/` plain text instead (else its `transcripts-text/`,
