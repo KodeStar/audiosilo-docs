@@ -373,15 +373,32 @@ first looks, or when the server moved the job with its book.
 
    The Bridge cuts windows at file boundaries and merges touching or overlapping
    windows within each file. It divides a merged window over 600 s evenly into
-   clips of at most 600 s, so a long loop can be healed in full. It transcribes
-   each clip with `NoContext`, using a worker when one is connected, splices in
-   the words and aligns the book again.
+   clips of at most 600 s, so a long loop can be healed in full. It decodes each
+   window's clip 1 s wider on both sides (`readalong.HealClipPad`,
+   `Timeline.HealClip`), so the words at the window's edges are heard whole. The
+   widening never goes past the audio the file's chapters hold, so a clip never
+   crosses a file. It transcribes each clip with `NoContext`, using a worker when
+   one is connected, splices in the words and aligns the book again. A decoded clip
+   is kept under a key of its own span (`c<file>_<start>_<end>`, in milliseconds),
+   so a resumed stage reuses it, and one kept before the wider clips is never read.
 
-   The splice (`splice.go`) swaps whole words, never the pieces whisper.cpp writes. A
-   word cut by a window's edge is taken from the decode that heard it whole. A word both
-   decodes heard at an edge is kept once, but only when the word next to it and the time
-   agree too, so a word the narrator says twice stays. A few words at an edge can
-   still be lost or come out twice, because the clip is cut exactly there.
+   The splice (`splice.go`) swaps whole words, never the pieces whisper.cpp writes.
+   At each edge it stitches the clip's words in at a word both decodes heard within
+   0.5 s of each other, the first transcript's starting within 1 s of the edge.
+   Of several such words it takes the one whose next two words outside the window
+   agree furthest, then the nearest in time, so a word the narrator says twice
+   ("no, no") pairs with its own. The
+   first transcript's words run up to that word and the clip's take over from it
+   (at the window's end, the other way round). Where the two decodes share no word
+   at an edge, each word goes by its middle: the first transcript's outside the
+   window, the clip's inside. On the 19a-2 edges corpus (264 windows, 517 edges,
+   four speech recognition models) the wider clips lost 116 words where the clips
+   cut at the window lost 203, and said 25 twice where they said 68. A pad of
+   1.5 s or 2 s scored worse.
+
+   A window counts as heard (`HealPatch`) when the clip has a whole word whose
+   middle is inside it, the same rule as the splice's fallback, so a word heard
+   only in pieces across the edge doesn't leave the window empty.
 6. **Snap** each sentence's start to its speech onset. The stage reads 10 ms frame
    energies from an `ffmpeg` f32le pipe per chapter FLAC, keeping only the
    energies. The threshold is p10 + 0.3 x (p95 - p10).
@@ -642,8 +659,12 @@ book's library; nothing was written."
 
 1. **Heal the loops only.** The tail verdicts' and the loop runs' windows
    (`readalong.LoopWindows`, the heal's merge and 600 s split) are transcribed
-   again without context. A window counts as healed only when its new words hold
-   no loop (`qa.LoopSpans`). No alignment pass runs.
+   again without context, from clips 1 s wider each side as in the heal. A window
+   counts as healed only when its new words hold no loop (`qa.LoopSpans`) that
+   bears on it (`loopedIn`): one over the window, or one after its end when the
+   clip heard no word in the window's last second. A loop heard only in the
+   clip's padding, in a neighbour's audio, leaves the window healed. No alignment
+   pass runs.
 2. **Choose each chapter's text.** A chapter whose every touched window healed
    takes its words. A chapter with a window that didn't heal takes its
    `transcripts-repaired/` plain text instead (else its `transcripts-text/`,
