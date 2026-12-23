@@ -483,10 +483,15 @@ caption is a `SOURCE_CAPTION` entry drawn by `SourceLine`:
 | `"community"` | the server fitted a community recording's chapter list onto the audio (see [Community chapters](../server/community-chapters.md)) | a globe icon and "Chapters from the AudioSilo community database" | `book.chapters.community`, `book-chapters-community` |
 | `"generated"` | a Bridge found them in the narration of a book with no chapters of its own (see [Generated chapters](../server/community-chapters.md#generated-chapters)) | the server glyph in the caption's colour and "Chapters found in the narration on this server" | `book.chapters.generated`, `book-chapters-generated` |
 | `"edited"` | an admin edited the list in the console's chapter editor (see [Edited chapters](../server/community-chapters.md#edited-chapters)) | a pen icon and "Chapters edited on this server" | `book.chapters.edited`, `book-chapters-edited` |
+| `"id3_chap"` | a podcast episode's chapters from its MP3 file's CHAP frames | a list icon and "Chapters from the episode file" | `book.chapters.id3Chap`, `book-chapters-id3-chap` |
+| `"podcast_chapters"` | a podcast episode's chapters from its feed's `<podcast:chapters>` JSON (see [Episode chapters](../bridge/podcasts.md#episode-chapters)) | a list icon and "Chapters from the show's chapter list" | `book.chapters.podcastChapters`, `book-chapters-podcast-chapters` |
+| `"show_notes"` | a podcast episode's chapters from timestamps in its show notes | a notes icon and "Chapters from the show notes" | `book.chapters.showNotes`, `book-chapters-show-notes` |
 
 The caption shows only when the rows are real chapters. `BookChaptersTab` takes the
-answer's `source` only while `list.kind === 'chapters'`. Nothing else changes; the
-chapters have the same shape either way.
+answer's `source` only while `list.kind === 'chapters'`. `knownChaptersSource`
+(`book-page-model.ts`) reads a source this build does not know as none, so a newer
+server's value gets no caption. The chapters have the same shape whatever the
+source.
 
 "The whole book" is the player's `BookTimeline` for **any** book, with pins from
 `useBookAnnotations` (`pinsOf`):

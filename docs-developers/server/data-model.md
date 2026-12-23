@@ -767,9 +767,9 @@ plays a community recording's chapter list instead of its own, the chapters a
 Bridge found in its narration, or an admin's edited list, the rows hold those
 chapters. `books.chapters_source` says which: `''` for the scan's own,
 `'community'`, `'generated'` or `'edited'`. `chapters_fit` names the fit in the
-rows, so an unchanged one is not rewritten. Podcast episodes use `'id3_chap'` for their validated CHAP
-attachment, without the book source-choice pipeline (see
-[Podcasts](#podcasts)). `books.scanned_chapters` always holds the scan's own
+rows, so an unchanged one is not rewritten. A podcast episode stores the `from` of
+its validated chapter attachment: `'id3_chap'`, `'podcast_chapters'` or
+`'show_notes'`. It skips the book source-choice pipeline (see [Podcasts](#podcasts)). `books.scanned_chapters` always holds the scan's own
 chapters as JSON with their scanned titles. `UpsertBook` writes it, as it
 writes `scanned`.
 
@@ -2048,10 +2048,10 @@ jobs. The export is a query over `podcast_follows`, `podcast_shows` and the
 caller's scopes (at most 10,000 rows, never truncated). The Podcast Index key
 pair is never stored.
 
-Audio and CHAP remain filesystem truth, with the generation, hash and
-tombstones in `feed.json`. The show transaction derives presence, the file's
-duration and codec, and chapters from the committed Fetch, audio and CHAP
-data. It suppresses any episode with a publication journal. Single-file
+Audio and chapter attachments remain filesystem truth, with the generation, hash
+and tombstones in `feed.json`. The show transaction derives presence, the file's
+duration and codec, and chapters from the committed Fetch, audio and chapter
+attachment. It suppresses any episode with a publication journal. Single-file
 episodes synthesize `files` from their Book row instead of storing duplicate
 `book_files`. Eviction clears derived presence and chapters but leaves episode
 and listener state. Progress, favourites, queues and bookmarks remain

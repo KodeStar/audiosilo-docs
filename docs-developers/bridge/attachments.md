@@ -28,24 +28,25 @@ A book [added from LibriVox](librivox.md#audiosilolibrivoxjson) also holds
 `.audiosilo/librivox.json`, which names its LibriVox recording. It is no
 attachment. The server skips the name and serves nothing from it.
 
-### Podcast CHAP attachments
+### Podcast chapter attachments {/* #podcast-chap-attachments */}
 
 `podcast.fetch` writes `<show>/.audiosilo/<stem>.chapters.json`, stripping only
 the episode file name's last extension. It uses the version-1
 [chapter-list shape](#chaptersjson) with:
 
-- `from:"id3_chap"`, `generator:"audiosilo-bridge"` and
-  `generated_at:Fetch.fetched_at`;
+- `from` naming the source: `id3_chap`, `podcast_chapters` or `show_notes`
+  ([Episode chapters](podcasts.md#episode-chapters));
+- `generator:"audiosilo-bridge"` and `generated_at:Fetch.fetched_at`;
 - exactly one `files` entry: the audio's base name, the Fetch's bytes and the
   probed `duration_ms`;
 - chapters as `{title,start_ms,length_ms}` on the episode's timeline.
 
 No ASR, agent, `bridge.json` or `Book.generated` flag is involved.
 
-The Bridge reads the episode's ID3 CHAP frames. An invalid list, or zero or one
-chapter, produces no sidecar, and valid audio still installs. The
+When no source gives a valid list of at least two chapters, the Bridge writes no
+attachment and still installs valid audio. The
 [Spike 6 decisions](podcasts.md#spike-results-extensions-and-mp3-chapters) give the
-ordering, title, timing and size rules. How the server checks and consumes the
+CHAP ordering, title, timing and size rules. How the server checks and consumes the
 file is in [the scanner](../server/scanner.md#podcast-libraries).
 
 `<stem>.publish.json` is a transient install and delete journal, at most 4 MiB.
@@ -54,9 +55,9 @@ While it exists, the server neither indexes nor serves the episode.
 - Podcast publication commits the audio, the chapters and the Fetch before
   removing the journal. Then it asks for a targeted `POST /bridge/rescan`, without
   `mode:"attachments"` or `from`.
-- A generation without CHAP removes its old sidecar.
-- Retention moves the owned audio and CHAP files to trash on the same filesystem,
-  and keeps the Fetch as a tombstone.
+- A generation without chapters removes its old attachment.
+- Retention moves the owned audio and chapter attachments to trash on the same
+  filesystem, and keeps the Fetch as a tombstone.
 
 See [publication](podcasts.md#publication-generations-and-serving).
 
@@ -155,8 +156,9 @@ timeline**, in the shape of a community recording's chapter list:
 
 - `version` is `1`, the one version the server reads.
 - `generator`, `generated_at` (RFC 3339) and `from` say what made the file. `from`
-  is `narration` for book detection and `id3_chap` for podcasts. The shared parser
-  cleans them like a provenance value, and never refuses the file over them.
+  is `narration` for book detection, and `id3_chap`, `podcast_chapters` or
+  `show_notes` for podcasts. The shared parser cleans them like a provenance value,
+  and never refuses the file over them.
 - `files` are the audio files the chapters were found on, in play order. Each
   `path` is **relative to the book's folder**:
   - a single-file book's is its file name, the folder being the one its

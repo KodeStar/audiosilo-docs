@@ -176,3 +176,4 @@ If the Bridge loses a private feed's address, the server can't check the show an
 - **No podcasts in kids mode.** See [Set up kids mode for a child](kids-mode.md).
 - **Changed audio.** If a show replaces an episode's audio after you start it, your place stays where it was, so you may land a little early or late.
 - **Gone from the feed.** An episode that left the show's feed stays listed while its file is still on the server.
+- **Where chapters come from.** An episode's chapters come from its audio file, the show's chapter list, or the times written in its show notes. A line under the chapters says which.

@@ -1,6 +1,6 @@
 ---
 title: "Podcasts"
-description: "Podcast jobs, on-demand fetch, status and Retry, discovery and OPML, the player and its discovery and OPML screens, queue prefetch, pinned generations, guarded downloads, retention, publication recovery, CHAP attachments and private feed secrets."
+description: "Podcast jobs, on-demand fetch, status and Retry, discovery and OPML, the player and its discovery and OPML screens, queue prefetch, pinned generations, guarded downloads, retention, publication recovery, episode chapters and private feed secrets."
 ---
 
 ## Scope and ownership
@@ -26,7 +26,7 @@ The server and the Bridge split the work:
 | Side | Holds | Code |
 |---|---|---|
 | The server | follows, feed status, HTTP validators, schedules and job intents, per-show retention policies and aggregate deletion eligibility. It never writes into the library | `internal/podcast`, `internal/catalog/podcasts.go`, `internal/library/podcasts.go` |
-| The Bridge | `feed.json`, artwork, audio, CHAP attachments and private credentials. It then asks the server to index the show | `internal/podcast`, `internal/podcastjob`, `internal/netguard` |
+| The Bridge | `feed.json`, artwork, audio, chapters files and private credentials. It then asks the server to index the show | `internal/podcast`, `internal/podcastjob`, `internal/netguard` |
 
 A download starts in one of these ways:
 
@@ -44,7 +44,9 @@ bounded stream wait. Three further parts need no Bridge change:
 - the player's [discovery, follow by URL, OPML and Check for new episodes](#player-discovery-and-opml-phase-2d-2),
   which needed a CORS change on the server only.
 
-External chapters and transcripts arrive later.
+An episode whose CHAP frames give no valid list takes its chapters from the feed's
+chapter list or its show notes ([Episode chapters](#episode-chapters)).
+Transcripts arrive later.
 
 **Who sees podcast libraries.** Players from **2.2.0**
 (`auth.PodcastPlayerMinVersion`), the admin console, `AudioSilo/dev` and any app that
@@ -149,6 +151,7 @@ An episode has:
 | `duration_seconds` | parsed iTunes duration, integer or `null` |
 | `enclosure` | `{url, type, length}`; private shows save `url: ""` |
 | `chapters_url`, `transcripts` | Podcast Namespace chapter URL and up to eight `{url,type,language}` transcripts; private shows save `""` and `[]` |
+| `notes_chapters` | optional: the `[{start_ms,title}]` stamps the show notes start their lines with, absent when they have none ([Episode chapters](#episode-chapters)) |
 | `first_seen`, `removed_at` | first observation; `""` until absent from a later feed |
 | `fetch` | `null` until a download is committed; otherwise the pinned generation below, including after deletion |
 
@@ -487,7 +490,8 @@ rules the player keeps.
 
 ```ts
 type LibraryKind = 'books' | 'podcasts';           // Library.kind?
-type ChaptersSource = 'community' | 'generated' | 'id3_chap';
+type ChaptersSource =
+  'community' | 'generated' | 'id3_chap' | 'podcast_chapters' | 'show_notes' | 'edited';
 // Capabilities: podcasts?: boolean (the module), podcast_fetch?: boolean (core)
 // Book: episode?: PodcastEpisodeInfo (only GET /item sends it)
 
@@ -536,8 +540,10 @@ Do not confuse the public `fetch: PodcastFetchStatus` with the on-disk
 - A true `timeline_changed` only shows a notice on the episode page, when the
   listener has progress. It never resets or rescales progress, bookmarks or the
   finished mark.
-- `id3_chap` is embedded MP3 metadata, not generated chapters. The chapters tab
-  captions it "Chapters from the episode file".
+- An episode's `chapters_source` is never `generated` or `edited`. The chapters
+  tab captions each episode source
+  ([the Chapters tab](../frontend/book-page.md#the-chapters-tab)), and a source the
+  build doesn't know gets no caption.
 
 **Client** (`src/api/client.ts`). Each method but the two follow writes takes
 the optional abort `signal`:
@@ -1029,7 +1035,7 @@ freshness clock. The aggregate is a snapshot, not a lock against later follows.
 
 ### Deleting
 
-Deletion journals and renames only owned audio and CHAP files into
+Deletion journals and renames only owned audio and chapters files into
 `.audiosilo-trash/podcasts/<episode_id>-g<generation>-<nonce>/`. Then it saves
 `Fetch.deleted_at` without losing the other Fetch fields, removes the barrier,
 rescans the show, and unlinks the trash. Entries, artwork and listener state
@@ -1082,7 +1088,7 @@ fetch publishes the episode only after the server confirms the claim.
 1. Stage, hash and probe the audio.
 2. Write a durable journal.
 3. Install the audio.
-4. Write or remove the CHAP file, atomically.
+4. Write or remove the chapters file, atomically.
 5. Merge the Fetch into `feed.json`, atomically.
 6. Sync the directory.
 7. Remove the journal.
@@ -1122,7 +1128,7 @@ symlinked show, audio, attachment or journal path fails.
   episode. An older Bridge's failed install left a show in that state, refusing
   every write, so the next poll or fetch recovers it. A journal that fails any of
   these checks keeps refusing writes until it is repaired.
-- A new generation without CHAP removes its old CHAP file.
+- A new generation without chapters removes its old chapters file.
 - A rescan the server still rate limits after the disk commit leaves the episode
   saved and its indexing to the show's next poll ([Polling](#polling-and-outcomes)).
   Other rescan failures give `index_failed`. A retry repairs the indexing
@@ -1487,6 +1493,103 @@ server's `secret_missing` latch keeps this recovery available after a later poll
 fails for a different reason. A follow is bound to the show's `show_id` as well as
 its path, so a private show replaced at the same path does not inherit follows.
 
+## Episode chapters
+
+A fetch that receives new audio writes the episode's `<stem>.chapters.json` from
+the first source that gives a valid list (`fallbackChapters` in
+`internal/podcastjob/chapters.go`, `internal/podcast/stamps.go`):
+
+| Order | `from` | Source |
+|---|---|---|
+| 1 | `id3_chap` | the audio's own ID3 CHAP frames ([Spike 6 decisions](#spike-results-extensions-and-mp3-chapters)) |
+| 2 | `podcast_chapters` | the item's `<podcast:chapters>` JSON, at its `chapters_url` |
+| 3 | `show_notes` | the timestamps the show notes start their lines with, kept in `feed.json` as `notes_chapters` |
+
+When the CHAP frames give a list, the Bridge makes no chapters request. The show
+notes come last because an author's stamps are often slightly off. No source fails
+the fetch. With none, the audio installs with no chapters file.
+
+### The chapters JSON
+
+The Bridge GETs `chapters_url` through the [guarded client](#http-guard), capped at
+**1 MiB** and **10 seconds**. It makes no request when less than twice that timeout
+is left of the fetch's [ceiling](#episode-downloads-and-proven-resume), so a slow
+list never takes the time the publication after it needs.
+
+- It keeps the entries with a numeric `startTime` (seconds) and a `title`, in the
+  order given.
+- It skips an entry marked `"toc": false` (an image or link change inside a
+  chapter), and an entry that is not an object or lacks either field.
+- A failed, refused, slow or oversized GET, or a body that is not JSON with a
+  `chapters` array, falls through to the show notes. The log names the failure by
+  its code only, since the URL may be a private feed's credential.
+
+### The show-notes stamps
+
+The Bridge's feed parse reads the stamps from the raw item, `content:encoded` first
+and then the description. The stored `description` can't serve, since it is plain text with its
+lines joined and clipped. A stamp:
+
+- starts a line or a list item. Block elements and line breaks end a line, and
+  script and style are left out;
+- is `[h:]mm:ss`, bare or in brackets or parentheses, then spaces or a dash, colon
+  or bar, then the title: `00:50 Intro`, `<h4>01:40 Christmas - Jeremy</h4>`,
+  `[1:02:03] Wrap-up`;
+- may follow a plain-text bullet (`- 00:50 Intro`).
+
+A time followed by anything else (`10:30am`, `1:02.5`) is no stamp. The Bridge keeps
+the notes' stamps only when there are at least 2 and at most 200, each later than
+the one before. Otherwise the episode keeps none, since a cut list would give its last
+chapter the rest of the episode.
+
+### Making the list
+
+`podcast.StampChapters` turns the JSON's entries or the notes' stamps into the
+list:
+
+- Each chapter runs to the next one's start, and the last to the audio's probed
+  end.
+- When the first stamp is later than 0, an `Intro` chapter from 0 to it comes
+  first. When that first stamp names an intro itself ("Intro" or "Introduction",
+  in any case, punctuation aside), it starts at 0 instead, so there is no second
+  Intro.
+- The list passes the same check as a CHAP list (`podcast.ValidChapterList`): at
+  least 2 chapters, each later than the one before, and every stamp inside the
+  audio. A JSON list that fails falls through to the show notes. Notes that fail
+  give no chapters.
+- The Bridge cleans the titles as it cleans CHAP titles. It drops control,
+  replacement and bidi characters, and caps a title at 200 bytes.
+
+### Written once
+
+The Bridge makes the list once per download of the audio, when the fetch installs
+it. A poll never rewrites it, even when the show notes changed, and neither does a
+fetch that reuses the audio (`reused:true`). The Bridge backfills nothing, so an
+episode downloaded before it read these sources keeps no chapters until its audio
+is downloaded again. That is a new generation, or a fetch after the episode was
+deleted, which keeps the generation when the audio is the same. After the upgrade,
+the Bridge writes each `feed.json` whose notes have stamps once, adding
+`notes_chapters`. It does so on the show's first poll that gets the feed back in
+full, since a `304 Not Modified` answer writes nothing.
+
+### Private feeds and the size cap
+
+- A private `feed.json` keeps no `chapters_url`. The fetch takes the URL from the
+  feed it fetches again for the enclosure
+  ([Fetching a private episode](#private-urls-and-recovery)). That lookup reads no
+  show-notes stamps. Those come from `feed.json`.
+- For a private feed, `podcast.RedactStamps` redacts the URLs in the stamp titles
+  as the Bridge redacts the rest of the feed's text. That covers the JSON's titles
+  in the chapters file and `notes_chapters` in `feed.json`.
+- `notes_chapters` is optional. When `feed.json` would pass its cap, the Bridge
+  drops the removed episodes' descriptions and stamps, then every episode's stamps.
+  It compares the feed as it would be written, so an unchanged feed over the cap
+  writes nothing.
+
+The server reads all three `from` values
+([the scanner's episode chapters](../server/scanner.md#episode-chapters)), and the
+[player](#player-phase-2d-1) captions each one.
+
 ## Spike results: extensions and MP3 chapters
 
 **Spike 5:** all 15 sampled feed URLs (14 distinct feeds; two URLs serve the
@@ -1495,8 +1598,9 @@ Counted per URL, GUIDs appeared in 6, chapter links in 13 and transcripts in
 12. Every sample used the `podcast` prefix. The implementation uses extension data
 from gofeed and resolves prefixes by the namespace URI,
 `https://podcastindex.org/namespace/1.0`. It scans XML declarations for that
-mapping, rather than maintaining a second parser for extension values. Chapter and
-transcript links are stored for future work, and not fetched.
+mapping, rather than maintaining a second parser for extension values. Transcript
+links are stored for future work, and not fetched. A chapter link is fetched only
+for an episode whose CHAP frames give no valid list ([Episode chapters](#episode-chapters)).
 
 **Spike 6:** with ffprobe 7.1.1, the server's `metadata.Extract` matched all
 89 ID3v2 CHAP chapters across five original Chaosradio MP3s, including every
@@ -1524,4 +1628,4 @@ using ffprobe's chapter titles and order. The Spike 6 decisions are:
 - An unknown end uses the next start or the probed end. Known times are kept.
 
 The output file and how the server consumes it are in
-[Podcast CHAP attachments](attachments.md#podcast-chap-attachments).
+[Podcast chapter attachments](attachments.md#podcast-chap-attachments).
