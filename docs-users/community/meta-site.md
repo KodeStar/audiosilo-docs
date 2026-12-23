@@ -276,14 +276,15 @@ their person page here. To report a wrong one, or to send one that is missing:
 1. Search [AudioSilo Meta](https://meta.audiosilo.app) for the person and open
    their page.
 2. Select **Report a problem with this person**. A form opens on GitHub.
-3. Enter `description` as the field, the text you want, and the web page your
-   facts come from.
-4. Submit the form. The bot files it for review.
+3. Under **Field**, enter `description`.
+4. Under **Corrected value**, write one to three sentences in English, in your own
+   words, up to 350 characters. The [guide to descriptions](https://github.com/KodeStar/audiosilo-meta/blob/main/PEOPLE-DESCRIPTIONS.md)
+   says what to include.
+5. Under **Evidence / source**, paste the address of the web page your facts come
+   from.
+6. Tick the public domain box and submit the form. The bot files it for review.
 
-Write one to three sentences in English, in your own words, up to 350
-characters. The [guide to descriptions](https://github.com/KodeStar/audiosilo-meta/blob/main/PEOPLE-DESCRIPTIONS.md)
-says what to include. A server reads each person again about once a week, so a
-correction can take that long to reach you.
+Once the change is accepted, your server can take about a week to show it.
 
 ### How the data stays honest
 

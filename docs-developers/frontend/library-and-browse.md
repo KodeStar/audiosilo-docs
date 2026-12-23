@@ -369,9 +369,10 @@ metadata says of the author or narrator, in `PersonHeader`.
 - `usePersonProfile(role, name, cid)` reads
   [`GET /people/profile`](../server/api/reference.md#get-apiv1peopleprofile) for that
   one name in that one role, fresh for an hour. It asks only when the server has
-  `person_descriptions`. A `404` from the server is `null` and is kept like an answer.
-- `PersonPage` asks beside its books, not in the header that waits for them, so the
-  text is usually there when the page draws.
+  `person_descriptions`. The server's own `404` is cached as `null`, like any other
+  answer.
+- `PersonPage` asks for the profile at the same time as the books. `PersonHeader`
+  draws once the books have loaded, so the text is usually ready by then.
 - The text runs under the name as reading text (`READING_CLASS`), at most 640 wide
   and never clamped. On a phone, and under large text, it runs below the portrait.
   It can be selected.

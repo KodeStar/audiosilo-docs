@@ -195,7 +195,7 @@ recordings are the same entity type, and a person can be both.
 | `name` | yes | |
 | `sort_name` | no | |
 | `kind` | no | `person` / `group` / `publisher` / `synthetic`. Marks records that are not an individual, such as a full cast, a corporate credit of record or a text-to-speech voice. **Absence means person or unclassified**, never a guess. The field stays in the data tree; the SQLite artifact and the API do not carry it |
-| `description` | no | who the person is, in the contributor's own words: one line of plain English text, 30 to 350 characters, with the page its facts came from in `sources` ([how to write one](contributing-data.md#a-persons-description)). CC0 like the rest of the record |
+| `description` | no | who the person is, in the contributor's own words: one line of plain English text, with the page its facts came from in `sources` ([how to write one](contributing-data.md#a-persons-description)). CC0 like the rest of the record |
 | `xref` | no | `wikidata`, `openlibrary` `OL\d+A`, `audible` ASIN |
 | `librivox_reader_id`, `librivox_author_id` | no | the person's LibriVox catalogue ids, integers of at least 1. A translator's id is an author id |
 | `librivox_reader_aliases`, `librivox_author_aliases` | no | further ids of one person LibriVox lists twice (below) |

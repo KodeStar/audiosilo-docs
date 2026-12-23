@@ -1212,13 +1212,13 @@ A listener's device never contacts fanart.tv.
 
 `person_descriptions` tracks `metadata`. Its route is experimental (from 2.8.0).
 
-- **audiosilo-meta** holds the text: `description` on a person record, CC0, written
-  to `PEOPLE-DESCRIPTIONS.md` and served on
-  [`people/{id}`](../meta/api.md#apiv1peopleidlimitoffset).
+- **audiosilo-meta** holds the text as `description` on a person record (CC0) and
+  serves it on [`people/{id}`](../meta/api.md#apiv1peopleidlimitoffset).
+  `PEOPLE-DESCRIPTIONS.md` is the guide to writing one.
 - **The server's** `internal/metapeople` job stores it with the linked person's
-  portraits, so a name in one role never shows the description of a namesake in the
-  other. In mirror mode it comes from the local copy through the `pkg/query` the
-  server pins, and a pin from before `people/{id}` served it gives none.
+  portraits. The links are per role, so a narrator never shows the description of
+  an author of the same name. In mirror mode the job reads the local copy through
+  the `pkg/query` the server pins.
 - [`GET /people/profile`](../server/api/reference.md#get-apiv1peopleprofile)
   (session) answers one name in one role with `description` and `portraits`, each
   omitted when there is none. It is a route of its own because clients read

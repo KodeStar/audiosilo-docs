@@ -3777,8 +3777,7 @@ name in its Narrator credit only to the narrators of the work's recordings. The
 names are compared exactly after normalising case, accents, punctuation and
 spacing. A name that two community people answer to in one role links to neither,
 so it gets no portrait. A co-credit (`"Michael Kramer, Kate Reading"`) is split
-into its names first. Each linked person's portraits and description are read
-again weekly.
+into its names first. Each linked person's portraits are read again weekly.
 
 Response `200`:
 
@@ -3801,8 +3800,8 @@ Response `200`:
   looks a person up by name **and** role, so a narrator's face never shows on an
   author of the same name. A name linked in both roles has two entries.
 - `portraits` holds each style's content version, a short hex string. A style
-  with no portrait is omitted, and a person with none is not listed, even one with
-  a description ([`/people/profile`](#get-apiv1peopleprofile) answers for them). Pass the
+  with no portrait is omitted. A person with no portrait is not listed. If they have
+  a description, [`/people/profile`](#get-apiv1peopleprofile) returns it. Pass the
   version as `v=` on [`/meta/portrait`](#get-apiv1metaportrait), so a replaced
   image gets a new URL. The list never carries a fanart.tv URL.
 - Only names in books the caller can see are listed (their share scope). The
@@ -3836,7 +3835,8 @@ follows `metadata`: when it is false the route returns 404.
 
 The name is looked up in that role only, through the same links as
 [`/people/portraits`](#get-apiv1peopleportraits). Case, accents, punctuation and
-spacing don't matter.
+spacing don't matter. The server reads each linked person's description and portraits
+again weekly.
 
 Response `200`:
 
@@ -3855,9 +3855,9 @@ Response `200`:
   content.
 - `name` is spelled as the caller's books credit it: the spelling asked for when one
   of them uses it, else the first of theirs that matches.
-- `description` is one paragraph of plain text, in English whatever the client's
-  language. It is contributed text, so render it as text, never as HTML. It is
-  omitted when the person has none.
+- `description` is one line of plain text, at most 4,000 bytes, in English whatever
+  the client's language. It is contributed text, so render it as text, never as HTML.
+  It is omitted when the person has none.
 - `portraits` holds each style's content version, as in
   [`/people/portraits`](#get-apiv1peopleportraits). It is omitted when the person has
   none.

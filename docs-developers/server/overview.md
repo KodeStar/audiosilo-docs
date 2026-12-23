@@ -203,8 +203,8 @@ See [Upcoming releases](api/reference.md#upcoming-releases).
 
 ### `internal/metapeople`
 
-`metapeople.Runner` is the job behind person portraits and descriptions. It runs only while metadata is on:
-daily, and at most hourly after book changes (a scan, a match applied), once a
+`metapeople.Runner` is the job behind person portraits and descriptions. It runs
+only while metadata is on: daily, and at most hourly after book changes (a scan, a match applied), once a
 burst of changes settles. It reads the people of each work the books are
 (`catalog.workIDExpr`, `meta.Service.WorkPeople`), links the books' credit names to
 them (`names.Split`, `names.MatchKey`; the rule is in
@@ -216,7 +216,7 @@ cuts it at 4,000 bytes.
 
 Requests go through the pacer, so a run never bursts at the remote service (in
 mirror mode the local copy answers). The first run waits for a mirror's local copy.
-Its tables are in [Person portraits](data-model.md#person-portraits). See
+Its tables are in [Person portraits and descriptions](data-model.md#person-portraits). See
 [`GET /people/portraits`](api/reference.md#get-apiv1peopleportraits) and
 [`GET /people/profile`](api/reference.md#get-apiv1peopleprofile).
 

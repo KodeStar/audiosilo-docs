@@ -2179,11 +2179,12 @@ generation.
   `role` is `author` or `narrator`. Also `person_id` (index
   `idx_person_links_person`) and `books`, how many books' credits named it in that
   role. A name two people answer to in a role has no row.
-- **`meta_person_portraits`**: a linked person's portrait URL per style (`flat`,
-  `painted`, `engraved`, `''` for none; each already held to
-  `model.ParsePortraitURL`), their `description` (plain text, `''` for none) and
-  `fetched_at` (unix milliseconds), so the job reads each person again weekly. A
-  person with neither keeps an all-`''` row for that clock.
+- **`meta_person_portraits`**: what the community metadata has of a linked person.
+  `flat`, `painted` and `engraved` each hold a portrait URL that passed
+  `model.ParsePortraitURL`, and `description` is plain text. Each is `''` for none.
+  `fetched_at` (unix milliseconds) is when the job last read the person, and it reads
+  them again after a week. A person with no portrait and no description keeps a row,
+  so the job doesn't ask again sooner.
   Rows of people no name links to any more are removed.
 - **`meta_work_people`**: a community work's people as the job last read them
   (`work_id` primary key, `people` JSON of its authors and its recordings'
