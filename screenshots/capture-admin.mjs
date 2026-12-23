@@ -1540,23 +1540,44 @@ await step('bridge: generate characters and recaps', async () => {
   if (!bridgeToken || !bridgeStatus) throw new Error('no stand-in Bridge was paired');
   if (!firstBook) throw new Error('no book was provisioned');
   await standInHeartbeat(bridgeStatus);
-  await open(page, bookRoute(firstBook), (p) => p.getByRole('heading', {name: 'Details', exact: true}));
-  const action = page.getByRole('button', {name: /^(Generate characters and recaps|Regenerate)$/});
-  await action.waitFor({timeout: 15000});
-  const card = page.locator('section[aria-labelledby="generate-title"]').locator('xpath=..');
-  await card.scrollIntoViewIfNeeded();
-  await sleep(800);
-  await shoot(page, 'admin/book-generate.png', {clip: around([await card.boundingBox()])});
+  const generateAction = (p) => p.getByRole('button', {name: /^(Generate characters and recaps|Regenerate)$/});
 
-  await action.click();
-  const dialog = page.getByRole('dialog');
-  await dialog.waitFor({timeout: 8000});
-  // The estimate has loaded once its facts show.
-  await dialog.getByText('Reads', {exact: true}).waitFor({timeout: 15000});
-  await sleep(800);
-  await shoot(page, 'admin/generate-dialog.png');
-  await page.keyboard.press('Escape');
-  await sleep(400);
+  if (wanted('admin/book-generate.png')) {
+    await open(page, bookRoute(firstBook), (p) => p.getByRole('heading', {name: 'Details', exact: true}));
+    await generateAction(page).waitFor({timeout: 15000});
+    const card = page.locator('section[aria-labelledby="generate-title"]').locator('xpath=..');
+    await card.scrollIntoViewIfNeeded();
+    await sleep(800);
+    await shoot(page, 'admin/book-generate.png', {clip: around([await card.boundingBox()])});
+  }
+
+  if (!wanted('admin/generate-dialog.png')) return;
+  // The dialog opens on Through the Looking-Glass, book 2 of Alice (capture-web.mjs's
+  // series edits), so it lists the series with book 1 still to generate, the choices
+  // and the sentence. Taller, so the whole dialog fits.
+  const glass = await bookBy('Lewis Carroll', 'Looking-Glass');
+  if (!glass) throw new Error('no seeded Through the Looking-Glass');
+  await page.setViewportSize({width: DESKTOP_CONTEXT.viewport.width, height: 1200});
+  try {
+    await open(page, bookRoute(glass), (p) => p.getByRole('heading', {name: 'Details', exact: true}));
+    const action = generateAction(page);
+    await action.waitFor({timeout: 15000});
+    await action.click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({timeout: 8000});
+    // The estimate has loaded once its facts show. The series list comes in the same
+    // answer, so a missing one means Looking-Glass is no longer book 2 of Alice.
+    await dialog.getByText('Reads', {exact: true}).waitFor({timeout: 15000});
+    if (!(await dialog.getByRole('region', {name: /^Series: /}).isVisible())) {
+      throw new Error('no series list in the dialog (is Looking-Glass book 2 of Alice?)');
+    }
+    await sleep(800);
+    await shoot(page, 'admin/generate-dialog.png');
+    await page.keyboard.press('Escape');
+    await sleep(400);
+  } finally {
+    await page.setViewportSize(DESKTOP_CONTEXT.viewport);
+  }
 });
 
 // ── Characters and recaps on the book page (Bridge Phase 1e) ─────────────────

@@ -1985,17 +1985,23 @@ The book page's Community card ends with **`GenerateSection`**. It shows:
 
 - the source, length, transcription and agent cost for every book it queues;
 - where the results go;
-- "This replaces the characters and recaps generated before." whenever
-  `has.local` has characters or recaps, one the community masks included (a
-  `recaps.json` holding only a summary shows no line);
+- the replace warning (`replaceWarning`, from `has.local` and `has.files`; a
+  `recaps.json` holding only a summary gets its own words);
 - a contribute switch, on by default, only while the `contributions` flag is on
   and the estimate's `can_contribute` (`contributeOffered`);
-- the earlier books, ticked;
+- the series list (`SeriesSection`, from the estimate's `series`): each book's
+  state, the choices (**Up to here**, **The whole series**, **Just this book**,
+  a radio group labelled "What to generate" for screen readers),
+  the count of busy books skipped and the one sentence saying what the run
+  builds on. The list scrolls on its own with the book in view;
+- **Also write the missing description for N books** (`describeCandidates`);
 - notices for an offline Bridge, an agent not ready or not reported, and a
   library it can't write. The last one blocks the submit.
 
-It queues the books one by one in reading order (`queueInOrder`) and reports
-a partial failure.
+It queues the chosen books one by one in reading order, then the describe jobs
+(`queueGenerateRun` over `queueInOrder`), and reports a partial failure. The
+choices, the states and the sentence are in
+[Queueing it](../bridge/generating.md#queueing-it).
 
 **For a series.** Each series card (`features/library/series/`) offers
 **Generate for the series** once its books are loaded. `SeriesGenerateDialog`

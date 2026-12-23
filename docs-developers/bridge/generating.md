@@ -78,11 +78,15 @@ decides from the book's `/meta` work: `generateOffer` reads
 reaches `/meta`). The server pins the two readings
 together (`TestGeneratedShownAgrees`).
 
-`has.local` keeps the masked files because other checks need them. The dialog's
-"This replaces the characters and recaps generated before" shows whenever
-`has.local` has characters or recaps, a masked file included, since a job
-rewrites that too (a `recaps.json` with only a summary shows no line), and
-Write a description reads them.
+`has.local` keeps the masked files because other checks need them, and Write a
+description reads them. Both dialogs warn that a run rewrites what the book has
+(`replaceWarning`, the console's and the player's). They say "This replaces the
+characters and recaps generated before" while `has.local` has characters or
+recaps, a masked file included, or `has.files` has characters. Otherwise, while
+`has.files.recaps` is set, they say "This replaces the book's recaps.json, which
+holds a summary only", since a `recaps.json` with only a summary counts in
+[`has.files`](#the-estimate) and not in `has.local`. An answer without
+`has.files` (an older server) falls back to `has.local`.
 
 The console's covered line links to the book page's Characters and recaps card;
 the player's, shown only to an admin `mayGenerate` allows, opens the book page's
@@ -140,8 +144,48 @@ so the Bridge picks them up in that order. The console's series dialog asks each
 book's brief estimate first (four at a time) and leaves out the books that
 already have recaps (community, or a generated recap list: a summary-only
 `recaps.json` is none), those with an open job, and those
-it couldn't check; the book dialogs' **Also generate for N earlier books first**
-queues the estimate's `earlier` before the book itself.
+it couldn't check.
+
+**A book's dialog** queues from the estimate's `series` block, one rule in both
+clients (`generate-model.ts` in the console, `bridge-model.ts` in the player,
+with the same test vectors):
+
+| Choice | Queues | Offered |
+|---|---|---|
+| **Up to here** (`upTo`, the default when offered) | the `missing` books that start below this book's place, then this book | while such a book is `missing` |
+| **The whole series** (`whole`) | every listed `missing` book, before and after this one, in reading order | while a book after this one is `missing` |
+| **Just this book** (`just`) | this book alone | beside either of the others |
+
+No choice shows when each would queue the book alone (`seriesChoices`). Only
+`missing` books are queued (`seriesChoiceBooks`), so a book that is `done`, has
+an open generate job, is `unknown` or is `busy` never is. The dialog counts the
+`busy` books in the chosen range apart ("N books busy with another job are
+skipped this time"). Neither client queues a state it doesn't know (a newer
+server's), and the sentence reads it as `unknown`. The console also labels it as
+`unknown` (`seriesStateKey`); the player's `seriesStateKey` returns `null` and its
+row shows no state.
+
+One sentence says what the run builds on (`seriesSentence`), from the nearest
+earlier book that starts below this book's place:
+
+| That book | Sentence |
+|---|---|
+| none | "Book 2 opens the series." |
+| `queued`, `generating`, `waiting` | "Book 3 will wait for book 2 and build on it." |
+| `missing`, and the choice queues it | "Book 2 goes first; book 3 waits for it and builds on it." |
+| `missing`, with **Just this book** | "Book 3 starts without book 2, so its recaps won't know what happened there." |
+| `done` | "Book 3 builds on book 2." When its recaps are only the community's and the estimate's `can_carryover` is false, it is "Book 3 starts fresh: book 2's recaps are the community's, and the Bridge has no notes of it to build on." instead |
+| `busy` | "Book 2 is busy with another job and isn't generated now, so book 3 may start without it." |
+| `unknown` | "Book 2 couldn't be checked, so book 3 may start without it." |
+
+The console also offers **Also write the missing description for N books**
+(`describeCandidates`): the listed books other than this one that are `done`
+from recaps generated here and have `description: false`, while the estimate
+says `can_describe` and `writable`. Their `sidecars.describe` jobs are queued
+after the generate jobs. The player has no describe action.
+
+A player talking to an older server (no `series`) shows a switch instead, on by
+default, that queues the estimate's `earlier` before the book.
 
 ## The estimate
 
@@ -168,13 +212,17 @@ The server costs the run from the figures in the Bridge's last heartbeat
   (`meta.Service.Coverages`: the cached enrichment, else the console's bounded
   lookup), with `has.community_unknown` set when that couldn't be had right now;
   **`has.local`** is what its indexed attachments carry, a file the community
-  masks included, and recaps only with a recap list (`catalog.BookAttachmentParts`).
-- **`earlier`** is the books of the same library before this one in its first
-  numbered series (any spelling of it, `catalog.EarlierInSeries`), with no
-  generated recap list (a summary-only `recaps.json` doesn't count) and, metadata on, no community recaps either (a book the
-  community couldn't be asked about is left out, never offered on a guess): the
-  nearest 10, among at most the nearest 30 checked, in reading order, each with
-  its own `asr_hours` and `agent_cost_usd` from its audio.
+  masks included, and recaps only with a recap list (`catalog.BookAttachmentParts`);
+  **`has.files`** is every generated file the book has, by its attachments
+  signature (`Book.GeneratedParts`), a summary-only `recaps.json` included.
+- **`can_carryover`** is whether the Bridge's `features` hold
+  `carryover_community` ([carrying a series over](#carrying-a-series-over)).
+- **`series`** is the book's numbered series around it (below); `null` for a
+  book in no numbered series.
+- **`earlier`** is the nearest 10 `missing` books of `series` that start below
+  this book's place, in reading order, each with its own `asr_hours` and
+  `agent_cost_usd` (`earlierOf`). It keeps its shape for shipped players, which
+  queue it before the book.
 - **`open_job`** is the book's open `sidecars.generate` job, else the open job of
   another kind that refuses one now (`Service.Blocker`): a queued or working
   `chapters.detect` job or `sidecars.contribute` job (not a queued one held while
@@ -182,7 +230,34 @@ The server costs the run from the figures in the Bridge's last heartbeat
 
 `brief=1` is the cheap answer for a label or a batch: the same shape without the
 look into the book's folder (`source` audio, no `ebook`) and without the series
-scan (`earlier: []`).
+scan (`earlier: []`, no `series`).
+
+### The series block
+
+`catalog.SeriesAround` takes the book's first numbered series (its main series
+when that has a position, else the first of its others that does), in any
+spelling, in the book's library. It lists the nearest 30 numbered books before
+the book and the nearest 30 after it, in reading order (position, a range's end,
+then path). `more_before` and `more_after` say whether the series holds more
+beyond either end. Each book carries its place (`series_index`), what generating it
+would cost from its audio, `job_id` while its generate job is open, and
+`description` when it is known whether it has one (generated or the
+community's). Its `state` is one server rule for both clients (`seriesState`),
+taken in this order:
+
+| `state` | When |
+|---|---|
+| `queued`, `generating`, `waiting` | its `sidecars.generate` job is open: queued or claimed, running, or parked (`needs_attention`). A job being cancelled doesn't count |
+| `done` | it has a generated recap list (`recaps_from: "generated"`) or community recaps (`recaps_from: "community"`) |
+| `busy` | an open job of another kind refuses a generate job now (`Service.BlockersFor`, the `open_job` rule) |
+| `unknown` | the community couldn't be asked about it |
+| `missing` | none of the above |
+
+The open jobs of every listed book are read in two queries
+(`Service.OpenJobsFor`, `Service.BlockersFor`). The server asks the community
+in asks of ten books, sent together (`meta.Service.Coverages`), and only about
+the books with no open generate job that lack a generated recap list or
+description. An outage leaves them `unknown` rather than failing the estimate.
 
 ### The Bridge's figures
 
@@ -292,7 +367,61 @@ or parked. One run:
 A book's later volume waits for the earlier one: the engine holds a series lock
 until a book reaches `ready`, so a sequel's agent stages run after its
 predecessor has been written and can carry its knowledge forward. A failed or
-cancelled book releases the lock.
+cancelled book releases the lock. The lock sees only books in the engine's own
+store, so an earlier volume known only to the community never holds a later one.
+
+### Carrying a series over
+
+A later volume's fact pass starts from what the series knows so far, staged as
+`knowledge-inherited.md`. The fact pass decides where it comes from on a fresh
+start (`resolveCarryover` in `internal/pipeline/series.go`):
+
+- **Own notes.** The nearest earlier same-series book in the engine's store whose
+  work dir holds `facts/knowledge-final.md` (`findSeriesPredecessor`). Its sheet
+  has the roster, the reveals, the threads and the ending, and its spelling
+  ledger feeds `spelling_research` too.
+- **Community recaps.** The Bridge reads the community metadata database itself
+  (`metaops.EarlierVolumes`, `CarryoverSidecars`). It walks the book's work's
+  series back from the book, nearest first, at most 6 volumes. It uses the
+  membership whose name matches the book's series (`match.NormalizeSeries`), so a
+  City Watch book walks City Watch, not Discworld. Only a volume that ends before
+  the book's own position counts: an omnibus reaching the book, a copy at the
+  same position and an unpositioned member are never read. The first volume with
+  community characters or recaps gives the carryover, even when the library
+  doesn't hold that volume.
+- **None.** The book runs as a series opener.
+
+Own notes win when they are as near as the community volume or nearer (by work
+id, else by position; an omnibus counts as its last volume). When the book has
+no series or work id, the metadata client is off, or the service doesn't answer
+within its 60 s budget (`metaops.CarryoverBudget`), the fact pass uses its own
+notes or none. It never parks. A stage note names the choice and why, such as
+`carryover: community recaps of "Saga One" (book 1)`.
+
+The community sheet (`renderCommunityCarryover`) is markdown, capped at 2,500
+words with the roster trimmed first:
+
+- **SOURCE**: the volume, CC BY-SA, "no chapter notes".
+- **ROSTER**: by role, at most 80 cards, each description cut near 400 characters.
+- **STORY SO FAR**: the volume's series recap, then its furthest chapter recap.
+- **ENDING**: `recap_summary.ending`, else `in_short`.
+
+It has no
+reveals, threads or spelling ledger; the fact-pass and assembly prompts say so
+under `InheritedCommunity` and tell the agent to use it only to recognise
+returning cast and threads, in its own words.
+
+The choice is written once to `facts/carryover-community.json` (`work_id`,
+`title`, `position`, `fetched_at`, `sheet`), or removed when the fresh start
+chose own notes or none. A resumed chunk, the assembly and `isSeriesOpener` read
+the file and never ask the service again, so a book with inherited facts still
+gets its chapter-0 "previously" recap when the service goes down mid-run. It is
+`.json`, so the notes-only stages never stage it.
+
+The Bridge sends the heartbeat flag `carryover_community` while its metadata
+client is on ([Optional blocks](pairing-and-jobs.md#optional-blocks-accepts)).
+The server lists the feature of the same name and the estimate's
+`can_carryover`, which the dialogs' sentence reads.
 
 ### When the book moves
 
@@ -835,7 +964,8 @@ corrected transcript copies a sequel carried from its predecessor, and the root
 files that quote the transcript (the spelling candidates and reference matches,
 the QA reports, plan and accepted ledger, the tail verdicts, the correction and
 repair logs). It keeps what a sequel builds on (the facts in
-`knowledge-final.md`, the spelling ledger and rules, the series glossary), the
+`knowledge-final.md` and a community carryover's `carryover-community.json`, the
+spelling ledger and rules, the series glossary), the
 fact notes a [`sidecars.describe`](#a-description-on-its-own-sidecarsdescribe)
 reads, the description step's `chapter_positions.json`, the manifest and the
 sidecars (`description.json` included). It also removes `windows/` (a

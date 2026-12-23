@@ -1481,6 +1481,11 @@ instead of charging the feeds, and after 10 minutes raises one
 With an older Bridge or an older server the field is never sent, and the
 per-feed rules apply.
 
+`accepts` also lists `flags` (2.8.0), one top-level list for the Bridge's
+optional abilities that need no block, so a later flag needs no negotiation.
+Today it holds `carryover_community`. How the server reads it is in
+[Optional blocks](../bridge/pairing-and-jobs.md#optional-blocks-accepts).
+
 ### The claim floor
 
 `accepts` may also list `claim_min_priority`. It permits an optional signed int32
@@ -1511,6 +1516,8 @@ reply was never delivered without spending an attempt. See
   which the `contributions` module's flag needs
   ([seam 8](#8-capability-flags-get-apiv1server)).
 - `features` may also hold `meta`, when the Bridge files corrections.
+- `features` may also hold `carryover_community` (2.8.0), while the Bridge runs
+  `sidecars.generate` and its heartbeat's `flags` hold it.
 
 ### The job model
 
@@ -1593,6 +1600,27 @@ Each kind's rules follow.
   transitions.
 
 See [Characters and recaps](../bridge/generating.md).
+
+### A series in the Generate dialog
+
+The full generate estimate (2.8.0) gains three additive fields, which the console
+and the player read by one rule each:
+
+- `series`: the book's numbered series around it, each book with a
+  server-computed `state` ([the series block](../bridge/generating.md#the-series-block)).
+  The dialogs queue only `missing` books, in reading order.
+- `has.files`: every generated file the book has, for the replace warning.
+- `can_carryover`: the Bridge's `features` hold `carryover_community`
+  ([Carrying a series over](../bridge/generating.md#carrying-a-series-over)), so
+  the dialogs' sentence can say a book builds on a volume whose recaps are only
+  the community's.
+
+`earlier` keeps its shape for shipped players and is drawn from `series`, so it
+lists no book with an open generate job. The server pins the full answer
+with the goldens `admin-bridge-estimate.json` and
+`admin-bridge-estimate-outage.json`, which the player's wire-parity check reads.
+See [Queueing it](../bridge/generating.md#queueing-it) and
+[Carrying a series over](../bridge/generating.md#carrying-a-series-over).
 
 ### Own-words descriptions
 
@@ -1921,6 +1949,17 @@ Read-along from the narration:
   no transcripts report.
 - An older Bridge never says `readalong_narration`, so the server queues and
   chains nothing from the narration, and the estimate's `transcripts` is `null`.
+
+A series in the Generate dialog:
+
+- An older server doesn't accept `flags`, so a newer Bridge sends none. It still
+  carries a series over from community recaps. That server's estimate has no
+  `series` (nor `can_carryover`), so no dialog shows the series list or its
+  sentence.
+- An older Bridge sends no flag, so `can_carryover` is `false` and the sentence
+  after a community-only book says it starts fresh, which is what that Bridge does.
+- A player before 2.8.0 reads only `earlier` and its switch. An older server sends
+  no `series`, and the 2.8.0 player shows that switch.
 
 Read-along:
 
