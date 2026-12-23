@@ -139,10 +139,11 @@ padding and gap, and `BOOK_TITLE_MIN` (54 px) for its title. The actions wrap
 onto another line instead: at 4.5x a running sleep pill puts Up next and expand
 on a second line.
 
-The column is never narrower than the widest sleep pill. It keeps the tablet
-set's minimum only where that fits under the cap. Where even the widest pill
-would not fit beside the cover, the actions take a line of their own under the
-book. So a 4.5x bar of 640 to 800 px never runs past its width, and with no sleep
+The cap is never narrower than the widest sleep pill, whichever pill shows, so a
+timer starting or counting never moves it. The column takes the tablet set's
+minimum only where that fits under the cap, and otherwise has none, so it is
+narrower while no timer runs. Where even the widest pill would not fit beside the
+cover, the actions take a line of their own under the book. So a 4.5x bar of 640 to 800 px never runs past its width, and with no sleep
 timer running it keeps the title in view.
 
 With a sleep timer running at 4.5x on the web, a 640 to 800 px bar leaves the
