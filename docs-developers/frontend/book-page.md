@@ -323,7 +323,7 @@ For a book in a numbered series it shows the estimate's `series` as the console 
 with the console's test vectors:
 
 - each book's state (`seriesStateKey`);
-- **What to generate** (`seriesChoices`, `defaultSeriesChoice`);
+- the choices, a radio group labelled "What to generate" for screen readers (`seriesChoices`, `defaultSeriesChoice`);
 - the count of busy books skipped;
 - the one sentence (`seriesSentence`, `can_carryover`).
 

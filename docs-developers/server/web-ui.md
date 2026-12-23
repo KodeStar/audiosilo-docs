@@ -1990,7 +1990,8 @@ The book page's Community card ends with **`GenerateSection`**. It shows:
 - a contribute switch, on by default, only while the `contributions` flag is on
   and the estimate's `can_contribute` (`contributeOffered`);
 - the series list (`SeriesSection`, from the estimate's `series`): each book's
-  state, **What to generate** (Up to here, The whole series, Just this book),
+  state, the choices (**Up to here**, **The whole series**, **Just this book**,
+  a radio group labelled "What to generate" for screen readers),
   the count of busy books skipped and the one sentence saying what the run
   builds on. The list scrolls on its own with the book in view;
 - **Also write the missing description for N books** (`describeCandidates`);

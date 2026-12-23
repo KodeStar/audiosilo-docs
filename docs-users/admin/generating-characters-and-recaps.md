@@ -74,8 +74,8 @@ few minutes before, and **Generate** waits until you reconnect.
 ### Books of a series
 
 For a book in a numbered series, the confirmation lists the series around it
-with each book's state. Only books at **Not yet** are queued. Under **What to
-generate**, choose:
+with each book's state. Only books at **Not yet** are queued. Choose what to
+generate:
 
 - **Up to here** (the default): the earlier books not yet generated, then this one.
 - **The whole series**: every listed book not yet generated, in reading order.
