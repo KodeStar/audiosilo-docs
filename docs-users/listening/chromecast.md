@@ -22,7 +22,7 @@ You can cast from:
 
 On an iPhone, your first tap on **Cast** starts the search for Cast devices. Allow AudioSilo to use your **local network** when it asks.
 
-After that, and always on Android, the apps show the Cast button only when they find a Cast device. If you don't see it, check that the Cast device is on and on the same network, then update the server and the app.
+On Android, the Cast button shows only when the app finds a Cast device. On an iPhone, the same applies after that first tap. If you don't see the button, check that the Cast device is on and on the same network. Then update the server and the app.
 
 ## What you need
 
@@ -51,20 +51,20 @@ Most audio formats cast directly. Others, such as Apple Lossless or WMA, need ff
 
 **On Android**, a Cast notification has the controls and keeps your place saving in the background.
 
-## Pick up a cast again on Android
-
-The Android app picks up its own cast where the Cast device has got to:
-
-- **If AudioSilo closed**, open it again. The player shows the Cast device's book and place, and controls it again.
-- **If the Wi-Fi drops while AudioSilo is open**, the book comes back to your phone, paused. When the Wi-Fi returns within 30 minutes, AudioSilo rejoins the cast.
-
-If you press **Play** on your phone before AudioSilo rejoins, the book plays on your phone and the Cast device plays on. AudioSilo never takes back a cast you started from another device.
-
 ## Stopping
 
 Tap **Cast** again and choose to stop casting. The book comes back to your device, paused where the Cast device got to. Press **Play** to carry on.
 
 Stopping a cast from the iOS or Android app also stops the book on the Cast device. If you stop an Android cast in the Google Home app, the book comes back to your phone the same way.
+
+## Pick up a cast again on Android
+
+If the Android app loses its connection to the Cast device, it can pick the cast up again:
+
+- **If AudioSilo closed**, open it again. The player shows the Cast device's book and place, and controls it again.
+- **If the Wi-Fi drops while AudioSilo is open**, the Cast device keeps playing and the book comes back to your phone, paused. When the Wi-Fi returns within 30 minutes, AudioSilo picks up the cast again.
+
+If you press **Play** on your phone first, the book plays on both. Stop the Cast device with the TV remote or the Google Home app. AudioSilo never picks up a cast you started from another device.
 
 ## Good to know
 
