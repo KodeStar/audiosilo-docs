@@ -724,11 +724,15 @@ share under [`GET /me/bookmarks`](reference.md#get-apiv1mebookmarks).
 Other list endpoints (`/search`, `/books/recent`, a single book's history) are
 single-shot with a `limit` and no pagination.
 
-The server may answer `GET /libraries/{id}/books`, `GET /books/recent`,
-`GET /search` and `GET /libraries/{id}/authors`, `/narrators` and `/series`
-from a server-side cache that any database write empties. An answer is
-therefore never staler than one built fresh, and nothing on the wire changes
-(see [the list answer cache](../overview.md#the-list-answer-cache)).
+The server may answer these routes from a server-side cache, which it empties when
+the content they read changes:
+
+- `GET /libraries/{id}/books`, `GET /books/recent` and `GET /search`;
+- `GET /libraries/{id}/authors`, `/narrators` and `/series`;
+- `GET /people/portraits` and `GET /people/profile`.
+
+An answer is therefore never staler than one built fresh, and nothing on the wire
+changes (see [the list answer cache](../overview.md#the-list-answer-cache)).
 
 ## Capability flags: gate your features {/* #capability-flags---gate-your-features */}
 
