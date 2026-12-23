@@ -315,8 +315,25 @@ failed lookup is no answer). No offer shows while a job shows its status either.
 `GenerateDialog` reads
 [`GET /admin/bridge/estimate`](../server/api/reference.md#get-apiv1adminbridgeestimate).
 It shows what the run reads, the transcription and the agent cost (for every book it
-queues), "On this server", and the earlier books of the series (ticked, and queued
-first).
+queues, `runEstimate`), "On this server", and the replace warning (`replaceWarning`,
+from `has.local` and `has.files`).
+
+For a book in a numbered series it shows the estimate's `series` as the console does
+(`SeriesSection` in `generate-dialog.tsx`, the rules ported to `bridge-model.ts` with
+the console's test vectors): each book's state (`seriesStateKey`), **What to generate**
+(`seriesChoices`, `defaultSeriesChoice`), the busy books skipped and the one sentence
+(`seriesSentence`, `can_carryover`). `queueOrder` queues the chosen books before this
+one, this one, then the chosen books after it, so their ids ascend in reading order.
+The choices, states and sentence are in
+[Queueing it](../bridge/generating.md#queueing-it). The player offers no descriptions.
+
+The list scrolls on its own, capped by the window, and opens with this book in view.
+Under large text the header scrolls with the body, the body keeps a minimum height and
+each row stacks (place and title, then the state), so nothing is cut off at any text
+size.
+
+From a server that sends no `series`, a switch (on by default) lists the estimate's
+`earlier` and queues them first.
 
 The dialog blocks the submit when:
 
@@ -337,7 +354,7 @@ The console hides its action while either job is queued or working. A parked job
 way, and so does a share held while the `contributions` module is off. The player
 keeps the button and says why in the dialog instead. A `409 detect_open` or
 `409 contribute_open` from the queue (a job queued after the estimate) toasts the same
-words (`bridgeRefusalKey`). When the refused book is an earlier one of the series
+words (`bridgeRefusalKey`). When the refused book is another book of the series
 (`otherBook`), it toasts the plain failure.
 
 A refused queue reads the estimate again. While its `open_job` is a share, the dialog

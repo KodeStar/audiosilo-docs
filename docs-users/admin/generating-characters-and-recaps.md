@@ -33,9 +33,7 @@ The book doesn't need to be matched with community metadata.
 
 1. Open the book's page in the console. Its **Community metadata** card has
    **Generate characters and recaps**. The button reads **Regenerate** once the
-   book shows characters or recaps your Bridge wrote. It still reads
-   **Generate** when the community database already covers what your Bridge
-   wrote, or when your Bridge only wrote a whole-book summary.
+   book shows characters or recaps your Bridge wrote.
 2. Press the button. A [confirmation](#the-confirmation) shows what the run will
    take.
 3. Press **Generate**.
@@ -46,8 +44,8 @@ progress.
 You can also start it from:
 
 - **A whole series.** On **Library > Series**, a series card has **Generate for
-  the series**. It queues the books without recaps, in reading order. A book with
-  only a whole-book summary counts as one without recaps.
+  the series**. It queues the books without recaps, in reading order. A book's own
+  confirmation can also queue its series (see [Books of a series](#books-of-a-series)).
 - **The player.** On a book's page, an admin sees **Generate characters, recaps
   and a description** after the other buttons. Once generated ones show, the
   book's **⋯** menu offers **Regenerate characters, recaps and the description**
@@ -58,8 +56,7 @@ You can also start it from:
 The button shows while the community database lacks characters, chapter recaps
 or both for the book. Your generated ones only ever fill what the community
 database is missing. When it already has both, there is no button, and a line
-says so instead. In the player, that line also replaces an old failed job and its
-**Try again**, since there is nothing left to generate.
+says so instead.
 
 The button is also hidden while the book's job runs, while the Bridge is offline,
 and while the book's chapters are being found or its results shared.
@@ -75,13 +72,38 @@ and while the book's chapters are being found or its results shared.
   [worker on a faster computer](../getting-started/running-a-worker.md)
   shortens it.
 - **Agent cost**: what the agent is expected to cost, once the Bridge has done a
-  book. On a subscription it uses a share of the subscription's limits instead
-  of sending a bill.
-- **Also generate for N earlier books in the series first**: earlier books
-  without recaps are queued first, because recaps build on the books before.
+  book (see [Costs](#costs-and-the-monthly-cap)).
+
+When the book already has generated characters or recaps, or a `recaps.json`
+holding only a summary, the dialog says the run replaces them.
 
 Offline, the player's confirmation shows an estimate only if it loaded one a
 few minutes before, and **Generate** waits until you reconnect.
+
+### Books of a series
+
+For a book in a numbered series, the confirmation lists the series around it,
+with each book's state, such as **Done**, **Queued** or **Not yet**. Only books
+at **Not yet** are queued.
+
+Under **What to generate**, choose:
+
+- **Up to here** (the default): the earlier books still missing, then this one.
+- **The whole series**: every listed book still missing, in reading order.
+- **Just this book**.
+
+The choices show only when another book is missing. The Bridge runs the books
+in reading order, and a later book waits for the one before it. A sentence under
+the list says what this book builds on.
+
+A book also builds on an earlier book whose recaps come only from the community
+database, even one your library doesn't have. If the Bridge can't reach the
+community database when the run starts, it builds only on books it generated
+itself.
+
+In the console, **Also write the missing description for N books** queues a
+[description](#a-description-for-the-book) for the listed books your Bridge
+generated that still have none.
 
 ## Keeping them local, or contributing them
 
@@ -108,9 +130,6 @@ The book's page shows the job's step, progress, time left and cost so far, with
 [Server > Settings > Bridge](bridge.md#jobs). In the player, the same status
 sits under the book's buttons.
 
-A later book of a series waits for the book before it, so its recaps can build on
-it.
-
 To hear when a job is done or needs you, turn on **A Bridge job finished** and
 **A Bridge job failed or needs attention** in
 [Notifications](notifications.md#what-to-send).
@@ -136,8 +155,6 @@ it on once you've fixed the cause.
 | The chapters couldn't be found in the narration | See [When no chapters are found](chapter-detection.md#when-no-chapters-are-found). |
 
 ![A paused sharing job with the reason and when the Bridge tries again](/img/screenshots/admin/generate-waiting-sharing.png)
-
-The Bridge keeps the files it generated while it waits for the server to confirm sharing.
 
 **Failed** means it couldn't go on, with the reason. **Cancel** stops a job at
 any point.
@@ -175,11 +192,9 @@ mark.
 
 ## Books without chapters
 
-Recaps and spoiler protection go by chapter, so a book needs chapters first. For a
-book that is **one audio file with no chapter markers**, the Bridge finds the
-chapters **in the narration**. Generating such a book needs nothing extra. The
-run finds the chapters first and saves them straight away, so listeners get them
-hours before the recaps.
+Recaps go by chapter. For a book that is **one audio file with no chapter
+markers**, the run first finds the chapters **in the narration** and saves them
+straight away, so listeners get them hours before the recaps.
 
 To find a book's chapters on their own, with no agent cost, see
 [Detect chapters](chapter-detection.md).
@@ -207,8 +222,6 @@ cap.
 - **Transcripts.** The Bridge keeps a book's transcripts for **30 days** after
   its last job ends
   ([you can change this](../getting-started/running-a-bridge.md#costs-and-limits)),
-  then deletes them. They never go into your
-  library and are never shared. A [read-along](making-read-along.md) reuses a
-  kept transcript while the audio is unchanged. **Regenerate** can reuse complete
-  transcripts when the audio, transcription model and language are the same, also after a
-  job that failed or was cancelled once its transcript was finished.
+  then deletes them. They never go into your library and are never shared. A
+  [read-along](making-read-along.md) or **Regenerate** reuses them while the
+  audio, transcription model and language are the same.

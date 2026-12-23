@@ -141,6 +141,7 @@ pairing and after a mapping check finishes:
 | `estimates` | its figures for costing a job before it is queued, one block per family (`sidecars`: [the Bridge's figures](generating.md#the-bridges-figures)); absent until its engine has started |
 | `setup` | **only once the server accepts it** (below): the setup checklist (`items`), `can_contribute` and `github_login` |
 | `readalong_narration` | **only once the server accepts it** (below): `true`, its `readalong.align` can write an EPUB from the narration of a book with no ebook ([From the narration](readalong.md#from-the-narration)). The server then lists the feature `readalong_narration` |
+| `flags` | **only once the server accepts it** (below): a list of the Bridge's optional abilities that need no block of their own. Today `carryover_community`, sent while its metadata client is on: a generate run builds on an earlier volume's community recaps ([carrying a series over](generating.md#carrying-a-series-over)) |
 
 The server checks the heartbeat's structure and refuses it when that is wrong:
 
@@ -163,13 +164,16 @@ The server decodes the heartbeat **strictly** (an unknown field is a `400`), so 
 newer Bridge can't simply add a field. The two sides negotiate instead. The reply
 carries `accepts`, the optional protocol features this server reads
 (`bridge.HeartbeatAccepts`, `["setup", "claim_min_priority", "internet_reachable",
-"readalong_narration"]` today). An older server sends none. `setup` names a
+"readalong_narration", "flags"]` today). An older server sends none. `setup` names a
 heartbeat block. `internet_reachable` and `readalong_narration` are top-level
-booleans. `claim_min_priority` permits a claim query option, not a new heartbeat
+booleans. `flags` is a top-level list of strings, so a later flag needs no
+negotiation of its own: the server reads it leniently (a malformed list is no
+flags, never a `400`) and keeps only the flags it knows.
+`claim_min_priority` permits a claim query option, not a new heartbeat
 request field. The Bridge
 (`link.StatusReply.Accepting`, `internal/app`):
 
-- sends `setup`, `internet_reachable` or `readalong_narration` only after a
+- sends `setup`, `internet_reachable`, `readalong_narration` or `flags` only after a
   reply listed it, per pairing and in memory, and kicks a second beat at once
   when one first appears, so no field waits 30 seconds. The first acceptance of
   `readalong_narration` also sends the
@@ -182,7 +186,7 @@ request field. The Bridge
 The `400` doesn't name the field. A server refuses an unknown one with a bare
 `invalid request`, or `invalid status` before 2.7.0. With several fields sent, the
 Bridge leaves each out alone first, in order (`setup`, `internet_reachable`,
-`readalong_narration`), then all of them, so a refused `setup` block never stops
+`readalong_narration`, `flags`), then all of them, so a refused `setup` block never stops
 the reachability report. A retry that goes through holds off each field it left
 out for an hour, on that field's own timer, and ignores `accepts` for it until
 then. The other fields keep going. A failure other than a `400` before the last
@@ -358,6 +362,10 @@ feature that is not a job family, and the server's `contributions`
 [module](../server/modules.md) needs it. `readalong_narration` is listed while
 the Bridge runs `readalong.align` and its heartbeat says `readalong_narration`
 (`Status.NarrationReadalong()`; `bridge.FeatureReadalongNarration`).
+`carryover_community` is listed while the Bridge runs `sidecars.generate` and
+its heartbeat's `flags` hold `carryover_community`
+(`bridge.FeatureCarryoverCommunity`); the generate estimate's `can_carryover`
+reads it.
 
 **The `bridge` block goes only to a signed-in caller**: a session or an API key of
 any role, not a demo account's (`api.signedIn` over `auth.Peek`, which records

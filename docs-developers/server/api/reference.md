@@ -12608,6 +12608,10 @@ that read the block, ask with their token.
   - From 2.8.0, `readalong_narration` is added while the Bridge runs
     `readalong.align` and its heartbeat says `readalong_narration`: it can make a
     read-along from the narration of a book with no ebook.
+  - From 2.8.0, `carryover_community` is added while the Bridge runs
+    `sidecars.generate` and its heartbeat's `flags` hold `carryover_community`:
+    a generate run builds on an earlier volume's community recaps when the
+    Bridge has no notes of its own of it.
   - `contribute` is added while the Bridge can file contributions (the last
     heartbeat's `setup.can_contribute`, else its
     `estimates.sidecars.can_contribute`). The `contributions`
@@ -13172,7 +13176,7 @@ How each figure is worked out is in
 |---|---|
 | `library_id`, `path` | the book (required; an indexed book's path; over 4096 bytes is `400 path is too long`) |
 | `kind` | `sidecars.generate` (the default) or `readalong.align` (its own answer, below) |
-| `brief` | `1`: no look into the book's folder for an ebook (`source` is `audio`, no `ebook`) and no scan of the series (`earlier` is `[]`): the cheap answer for a label or a batch |
+| `brief` | `1`: no look into the book's folder for an ebook (`source` is `audio`, no `ebook`) and no scan of the series (`earlier` is `[]`, no `series`): the cheap answer for a label or a batch |
 
 ```json
 {
@@ -13189,14 +13193,33 @@ How each figure is worked out is in
   "duration_seconds": 173621,
   "writable": true,
   "can_describe": true,
+  "can_carryover": true,
   "has": {
     "community": { "characters": false, "recaps": false, "description": false },
-    "local": { "characters": false, "recaps": false, "description": false }
+    "local": { "characters": false, "recaps": false, "description": false },
+    "files": { "characters": false, "recaps": false, "description": false }
   },
+  "readalong_follows": false,
   "earlier": [
     { "library_id": 1, "path": "Brandon Sanderson/The Stormlight Archive/The Way of Kings",
       "title": "The Way of Kings", "series_index": "1", "asr_hours": 11.43, "agent_cost_usd": 73.15 }
-  ]
+  ],
+  "series": {
+    "name": "The Stormlight Archive",
+    "more_before": false,
+    "more_after": false,
+    "books": [
+      { "library_id": 1, "path": "Brandon Sanderson/The Stormlight Archive/The Way of Kings",
+        "title": "The Way of Kings", "series_index": "1", "asr_hours": 11.43, "agent_cost_usd": 73.15,
+        "state": "missing", "description": false },
+      { "library_id": 1, "path": "Brandon Sanderson/The Stormlight Archive/Words of Radiance",
+        "title": "Words of Radiance", "series_index": "2", "asr_hours": 12.06, "agent_cost_usd": 77.16,
+        "current": true, "state": "missing", "description": false },
+      { "library_id": 1, "path": "Brandon Sanderson/The Stormlight Archive/Oathbringer",
+        "title": "Oathbringer", "series_index": "3", "asr_hours": 13.2, "agent_cost_usd": 84.48,
+        "state": "queued", "job_id": 41 }
+    ]
+  }
 }
 ```
 
@@ -13214,7 +13237,10 @@ How each figure is worked out is in
 | `has.community` | what the book's community work carries (metadata on and the book matched; `false` otherwise): `characters`, `recaps` (a recap list: a whole-book summary alone doesn't count, since generated recaps still fill the list beside it) and `description`, which is its `community_description` **or** its core `description` (the player shows either before a generated one, so a generated description would never be read) |
 | `has.community_unknown` | `true` when the community couldn't be asked right now, so `has.community` is no answer (never read it as "none"); omitted otherwise |
 | `has.local` | what the book's indexed [`.audiosilo/` files](../../bridge/attachments.md) carry: `characters`, `recaps` and `description`. Every file the book has counts, one the community's own part masks on `/meta` included; `recaps` only with a recap list, never a `recaps.json` holding a whole-book summary alone. A part is generated here **and shown** when `has.local` has it and `has.community` doesn't, the rule the player reads from `/meta` as `work.generated` naming the part while the work carries its list (`work.generated.recaps` alone can mean a generated summary; see [who sees the action](../../bridge/generating.md#who-sees-the-action)) |
-| `earlier` | the books of the same library before this one in its first numbered series (any spelling), with no recap list generated here (a book whose `recaps.json` holds only a summary is listed) and, metadata on, none in the community (a book the community couldn't be asked about is left out): the nearest 10, in reading order, each with its own `asr_hours` and `agent_cost_usd` (costed from its audio). `[]` for none, and with `brief=1` |
+| `has.files` | from 2.8.0: every generated file the book has, by its attachments signature: unlike `has.local`, a `recaps.json` holding only a whole-book summary counts as `recaps`, so a dialog can warn that a run rewrites it. With `brief=1` too |
+| `can_carryover` | from 2.8.0: the Bridge's `features` hold `carryover_community`, so a run builds on an earlier book whose recaps are only the community's. With `brief=1` too |
+| `series` | from 2.8.0: the book's numbered series around it, below. `null` for a book in no numbered series; absent with `brief=1` |
+| `earlier` | the `missing` books of `series` that start below this book's place: the nearest 10, in reading order, each with its own `asr_hours` and `agent_cost_usd` (costed from its audio). A book with an open generate job, recaps (generated or the community's), a job that refuses a generate job, or that the community couldn't be asked about is never listed. `[]` for none, and with `brief=1`. Kept for players before 2.8.0, which queue it before the book |
 | `readalong_follows` | from 2.8.0: a generate job ending `done` would queue a `readalong.align` from the narration for the book (no real ebook, the library's switch on, a Bridge with `readalong_narration`). `false` when the answer names an `ebook`, also one no scan has recorded yet. With `brief=1` there is no such look, so it goes by the index. Always `false` for a caller that [doesn't see narration EPUBs](../auth-and-security.md#the-narration-epub-and-old-players), such as a player before 2.8.0 |
 | `open_job` | the book's open `sidecars.generate` [job](#the-job-object), else the open job of another kind that refuses a generate job now, whose `kind` says so: a queued or working `chapters.detect`, `sidecars.contribute` (not a queued one held while the `contributions` module is off) or `readalong.align` job. Omitted when there is neither |
 
@@ -13225,6 +13251,23 @@ How each figure is worked out is in
 | `401` / `403` | no admin credential |
 | `404` | `library not found`; `code: "book_not_found"` - no indexed book at that path |
 | `409` | `code: "kind_unavailable"` - no Bridge has reported, or it doesn't offer the kind |
+
+`series` is the book's first numbered series (its main series when that has a
+position, else the first of its others that does, any spelling of it) in the
+book's library: the nearest 30 numbered books before the book and the nearest 30
+after it, the book itself among them, in reading order (position, a range's
+end, then path).
+
+| Field | Meaning |
+|---|---|
+| `name` | the series as the book spells it |
+| `more_before`, `more_after` | the series holds more books beyond that end of the list |
+| `books[]` | `library_id`, `path`, `title`, `series_index` (a range as `1-3`), `asr_hours` and `agent_cost_usd` as in `earlier`, and the fields below |
+| `books[].current` | `true` for the book asked about; omitted otherwise |
+| `books[].state` | `queued` (its `sidecars.generate` job is queued or claimed), `generating` (running), `waiting` (parked); else `done` (a generated recap list or community recaps); else `busy` (an open job of another kind refuses a generate job now, as `open_job`); else `unknown` (the community couldn't be asked); else `missing`. A job being cancelled counts as none. A client treats a state it doesn't know as `unknown` and never queues it |
+| `books[].recaps_from` | for `done`: `generated` or `community` |
+| `books[].job_id` | the open generate job's id, for `queued`, `generating` and `waiting` |
+| `books[].description` | whether the book has a description, generated or the community's; omitted when that isn't known |
 
 With `kind=readalong.align` the answer is the read-along confirmation's:
 
@@ -13329,6 +13372,7 @@ The body limit is 2 MiB. A body over the limit returns 400 `too_large`. The serv
 | `ui_url` | its own page on the local network: an absolute `http(s)` URL without credentials, or `""` |
 | `setup` | optional, sent only after a reply listed it in `accepts`: the Bridge's setup checklist, `{ items: [{ id, done, required, detail?, library_ids?, needs_worker? }], can_contribute, github_login?, github_state?, agent_credential? }`. `needs_worker: true` says the step waits for an ASR worker. `github_state` and `agent_credential` are below the admin's [`GET /admin/bridge`](#get-apiv1adminbridge). Read leniently like `estimates` (an unknown key ignored, a block that doesn't decode dropped, never refused) and bounded: the first 16 items kept (the rest left out); an item whose `id` doesn't match `^[a-z][a-z0-9_]{0,31}$`, or repeats one, is left out (an unknown id is kept); `detail` cleaned to 256 bytes; in `library_ids` a zero, negative or repeated id left out (at most 4,096 kept); a `github_login` that isn't GitHub's shape dropped; a `github_state` or `agent_credential` that doesn't match the item id pattern dropped (a value the server doesn't know is kept). Its `can_contribute` wins over the estimates'. The ids a Bridge sends, their order and meaning: [The setup checklist](../../bridge/pairing-and-jobs.md#the-setup-checklist) |
 | `readalong_narration` | optional boolean, sent only after a reply listed it in `accepts` (from 2.8.0): the Bridge's `readalong.align` can write an EPUB from the narration of a book with no ebook. The server reads it only while the Bridge also runs `readalong.align`, and adds the `readalong_narration` feature |
+| `flags` | optional list of strings, sent only after a reply listed `flags` in `accepts` (from 2.8.0): the Bridge's optional abilities that need no block of their own. Read leniently (a list that doesn't decode is no flags, never a `400`; only the strings in it are read) and only the flags this server knows are kept: `carryover_community`, which adds that feature while the Bridge runs `sidecars.generate` |
 | `internet_reachable` | optional boolean, sent only after a reply listed it in `accepts`: the Bridge's own outbound connectivity. `false` only after a failed public dial or DNS lookup and a failed bare TCP check of its metadata host and `archive.org:443`; `true` after any public connection; absent while it has no evidence. A non-boolean is a `400`. How the Bridge decides: [Internet reachability](../../bridge/pairing-and-jobs.md#internet-reachability). What the server does with `false` (scheduled feed work paused, after 10 minutes one `podcast_feed_failing` with `code` `bridge_internet_offline`): [When the Bridge's internet is down](../../bridge/podcasts.md#when-the-bridges-internet-is-down) |
 | `estimates` | optional: its figures for costing a job before it is queued, one block per job family. `sidecars`: `asr_seconds_per_audio_hour` (the [transcription rate for the current route](../../bridge/generating.md#the-bridges-figures)), `agent_usd_per_audio_hour` and `agent_usd_per_ebook` (agent spend from finished books, `null` before any), `samples` (the finished books the two spend figures come from), `agent_backend` (`""` when none), `agent_ready` (the agent container answers and has a credential), `subscription` (that credential is a subscription login), `can_contribute` (it can file community intake issues), `monthly_budget_usd` (`0` = no cap) and `month_spent_usd`. Read leniently: an unknown key is ignored, and a block that doesn't decode, or holds a number below 0 or past its bound, is **dropped**, never refused (`agent_backend` is cleaned like the other text) |
 
@@ -13347,7 +13391,7 @@ optional protocol features this server accepts:
 {
   "server_time": "2026-10-15T12:40:37Z",
   "libraries": [ { "id": 1, "name": "Audiobooks", "root": "/audiobooks", "kind": "books" } ],
-  "accepts": ["setup", "claim_min_priority", "internet_reachable", "readalong_narration"]
+  "accepts": ["setup", "claim_min_priority", "internet_reachable", "readalong_narration", "flags"]
 }
 ```
 
