@@ -47,9 +47,11 @@ TalkBack gets each tab's full name.
 
 On the web, `PhoneTabBar` gives each tab one fifth of the width below large text.
 Long labels stay on one line and end in an ellipsis. At large text all five
-labels remain visible. They can share the space unevenly and wrap, but only
-between words. A word wider than its slot ends in an ellipsis rather than
-breaking. Each tab keeps a 44 px minimum target.
+labels remain visible. They can share the space unevenly and wrap. A word
+stays whole where it fits, and a word wider than its slot breaks onto the next
+line, as all text does (see
+[Styling](styling.md#large-text-targets-and-screen-readers)). Each tab keeps a
+44 px minimum target.
 
 ### Tablet
 
@@ -82,7 +84,12 @@ breaking. Each tab keeps a 44 px minimum target.
 
 Desktop has the tablet chrome with these additions:
 
-- the destinations are labelled;
+- the destinations are labelled where the labels fit. `tabLabelsFit` checks the
+  labelled tabs, a 16 px gap and the 38 px search icon against the bar's middle,
+  and the tabs fall back to icons when they do not fit, as on a tablet. The
+  labelled width is remembered per text size and language, so the bar does not
+  flip back to labels. Each tab keeps its `accessibilityLabel`, and the brand
+  never shrinks (`shrink-0`);
 - the profile button shows the user's name;
 - on the web, the omnisearch shows a ⌘K or Ctrl K hint;
 - the `DrawerSlot` beside the page holds the
@@ -226,6 +233,11 @@ Nothing renders while `/server` is unknown, so nothing flashes. One
   never persisted, so a sheet can't open itself at launch. A row or a suggestion
   opens its page through `useOpen`, which from over the full player lands in the
   shell underneath (`pushInShell`).
+
+The panel's `NowPlayingCard` puts the cover, the words and the play button in
+one row. Under large text it stacks: the cover and the play button share a row,
+and the eyebrow, the title and the chapter with its time left take the full
+width below it, with no line cap.
 
 `openUpNext()`, `closeUpNext()` and `toggleUpNext()` pick the drawer or the sheet
 by the window's form factor at call time. The entry points are:

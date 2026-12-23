@@ -327,9 +327,36 @@ The rules are in the frontend `CONVENTIONS.md` ("Large text", "Touch targets",
 - **Give the text room.** `SettingRow` puts the control below its label,
   `TileCaption` lifts the title and byline limits, and each `BreadCrumbs`
   label can wrap to the measured width of its horizontal scroller. `ToggleGroup`
-  and option tiles can wrap onto another row. Use minimum heights on rows that
-  may grow, as [the top bar](shell.md#tablet) does. The shell also adapts the
-  [phone tab labels](shell.md#phone) to the space available.
+  and option tiles can wrap onto another row. A stepper whose row is wider than
+  its room under large text puts its value above its buttons (`StepperFrame`),
+  with the same buttons mounted, so focus stays on the one pressed. A `Notice`
+  puts its icon tile above its words. Use minimum heights on rows that may grow,
+  as [the top bar](shell.md#tablet) and the full player's action pills do. The
+  shell also adapts the [phone tab labels](shell.md#phone) and the desktop
+  [top bar's destinations](shell.md#desktop) to the space available.
+- **Below large text, a row still needs a min width.** A 20 px browser font on a
+  320 px screen squeezes words beside a rem-sized control. A row that puts text
+  beside a control gives the text a rem min width and wraps (`flex-wrap`), so the
+  control moves under it (`SettingRow`, `ListeningAsCard`). Under large text a
+  decorative sibling may go instead, as `EntryRow`'s glyph tile does.
+- **Words break, never clip.** `Text` keeps react-native-web's
+  `overflow-wrap: break-word`. A word stays whole wherever it fits its column,
+  and a word wider than its column breaks onto the next line with every letter
+  shown. Nothing on `Text` or at a call site sets a clip, an ellipsis or
+  `nowrap`, and `hidesLetters` (`src/testing/text-wrap.ts`) fails a test that
+  finds one. Only a caller's `numberOfLines` cap ends its last line in "...".
+- **A grown `SegmentedControl` shares its row.** With `grow`, `shareSegments`
+  sizes each segment from its measured one-line and longest-word widths. Each
+  label stays on one line while they fit, and otherwise the longest labels wrap
+  between words, never at a hyphen (`unbreakableLabel`). The segments stack when
+  even the longest words do not fit side by side, and under large text. A grown
+  control never scrolls or cuts a label. The sign-in mode switch uses it.
+- **Text in a slot of fixed size stops at 1.3x** (`SLOT_TEXT_MAX_SCALE`). That
+  covers the iOS tab accessory's two lines (`ACCESSORY_TEXT_MAX_SCALE`), the
+  compact skip pill's label, the Android tab bar's labels, the Up next count and
+  the A-Z rail's letters. The rail and the phone tab bar also cap their web twin
+  (`web:text-[length:min(...)]`). Elsewhere a row that stacks or a min width is
+  better than a cap.
 - **Display titles share a 2x cap.** `Text` applies `DISPLAY_MAX_FONT_SCALE` to
   `display` and `display-xl` through `maxFontSizeMultiplier` on native. On the
   web it supplies `--display-px`, one sixteenth of a rem capped at 2 px.
@@ -358,6 +385,15 @@ The rules are in the frontend `CONVENTIONS.md` ("Large text", "Touch targets",
   `onAccessibilityEscape` on iOS, and a named `role="dialog"` with `aria-modal` on
   the web. A heading's `aria-level` comes from `headingLevelFor(variant)` unless
   it passes `level`.
+- **Dialog focus on the web** (`useDialogFocus`, `overlay.tsx`). Radix returns
+  focus only to its own Trigger, and an alert's focus-in goes only to its own
+  Cancel part, and callers use neither. So `DialogContent` and
+  `AlertDialogContent` note what had focus at the render that opens them and give
+  focus back to it on close, even when a field takes focus as the dialog opens.
+  An `AlertDialogContent` also moves focus to its first control as it opens (a
+  `ConfirmDialog`'s Cancel), or to the control spread with `ALERT_CANCEL` where a
+  destructive one comes first (the sign-out confirm). With focus inside, Radix's
+  focus scope keeps Tab in the dialog.
 
 ## The react-native-web seam
 

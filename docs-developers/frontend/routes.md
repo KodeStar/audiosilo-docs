@@ -117,8 +117,9 @@ lands on the group's first child. The rationale and the helpers are in
 Each content screen scopes itself to its own `?connection=` with
 `<ContentScope>`, and the content hooks read that scope through `useScopedCid()`.
 
-The browse rows are `EntryRow` (`src/components/library/entry-row.tsx`). A plain
-folder drills in. An audio file or a book folder opens the book route. A book
+The browse rows are `EntryRow` (`src/components/library/entry-row.tsx`). Under
+large text a row drops its glyph tile and wraps, so the name keeps the row's
+width. A plain folder drills in. An audio file or a book folder opens the book route. A book
 folder is one with `is_book`, or with `pending_book` (captioned "Not scanned
 yet"); for a pending one, `/item` indexes it on demand.
 
