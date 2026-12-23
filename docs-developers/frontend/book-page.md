@@ -617,6 +617,8 @@ hero and the tabs.
     (`useBookTimeSaved`), shown from a whole second (see
     [Time saved](audio-effects.md#time-saved-srcplaybacktime-savedts)).
 
+  The figures sit two to a row, and one to a row under large text.
+
   `listeningFigures` is null for a book neither started nor finished. The history is
   only fetched then, and kept fresh for ten minutes (`HISTORY_STALE_MS`; a span this
   device records refreshes it).

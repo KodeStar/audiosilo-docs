@@ -124,7 +124,9 @@ The Metro dev server (`npm run web`) keeps the address field.
 ### Step 2: Sign in
 
 `/connect/sign-in` renders `SignInStep`. It signs in against the address in
-`pendingServerUrl`, read once when the screen opens, in one of two ways:
+`pendingServerUrl`, read once when the screen opens, in one of two ways. A grown
+`SegmentedControl` picks the way, so both stay in view at 320 px (see
+[Styling](styling.md#large-text-targets-and-screen-readers)):
 
 - **Invite code.** `redeemCode` gets a pairing token. The following `exchange`
   claims an invite use. A refused code stays in the field with the reason.

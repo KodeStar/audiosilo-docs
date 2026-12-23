@@ -29,7 +29,9 @@ the minimised bar. So the component is stateless, and everything comes from the
 player and sleep-timer stores and its placement.
 
 The system sets the pill height. `ACCESSORY_TEXT_MAX_SCALE` caps the chapter,
-subtitle and episode-fetch text at 1.3x so the regular pill can fit both lines.
+subtitle and episode-fetch text at 1.3x so the regular pill can fit both lines. It
+is the shared `SLOT_TEXT_MAX_SCALE` (see
+[Styling](styling.md#large-text-targets-and-screen-readers)).
 
 `ACCESSORY_SUPPORTED` (`accessory-support.ts`) gates it. It renders nothing while
 nothing is loaded, and nothing on a tablet or desktop, where iOS mounts both
@@ -89,36 +91,88 @@ multi-chapter item, keeps the chapter heading. Two other places use the same rul
   matches.
 
 **At default text size**, equal side columns centre the transport. On a 640 to
-731 px bar, the actions take their content width and the transport sits off
-centre. The measured width of the bar determines which controls appear.
+731 px bar an equal column is too narrow for the actions. The actions column then
+takes its content width (`dockLayout`'s `centred` is false), and the transport
+sits off centre. That column is never narrower than the tablet set with the sleep
+pill at its widest (`dockActionsBounds`' `minWidth`). So the transport stays put
+as a timer starts, counts and pauses, and the book column takes the squeeze. The
+measured width of the bar determines which controls appear:
 
-- From 1144 px, the dock shows every available action. Each side column has room
-  for the widest sleep pill (a running "10:05:00" or "Keep going").
-- Below 1144 px, the actions are sleep, Up next and expand.
+- Every available action shows only where it leaves the middle column at least
+  `CENTRE_COMFORT` (440 px) wide, which at the default size is from about
+  1284 px.
+- Below that, the actions are sleep, Up next and expand.
 - The chapter scrubber appears from 800 px.
 
-**With larger text**, `dockLayout(width, fontScale)` scales the side-column
-estimates and reserves room for the transport, whose buttons grow up to 1.5x.
-So above 1x the bar needs more width for every action.
+**The actions column is measured.** `DockActionsProbe` draws both action sets
+as plain views in a clipped, zero-size box that screen readers skip. The sets hold
+speed at "1.75x", the sleep pill at the wider of "10:05:00" and "Keep going", a
+place for Cast and Up next, and output when `canRoutePick`. The pill draws through
+the shared `SleepPillFace` and `sleepPillClass`. The probe also measures the
+widest sleep pill alone. It never mounts a focusable control or a second `CastButton`. `dockSides` passes these
+widths to `dockLayout(width, fontScale, sides)`. Only the first frame uses the px
+estimates (`SIDE_ALL`, `SIDE_TABLET`, `SIDE_PILL`), scaled with the text. Before
+its first layout the bar lays out for the window's width (`Dimensions`). A
+hidden bar forgets its measured size and withdraws its `dock` edge, so it lays
+out for the window again when it shows.
+
+**With larger text**, `dockLayout` reserves room for the transport, whose
+buttons grow up to 1.5x, so above 1x the bar needs more width for every action.
 
 - **With the scrubber** (from 800 px), its row needs `SCRUBBER_MIN` (100 px of
   track) plus `SCRUBBER_LABELS` (about 200 px of time labels, scaled with the
   text). When the side columns leave less than that between them, the bar
-  stacks rather than shrink the scrubber.
+  stacks rather than shrink the scrubber. The transport and scrubber then share
+  a row `CENTRE_MAX` (560 px) wide, or wider when the text needs it. Where even
+  the whole row is too narrow (past about 4x on an 800 to 1031 px bar), the
+  scrubber takes the whole row and its times sit under the track
+  (`labelsBelow`).
 - **Without it** (below 800 px), when equal columns no longer fit, the bar
   checks the space left for the book. Above 1x it stacks if that space would
   fall below `BOOK_MIN` (128 px). From 1.3x it stacks whenever the sides cannot
-  be equal.
+  be equal. The transport then has a row of its own.
 
-Stacked, the book and actions share the first row, with the transport beneath.
-From 800 px the transport and scrubber share a row `CENTRE_MAX` (560 px) wide,
-or wider when the text needs it. Below 800 px the transport is on its own.
+Stacked, the book and the actions share the first row, so the actions show every
+action wherever that leaves the book `BOOK_MIN`, grown with the text.
+`dockActionsBounds` caps the actions column so the book keeps its cover, its
+padding and gap, and `BOOK_TITLE_MIN` (54 px) for its title. The actions wrap
+onto another line instead: at 4.5x a running sleep pill puts Up next and expand
+on a second line.
+
+The cap is never narrower than the widest sleep pill, whichever pill shows, so a
+timer starting or counting never moves it. The column takes the tablet set's
+minimum only where that fits under the cap, and otherwise has none, so it is
+narrower while no timer runs. Where even the widest pill would not fit beside the
+cover, the actions take a line of their own under the book. So a 4.5x bar of 640 to 800 px never runs past its width, and with no sleep
+timer running it keeps the title in view.
+
+With a sleep timer running at 4.5x on the web, a 640 to 800 px bar leaves the
+title only about 42 to 54 px, which shows one letter or an ellipsis. The book
+still opens the full player, which shows the title.
+
+The book row's padding and gap (`BOOK_PAD`, `BOOK_GAP`) and the actions' side
+padding are px in `style`, not rem classes, because on the web a rem grows with
+the text and would take the title's room. The same numbers feed
+`dockActionsBounds`.
+
+The row stacks by moving keyed children, not by building a second tree. The
+`controls` child keeps its slot, so the middle column survives the switch, and so
+does a drag on its scrubber. The book and the actions remount.
+
 Above 1x the bar's row has 8 px of padding above and below (`GROWN_PAD_Y`),
 stacked or not, so the play button never sits on the window's bottom edge. All
 controls remain available in the full player.
 
-The `UndoChip` floats above the centre of the bar. A jump leaves the scrubber in
-place under the pointer.
+The scrubber's arrow keys and screen-reader steps skip by the listener's skip
+lengths (`useSkipStep`, passed as `Slider`'s `onStep`), as the full player's seek
+bar does.
+
+The `UndoChip` floats above the bar, inside the bar's side safe-area insets and
+over the transport. When the transport is off the centre and not stacked, the
+chip moves to the middle column's centre. That column starts a gap past the book
+column's measured end. Stacked, the middle column is centred on its own row. The
+dock measures the book column because the web's `onLayout` reports a change of
+size, never a move. A jump leaves the scrubber in place under the pointer.
 
 Speed and sleep open through `usePlayerSheets`. The dock mounts **no sheets** and
 no grace card; `ShellPlayerOverlays` does ([below](#player-sheets-and-overlays)).
@@ -156,14 +210,17 @@ by its **measured** width (`playerLayout`).
   ([below](#player-sheets-and-overlays)).
 - `PlayerStatusLine`. It **becomes the `UndoChip`** while a jump can be undone. It
   gives its slot to `GraceCard inline`, which sits in the flow and never over the
-  controls. It fades while a scrubber's tip floats into it.
+  controls. It fades while a scrubber's tip floats into it. While the chip shows,
+  its band keeps at least the chip's height (`UNDO_CHIP_HEIGHT`).
 - `PlayerSeekBar` over `PlayerBookTimeline` with its pins. The seek bar's `SeekTimes`
   row is hidden through `timesHidden` while the timeline's tip floats into it.
 - `TransportControls`.
 - `PlayerErrorLine`.
 - `PlayerActions`. On tablet and desktop it adds the Smart speed / Voice boost state
   pill (`useEffectsPill`) while either is on; see
-  [Smart speed and Voice boost](audio-effects.md#the-settings-and-the-ui).
+  [Smart speed and Voice boost](audio-effects.md#the-settings-and-the-ui). Its pills
+  and the Cast button take a minimum height (`min-h-11` with `py-1.5`), not a fixed
+  one, so a label that grows with the text is never clipped.
 
 **By layout:**
 
@@ -628,8 +685,8 @@ the same press, hover and focus states.
 `src/components/ui/touch-target.ts`:
 
 - A rem-sized control takes `hitSlop={slopTo44(rem)}`, which adds only what it
-  lacks of the minimum: zero for `h-11` on the web, 4 px a side for the dock's `h-9`
-  pills.
+  lacks of the minimum: zero for an `h-11` or `min-h-11` control on the web, 4 px
+  a side for the dock's `h-9` pills.
 - A small control that must report the minimum itself on native (a row's action, a
   label chip) takes `touchTarget(height, width?)`. That is a 44 pt frame on iOS
   (48 dp on Android) and the slop on the web.

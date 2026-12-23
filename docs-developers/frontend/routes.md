@@ -120,7 +120,8 @@ Each content screen scopes itself to its own `?connection=` with
 The browse rows are `EntryRow` (`src/components/library/entry-row.tsx`). A plain
 folder drills in. An audio file or a book folder opens the book route. A book
 folder is one with `is_book`, or with `pending_book` (captioned "Not scanned
-yet"); for a pending one, `/item` indexes it on demand.
+yet"); for a pending one, `/item` indexes it on demand. Under large text a row
+drops its glyph tile and wraps, so the name keeps the row's width.
 
 ### The You hub
 
