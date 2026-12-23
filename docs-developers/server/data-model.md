@@ -2048,10 +2048,10 @@ jobs. The export is a query over `podcast_follows`, `podcast_shows` and the
 caller's scopes (at most 10,000 rows, never truncated). The Podcast Index key
 pair is never stored.
 
-Audio and CHAP remain filesystem truth, with the generation, hash and
-tombstones in `feed.json`. The show transaction derives presence, the file's
-duration and codec, and chapters from the committed Fetch, audio and CHAP
-data. It suppresses any episode with a publication journal. Single-file
+Audio and chapter attachments remain filesystem truth, with the generation, hash
+and tombstones in `feed.json`. The show transaction derives presence, the file's
+duration and codec, and chapters from the committed Fetch, audio and chapter
+attachment. It suppresses any episode with a publication journal. Single-file
 episodes synthesize `files` from their Book row instead of storing duplicate
 `book_files`. Eviction clears derived presence and chapters but leaves episode
 and listener state. Progress, favourites, queues and bookmarks remain

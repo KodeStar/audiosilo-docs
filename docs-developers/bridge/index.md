@@ -257,8 +257,8 @@ one-command worker install needs them.
 - [Contributions](contributions.md) - the Accounts tab (the GitHub sign-in, the
   agent credentials), `sidecars.contribute` and `meta.correct`.
 - [Podcasts](podcasts.md) - feed files, polling, downloads, retention,
-  generation and publication recovery, CHAP, private credentials and the HTTP
-  guard.
+  generation and publication recovery, episode chapters, private credentials and
+  the HTTP guard.
 - [Audible](audible.md) - the Audible sign-in and the vault, `audible.poll` and
   its matching, `audible.import` (backups: resume, the hardened transfer,
   secrets), position sync (`audible.sync`, the push loop), the server's accounts,

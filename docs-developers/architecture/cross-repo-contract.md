@@ -2185,7 +2185,7 @@ new folder keeps the followers, policy and episode places. A second copy does no
 
 ### Podcast publication and media
 
-The commit order of journal, audio, CHAP and Fetch keeps new bytes behind
+The commit order of journal, audio, chapters file and Fetch keeps new bytes behind
 `<stem>.publish.json` until they are complete. Recovery reuses the same generation.
 
 - The first fetch is g1. An identical refetch keeps g. A changed hash increments it

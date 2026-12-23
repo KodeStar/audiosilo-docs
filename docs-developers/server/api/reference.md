@@ -1955,7 +1955,7 @@ status, or the media request) no sooner than every two seconds, and only
 while it is queued or fetching. Stop at ready, failed or unavailable. A failure
 needs an explicit POST Retry or a later scheduled attempt. An unavailable retry
 interval is not permission for a POST loop. The player's mirrors, hooks, cache
-refresh and generation and CHAP rules are in the Bridge podcasts page's
+refresh, generation and chapter rules are in the Bridge podcasts page's
 [Player section](../../bridge/podcasts.md#player-phase-2d-1).
 
 ### Podcast follow requests
