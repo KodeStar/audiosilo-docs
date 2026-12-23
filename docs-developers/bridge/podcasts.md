@@ -44,7 +44,7 @@ bounded stream wait. Three further parts need no Bridge change:
 - the player's [discovery, follow by URL, OPML and Check for new episodes](#player-discovery-and-opml-phase-2d-2),
   which needed a CORS change on the server only.
 
-An episode whose audio has no CHAP frames takes its chapters from the feed's
+An episode whose CHAP frames give no valid list takes its chapters from the feed's
 chapter list or its show notes ([Episode chapters](#episode-chapters)).
 Transcripts arrive later.
 
@@ -1597,7 +1597,7 @@ from gofeed and resolves prefixes by the namespace URI,
 `https://podcastindex.org/namespace/1.0`. It scans XML declarations for that
 mapping, rather than maintaining a second parser for extension values. Transcript
 links are stored for future work, and not fetched. A chapter link is fetched only
-for an episode whose audio has no CHAP frames ([Episode chapters](#episode-chapters)).
+for an episode whose CHAP frames give no valid list ([Episode chapters](#episode-chapters)).
 
 **Spike 6:** with ffprobe 7.1.1, the server's `metadata.Extract` matched all
 89 ID3v2 CHAP chapters across five original Chaosradio MP3s, including every
