@@ -1548,15 +1548,32 @@ await step('bridge: generate characters and recaps', async () => {
   await sleep(800);
   await shoot(page, 'admin/book-generate.png', {clip: around([await card.boundingBox()])});
 
-  await action.click();
-  const dialog = page.getByRole('dialog');
-  await dialog.waitFor({timeout: 8000});
-  // The estimate has loaded once its facts show.
-  await dialog.getByText('Reads', {exact: true}).waitFor({timeout: 15000});
-  await sleep(800);
-  await shoot(page, 'admin/generate-dialog.png');
-  await page.keyboard.press('Escape');
-  await sleep(400);
+  if (!wanted('admin/generate-dialog.png')) return;
+  // The dialog opens on Through the Looking-Glass, book 2 of Alice (capture-web.mjs's
+  // series edits), so it lists the series with book 1 still to generate, the choices
+  // and the sentence. Taller, so the whole dialog fits.
+  const glass = await bookBy('Lewis Carroll', 'Looking-Glass');
+  if (!glass) throw new Error('no seeded Through the Looking-Glass');
+  await page.setViewportSize({width: DESKTOP_CONTEXT.viewport.width, height: 1200});
+  try {
+    await open(page, bookRoute(glass), (p) => p.getByRole('heading', {name: 'Details', exact: true}));
+    const glassAction = page.getByRole('button', {name: /^(Generate characters and recaps|Regenerate)$/});
+    await glassAction.waitFor({timeout: 15000});
+    await glassAction.click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({timeout: 8000});
+    // The estimate has loaded once its facts show, and its series once the list does.
+    await dialog.getByText('Reads', {exact: true}).waitFor({timeout: 15000});
+    await dialog.getByText(/^Series: /).waitFor({timeout: 15000}).catch(() => {
+      console.log('  ! no series list in the dialog (is Looking-Glass book 2 of Alice?)');
+    });
+    await sleep(800);
+    await shoot(page, 'admin/generate-dialog.png');
+    await page.keyboard.press('Escape');
+    await sleep(400);
+  } finally {
+    await page.setViewportSize(DESKTOP_CONTEXT.viewport);
+  }
 });
 
 // ── Characters and recaps on the book page (Bridge Phase 1e) ─────────────────
