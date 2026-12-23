@@ -13264,7 +13264,7 @@ end, then path).
 | `more_before`, `more_after` | the series holds more books beyond that end of the list |
 | `books[]` | `library_id`, `path`, `title`, `series_index` (a range as `1-3`), `asr_hours` and `agent_cost_usd` as in `earlier`, and the fields below |
 | `books[].current` | `true` for the book asked about; omitted otherwise |
-| `books[].state` | `queued` (its `sidecars.generate` job is queued or claimed), `generating` (running), `waiting` (parked); else `done` (a generated recap list or community recaps); else `busy` (an open job of another kind refuses a generate job now, as `open_job`); else `unknown` (the community couldn't be asked); else `missing`. A job being cancelled counts as none. A client treats a state it doesn't know as `unknown` and never queues it |
+| `books[].state` | `queued` (its `sidecars.generate` job is queued or claimed), `generating` (running), `waiting` (parked); else `done` (a generated recap list or community recaps); else `busy` (an open job of another kind refuses a generate job now, as `open_job`); else `unknown` (the community couldn't be asked); else `missing`. A job being cancelled counts as none. A client never queues a state it doesn't know, and reads it as `unknown` |
 | `books[].recaps_from` | for `done`: `generated` or `community` |
 | `books[].job_id` | the open generate job's id, for `queued`, `generating` and `waiting` |
 | `books[].description` | whether the book has a description, generated or the community's; omitted when that isn't known |
