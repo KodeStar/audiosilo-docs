@@ -361,6 +361,25 @@ server has one (capability `person_portraits`).
   the name is always written beside it.
 - A listener's avatar (`kind="user"`) never shows a portrait.
 
+### A person's description
+
+`PersonPage` (`src/components/series/person-page.tsx`) shows what the community
+metadata says of the author or narrator, in `PersonHeader`.
+
+- `usePersonProfile(role, name, cid)` reads
+  [`GET /people/profile`](../server/api/reference.md#get-apiv1peopleprofile) for that
+  one name in that one role, fresh for an hour. It asks only when the server has
+  `person_descriptions`. A `404` from the server is `null` and is kept like an answer.
+- `PersonPage` asks beside its books, not in the header that waits for them, so the
+  text is usually there when the page draws.
+- The text runs under the name as reading text (`READING_CLASS`), at most 640 wide
+  and never clamped. On a phone, and under large text, it runs below the portrait.
+  It can be selected.
+- With no description (an older server, a `404`, a failed read, offline) the header
+  leaves no gap and shows no placeholder.
+- It doesn't depend on `portraitStyle`, so **Initials** keeps it. The page's portrait
+  still comes from `/people/portraits`, not from the profile's `portraits`.
+
 ### One entry per work
 
 A work the listener holds in several recordings (server#241) is ONE entry of the

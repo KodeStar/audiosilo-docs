@@ -611,6 +611,17 @@ The Overview is built on `GET /admin/stats`, `GET /admin/sessions/live`,
 - **Selection** opens a floating bulk bar. It makes bulk field edits through
   `POST /admin/books/bulk`, and its **Tags and genres** boxes send `add` and
   `remove` through `bulkLabelEdit`. It also adds books to a share.
+- **The person header.** With an author or a narrator filter, but not both, the
+  list opens with `PersonHeader` (`features/library/books/person-header.tsx`): the
+  person's portrait, name, role and description.
+  - `usePersonAbout` reads
+    [`GET /people/profile`](api/reference.md#get-apiv1peopleprofile), only while
+    `person_descriptions` is on. A person with neither a portrait nor a description
+    gets no header.
+  - The books wait up to a second (`HOLD_LIST_MS`) for the profile, so the header
+    doesn't push them down after they show.
+  - The description is contributed text, so it is rendered only as plain text, with
+    `lang="en"`.
 
 #### Library > Authors, Narrators and Series
 

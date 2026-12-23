@@ -1810,6 +1810,26 @@ Decide whether they are one person:
 For the other reasons, settle the work as [the worklist](#the-worklist)
 describes, then re-import the project's id or let the lane's next retry do it.
 
+## A person's description
+
+`PEOPLE-DESCRIPTIONS.md` in `audiosilo-meta` is the rule for a person's
+`description`: one to three sentences saying who they are, what they write or narrate
+and at most one more lasting fact. Every fact comes from a page about that person, in
+the contributor's own words, and that page goes in `sources`.
+
+- **One person.** The **Report a problem with this person** button on the person's page
+  opens `correct-data.yml`. The field is `description`, and the evidence is the page
+  the facts came from. A pull request that edits `data/people/` works too.
+- **Many people.** `cmd/metapersondesc list` writes the people who have a portrait and
+  no description (`--all` for everyone without one). The scripts in
+  `scripts/people-descriptions/` gather the source pages and write drafts.
+  `metapersondesc apply` then writes the ones that passed. An existing description is
+  kept unless `--replace` is given. The guide has the steps.
+
+`metacheck` holds every description to 30 to 350 characters on one line, with no URL,
+no markup and no space around it (`model.PersonDescriptionProblems`). Whether it is
+true is for the reviewer.
+
 ## Scanning local files: metascan
 
 `metascan` is the low-friction path when you have only audio files and no export.

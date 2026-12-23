@@ -1,6 +1,6 @@
 {
   "repo": "KodeStar/audiosilo-server",
-  "ref": "a70bba445563511383cefdd394376aafdec95c31",
+  "ref": "b0e4d87f00ed4a32d0fc9ef10cae2e220edd2d7a",
   "capabilities": [
     "addresses",
     "admin_ui",
@@ -29,6 +29,7 @@
     "oidc",
     "opds",
     "other_recordings",
+    "person_descriptions",
     "person_portraits",
     "podcast_discovery",
     "podcast_fetch",
@@ -277,6 +278,7 @@
     "/api/v1/meta/work",
     "/api/v1/notes/{id}",
     "/api/v1/people/portraits",
+    "/api/v1/people/profile",
     "/api/v1/podcasts/check",
     "/api/v1/podcasts/discovery/artwork",
     "/api/v1/podcasts/discovery/providers",
@@ -503,6 +505,7 @@
     "capabilities.oidc",
     "capabilities.opds",
     "capabilities.other_recordings",
+    "capabilities.person_descriptions",
     "capabilities.person_portraits",
     "capabilities.podcast_discovery",
     "capabilities.podcast_fetch",

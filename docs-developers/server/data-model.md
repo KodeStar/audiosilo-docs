@@ -2161,16 +2161,18 @@ The calendar feed adds no table. Its secret is a `tokens` row of kind `feed`
 (above, `0060`), and the calendar and the Upcoming covers are read from these
 tables at the request.
 
-### Person portraits
+### Person portraits and descriptions {/* #person-portraits */}
 
-*(0107)* These tables hold what the person portraits job (`internal/metapeople`,
+*(0107, 0108)* These tables hold what the people job (`internal/metapeople`,
 `catalog/personportraits.go`) works out for
-[`GET /people/portraits`](api/reference.md#get-apiv1peopleportraits) and
+[`GET /people/portraits`](api/reference.md#get-apiv1peopleportraits),
+[`GET /people/profile`](api/reference.md#get-apiv1peopleprofile) and
 [`GET /meta/portrait`](api/reference.md#get-apiv1metaportrait). Every table is
 **derived**: the next run rebuilds it from the books and the community metadata.
 They are keyed by a name or a community id, not by a book or a user, so no book
 move or user purge touches them. They are written through the user-state path, and
-a write that changes a link or a portrait moves the content generation.
+a write that changes a link, a portrait or a description moves the content
+generation.
 
 - **`person_links`**: a credited name in a role and the one community person it
   is. Primary key `(name_key, role)`: `name_key` is the name's `names.MatchKey`,
@@ -2179,8 +2181,9 @@ a write that changes a link or a portrait moves the content generation.
   role. A name two people answer to in a role has no row.
 - **`meta_person_portraits`**: a linked person's portrait URL per style (`flat`,
   `painted`, `engraved`, `''` for none; each already held to
-  `model.ParsePortraitURL`) and `fetched_at` (unix milliseconds), so it is read
-  again weekly. A person with no portrait keeps an all-`''` row for that clock.
+  `model.ParsePortraitURL`), their `description` (plain text, `''` for none) and
+  `fetched_at` (unix milliseconds), so the job reads each person again weekly. A
+  person with neither keeps an all-`''` row for that clock.
   Rows of people no name links to any more are removed.
 - **`meta_work_people`**: a community work's people as the job last read them
   (`work_id` primary key, `people` JSON of its authors and its recordings'
@@ -2920,6 +2923,7 @@ The migration history so far:
 | 0105 | `podcast_new_episodes` | Adds `podcast_feed_state.last_new_episodes` (`INTEGER`, `NULL` by default), how many episodes a feed's last successful check added (see [Podcasts](#podcasts)). No backfill: `NULL` until a feed's next successful check |
 | 0106 | `token_accepts` | Adds `tokens.client_accepts` and `tokens.client_accepts_build` (`TEXT`, `''` by default), the content kinds a token's app last listed and the build that listed them (see [Accounts & credentials](#accounts--credentials)). No data moves |
 | 0107 | `person_portraits` | [`person_links`, `meta_person_portraits` and `meta_work_people`](#person-portraits), the person portraits job's derived tables (index `idx_person_links_person`). Empty after the upgrade: the job's first run fills them. No data moves |
+| 0108 | `person_descriptions` | Adds `meta_person_portraits.description` (`TEXT`, `''` by default), a linked person's [description](#person-portraits), and sets every row's `fetched_at` to 0, so the job's next run reads every person again instead of waiting up to a week. The stored portraits stay |
 
 `server_state.progress_feed` identifies the Audible progress feed. A restore renews this ID before
 clients can page it. The separate data-folder mark detects a database restored behind the last

@@ -910,11 +910,19 @@ A person plus their works, or 404 `person not found`. Both credit lists are
 
 ```json
 { "id": "...", "name": "...", "sort_name": "...",
+  "description": "...",
+  "portraits": { "flat": "https://...", "painted": "https://...", "engraved": "https://..." },
   "authored": [workCard...],
   "narrated": [{ "work": workCard, "recording_id": "..." }],
   "authored_total": 0, "narrated_total": 0,
   "limit": 100, "offset": 0 }
 ```
+
+`description` is who the person is, in one paragraph of plain English text (CC0,
+[how it is written](contributing-data.md#a-persons-description)). It is omitted when
+the record has none. `portraits` holds the person's fanart.tv portrait URLs, one per
+style, and is omitted when there are none, or on an artifact older than
+`schema_version` 15. The images are fanart.tv's and are not part of the CC0 data.
 
 `limit` defaults to **100** and is clamped to a maximum of **500**. `offset` is a
 non-negative row offset. An unparseable or non-positive value falls back to the
