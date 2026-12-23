@@ -724,11 +724,15 @@ share under [`GET /me/bookmarks`](reference.md#get-apiv1mebookmarks).
 Other list endpoints (`/search`, `/books/recent`, a single book's history) are
 single-shot with a `limit` and no pagination.
 
-The server may answer `GET /libraries/{id}/books`, `GET /books/recent`,
-`GET /search` and `GET /libraries/{id}/authors`, `/narrators` and `/series`
-from a server-side cache that any database write empties. An answer is
-therefore never staler than one built fresh, and nothing on the wire changes
-(see [the list answer cache](../overview.md#the-list-answer-cache)).
+The server may answer these routes from a server-side cache, which it empties when
+the content they read changes:
+
+- `GET /libraries/{id}/books`, `GET /books/recent` and `GET /search`;
+- `GET /libraries/{id}/authors`, `/narrators` and `/series`;
+- `GET /people/portraits` and `GET /people/profile`.
+
+An answer is therefore never staler than one built fresh, and nothing on the wire
+changes (see [the list answer cache](../overview.md#the-list-answer-cache)).
 
 ## Capability flags: gate your features {/* #capability-flags---gate-your-features */}
 
@@ -753,6 +757,7 @@ therefore never staler than one built fresh, and nothing on the wire changes
     "meta_covers": true,
     "other_recordings": true,
     "person_portraits": true,
+    "person_descriptions": true,
     "browse_people": true,
     "series_memberships": true,
     "series_books": true,
@@ -831,6 +836,7 @@ has them. For the others, each row says when the flag is `true`.
 | `meta_covers` | the server serving the community covers that a book's `/meta` envelope hands out, at [`/meta/cover`](reference.md#get-apiv1librariesidmetacover). Always equal to `metadata`. Without it the web player shows placeholders for those covers, since its CSP takes images only from the server. Native apps load the `cover_url` directly |
 | `other_recordings` | a work's other recordings together: [`other_recordings`](reference.md#other-recordings) on `/item`, [`local_others`](reference.md#owned-entries-local) on `/meta` and [the pick](reference.md#the-pick-among-recordings) among them. Always equal to `metadata` |
 | `person_portraits` | illustrated portraits of authors and narrators: the list at [`/people/portraits`](reference.md#get-apiv1peopleportraits) and each image at [`/meta/portrait`](reference.md#get-apiv1metaportrait), both experimental. Always equal to `metadata` |
+| `person_descriptions` | who an author or narrator is, a short description beside their portraits, at [`/people/profile`](reference.md#get-apiv1peopleprofile), experimental. Always equal to `metadata` |
 | `browse_people` | the browse lists [`/authors`, `/narrators`](reference.md#get-apiv1librariesidauthors--get-apiv1librariesidnarrators) and [`/series`](reference.md#get-apiv1librariesidseries), and `narrator=` on [`/books`](reference.md#get-apiv1librariesidbooks) |
 | `cover_sizes` | `?size=160\|320\|640` thumbnails on [`/cover`](reference.md#get-apiv1librariesidcover). The server takes `96` too from 2.5.1, but the flag is also true on older servers, which refuse `96` |
 | `next_book` | [`/next`](reference.md#get-apiv1librariesidnext), the server's answer to what plays after a book |

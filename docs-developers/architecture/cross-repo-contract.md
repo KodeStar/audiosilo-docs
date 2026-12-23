@@ -668,8 +668,8 @@ By what decides their value, the flags are:
 - **Always true:** `admin_ui`, `api_keys` (the server accepts user-minted API keys)
   and `export`.
 - **The runtime metadata switch:** `metadata`, `meta_bundle`, `meta_covers`,
-  `other_recordings` and `person_portraits` (each `false`, not absent, while it is
-  off).
+  `other_recordings`, `person_portraits` and `person_descriptions` (each `false`,
+  not absent, while it is off).
 - **Always true on a server that has them:** `browse_people`, `cover_sizes`,
   `next_book` and every flag added after it, including `household` and `cast`
   ([seam 14](#14-listening-in-the-house-and-casting)), `household_members`
@@ -1207,6 +1207,28 @@ On the frontend: `Capabilities.person_portraits`, `client.personPortraits()`,
 role (see [Person portraits](../frontend/library-and-browse.md#person-portraits)).
 
 A listener's device never contacts fanart.tv.
+
+### Person descriptions
+
+`person_descriptions` tracks `metadata`. Its route is experimental (from 2.8.0).
+
+- **audiosilo-meta** holds the text as `description` on a person record (CC0) and
+  serves it on [`people/{id}`](../meta/api.md#apiv1peopleidlimitoffset).
+  `PEOPLE-DESCRIPTIONS.md` is the guide to writing one.
+- **The server's** `internal/metapeople` job stores it with the linked person's
+  portraits. The links are per role, so a narrator never shows the description of
+  an author of the same name. In mirror mode the job reads the local copy through
+  the `pkg/query` the server pins.
+- [`GET /people/profile`](../server/api/reference.md#get-apiv1peopleprofile)
+  (session) answers one name in one role with `description` and `portraits`, each
+  omitted when there is none. It is a route of its own because clients read
+  `/people/portraits` whole. The wire golden is `testdata/wire/people-profile.json`.
+- **The clients** show it as plain text and never translate it: the player on an
+  author's or narrator's page
+  ([A person's description](../frontend/library-and-browse.md#a-persons-description)),
+  the console above the Books list filtered to one person
+  ([Library > Books](../server/web-ui.md#library--books)). On an older server both
+  show no description.
 
 ### Mirror mode
 

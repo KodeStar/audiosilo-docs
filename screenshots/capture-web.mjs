@@ -67,6 +67,7 @@ import {
   waitForScans,
   wanted,
   withNarrationBook,
+  withPerson,
 } from './lib.mjs';
 
 const BASE = process.env.AS_BASE || 'http://127.0.0.1:8790/web/';
@@ -307,15 +308,18 @@ const seededBook = (books, title) => {
   if (!b) throw new Error(`no seeded book matching "${title}"`);
   return b;
 };
+const tagSeries = async (token, series) => {
+  for (const s of series) {
+    const list = await api(token, 'GET', `/admin/books?author=${encodeURIComponent(s.author)}&limit=50`);
+    const b = seededBook(list?.books ?? [], s.title);
+    await api(token, 'PATCH', `/admin/libraries/${b.library_id}/book${pathQuery(b.path)}`, {
+      set: {series: s.series, series_index: s.index},
+    });
+  }
+};
 await step('series tags', () =>
   asAdmin(async (token) => {
-    for (const s of SERIES) {
-      const list = await api(token, 'GET', `/admin/books?author=${encodeURIComponent(s.author)}&limit=50`);
-      const b = seededBook(list?.books ?? [], s.title);
-      await api(token, 'PATCH', `/admin/libraries/${b.library_id}/book${pathQuery(b.path)}`, {
-        set: {series: s.series, series_index: s.index},
-      });
-    }
+    await tagSeries(token, SERIES);
     console.log(`  ✓ series: ${SERIES.map((s) => `${s.series} ${s.index}`).join(', ')}`);
   }),
 );
@@ -1044,11 +1048,25 @@ async function captureWide(name, viewport, shots) {
   }
 
   if (wanted(shots.author)) {
-    await step('author', async () => {
-      await librarySection(page, 'Authors');
-      await openNamed(page, 'Lewis Carroll');
-      await shoot(page, shots.author);
-    });
+    // Lewis Carroll's page with his portrait and description (withPerson), in a tab of its
+    // own: the browsing tab may already hold the portrait list from before the rows.
+    await step('author', () =>
+      withPerson(sqlite, 'Lewis Carroll', async ({description}) => {
+        // A content write, so the server answers /people/portraits afresh rather than from
+        // its list cache (which sqlite3's own write doesn't empty): Alice's series, as it is.
+        await asAdmin((token) => tagSeries(token, SERIES.filter((s) => s.series === 'Alice')));
+        const tab = await ctx.newPage();
+        try {
+          await tab.goto(BASE + 'library?mode=authors', {waitUntil: 'networkidle'});
+          await openNamed(tab, 'Lewis Carroll');
+          await firstVisible(tab.getByText(description, {exact: true})).waitFor({timeout: 15000});
+          await imagesLoaded(tab, '/meta/portrait');
+          await settleShoot(tab, shots.author);
+        } finally {
+          await tab.close();
+        }
+      }),
+    );
   }
 
   if (wanted(shots.collection)) {

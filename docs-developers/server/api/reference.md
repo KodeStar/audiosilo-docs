@@ -54,6 +54,7 @@ else and gate features on the flags.
     "meta_covers": true,
     "other_recordings": true,
     "person_portraits": true,
+    "person_descriptions": true,
     "browse_people": true,
     "series_memberships": true,
     "series_books": true,
@@ -141,6 +142,7 @@ series flags:
 | `meta_bundle` | the same as `metadata` | the [`/meta`](#get-apiv1librariesidmeta) query params `include=previous` and `spoilers=hide` (an older server ignores both and sends the full envelope) |
 | `other_recordings` | the same as `metadata`, sent `false` (not absent) while it is off | a work's other recordings together: [`other_recordings`](#other-recordings) on `/item` and [`local_others`](#owned-entries-local) on `/meta`'s rail entries. A book's [`work_id`](#get-apiv1librariesidbooks) rides on every book whatever the flag, whenever the server knows it. A client reads the fields themselves (absent means one recording per work), so nothing needs to wait on the flag |
 | `person_portraits` | the same as `metadata`, sent `false` (not absent) while it is off | illustrated portraits of authors and narrators: [`GET /people/portraits`](#get-apiv1peopleportraits) and [`GET /meta/portrait`](#get-apiv1metaportrait), both experimental (from 2.8.0) |
+| `person_descriptions` | the same as `metadata`, sent `false` (not absent) while it is off | who an author or narrator is: [`GET /people/profile`](#get-apiv1peopleprofile), experimental (from 2.8.0) |
 | `browse_people` | always `true` | the browse lists [`/authors`, `/narrators`](#get-apiv1librariesidauthors--get-apiv1librariesidnarrators) and [`/series`](#get-apiv1librariesidseries), and the `narrator` filter on [`/books`](#get-apiv1librariesidbooks) |
 | `cover_sizes` | always `true` | cover thumbnails, [`/cover?size=`](#get-apiv1librariesidcover) |
 | `next_book` | always `true` | [`/next`](#get-apiv1librariesidnext), what to play after a book |
@@ -3798,7 +3800,8 @@ Response `200`:
   looks a person up by name **and** role, so a narrator's face never shows on an
   author of the same name. A name linked in both roles has two entries.
 - `portraits` holds each style's content version, a short hex string. A style
-  with no portrait is omitted, and a person with none is not listed. Pass the
+  with no portrait is omitted. A person with no portrait is not listed. If they have
+  a description, [`/people/profile`](#get-apiv1peopleprofile) returns it. Pass the
   version as `v=` on [`/meta/portrait`](#get-apiv1metaportrait), so a replaced
   image gets a new URL. The list never carries a fanart.tv URL.
 - Only names in books the caller can see are listed (their share scope). The
@@ -3806,8 +3809,8 @@ Response `200`:
 - The entries are sorted by name, then role. `people` is `[]` when there are none.
 - `ETag` follows the server's content generation and the caller's scope, with
   `Cache-Control: private, no-cache`. A matching `If-None-Match` is a `304` until a
-  link, a portrait or a book changes. The answer is gzip-compressed when the client
-  accepts it.
+  link, a portrait, a description or a book changes. The answer is gzip-compressed
+  when the client accepts it.
 
 | Status | Meaning |
 |---|---|
@@ -3816,6 +3819,62 @@ Response `200`:
 | `401` | missing/invalid token |
 | `404` | `metadata lookup not enabled` (`person_portraits` false) |
 | `500` | `could not load portraits` |
+
+### `GET /api/v1/people/profile`
+
+*Session.* **Experimental** (from 2.8.0; see [route tiers](stability.md#route-tiers)):
+the shape can change in any release. Answers who one author or narrator in the
+caller's books is: the community metadata's short description of them, and their
+portraits. Gated by the `person_descriptions` [capability](#get-apiv1server), which
+follows `metadata`: when it is false the route returns 404.
+
+| Query param | Type | Required | Notes |
+|---|---|---|---|
+| `name` | string | yes | one credited name, not a whole co-credit (`"Kate Reading"`, not `"Michael Kramer, Kate Reading"`) |
+| `role` | string | yes | `author` or `narrator`, the credit the name is in |
+
+The name is looked up in that role only, through the same links as
+[`/people/portraits`](#get-apiv1peopleportraits). Case, accents, punctuation and
+spacing don't matter. The server reads each linked person's description and portraits
+again weekly.
+
+Response `200`:
+
+```json
+{
+  "person_id": "lewis-carroll",
+  "name": "Lewis Carroll",
+  "role": "author",
+  "description": "Lewis Carroll (1832–1898) was the pen name of Charles Lutwidge Dodgson, an English writer, mathematician and photographer. ...",
+  "portraits": { "painted": "0a1b2c3d", "engraved": "4e5f6a7b", "flat": "8c9d0e1f" }
+}
+```
+
+- `person_id` is the community person's id, for
+  [`/meta/portrait`](#get-apiv1metaportrait). It never addresses the caller's own
+  content.
+- `name` is spelled as the caller's books credit it: the spelling asked for when one
+  of them uses it, else the first of theirs that matches.
+- `description` is one line of plain text, at most 4,000 bytes, in English whatever
+  the client's language. It is contributed text, so render it as text, never as HTML.
+  It is omitted when the person has none.
+- `portraits` holds each style's content version, as in
+  [`/people/portraits`](#get-apiv1peopleportraits). It is omitted when the person has
+  none.
+- A person with neither is a `404`. So is a name that no book the caller can see
+  credits in that role. The message is the same as for an unknown name, so the
+  answer says nothing about the rest of the library.
+- `ETag`, `Cache-Control` and compression are those of `/people/portraits`. The
+  `404` carries no `ETag`.
+
+| Status | Meaning |
+|---|---|
+| `200` | the profile |
+| `304` | `If-None-Match` matched |
+| `400` | `name is required`; `role must be author or narrator` |
+| `401` | missing/invalid token |
+| `404` | `no such person`, as above; `metadata lookup not enabled` (`person_descriptions` false) |
+| `500` | `could not load the person` |
 
 ### `GET /api/v1/meta/portrait`
 
@@ -3831,10 +3890,10 @@ books.
 
 | Query param | Type | Required | Notes |
 |---|---|---|---|
-| `person` | string | yes | a `person_id` from [`/people/portraits`](#get-apiv1peopleportraits) |
+| `person` | string | yes | a `person_id` from [`/people/portraits`](#get-apiv1peopleportraits) or [`/people/profile`](#get-apiv1peopleprofile) |
 | `style` | string | yes | `painted`, `engraved` or `flat` |
 | `size` | int | no | `96`, `160`, `320` (default) or `640`: the thumbnail's longest side in pixels |
-| `v` | string | no | the style's version from `/people/portraits`, a cache buster the server ignores |
+| `v` | string | no | the style's version from either route, a cache buster the server ignores |
 | `token` | string | no | media-auth fallback |
 
 The route is not an image proxy. It serves only a portrait URL the server's job

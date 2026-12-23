@@ -18,6 +18,7 @@ Everything else works with the server alone.
 - [The end of a book](listening/end-of-book.md): end credits and the next book in the series.
 - [Browse and search](listening/browsing.md): Home, the Library, Search and your favourites.
 - [Portraits](listening/settings.md#portraits): authors and narrators pictured in a painted, engraved or flat illustration, or by their initials.
+- [Who wrote and narrated your books](listening/browsing.md#authors-and-narrators): a page for each author and narrator, with a short description where the community database has one.
 - [Collections](listening/browsing.md#collections): your own lists of books, such as "Road trip", which you can share.
 - [The book page](listening/book-page.md): your place, chapters, bookmarks and details for one book.
 - [The companion](listening/companion.md): characters, the story so far, the ebook text and bookmarks beside the player.

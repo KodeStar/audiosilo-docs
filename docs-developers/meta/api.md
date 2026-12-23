@@ -910,11 +910,19 @@ A person plus their works, or 404 `person not found`. Both credit lists are
 
 ```json
 { "id": "...", "name": "...", "sort_name": "...",
+  "description": "...",
+  "portraits": { "flat": "https://...", "painted": "https://...", "engraved": "https://..." },
   "authored": [workCard...],
   "narrated": [{ "work": workCard, "recording_id": "..." }],
   "authored_total": 0, "narrated_total": 0,
   "limit": 100, "offset": 0 }
 ```
+
+`description` is who the person is, in one paragraph of plain English text (CC0,
+[how it is written](contributing-data.md#a-persons-description)). It is omitted when
+the record has none. `portraits` holds the person's fanart.tv portrait URLs, one per
+style, and is omitted when there are none, or on an artifact older than
+`schema_version` 15. The images are fanart.tv's and are not part of the CC0 data.
 
 `limit` defaults to **100** and is clamped to a maximum of **500**. `offset` is a
 non-negative row offset. An unparseable or non-positive value falls back to the
@@ -1581,7 +1589,7 @@ chapter pages are Go-rendered only, with no payload:
 | `/works/{id}` | Every recording, comparison links to `#recording-{rid}`, and detailed cards |
 | `/works/{id}/characters`, `/works/{id}/recap` | Existing community guides. Spoiler bodies and aliases stay in the DOM inside closed native `details`, marked `data-nosnippet`; work tab panels stay mounted with `hidden` semantics |
 | `/series/{id}` | Up to 50 ordered works and their bounded listening-guide alternatives |
-| `/people/{id}` | Page one: the written, narrated and translated lists and the first 50 narrated recording credits. A later page (`?page=N`): the next 50 recording credits only, with a link back to page one for those lists |
+| `/people/{id}` | Every page: the person's `description` when the record has one. Page one: the written, narrated and translated lists and the first 50 narrated recording credits. A later page (`?page=N`): the next 50 recording credits only, with a link back to page one for those lists |
 | `/works/{id}/recordings/{rid}/chapters` | Up to 100 chapter titles, starts and durations for a validated recording |
 
 **Directory filters.** The five browse directories accept `q` (search within that

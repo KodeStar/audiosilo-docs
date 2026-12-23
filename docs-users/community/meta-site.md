@@ -41,8 +41,10 @@ changing either starts again at page one.
 - A **book page** lists every recording of the book, with narrators, length,
   release date, publisher, ASINs and ISBNs, and chapters.
 - A **series page** lists the books in reading order.
-- A **person page** lists everything an author or narrator is credited on. Each
-  list, and each group of narrated recordings, is in alphabetical order by title.
+- A **person page** lists everything an author or narrator is credited on, below
+  a [short description](#a-persons-description) of them if someone has written
+  one. Each list, and each group of narrated recordings, is in alphabetical order
+  by title.
 
 ![A book page with its recordings](/img/screenshots/meta/work.png)
 
@@ -265,6 +267,24 @@ Good to know:
   anyone. If you add a book that is already there and include its **ASIN**, your
   details replace the imported ones. A maintainer checks big differences first.
 - If a correction can't be applied as written, the bot tells you why.
+
+### Correct or add a person's description {/* #a-persons-description */}
+
+The description you see on an author's or narrator's page in AudioSilo comes from
+their person page here. To report a wrong one, or to send one that is missing:
+
+1. Search [AudioSilo Meta](https://meta.audiosilo.app) for the person and open
+   their page.
+2. Select **Report a problem with this person**. A form opens on GitHub.
+3. Under **Field**, enter `description`.
+4. Under **Corrected value**, write one to three sentences in English, in your own
+   words, with no links. It must be 30 to 350 characters long. The [guide to descriptions](https://github.com/KodeStar/audiosilo-meta/blob/main/PEOPLE-DESCRIPTIONS.md)
+   says what to include.
+5. Under **Evidence / source**, paste the address of the web page your facts come
+   from.
+6. Tick the public domain box and submit the form. The bot files it for review.
+
+Once the change is accepted, your server can take about a week to show it.
 
 ### How the data stays honest
 

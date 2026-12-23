@@ -75,6 +75,12 @@ Additions:
   names in the caller's books that have a portrait, one entry per name and role.
   [`GET /meta/portrait`](reference.md#get-apiv1metaportrait) serves one as a JPEG
   thumbnail, with media auth (`?token=` works).
+- **Descriptions of authors and narrators.** Capability `person_descriptions`, the
+  same as `metadata` (`false`, not absent, while it is off). It gates one
+  experimental route,
+  [`GET /people/profile?name=&role=author|narrator`](reference.md#get-apiv1peopleprofile):
+  a short English description of one person credited in the caller's books, with
+  their portrait versions.
 
 Changes to existing routes:
 
