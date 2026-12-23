@@ -120,7 +120,7 @@ The play, skip and chapter buttons grow up to one and a half times their usual s
 - On **Android**, a long tab name can end in three dots. With large text, only the selected tab shows its name, sized to fit. TalkBack still reads every name in full.
 - In a **phone browser**, all five tabs keep their names. With large text, a long name can wrap onto another line.
 - On a **tablet or computer**, the top bar grows taller to fit the larger text. On a computer, Home, Library, Downloads and You show as icons when their names don't fit. A screen reader still reads each name.
-- Choices shown side by side share their row, such as **Invite code** and **Username and password** when you sign in. A long one wraps onto two lines rather than ending in three dots. With large text they sit one above the other.
+- Some choices shown side by side share their row, such as **Invite code** and **Username and password** when you sign in. A long one wraps onto another line rather than ending in three dots. With large text they sit one above the other.
 - On **iPhone**, text in the tab bar's player can grow by up to 30% so both lines fit. The back button shows the name of the page you came from, and a long name can wrap beside the page title.
 - The squares in your [listening calendar](you.md#the-charts) grow with the weekday labels.
 
