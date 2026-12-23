@@ -493,9 +493,13 @@ additive marker is `chapters_source: "community"`, `"generated"` or `"edited"` o
 
 ### Podcast episode chapters
 
-Podcasts also return `id3_chap` from the server's CHAP attachments. The player
-(2.2.0 and later, first released in 2.4.0) captions it "Chapters from the episode
-file". See [seam 17](#17-podcast-shows-feeds-and-client-visibility).
+A podcast episode's `chapters_source` names where the Bridge found its chapters:
+`id3_chap` (the MP3 file's CHAP frames), `podcast_chapters` (the feed's
+`<podcast:chapters>` JSON) or `show_notes` (timestamps in the show notes). The player
+captions them "Chapters from the episode file" (2.2.0 and later, first released in
+2.4.0), "Chapters from the show's chapter list" and "Chapters from the show notes"
+(2.8.0). An older player shows no caption for a source it does not know, and plays
+the chapters as ordinary ones. See [seam 17](#17-podcast-shows-feeds-and-client-visibility).
 
 ## 7. Pairing and connect deep links {/* #7-pairing--connect-deep-links */}
 
@@ -2275,9 +2279,9 @@ through one controller:
 - It offers an explicit Retry for a terminal failure.
 - At ready, it refreshes the item and chapters, and marks the episode lists stale.
 
-It preserves generation warnings without rescaling state, and recognizes
-`chapters_source:id3_chap`. There are no cast or kids-mode podcasts, and no server
-route changed. From 2.7.0 an episode also downloads to the device, with no wire change
+It preserves generation warnings without rescaling state, and recognizes the
+episode `chapters_source` values `id3_chap`, `podcast_chapters` and `show_notes`.
+There are no cast or kids-mode podcasts, and no server route changed. From 2.7.0 an episode also downloads to the device, with no wire change
 ([Downloading episodes](../frontend/podcasts.md#downloading-episodes)). See [Frontend podcasts](../frontend/podcasts.md).
 
 ### Podcast discovery and OPML
@@ -2321,16 +2325,25 @@ and [Podcast discovery](../server/api/reference.md#podcast-discovery). For an al
 origin, CORS exposes `Retry-After` and the `X-OPML-*` counts and allows `Range`
 ([CORS](../server/api/index.md#cors)).
 
-### Podcast CHAP chapters
+### Podcast chapter sidecars {/* #podcast-chap-chapters */}
 
 The [sidecar](../bridge/attachments.md#podcast-chap-attachments) is a version-1,
-stem-prefixed `chapters.json` using `from:id3_chap`, with a Fetch timestamp and one
-matching basename, size and duration.
+stem-prefixed `chapters.json` with a Fetch timestamp and one matching basename, size
+and duration. Its `from` names the first source that gave a valid list
+([Episode chapters](../bridge/podcasts.md#episode-chapters)): `id3_chap` (the audio's
+CHAP frames), `podcast_chapters` (the item's `<podcast:chapters>` JSON) or
+`show_notes` (timestamps in the show notes, kept in `feed.json` as the optional
+`notes_chapters`).
 
 - There is no ASR, agent or generated flag.
 - The server consumes valid times directly and returns the optional
-  `chapters_source:id3_chap`.
-- Invalid lists, and lists of 0 or 1 chapters, install the audio without CHAP.
+  `chapters_source` as the file's `from`. It leaves a `from` it does not know unread.
+- Invalid lists, and lists of 0 or 1 chapters, install the audio without chapters.
+- The Bridge writes the file once per audio generation, and never backfills an
+  episode downloaded before it read the new sources.
+- **Upgrade order.** When the Bridge is upgraded before the server, the old server
+  skips the new files but records the show folder's signature. The signature folds
+  in `podcastIndexRev`, so the upgraded server re-reads every podcast show once.
 - The shared `publish-v1.json` fixes the journal and list.
 
 ### Podcast mapping and rescan

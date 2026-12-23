@@ -55,7 +55,7 @@ the job kinds in the Bridge's heartbeat include it (see
 - **Podcasts.** The Bridge runs the subscribe and poll jobs, fetches feed details
   and artwork through a guarded HTTP client, and keeps private-feed credentials
   sealed. It downloads episodes, applies the per-show retention policy the
-  server holds, pins audio generations and writes MP3 CHAP attachments. When a listener
+  server holds, pins audio generations and writes episode chapter attachments. When a listener
   plays an episode that is not downloaded yet, the Bridge fetches it on demand.
   It reports the fetch status, takes a Retry, prepares the next episode in a
   queue and keeps a download slot reserved for play requests. See
