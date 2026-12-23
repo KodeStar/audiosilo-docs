@@ -47,11 +47,9 @@ TalkBack gets each tab's full name.
 
 On the web, `PhoneTabBar` gives each tab one fifth of the width below large text.
 Long labels stay on one line and end in an ellipsis. At large text all five
-labels remain visible. They can share the space unevenly and wrap. A word
-stays whole where it fits, and a word wider than its slot breaks onto the next
-line, as all text does (see
-[Styling](styling.md#large-text-targets-and-screen-readers)). Each tab keeps a
-44 px minimum target.
+labels remain visible. They can share the space unevenly and wrap, as all text
+does (see [Styling](styling.md#large-text-targets-and-screen-readers)). Each tab
+keeps a 44 px minimum target.
 
 ### Tablet
 
@@ -84,16 +82,17 @@ line, as all text does (see
 
 Desktop has the tablet chrome with these additions:
 
-- the destinations are labelled where the labels fit. `tabLabelsFit` checks the
-  labelled tabs, a 16 px gap and the 38 px search icon against the bar's middle,
-  and the tabs fall back to icons when they do not fit, as on a tablet. The
-  labelled width is remembered per text size and language, so the bar does not
-  flip back to labels. Each tab keeps its `accessibilityLabel`, and the brand
-  never shrinks (`shrink-0`);
+- the destinations are labelled where the labels fit (below);
 - the profile button shows the user's name;
 - on the web, the omnisearch shows a ⌘K or Ctrl K hint;
 - the `DrawerSlot` beside the page holds the
   [Up next](#up-next-drawer-and-sheet) drawer.
+
+`tabLabelsFit` checks the labelled tabs, a 16 px gap and the 38 px search icon
+against the bar's middle. When they do not fit, the tabs fall back to icons, as on
+a tablet. The labelled width is remembered per text size and language, so the bar
+does not flip back to labels. Each tab keeps its `accessibilityLabel`, and the
+brand never shrinks (`shrink-0`).
 
 ## The player in the shell
 
@@ -235,7 +234,7 @@ Nothing renders while `/server` is unknown, so nothing flashes. One
   shell underneath (`pushInShell`).
 
 The panel's `NowPlayingCard` puts the cover, the words and the play button in
-one row. Under large text it stacks: the cover and the play button share a row,
+one row. Under large text it stacks. The cover and the play button share a row,
 and the eyebrow, the title and the chapter with its time left take the full
 width below it, with no line cap.
 

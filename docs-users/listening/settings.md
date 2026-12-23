@@ -107,18 +107,20 @@ The player follows your device's text size and screen reader, and by default its
 
 With large text, a setting's control moves below its name. Large headings, such as the title on a book's page, grow up to twice their usual size.
 
-Most text wraps onto more lines instead of being cut off. A word stays whole where it fits. A word too long for its space breaks onto the next line, so every letter still shows.
+Most text wraps onto more lines instead of being cut off. A word too long for its space breaks onto the next line, so every letter still shows.
 
-In the Library, titles and authors' names can wrap under their covers. Long folder names wrap too, and you can scroll the folder trail sideways. On a book's [Details](book-page.md#details) tab, each filename appears above its codec, bitrate and length. In [Up next](up-next.md), the book that's playing shows its cover and play button above its title.
+In the Library, titles and authors' names can wrap under their covers. Long folder names wrap too, and you can scroll the folder trail sideways. On a book's [Details](book-page.md#details) tab, each filename appears above its codec, bitrate and length.
 
-The play, skip and chapter buttons grow up to one and a half times their usual size. In the full player, the buttons and seek bar fit the width of your screen. On a tablet or computer, the [player bar](playback.md#the-mini-player-and-the-player-bar) can move them and the chapter scrubber below the book, so the scrubber stays wide enough to drag. The buttons beside the book can then wrap onto a second line rather than run off the bar.
+In [Up next](up-next.md), the book that's playing shows its cover and play button above its title.
+
+The play, skip and chapter buttons grow up to one and a half times their usual size. In the full player, the buttons and seek bar fit the width of your screen. On a tablet or computer, the [player bar](playback.md#the-mini-player-and-the-player-bar) can move them and the chapter scrubber below the book, so the scrubber stays wide enough to drag.
 
 ![Book details with large text. Each filename has its details underneath, and the play and skip buttons sit below the book with the chapter scrubber.](/img/screenshots/web-player/book-details-large-text.png)
 
 - On **Android**, a long tab name can end in three dots. With large text, only the selected tab shows its name, sized to fit. TalkBack still reads every name in full.
 - In a **phone browser**, all five tabs keep their names. With large text, a long name can wrap onto another line.
 - On a **tablet or computer**, the top bar grows taller to fit the larger text. On a computer, Home, Library, Downloads and You show as icons when their names don't fit. A screen reader still reads each name.
-- Choices shown side by side, such as **Invite code** and **Username and password** when you sign in, share the row. A long one wraps onto two lines rather than ending in three dots. With large text they sit one above the other.
+- Choices shown side by side share their row, such as **Invite code** and **Username and password** when you sign in. A long one wraps onto two lines rather than ending in three dots. With large text they sit one above the other.
 - On **iPhone**, text in the tab bar's player can grow by up to 30% so both lines fit. The back button shows the name of the page you came from, and a long name can wrap beside the page title.
 - The squares in your [listening calendar](you.md#the-charts) grow with the weekday labels.
 

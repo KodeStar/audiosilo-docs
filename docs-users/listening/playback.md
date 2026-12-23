@@ -19,9 +19,11 @@ While a book plays, a small player stays with you on every screen.
 
 After a jump, an [undo button](full-player.md#undo-a-jump) floats just above the bar.
 
-The bar shows speed, bookmark, output and Cast only when it's wide enough to keep the chapter scrubber at least 440 pixels wide beside them. In a narrower window it keeps the sleep timer, Up next and the arrow, and below 800 pixels it also drops the scrubber. The full player still has all the controls. The bookmark button marks where you are. See [Add bookmarks and notes](bookmarks-and-notes.md).
+The bar shows speed, bookmark, output and Cast only when there's room for them beside a chapter scrubber at least 440 pixels wide. In a narrower window, the bar keeps the sleep timer, Up next and the arrow. Below 800 pixels, it also hides the scrubber.
 
-With [larger text](settings.md#text-size), the play and skip buttons and the chapter scrubber can move below the book. At the largest text sizes in a narrow browser window, a running sleep timer can leave the book's title room for only one letter or three dots. Tap the book to see the title in the full player.
+With [larger text](settings.md#text-size), the play and skip buttons and the chapter scrubber can move below the book. The buttons beside the book can then wrap onto a second line.
+
+The full player still has all the controls. The bookmark button marks where you are. See [Add bookmarks and notes](bookmarks-and-notes.md).
 
 ## Play to another speaker (AirPlay and Chromecast)
 
@@ -129,4 +131,5 @@ Many such books can get real chapters, from the community database or from your 
 - **Changing your mind while a book loads.** While a book you just started loads, the play button shows a spinner. Tap it and the book loads paused. Tap it again and it plays once it has loaded.
 - **A chapter or bookmark that is slow to load.** If you press Play on one while listening, the player waits for it for up to 30 seconds, even if **Retry** appears, then plays from there. Pause or pick another place to stop waiting.
 - **Very long single files on Android.** A book in one `.m4b` or `.m4a` file over about 41 hours shows a scrubber for the whole file on the lock screen, with no chapter buttons. Its chapters work as usual in the app.
+- **The largest text in a narrow browser window.** A running sleep timer can leave the player bar room for only one letter of the book's title, or three dots. Tap the book to see the title in the full player.
 - **A listen the server turns down**, such as one from a download of a different length, is listed with the reason on your [account page](account.md#listening-sync).

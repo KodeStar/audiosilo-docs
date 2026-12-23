@@ -52,8 +52,7 @@ only draw. The user-facing tour is [A book's page](/users/listening/book-page).
 Shared pieces it uses from elsewhere:
 
 - `Notice` (`src/components/ui/notice.tsx`), the icon, title and body notice with an
-  `info` / `success` / `warning` tone. The Downloads page uses it too. Under large
-  text its icon tile sits above the words, which take the card's width.
+  `info` / `success` / `warning` tone. The Downloads page uses it too.
 - `useBookRating` (`src/components/player/use-book-rating.ts`), the hero's stars and
   the end credits'.
 - `usePlayBook`, the one play path (see
