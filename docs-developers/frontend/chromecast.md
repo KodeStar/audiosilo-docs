@@ -207,7 +207,8 @@ On Android the receiver can play on after the app has lost its session, in two w
 - The app's process ends mid-cast. At the next launch the SDK resumes its saved session,
   but that resume can stall. It then never connects, and the library reports no failure.
 - The phone's Wi-Fi drops and the SDK ends the session. The book then comes back to the
-  phone paused.
+  phone paused. With the screen off, the SDK may not end it
+  ([Known limits](#known-limits)).
 
 So the app keeps its own record of the session (`src/cast/cast-rejoin.ts`), and
 `startCastSync` uses it to search for the device and join its receiver again. iOS and the
@@ -227,23 +228,24 @@ URL, a token, a path or a title.
 | `droppedAt` | When the network ended the session. |
 | `searches` | How many searches for the device the record has used. |
 
-**When it is written.** `remember` writes it once a session has become the route. For a
-resumed or rejoined session that is after the adoption. A session the listener starts
+**When it is written.** `remember` writes it once a session has become the route. When the
+app adopts the receiver's book, that is after the adoption. A session the listener starts
 clears the earlier record first. A session whose device id could not be read leaves no
-record. `named` updates `connectionId` when the receiver plays another connection's book.
+record, except a rejoined one, which keeps the id the app searched for. `named` updates
+`connectionId` when the receiver plays another connection's book.
 
 **When it is kept.** A session the network ended keeps its record, with `droppedAt` set.
 The app learns of the end from the driver's `ended` event, and `isNetworkEnd` reads that
 event's error. It accepts the SDK's network and timeout codes, and
-`Cast session status code 2155`, which a Pixel reports for a Wi-Fi drop.
+`Cast session status code 2155`, which a Pixel reported for a Wi-Fi drop in a test.
 
 **When it is dropped:**
 
 - The session ended with no error. This happens when the listener chooses Stop casting in
   the app, the Cast dialog or the notification. It also happens when a car takes the book.
-- The session ended with any other error. Google Home's Stop casting reports
-  `Cast controller status code 2055`, and the book comes back paused at the receiver's
-  place.
+- The session ended with any other error. In a test on a Pixel, Google Home's Stop casting
+  reported `Cast controller status code 2055`. The book then comes back paused at the
+  receiver's last known place.
 - A session failed to start.
 - The phone's own engine plays. Two devices playing one book are worse than a missed
   rejoin.
@@ -252,6 +254,8 @@ event's error. It accepts the SDK's network and timeout codes, and
   drop (`DROP_REJOIN_MS`).
 - It names no connection, so this phone never had a book on that receiver.
 - Its searches are used up, or a joined receiver held nothing to adopt.
+- The receiver held our book, but the store or `adoptQueue` could not take it. For
+  example, the server was out of reach, so `prepareCast` could not get a cast token.
 
 ### The sender mark
 
@@ -278,7 +282,7 @@ session.
 - **A play on the phone during the wait** stands. The app leaves the session, and the
   receiver keeps what it plays.
 - **An `ended` event during the wait** drops the record when it carries an error that the
-  network did not cause. Google Home's Stop casting sends such an error. After any other
+  network did not cause, as Google Home's Stop casting did in that test. After any other
   end, the app keeps the record and searches.
 
 A resumed session whose receiver never answers the adoption's reads is left for the
@@ -328,10 +332,15 @@ router forwards none of the receiver's reports, because the store would save the
 place of the book it still holds. If the session ends first, the phone keeps its own place.
 `beginCast` also gives way to a book the store is loading on the phone.
 
+The adoption fails when the route can't rebuild the receiver's queue (`adoptQueue`). That
+needs the book's server unless the app still holds a cast token for the book. The app then
+leaves the session and drops the record, so no later search follows.
+
 If the listener sends a book to the receiver while the adoption runs, the session continues
 as an ordinary cast. In every other case the app leaves with `endSession(false)`, so it
-never stops media it did not adopt. A rejoin that fails shows no message. Its steps go to
-the device log as `[cast] rejoin` lines (`castTrailLine`).
+never stops media it did not adopt. It also leaves a receiver app that its own
+`startSession` launched on an idle device ([Known limits](#known-limits)). A rejoin that fails
+shows no message. Its steps go to the device log as `[cast] rejoin` lines (`castTrailLine`).
 
 ## The receiver never gets the session token
 
@@ -379,23 +388,23 @@ The pure rules are `cast-media.ts`:
 
 ### Where a transcoded start begins
 
-The Default Media Receiver keeps buffering on a transcoded stream that is only a second
+In tests, the Default Media Receiver kept buffering on a transcoded stream only a second
 or two long. `castStartPlace` therefore moves a start or seek that falls within two
 seconds of a transcoded file's end (`CAST_TRANSCODE_TAIL_S`):
 
 - **The book has a later file.** The queue starts at that file's beginning, with no
   `&t=`.
 - **It is the book's last file.** The queue starts five seconds before the file's end
-  (`LAST_FILE_TAIL_START_S`), so the receiver plays it out and the book ends.
+  (`LAST_FILE_TAIL_START_S`). In tests, the receiver played a stream that long to its end.
 
 The snapshot reports the place where the queue starts, not the place that was asked for.
 
 ### A book with no cover
 
-The Default Media Receiver asks for a missing cover again about once a second. So before
-a cast, `castCovers` sends the server one `HEAD` of the cover URL the receiver would get.
-On a `404` the queue carries no image. `castCovers` keeps the answer in memory per book and
-`cover_version`, until the connection is removed.
+In tests, the Default Media Receiver asked for a missing cover again about once a second.
+So before a cast, `castCovers` sends the server one `HEAD` of the cover URL the receiver
+would get. On a `404` the queue carries no image. `castCovers` keeps the answer in memory
+per book and `cover_version`, until the connection is removed.
 
 If the server gives no answer within 3 seconds, or an error other than `404`, the queue
 carries the cover and the next cast asks again.
@@ -807,6 +816,12 @@ where the TV got to when it comes back (`refresh`).
 
 ## Known limits
 
+- Android: when the Wi-Fi drops while the phone's screen is off, the SDK can drop the
+  route without ending the session. The app then gets no `ended` event, so no rejoin
+  follows, and the receiver plays on.
+- Android: a rejoin that finds an idle device launches the Default Media Receiver there.
+  The app then finds nothing to adopt and leaves, and the receiver's start screen can
+  stay on the TV.
 - iOS: the sender is suspended in the background (above), and there are no iOS
   lock-screen controls for a cast.
 - The receiver shows no chapter list.
