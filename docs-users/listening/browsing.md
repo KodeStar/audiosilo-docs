@@ -106,9 +106,11 @@ The menu holds:
 
 ### Authors and narrators
 
-Each person gets a card showing how many of their books you have and their total length. Their picture is an illustration or their initials, as you choose in [Portraits](settings.md#portraits). Tap a card to open their page: a shelf for each of their series, their other books, and the narrators who read them (or, for a narrator, the authors).
+Each person gets a card showing how many of their books you have and their total length. Their picture is an illustration or their initials, as you choose in [Portraits](settings.md#portraits). Tap a card to open their page: a short description of who they are, a shelf for each of their series, their other books, and the narrators who read them (or, for a narrator, the authors).
 
-![An author's page: the stat tiles, a series shelf and their other books](/img/screenshots/web-player/author.png)
+![An author's page: a portrait and description, the stat tiles and a series shelf](/img/screenshots/web-player/author.png)
+
+The description is in English and comes from the community database, so it shows only when an admin has turned on [community metadata](../admin/server.md#community-metadata). Not everyone has one yet. If one is wrong, [report it](../community/meta-site.md#a-persons-description).
 
 ### Series
 

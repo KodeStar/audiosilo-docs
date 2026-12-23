@@ -67,6 +67,7 @@ import {
   waitForScans,
   wanted,
   withNarrationBook,
+  withPerson,
   DESKTOP_CONTEXT,
 } from './lib.mjs';
 
@@ -645,6 +646,26 @@ await step('match with community metadata', async () => {
 await step('authors', async () => {
   await open(page, '/library/authors');
   await shoot(page, 'admin/authors.png');
+});
+
+// Jack London's tile opens Books filtered to him, headed by his portrait and description
+// (withPerson). He has two seeded books, and no other step changes his name on them.
+await step("an author's books", async () => {
+  if (!wanted('admin/books-author.png')) return;
+  await withPerson(sqlite, 'Jack London', async ({name, description}) => {
+    await open(page, '/library/authors');
+    await page.getByRole('link', {name: new RegExp(`^${name}`)}).first().click({timeout: 8000});
+    await page.getByText(description, {exact: true}).waitFor({timeout: 15000});
+    await page.waitForFunction(
+      (n) => [...document.querySelectorAll('section')].some((s) =>
+        s.querySelector('h2')?.textContent === n && s.querySelector('img')?.naturalWidth > 0),
+      name,
+      {timeout: 15000},
+    ).catch(() => console.log('  ! no portrait (fanart.tv may be unreachable)'));
+    await page.mouse.move(0, 0);
+    await sleep(1500);
+    await shoot(page, 'admin/books-author.png');
+  });
 });
 
 // A matched book for the Series shot (HOLMES_MATCH): the Sherlock Holmes card shows the

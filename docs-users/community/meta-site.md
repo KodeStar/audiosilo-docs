@@ -41,8 +41,10 @@ changing either starts again at page one.
 - A **book page** lists every recording of the book, with narrators, length,
   release date, publisher, ASINs and ISBNs, and chapters.
 - A **series page** lists the books in reading order.
-- A **person page** lists everything an author or narrator is credited on. Each
-  list, and each group of narrated recordings, is in alphabetical order by title.
+- A **person page** lists everything an author or narrator is credited on, below
+  a [short description](#a-persons-description) of them if someone has written
+  one. Each list, and each group of narrated recordings, is in alphabetical order
+  by title.
 
 ![A book page with its recordings](/img/screenshots/meta/work.png)
 
@@ -265,6 +267,23 @@ Good to know:
   anyone. If you add a book that is already there and include its **ASIN**, your
   details replace the imported ones. A maintainer checks big differences first.
 - If a correction can't be applied as written, the bot tells you why.
+
+### Correct or add a person's description {/* #a-persons-description */}
+
+The description you see on an author's or narrator's page in AudioSilo comes from
+their person page here. To report a wrong one, or to send one that is missing:
+
+1. Search [AudioSilo Meta](https://meta.audiosilo.app) for the person and open
+   their page.
+2. Select **Report a problem with this person**. A form opens on GitHub.
+3. Enter `description` as the field, the text you want, and the web page your
+   facts come from.
+4. Submit the form. The bot files it for review.
+
+Write one to three sentences in English, in your own words, up to 350
+characters. The [guide to descriptions](https://github.com/KodeStar/audiosilo-meta/blob/main/PEOPLE-DESCRIPTIONS.md)
+says what to include. A server reads each person again about once a week, so a
+correction can take that long to reach you.
 
 ### How the data stays honest
 

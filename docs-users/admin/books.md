@@ -492,10 +492,22 @@ A bulk action takes up to 1,000 books at a time.
 ## Authors and narrators
 
 **Library > Authors** and **Library > Narrators** list everyone in your
-libraries, with how many books they have. Click a name to see their books. A
-book credited to two people counts for each of them.
+libraries, with how many books they have. A book credited to two people counts
+for each of them.
 
 ![Library > Authors](/img/screenshots/admin/authors.png)
+
+Click a name to see their books in **Library > Books**. Above the list are the
+person's portrait, name and a short description of who they are. Not everyone has
+both. An author without a portrait shows initials, a narrator a microphone. For a
+person with neither, you see only the books.
+
+![Library > Books filtered to one author, with their portrait and description above the books](/img/screenshots/admin/books-author.png)
+
+The description is in English. Both come from the community database, so
+[community metadata](server.md#community-metadata) must be on. You can't edit them
+in the console. If a description is wrong,
+[report it](../community/meta-site.md#a-persons-description).
 
 ### Merging two spellings {/* #merging-two-spellings */}
 

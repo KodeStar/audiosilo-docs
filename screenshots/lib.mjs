@@ -1,7 +1,7 @@
 // Shared helpers for the screenshot capture scripts.
 import {spawnSync} from 'node:child_process';
 import {copyFile, cp, mkdir, rm, rmdir} from 'node:fs/promises';
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -268,6 +268,36 @@ export const sqliteAt = (db) => (sql) => {
   if (r.status !== 0) throw new Error(`sqlite3 ${db}: ${(r.stderr || r.error?.message || '').trim()}`);
   return r.stdout;
 };
+
+// The community people a shot shows (fixtures/people.json: a credited name in a role, the
+// catalogue's CC0 description of them and their fanart.tv portrait URLs), written into a
+// capture database for `fn` and removed again. They are the rows the server's people job
+// (internal/metapeople) would store: the seeded LibriVox books have no ASIN for it to link
+// their authors by. That job's own run, about 30 s after the last book change, clears rows
+// it did not write, so `fn` is tried once more, with the rows written again, when it fails.
+// The server fetches the portrait itself, so without a network the monogram shows.
+const PEOPLE = JSON.parse(readFileSync(path.join(FIXTURES, 'people.json'), 'utf8'));
+export async function withPerson(sqlite, name, fn) {
+  const p = PEOPLE.find((x) => x.name === name);
+  if (!p) throw new Error(`no person "${name}" in fixtures/people.json`);
+  const key = name.toLowerCase().replace(/[^a-z0-9]/g, ''); // names.MatchKey, for a plain ASCII name
+  const {painted, engraved, flat} = p.portraits;
+  const where = `person_id = ${sqlQuote(p.person_id)}`;
+  const attempt = async () => {
+    sqlite(`BEGIN;
+      INSERT OR REPLACE INTO person_links (name_key, role, person_id, books)
+        VALUES (${sqlQuote(key)}, ${sqlQuote(p.role)}, ${sqlQuote(p.person_id)}, 1);
+      INSERT OR REPLACE INTO meta_person_portraits (person_id, painted, engraved, flat, description, fetched_at)
+        VALUES (${[p.person_id, painted, engraved, flat, p.description].map(sqlQuote).join(', ')}, ${Date.now()});
+      COMMIT;`);
+    await fn(p);
+  };
+  try {
+    await attempt().catch(attempt);
+  } finally {
+    sqlite(`DELETE FROM person_links WHERE ${where}; DELETE FROM meta_person_portraits WHERE ${where};`);
+  }
+}
 
 // Fixture audio: ffmpeg(args) is true when ffmpeg ran and succeeded, and
 // silence() writes silent mono audio, cheap to encode even when it is hours long.

@@ -130,6 +130,14 @@ the network): `admin/book-match.png` shows the match dialog's candidates, and
 matches. Offline, the match shot captures the dialog's "isn't answering"
 message instead and the series cards show no gaps.
 
+`web-player/author.png` and `admin/books-author.png` show a person's portrait and
+description. The seeded books have no ASIN, so the server can't link their authors
+to community people. `withPerson` in `lib.mjs` writes one person's rows into the
+capture database for the shot and removes them again. The person comes from
+`fixtures/people.json`: the catalogue's CC0 description and its fanart.tv portrait
+URLs. The text never needs the network. The server fetches the portrait from
+fanart.tv, so offline the shot has the monogram instead.
+
 `admin/system-mirror.png` shows Health > System on a server in metadata
 **mirror mode**, which keeps a local copy of the community metadata (about
 1.8 GB, downloaded from GitHub). The run never downloads one: right after it

@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Lewis Carroll",
+    "role": "author",
+    "person_id": "lewis-carroll",
+    "description": "Lewis Carroll (1832–1898) was the pen name of Charles Lutwidge Dodgson, an English writer, mathematician and photographer. He wrote Alice's Adventures in Wonderland, Through the Looking-Glass and The Hunting of the Snark.",
+    "portraits": {
+      "painted": "https://assets.fanart.tv/people/painted/lewis-carroll.webp?v=fe04f24f",
+      "engraved": "https://assets.fanart.tv/people/engraved/lewis-carroll.webp?v=f567630d",
+      "flat": "https://assets.fanart.tv/people/flat/lewis-carroll.webp?v=5519eede"
+    }
+  },
+  {
+    "name": "Jack London",
+    "role": "author",
+    "person_id": "jack-london",
+    "description": "Jack London (1876–1916) was an American writer of fiction and journalism, and also an activist. His books include White Fang and The Call of the Wild, set during the Klondike Gold Rush, and the dystopian novel The Iron Heel.",
+    "portraits": {
+      "painted": "https://assets.fanart.tv/people/painted/jack-london.webp?v=0ee0b406",
+      "engraved": "https://assets.fanart.tv/people/engraved/jack-london.webp?v=8af2e82a",
+      "flat": "https://assets.fanart.tv/people/flat/jack-london.webp?v=d2413d83"
+    }
+  }
+]
