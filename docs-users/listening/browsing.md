@@ -110,7 +110,14 @@ Each person gets a card showing how many of their books you have and their total
 
 ![An author's page: a portrait and description, the stat tiles and a series shelf](/img/screenshots/web-player/author.png)
 
-The description is in English and comes from the community database, so it shows only when an admin has turned on [community metadata](../admin/server.md#community-metadata). Not everyone has one yet. If one is wrong, [report it](../community/meta-site.md#a-persons-description).
+The description is in English and comes from the community database, so it shows only when an admin has turned on [community metadata](../admin/server.md#community-metadata). If one is wrong, [report it](../community/meta-site.md#a-persons-description).
+
+A page has no portrait or description when:
+
+- The database has nothing for that person yet, or none of their books is [matched](../admin/books.md).
+- Your books spell the name differently. "Christie, Agatha" doesn't match "Agatha Christie".
+- Your books credit two different authors, or two different narrators, with the same name.
+- You tapped a credit that names several people. Open each one from **Authors** or **Narrators** instead.
 
 ### Series
 

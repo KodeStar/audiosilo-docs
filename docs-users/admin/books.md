@@ -507,6 +507,8 @@ Portraits and descriptions come from the community database, so
 [community metadata](server.md#community-metadata) must be on. You can't edit them
 in the console. Descriptions are in English. If one is wrong,
 [report it](../community/meta-site.md#a-persons-description).
+If somebody shows nothing, see
+[when a page has no portrait or description](../listening/browsing.md#authors-and-narrators).
 
 ### Merging two spellings {/* #merging-two-spellings */}
 
