@@ -628,8 +628,9 @@ A report that names no book is read by platform:
 
 - **iOS, the web and a Cast receiver**: it is taken as the store's book's. The one exception is
   a receiver that plays another book. Its queue has no name until the route has rebuilt it, so
-  its moves and speed are held while that book is adopted. If the adoption gives up, they stay
-  held until the session ends (`receiverKeeps`).
+  the store holds its reports, moves and speed changes included, while it adopts that book. If
+  the adoption gives up, the store holds them until the session ends or it loads a book itself
+  (`receiverKeeps`).
 - **Android**: once a report has named a book, the store holds a report that names none
   (`noQueue`). Every queue there names its book, so that report comes from an emptied engine,
   for example after the car sync stopped another person's book. Its place is never saved as the
