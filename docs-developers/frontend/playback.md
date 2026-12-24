@@ -807,8 +807,13 @@ timeline. Speed is clamped to 0.5–2×.
     caller's, by default `library.bookActions.playFailed`. The description is the
     reason: `player.startFailed.offline` naming the server, or
     `player.startFailed.audio`. `unknown` gets no description.
-  - `toggle` and `retry` never reject (`startLoadedEngine` logs instead), because
-    the error state already shows Retry and its error line.
+  - `toggle` and `retry` log this failure instead of rejecting
+    (`startLoadedEngine`), because the error state already shows Retry and its
+    error line. They can still reject when the engine refuses the `load` that
+    reloads the book, for example with `ERR_NO_CONTROLLER` on Android. The stall
+    watchdog then shows the error state. A press that has nothing to add calls
+    them through `quietly` (`src/lib/quietly.ts`), which leaves no unhandled
+    rejection.
 - On the web the store registers **`onRemoteSeek`** on the engine, so the OS media
   controls' seeks go through `seekInTrack`. They lower the resume floor and save
   like any other seek.
