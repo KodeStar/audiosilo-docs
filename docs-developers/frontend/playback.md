@@ -447,6 +447,9 @@ commands from every other controller's. That is how the service reports
 [remote moves](native-integrations.md#who-moved-the-player). Media3 renders the
 notification and lock-screen UI itself.
 
+A `load` or a move made while the module has no `MediaController` rejects with
+`ERR_NO_CONTROLLER`. The store reads it as refused and keeps the place.
+
 **Chapters are clipped media items (Audible-parity lock screen).** When the JS side
 passes chapter clips to `load`, each chapter becomes a `MediaItem` with a
 `ClippingConfiguration` over its file's URL (`toClipItem`), titled with the
