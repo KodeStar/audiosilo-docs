@@ -447,6 +447,9 @@ commands from every other controller's. That is how the service reports
 [remote moves](native-integrations.md#who-moved-the-player). Media3 renders the
 notification and lock-screen UI itself.
 
+A `load` or a move made while the module has no `MediaController` rejects with
+`ERR_NO_CONTROLLER`. The store reads it as refused and keeps the place.
+
 **Chapters are clipped media items (Audible-parity lock screen).** When the JS side
 passes chapter clips to `load`, each chapter becomes a `MediaItem` with a
 `ClippingConfiguration` over its file's URL (`toClipItem`), titled with the
@@ -804,8 +807,13 @@ timeline. Speed is clamped to 0.5–2×.
     caller's, by default `library.bookActions.playFailed`. The description is the
     reason: `player.startFailed.offline` naming the server, or
     `player.startFailed.audio`. `unknown` gets no description.
-  - `toggle` and `retry` never reject (`startLoadedEngine` logs instead), because
-    the error state already shows Retry and its error line.
+  - `toggle` and `retry` log this failure instead of rejecting
+    (`startLoadedEngine`), because the error state already shows Retry and its
+    error line. They can still reject when the engine refuses the `load` that
+    reloads the book, for example with `ERR_NO_CONTROLLER` on Android. The stall
+    watchdog then shows the error state. A press that has nothing to add calls
+    them through `quietly` (`src/lib/quietly.ts`), which leaves no unhandled
+    rejection.
 - On the web the store registers **`onRemoteSeek`** on the engine, so the OS media
   controls' seeks go through `seekInTrack`. They lower the resume floor and save
   like any other seek.
@@ -1147,12 +1155,13 @@ server for the loaded book's progress whenever the book is picked up again:
 tells the check before the engine starts and waits for it up to `PICK_UP_WAIT_MS`
 (1.5 s, `pickUpBeforePlay`), so a move lands before any of the old place sounds.
 The snapshot shows `loading` meanwhile, so the Play control shows its spinner. A
-tap on it then pauses. Any other press joins the same wait, and the latest press
-decides whether the engine starts. A check slower than the wait goes on while the
-book plays. A press from the lock screen, a headset or the car in the background
-doesn't wait: the engine is already playing there, so the move comes as early as
-the answer does. Only one check runs at a time. A press waits for a check already
-running, such as one started when the app came to the front.
+tap on it then pauses. Any other press in the foreground joins the same wait, and
+the latest press decides whether the engine starts. A check slower than the wait
+goes on while the book plays. A press from the lock screen, a headset or the car in the background
+doesn't wait, not even for a check already running: the engine is already playing
+there, so the move comes as early as the answer does. Only one check runs at a time.
+A press in the foreground waits for a check already running, such as one started
+when the app came to the front.
 
 While the check is out, the store holds its saves (`holdSaves`, 5 s at most), so the
 stale place is never written. On a `listening_sync` server the hold keeps the

@@ -335,11 +335,17 @@ built the item.
 |---|---|
 | The book the player already has, ready or buffering | Plays on from where it is (`playingQueue`). Sent to JS, the request would wait for a `load` that never comes. |
 | No JS runtime (`PlayerBridge.sink == null`) and a play spec (downloaded) | Starts at once from the spec, with no auth headers, because every track is local |
-| Anything else | Returns a `SettableFuture`, makes sure JS runs and emits `onCarPlayRequest`. It completes with the queue that the module's next `load` sets, and absorbs the identical re-set Media3 then makes. After 10 s it fails with an error Auto shows (`labels.unavailable`) and sends `onCarPlayCancel`, so JS never starts the book late. |
+| Anything else | Returns a `SettableFuture`, makes sure JS runs and emits `onCarPlayRequest`. It completes with the queue that the module's next `load` sets. After 10 s it fails with an error Auto shows (`labels.unavailable`) and sends `onCarPlayCancel`, so JS never starts the book late. |
 
 "Anything else" includes a downloaded book while a JS runtime exists. JS may hold another
 book as `nowPlaying`, and swapping the engine under it would save one book's place as
 another's.
+
+**Media3 sets the answered queue again.** When a play is answered with the queue the player
+already holds, Media3 sets that queue once more, which would rebuffer it from scratch. The
+player skips that one set (`AudiobookPlayer.absorbedQueue`). It recognises the set by the
+answered queue's item ids and load tag, not by the queue it holds at that moment. So a `load`
+that arrives before the set, of another book or of the same one again, goes in and stays.
 
 **The last car tap wins** (`giveWayTo`). Every play the service makes, or starts waiting for,
 ends the car play still waiting for JS, and JS loads nothing for it (`onCarPlayCancel` with
@@ -618,7 +624,17 @@ service's own item (through `PlayerBridge`), because the module's controller hea
 change a message late. On iOS it is the book `load` was given. The JS service keeps the last
 one (`reportedBook`), and the store drops a report of a book it does not hold
 (`reportedOtherBook`): one the car or a resumption started, or the one its own load replaces.
-A report that names no book (an older binary, the web, a Cast receiver) is taken as before.
+A report that names no book is read by platform:
+
+- **iOS, the web and a Cast receiver**: it is taken as the store's book's. The one exception is
+  a receiver that plays another book. Its queue has no name until the route has rebuilt it, so
+  the store holds its reports, moves and speed changes included, while it adopts that book. If
+  the adoption gives up, the store holds them until the session ends or it loads a book itself
+  (`receiverKeeps`).
+- **Android**: once a report has named a book, the store holds a report that names none
+  (`noQueue`). Every queue there names its book, so that report comes from an emptied engine,
+  for example after the car sync stopped another person's book. Its place is never saved as the
+  store's book's, and a play press reloads the store's book.
 
 So a car that starts another book never moves, saves or fails the store's book, and the car
 sync adopts the car's book without pausing it. From the first report of the other book:
