@@ -241,7 +241,8 @@ vectors ([Tests](#tests)):
   queue index and seconds. For a scrub given only book seconds, it prefers the
   playing file among tied files.
 - A skip goes by play order (`Timeline.skipPlace`), as the phone's
-  [skips](playback.md#the-tie-rule) do.
+  [skips](playback.md#the-tie-rule) do, except that a second skip back never leaves
+  the start of a file that follows one of unknown length.
 - A move behind in play order is `moved_back` (`SpanRecorder.move` with `behind`,
   `Timeline.placeBehind`), so a step into a later file that shares a start is a
   `jump`.

@@ -281,7 +281,7 @@ older binary, and JS detects it.
 |---|---|---|
 | Constant | `supportsIndexedSeek` | `true` on a binary whose `seekTo` takes the file index. Absent on older binaries |
 | Argument | `seekTo(seconds, fileIndex?)` | The file the seek is in. iOS rebuilds when the player is in another file; Android maps the file and seconds to its chapter item. Without it, the file JS was last told of |
-| Event | `onRemoteMove { trackIndex, position, duration? }` | A lock-screen, notification, headset or car control (chapter lists included) chose a position in seconds within a file. Sent before the `onTrackChange` or `onProgress` that reports the destination. iOS sends it as the move is made, and sends a second one if the seek lands elsewhere. iOS includes the file's duration. JS requests, auto-rewind, Smart speed and a file running on into the next send none |
+| Event | `onRemoteMove { trackIndex, position, duration? }` | A lock-screen, notification, headset or car control (chapter lists included) chose a position in seconds within a file. Sent before the `onTrackChange` or `onProgress` that reports the destination. iOS sends it as the move is made. If a seek in a ready item then lands elsewhere, iOS sends a second one. iOS includes the file's duration. JS requests, auto-rewind, Smart speed and a file running on into the next send none |
 | Event | `onTrackChange { index, duration?, position? }` | The file index and its duration. Android also sends seconds into that file. Older binaries send only the index |
 | Event | `onRateChange { rate }` | The OS changed the speed (iOS `changePlaybackRateCommand`, CarPlay's rate button, an Android controller). Already applied |
 | Event | `onRemoteBookmark { trackIndex, position, relPath?, connectionId?, libraryId?, path? }` | A bookmark button outside the app (CarPlay Now Playing, Android Auto's custom action), with the engine's own book when it has one. The car controller listens for it, not the engine |
@@ -701,8 +701,14 @@ crosses.
 Quick presses add up, because each one counts from where the last one goes. On iOS that includes
 a seek of the app's own that has not landed yet (`seekOut`).
 
-The app's own skip (`skipPlace` in `book-queue.ts`) follows the same rule by file, with one
-difference: a skip from an earlier file can reach the book's end.
+The app's own skip (`skipPlace` in `book-queue.ts`) follows the same rule by file, with two
+differences:
+
+- **Lengths.** It uses only the server's. A file the server has no length for stays unknown to it
+  even after the engine has opened the file, so a native skip can cross a file that the app's skip
+  stops at.
+- **The last file.** A skip from an earlier file can reach the book's end. If the last file's
+  length is unknown, the skip goes into the file by whatever is left of it, not to its start.
 
 ## Building the queue: `book-queue.ts`
 

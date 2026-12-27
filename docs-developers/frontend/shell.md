@@ -393,5 +393,6 @@ bar. Each stack publishes only once it has measured.
 `bottomChromeTop()` takes the highest piece. The pure `toastBottomOffset()`
 (`toast-offset.ts`) turns it (`chromeTop`) into the toast's offset, with one
 fallback before the first layout. With no bottom chrome (tablet or desktop with
-nothing loaded), or over a root modal such as the full player, toasts sit just
-above the home indicator.
+nothing loaded), or over a root modal such as the full player, that offset is just
+above the home indicator. Where `toastTopOffset()` gives a place, the toasts take
+that instead ([Toasts](#toasts)).
