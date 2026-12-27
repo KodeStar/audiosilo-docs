@@ -240,7 +240,7 @@ An episode that isn't on your server yet has to be fetched there before it can d
 
 ### My book restarted from the beginning
 
-Your place is saved on the server and on the device, so losing it is very unlikely. If a book shows 0:00 with an error, don't scrub. Press **Retry** to fetch your real place.
+Your place is saved on the server and on the device, so losing it is very unlikely. If a book shows 0:00 or an old place, with **Retry** and dimmed skip buttons, don't scrub. Press **Retry** to fetch your real place.
 
 ### AudioSilo doesn't appear in Android Auto or CarPlay
 

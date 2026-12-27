@@ -2364,11 +2364,20 @@ See [the place readers](playback.md#what-a-kill-leaves-behind).
   `useSavedProgress` and `useBookProgress`. `pendingFinishPlace` keeps a server
   row that is at least as recent after clock correction. A server API error
   excludes that book or connection from the local finish overlay.
-- **Home's Now card and Up next's continue suggestion** use `savedTimeline`
-  for their saved percentage. It maps the saved position within a file onto
-  the file order of the book's chapters. The total comes from those
-  chapters when available, then the saved duration, then the catalog duration.
-  Up next reads the cache without fetching chapters.
+- **A saved place has one percentage on every list.** `savedTimeline` maps the saved
+  position within a file onto the file order of the book's chapters. The total comes from
+  those chapters when available, then the saved duration, then the catalog duration.
+  - `useAllProgressAll` returns its rows with this done (`useOnSavedTimelines` in
+    `src/playback/use-saved-timelines.ts`). Home, Up next, Downloads and the palette
+    therefore say the same. It reads the cached chapters and never fetches them. Never
+    divide a raw row's `position` by another length.
+  - The chapters a launch seeds from a
+    [download that ends early](offline.md#a-download-that-ends-early) are left out
+    (`isPartChapters`), because their length isn't the book's.
+  - The Now card and the "Your library is ready" screen fetch the chapters themselves.
+    They hold the figures back until the chapters are in, the Now card for 2 s at most
+    (`FIGURES_WAIT_MS`).
+  - `useSavedProgress`, which a cover's own bar reads, still gives the raw row.
 
 :::note[No realtime sync]
 Progress sync is REST-only. The server advertises a `websocket` capability flag

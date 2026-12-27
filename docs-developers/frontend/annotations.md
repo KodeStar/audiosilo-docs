@@ -138,12 +138,15 @@ counts as unsupported.
     at `usePlaceIn(target)`, so the listener sees where it lands first.
 - **`AddNoteAction`** ("Note at 17:26:50") always opens the note editor at
   `usePlaceIn(target)`. That is the live place once the engine has placed the loaded
-  book (`selectPlacedBookKey`), else the saved place, else 0. It re-renders every second
+  book (`selectPlacedBookKey`), else the saved place, else 0. The button re-renders every second
   while the book plays, so it lives in its own small leaf.
 - **The car's bookmark button** (CarPlay's Now Playing, Android Auto) does not use
   `addBookmarkHere`. The car controller (`src/car/car-controller.ts`) adds it at the
   engine's place, with no label and no toast. A bookmark that can't reach its server is
   kept and sent later. See [Native integrations](native-integrations.md#the-car-snapshot-srccar).
+
+For a loaded book whose [place could not be read](playback.md#a-place-that-could-not-be-read),
+the live place is the last known one that the player shows.
 
 ## Rows
 

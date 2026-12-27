@@ -220,7 +220,8 @@ car's 10 s wait. Without the cap, a frozen server would hold a car's start for t
 request timeout. A place that arrives after the wait gets the place reconcile's rule once the
 book is loaded (`onLatePlace`): a move to another device's newer place with Undo, or an offer
 on a `listening_sync` server. A seek the listener made meanwhile wins. A failure is
-logged, and native times the request out.
+logged, and native times the request out. A start that a later press replaced is not a
+failure, so nothing is logged for it.
 
 **A request native gave up on never plays** (Android, `onCarPlayCancel`). Native sends it when
 its 10 s wait for the load runs out (`failPendingPlay`), when another play takes the
