@@ -2558,7 +2558,9 @@ A Bridge's `readalong.align` job ([seam 16](#16-the-bridge)) writes the book's
 - Sentence spans as EPUB CFIs that match foliate's `epubcfi.js` (UTF-16 offsets),
   with whole-book `start` and `end` seconds.
 - The ebook's sha256.
-- The audio files it was made from, book-relative.
+- The audio files it was made from, book-relative, with their lengths. The times count on
+  those lengths, so the player
+  [moves them onto the book's own files](../frontend/reader.md#the-maps-times-maponaudio).
 
 The server:
 
@@ -2576,9 +2578,7 @@ The server:
   keeps. A scan that runs during the copy records no ebook, so `readalong` can still be gone
   until the next scan.
 
-The player shows its Text panel only for a `ready` map of a book it can read. It moves the
-map's times from the lengths in `audio.files` onto the book's own files
-([The map](../frontend/reader.md#the-map)).
+The player shows its Text panel only for a `ready` map of a book it can read.
 
 ## 19. Listening sync (Sync v2)
 

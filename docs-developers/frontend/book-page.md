@@ -243,8 +243,8 @@ further on in the narration can read as behind. The map's time alone decides.
 
 **The time.** `timeAtCfi` (see
 [A reading place in the narration](reader.md#a-reading-place-in-the-narration-timeatcfi))
-gives the start of the sentence at the reading CFI, on the map moved onto the book's own
-files (`mapOnAudio`, [The map](reader.md#the-map)). `listenFromReadingOffer` (pure)
+gives the start of the sentence at the reading CFI, once
+[`mapOnAudio`](reader.md#the-maps-times-maponaudio) has put the map on the book's own files. `listenFromReadingOffer` (pure)
 offers it only when it is more than `MOVE_THRESHOLD_S` (30 s) past where Resume plays
 from. An undefined time (a place before the first sentence or a CFI that names no
 place) offers nothing.
@@ -252,8 +252,8 @@ place) offers nothing.
 **`useMapNotes`.** One note per book says what its map answered, for the map's
 `generated_at`. The last 64 books are kept, in memory only.
 
-- **A time**, with the CFI and the book's audio files it is for (`BookAudio.key`). While
-  both stay the same, a later visit asks only for the row.
+- **A time**, with the CFI and the audio files (`BookAudio.key`) it is for. While both
+  stay the same, a later visit asks only for the row.
 - **A failure.** The map can be 16 MiB, so it isn't asked for again for 10 minutes
   (`MAP_RETRY_MS`), unless the server was down and answers again. A page already open
   doesn't ask again by itself after the 10 minutes.
