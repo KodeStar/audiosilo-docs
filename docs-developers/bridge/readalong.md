@@ -568,7 +568,7 @@ the book now:
 | Check | State |
 |---|---|
 | the ebook's sha256 isn't the map's | `stale`, reason `ebook_changed` |
-| the book's audio files aren't the map's: another count, another set of book-relative paths, or a length off by more than 0.05 s | `stale`, reason `audio_changed` |
+| the book's audio files aren't the map's: another count, another set of book-relative paths, or lengths too far off (below) | `stale`, reason `audio_changed` |
 | otherwise | `ready`, with `coverage` (the text's) and `generated_at` |
 
 - A book with **no ebook now** gets no `readalong` block at all, and a player then drops
@@ -582,6 +582,31 @@ the book now:
 - The server checks its digest against the file on disk with one stat, so an
   edited ebook shows stale before any scan.
 - A stale map is invisible to listeners, and shown to admins with **Make again**.
+
+**How far lengths may differ.** From 2.8.0 the lengths fit the map when both of
+these hold:
+
+- Each file's length is within 0.25 s of its length in the map.
+- The differences of all the files add up to at most 2 s, or to at most 0.125 s
+  times the number of files when that is more.
+
+An unchanged MP3 can get a slightly different length. MP3 encoders add a little
+silence (padding) at the start and end of a file, and a Xing or Info header says
+how much. FFmpeg 8 and later leave it out of the length, and FFmpeg 7 counts it.
+At 44.1 kHz that is about 0.044 s a file, and at 22.05 kHz and below 0.05 to
+0.12 s. So a map made from the longer lengths no longer matches exactly once the
+server has read the files again by the newer rules
+([MP3 lengths](../server/scanner.md#mp3-lengths)).
+
+- **Before 2.8.0** each length had to be within 0.05 s. A book whose audio had
+  not changed could then read `stale`
+  ([server#775](https://github.com/KodeStar/audiosilo-server/issues/775)). This
+  could happen after the update to 2.7.0, which reads every MP3 book again once.
+  With 2.8.0 such a map is `ready` again, with no need to make it again.
+- **A file cut by one second** is still `audio_changed`.
+- **The total has a limit** because the map's times are whole-book seconds. Each
+  file's difference moves every sentence after it. The 0.125 s a file is the most
+  that padding explains, so an unchanged book of many files stays `ready`.
 
 **Serving.**
 [`GET /libraries/{id}/readalong`](../server/api/reference.md#get-apiv1librariesidreadalong)

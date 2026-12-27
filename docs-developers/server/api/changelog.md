@@ -117,6 +117,11 @@ Changes to existing routes:
     readalong_stale` with `ebook_changed` during the copy, or serves the map of the EPUB
     `/item` names.
 
+- **A read-along stays `ready` when only FFmpeg's reading of the audio changed.** `/item`
+  and [`/readalong`](reference.md#get-apiv1librariesidreadalong) allow each file's length to
+  differ by up to 0.25 s from the map's. Before, more than 0.05 s was `audio_changed`. See
+  [Read-along on the server](../../bridge/readalong.md#on-the-server).
+
 - **Places from devices with wrong clocks.**
   - A save to [`/reading-progress`](reference.md#the-conflict-rule-sync-v2) that has seen
     another device's row applies whatever the two `updated_at` say. Before, it also had to
