@@ -2366,8 +2366,8 @@ See [the place readers](playback.md#what-a-kill-leaves-behind).
   excludes that book or connection from the local finish overlay.
 - **A saved place has one percentage on every list.** Read it from `useAllProgressAll`,
   whose rows carry the `position` and `duration` to divide. Never divide a raw row's
-  `position` by another length. The exception is a cover's own bar, which reads the raw row
-  (`useSavedProgress`).
+  `position` by another length. A cover's own bar and the book page's Other recordings still
+  read the raw row (`useSavedProgress`), so their percentage can differ.
   - `savedTimeline` maps the saved position within a file onto the file order of the book's
     chapters. The total comes from those chapters when available, then the saved duration,
     then the catalog duration.
