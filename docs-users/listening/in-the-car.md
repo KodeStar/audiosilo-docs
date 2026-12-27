@@ -1,6 +1,6 @@
 ---
 title: Listen in the car
-description: "Play your audiobooks on your car's screen with Android Auto or Apple CarPlay."
+description: "Play your audiobooks on your car's screen with Android Auto or Apple CarPlay, or over plain Bluetooth."
 ---
 
 The iOS and Android apps put your books on your car's screen: **Android Auto** on Android, **CarPlay** on iPhone. The car plays through the app on your phone and saves your place as the phone does. The web player has no car mode.
@@ -66,11 +66,17 @@ On Android Auto you can name a book: *"play The Hound of the Baskervilles on Aud
 
 On Android, Pause and a timed sleep timer stop the book playing in the car, even if the app shows a different book. An end-of-chapter timer follows the book you set it on. Resuming from the car continues its book.
 
-The car's Now Playing screen shows the chapter you're in, with a scrubber for that chapter. Next and previous move by chapter.
+The car's Now Playing screen shows the chapter you're in, with a scrubber for that chapter. Next and previous move by chapter, whatever you chose for [your headphones](playback.md#headphone-next-and-previous).
 
 **Bookmark** adds a bookmark where you are, like the bookmark button in the app. If your server can't be reached, the bookmark is kept on the phone and sent later.
 
 The phone saves the place you choose in the car, even an earlier one ([Your position follows you](playback.md#your-position-follows-you)). Go back several minutes and keep listening, and the book's [History tab](book-page.md#history) can show a new session starting there.
+
+## A car on plain Bluetooth {/* #a-car-on-plain-bluetooth */}
+
+A car connected over Bluetooth, without Android Auto or CarPlay, works like a pair of headphones. Its next and previous buttons, such as those on the steering wheel, **skip forward and back** by your skip lengths.
+
+To change chapter with them instead, set **Headphone next / previous** to **Chapter** in [Settings](settings.md#playback). The setting covers your headphones too, because the phone can't tell the two apart.
 
 ## When a book ends in the car
 

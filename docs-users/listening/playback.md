@@ -14,12 +14,12 @@ While a book plays, a small player stays with you on every screen.
 **On a tablet or computer**, the **player bar** runs along the bottom of the window:
 
 - On the left: the cover, the chapter and the book. Tap it to open the full player.
-- In the middle: chapter and skip buttons, play/pause, and a scrubber for the current chapter.
+- In the middle: chapter and skip buttons, play/pause, a [padlock](full-player.md#lock-the-seek-controls), and a scrubber for the current chapter.
 - On the right: speed, the [sleep timer](sleep-timer.md), bookmark, output, [Cast](chromecast.md), [Up next](up-next.md), and an arrow to the full player.
 
 After a jump, an [undo button](full-player.md#undo-a-jump) floats just above the bar.
 
-At the usual text size, the bar shows speed, bookmark, output and Cast only when there's room for them beside a chapter scrubber at least 440 pixels wide. In a narrower window, the bar keeps the sleep timer, Up next and the arrow. Below 800 pixels, it also hides the scrubber.
+At the usual text size, the bar shows speed, bookmark, output and Cast only when there's room for them beside a chapter scrubber at least 440 pixels wide. In a narrower window, the bar keeps the sleep timer, Up next and the arrow. Below 800 pixels, it also hides the scrubber and the padlock.
 
 With [larger text](settings.md#text-size), the play and skip buttons and the chapter scrubber can move below the book. The buttons on the right then share a row with the book alone. Where that leaves the book enough room, the bar shows all of them, even in a narrower window. They can also wrap onto a second line.
 
@@ -89,15 +89,38 @@ If the connection drops while you listen:
 In the iOS and Android apps, playback carries on in the background:
 
 - **Android**: the lock screen and notification show previous and next chapter, a chapter scrubber, and skip buttons that use your skip lengths from [Settings](settings.md#playback). Tap the notification to open the app.
-- **iOS**: the lock screen and Control Centre show the chapter, a chapter scrubber, play/pause and skip buttons. Next and previous track, from headphones or a car, move by chapter.
-- **Headphones**: the play/pause and skip buttons control the book. Playback pauses for a call or a navigation prompt, and resumes after if it was playing.
+- **iOS**: the lock screen and Control Centre show the chapter, a chapter scrubber, play/pause and skip buttons.
+- **Headphones**: play/pause controls the book, and next and previous [skip](#headphone-next-and-previous). Playback pauses for a call or a navigation prompt, and resumes after if it was playing.
 - **In the car**: see [In the car](in-the-car.md).
 
-Previous goes back to the start of the chapter. Within the first 3 seconds of a chapter, it goes to the chapter before.
+The previous chapter button goes back to the start of the chapter. Within the first 3 seconds of a chapter, it goes to the chapter before.
+
+A skip doesn't stop at the start or end of a chapter. Skip back 15 seconds when you're 5 seconds into a chapter, and you land 10 seconds before the end of the one before.
 
 On Android, pressing play on your headphones, a Bluetooth device or the car works even after Android has closed the app. It resumes the downloaded book you listened to last, from your latest place, even when that is a different book from the one the app last had open. If the app crashed or was closed mid-book, it starts within about 10 seconds of where you were. A book you stopped or finished stays stopped. After the phone restarts, Android's media controls show a card for that downloaded book, and its play button starts it at your saved place.
 
 When playback stops with *Playback stopped. Your place is saved.*, press Play on the phone, your headphones or the car to carry on.
+
+### Next and previous on your headphones {/* #headphone-next-and-previous */}
+
+Next and previous on your headphones **skip forward and back** instead of changing chapter. They use your skip lengths from [Settings](settings.md#playback). On earbuds, next is often a double press and previous a triple press.
+
+To make them change chapter again:
+
+1. Open **Settings > Playback**.
+2. Set **Headphone next / previous** to **Chapter**.
+
+Next and previous then move by chapter, from the next press on.
+
+The choice also covers:
+
+- a keyboard's media keys, and the web player's next and previous in your browser's media controls
+- a car connected over [plain Bluetooth](in-the-car.md#a-car-on-plain-bluetooth)
+
+These always change chapter:
+
+- CarPlay's and Android Auto's own next and previous
+- the previous and next buttons Android shows on the lock screen and in the notification
 
 See [Get the apps](mobile-apps.md) for more on the apps.
 
@@ -126,10 +149,11 @@ Many such books can get real chapters, from the community database or from your 
 - **On servers before 2.7 that combine listening**, Stay wins only if the other device hasn't played on since yours asked, or your place is further on. A question you let go may not come back when you press Play or skip.
 - **MKA books.** An `.mka` book with MP3 inside plays like any MP3 book when your server has ffmpeg (see [Supported formats](../getting-started/organizing-your-library.md#supported-formats)). On the very first play of a large one, a jump may not land exactly until the server has finished preparing it.
 - **MP3 files recorded at a varying bitrate.** Skips, seeks and chapter jumps land at the place the player shows. If a file holds less audio than its listed length, playback stops with an error where its audio ends, instead of running on into the next file, and the book isn't marked finished. Move back into the file, or on to the next one, then press play or **Retry**.
-- **A file your server has no length for.** Without ffprobe, your server may not know how long some files are (see [ffmpeg and ffprobe](../getting-started/install-binary.md#ffmpeg-and-ffprobe)). In a book with such a file, a skip never crosses it, in the apps, the web player or on the watches. A skip forward stays inside that file, and a skip back from the next file stops at the start of that next file. When play runs on from it into the next file, your place and listening history keep up. The [sleep timer](sleep-timer.md#setting-a-timer) offers only the chapter ends it can find.
+- **A file your server has no length for.** Without ffprobe, your server may not know how long some files are (see [ffmpeg and ffprobe](../getting-started/install-binary.md#ffmpeg-and-ffprobe)). In a book with such a file, a skip never crosses it, in the apps, the web player or on the watches. A skip forward stays inside that file, and a skip back from the next file stops at the start of that next file. On headphones, the lock screen or in the car, a second skip back from there goes to the start of the file before. When play runs on from it into the next file, your place and listening history keep up. The [sleep timer](sleep-timer.md#setting-a-timer) offers only the chapter ends it can find.
 - **A book that stopped with an error.** You can still skip, seek or pick a chapter, in the app or on the lock screen. The player shows the new place, and play or **Retry** loads the book there.
 - **Changing your mind while a book loads.** While a book you just started loads, the play button shows a spinner. Tap it and the book loads paused. Tap it again and it plays once it has loaded.
 - **A chapter or bookmark that is slow to load.** If you press Play on one while listening, the player waits for it for up to 30 seconds, even if **Retry** appears, then plays from there. Pause or pick another place to stop waiting.
 - **Very long single files on Android.** A book in one `.m4b` or `.m4a` file over about 41 hours shows a scrubber for the whole file on the lock screen, with no chapter buttons. Its chapters work as usual in the app.
+- **Next on Android in the last chapter.** Two quick presses of a headset's play/pause button count as next. In the last chapter, or in a one-file book with no chapters, they do nothing. The next button on Bluetooth LE Audio headphones does nothing there either.
 - **The largest text in a narrow browser window.** A running sleep timer can leave the player bar room for only one letter of the book's title, or three dots. Tap the book to see the title in the full player.
 - **A listen the server turns down**, such as one from a download of a different length, is listed with the reason on your [account page](account.md#listening-sync).

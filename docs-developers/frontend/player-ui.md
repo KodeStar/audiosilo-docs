@@ -72,7 +72,8 @@ progress line across the top, and three columns:
 - **Left:** the cover, chapter, book and sync state. A tap opens the full player.
 - **Middle:** `TransportControls size="sm"` over the dock's `ChapterScrubber`. The
   scrubber takes the playing book's `bookmarks` and draws their ticks in the
-  segment (`usePlayingSegment`).
+  segment (`usePlayingSegment`). The [padlock](#the-seek-lock) sits just past next
+  chapter.
 - **Right:** speed, sleep, bookmark, output (only when `canRoutePick`), Cast
   (`CastButton`, only when the bar has room for all its actions; see
   [Chromecast](chromecast.md#the-cast-button)), Up next and expand.
@@ -205,7 +206,7 @@ by its **measured** width (`playerLayout`).
 - The cover, settling to 94% while paused. Under reduced motion it stays full size
   and motionless.
 - `PlayerHeader`: minimise, "Playing from" and the server name, the series line,
-  and the overflow `DropdownMenu`.
+  the [padlock](#the-seek-lock) and the overflow `DropdownMenu`.
 - The chapter title. A tap asks for `chapters`, and the sheet host decides the form
   ([below](#player-sheets-and-overlays)).
 - `PlayerStatusLine`. It **becomes the `UndoChip`** while a jump can be undone. It
@@ -547,7 +548,8 @@ under an open tab gets its own reader. It is the reader host with
 - Then come the page edges (narrow, by the column's measured width). Once the
   listener turns a page away while the book is placed, a **Back to narration** pill
   (`FollowPill`) shows.
-- A tapped sentence moves the narration to its start.
+- A tapped sentence moves the narration to its start. Under the
+  [seek lock](#the-seek-lock) it shows the lock's message instead.
 - It draws the book in the reader's colours and text size (`useReaderAppearance`), so
   page colours chosen in the reader's Reading settings show here at once.
 - **It never saves the reading place.** The tab follows the narration; the
@@ -692,6 +694,50 @@ the same press, hover and focus states.
   (48 dp on Android) and the slop on the web.
 
 Tests assert them with `expectNativeTarget` (`src/testing/touch-target.ts`).
+
+### The seek lock (`seek-lock.tsx`) {/* #the-seek-lock */}
+
+The padlock (`SeekLockButton`) is a toggle over `seekLocked` in the settings store, which keeps
+it. While it is on, a control that moves the place shows one toast ("Seek controls locked") and
+moves nothing. A new press replaces the toast instead of stacking another.
+
+The rule lives in this one file. **A new control that moves the player's place must use one of
+its three forms:**
+
+| Form | For | Used by |
+|---|---|---|
+| `SeekPressable` | a button | the skip buttons (`SkipButton`, on every bar), previous and next chapter, the companion's chapter rows |
+| `useSeekLock()(name)`, spread on the slider | a slider | both seek bars and the whole-book timeline |
+| `useSeekMove(move)` | a move with no control of ours | a tapped sentence in the Text tab |
+
+**Where the padlock is.** In the full player it is in `PlayerHeader`, 44 px at every text size.
+In the dock, `dockLockBox` places it just past next chapter, in the room the centred transport
+leaves in the middle column. `dockLayout` doesn't count it, so it changes no width. Where less
+than 32 px (`LOCK_MIN`) is left there is no padlock, which at the default text size is below
+800 px. The mini player and the iOS accessory have none, but they honour the lock.
+
+**What stays live:**
+
+- play and pause, speed, the sleep timer and output;
+- the `UndoChip` and a jump to a bookmark, a note or a history row;
+- the book page's own chapter list and the full-screen reader;
+- the web's keyboard shortcuts, and the lock screen, headphones and the car.
+
+Kids mode's player has its own buttons. It has no padlock and ignores the lock.
+
+**Locked, a control still takes the press.** A control that was really `disabled` would swallow
+the press and its message.
+
+- A screen reader hears it as disabled, with ", locked" added to its name.
+- **Web:** `SeekPressable` sets `aria-disabled` on the element, because react-native-web turns
+  that prop on a button into a real `disabled`.
+- **Android:** the disabled state switches the native view off, and a touch then reaches only a
+  child of it. So a locked button holds one child of its own size, slop included.
+- **Sliders:** `useSliderControl` takes `onBlocked`. A tap, a sideways drag or a screen-reader
+  step calls it, and a scroll that starts on the slider does not. A drag that began locked moves
+  nothing, even when the lock comes off during it.
+- The skip and chapter buttons dim to 45%. The sliders and the chapter rows keep their colour,
+  since they still show the place.
 
 ### Speed and sleep sheets
 
@@ -849,4 +895,5 @@ The gating rules:
 - Every key but `?` and Esc needs a book loaded.
 - Space stands aside for a focused control that Space activates (`ownsSpace`), and
   the arrows for one they move (`ownsArrows`). So Space still plays over a focused
-  scrubber.
+  scrubber. A scrubber under the [seek lock](#the-seek-lock) gives its arrows up, so they
+  skip as the shortcuts do.

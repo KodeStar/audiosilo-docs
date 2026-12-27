@@ -84,6 +84,7 @@ To edit, label or delete them, see [Add bookmarks and notes](bookmarks-and-notes
 
 ## Good to know
 
+- While the player's [seek controls are locked](full-player.md#lock-the-seek-controls), tapping a sentence or a chapter doesn't move the audiobook.
 - If the text can't load, the Text tab says why, usually with **Try again** or **Reconnect**.
 - **The read-along is for a different edition of the ebook** means the read-along on the server was made from another ebook than the one you downloaded. Remove the download and download the book again.
 - A book that isn't downloaded has no Text tab while you're offline.

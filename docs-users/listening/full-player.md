@@ -1,6 +1,6 @@
 ---
 title: Use the full player
-description: "The big player view: the seek bar and timeline, time left, undoing a jump, speed, Smart speed and Voice boost."
+description: "The big player view: the seek bar and timeline, the padlock, time left, undoing a jump, speed, Smart speed and Voice boost."
 ---
 
 The full player is the big view of the book you're listening to. On a phone it opens when you start a book. On a tablet or computer, open it from the [player bar](playback.md#the-mini-player-and-the-player-bar).
@@ -11,7 +11,7 @@ The full player is the big view of the book you're listening to. On a phone it o
 
 From top to bottom:
 
-- **The top row**: a **down arrow** to minimise the player (the book keeps playing), the server and series, and the [three-dot menu](#the-three-dot-menu).
+- **The top row**: a **down arrow** to minimise the player (the book keeps playing), the server and series, the [padlock](#lock-the-seek-controls), and the [three-dot menu](#the-three-dot-menu).
 - **The cover** and the **chapter title**. Tap the title to see the chapters.
 - **The status line**: whether your [place is saved](playback.md#your-position-follows-you), how far through you are, and the [time left](#time-left).
 - **The [seek bar](#the-seek-bar-and-the-timeline)** for the chapter, and a timeline of the whole book.
@@ -41,6 +41,35 @@ Under the bar you'll see the time into the chapter, the time left in it, and whe
 The **whole-book timeline** below shows each chapter as a segment. Pins mark your bookmarks and notes. Tap a pin to jump to it, or tap anywhere else to jump in the book.
 
 Neither bar takes you right to the end: a tap there stops 30 seconds short, so a slip can't finish the book. To finish a book on purpose, use **Mark as Finished**.
+
+## Lock the seek controls {/* #lock-the-seek-controls */}
+
+The **padlock** stops an accidental tap from moving your place. It's at the top of the full player, beside the three-dot menu.
+
+1. Tap the padlock. It closes, and the skip and chapter buttons dim.
+2. Tap it again to unlock.
+
+On a tablet or computer, the [player bar](playback.md#the-mini-player-and-the-player-bar) has the same padlock.
+
+![The player on a phone with the padlock closed. The skip and chapter buttons are dimmed, and a message says Seek controls locked](/img/screenshots/web-player/phone-player-locked-dark.png#gh-dark-mode-only)
+![The same locked player in the light theme](/img/screenshots/web-player/phone-player-locked-light.png#gh-light-mode-only)
+
+While it's locked, these show **Seek controls locked** and don't move the book:
+
+- the seek bar and the whole-book timeline, with its pins
+- the skip buttons, and previous and next chapter
+- the companion's **Chapters** list, and a sentence in its [Text](companion.md#text) tab
+
+The lock covers the full player, the player bar and the mini player. It stays on, on this device, until you unlock it.
+
+Everything else still works:
+
+- play and pause, speed, the sleep timer and bookmarks
+- **Back to**, and a jump to a bookmark, a note or a place in your history
+- the chapter list on the [book's page](book-page.md), and the [ebook reader](reading-the-ebook.md)
+- the lock screen, headphones, the car and the web player's [keyboard shortcuts](keyboard-shortcuts.md)
+
+[Kids mode](kids-mode.md) has its own player, which has no padlock and ignores the lock.
 
 ## Time left
 
