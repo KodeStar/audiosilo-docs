@@ -239,8 +239,9 @@ The call resolves a `DownloadOutcome`, so a caller can act on a refusal. It is
 - A repeat request for an entry that is not in error resolves `exists`. It can still
   change whose the entry is. A listener who asks for a `keep-ahead` or `episodes` entry
   takes it over (`listener`), so it is never pruned. A `keep-ahead` book still waiting
-  becomes `auto` when it is started, and moves up the queue. An `episodes` entry that is
-  only started keeps its origin and its turn. An entry another tab is running keeps its
+  becomes `auto` and moves up the queue when it is started, if **Download automatically**
+  allows it on the network at that moment (`maybeAutoDownloadCurrent`). An `episodes` entry
+  that is only started keeps its origin and its turn. An entry another tab is running keeps its
   origin.
 - An `error` entry is retried, keeping its manifest's finished `files` and chapters.
 - On web it refuses a book that streams through the server's transcoder
