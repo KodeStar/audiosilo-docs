@@ -5042,7 +5042,7 @@ fixed-width UTC milliseconds.
 | `duplicate` | the id is already stored for this user, or an earlier copy in the same batch passed the checks: nothing was done again (a copy that was `rejected` doesn't count, so the next copy is checked on its own) |
 | `diverged` | the event was made without seeing the stored row (below); `kept` is `event` or `stored`, and `other_place` is the place **not** kept |
 | `not_applied` | stored, but the place didn't move; `reason` is `older` (an older write under last-write-wins, or a finish/unfinish not newer than the row's last finish-state change), `resume_behind` (a `resume`/`continue` span behind the stored place, below; `other_place` is the event's place) or `behind` (a `finish` made at or before another device's [Stay](#a-stay) that holds the row; on the Bridge's [Audible listening route](#post-apiv1bridgeaudibleaccountsaccountlistening) also a furthest-only place behind the stored one) |
-| `rejected` | not stored and changed nothing; `reason` is `invalid` (a field check failed, the event couldn't be decoded, or its path cleans to nothing or is over 4096 bytes, checked before its library is looked up), `unknown_kind`, `too_old` (it ended more than 90 days ago, after the clock correction), `duration_mismatch` (the device's `duration` is more than 10 s from the indexed book's), `no_access` (the path is outside the caller's access, a library they hold no grant on, or a podcast library their client doesn't see: what `PUT` answers with a `403`) or `not_found` (an unknown library to an admin, or a hidden path); on the [Audible listening route](#post-apiv1bridgeaudibleaccountsaccountlistening) also `not_synced` (not a synced title's book), and `duration_mismatch` there means Audible's length disagrees |
+| `rejected` | not stored and changed nothing; `reason` is `invalid` (a field check failed, the event couldn't be decoded, or its path cleans to nothing or is over 4096 bytes, checked before its library is looked up), `unknown_kind`, `too_old` (it ended more than 90 days ago, after the clock correction), `duration_mismatch` (the device's `duration` is too far from the indexed book's: the Fingerprint rule [below](#how-a-batch-is-applied)), `no_access` (the path is outside the caller's access, a library they hold no grant on, or a podcast library their client doesn't see: what `PUT` answers with a `403`) or `not_found` (an unknown library to an admin, or a hidden path); on the [Audible listening route](#post-apiv1bridgeaudibleaccountsaccountlistening) also `not_synced` (not a synced title's book), and `duration_mismatch` there means Audible's length disagrees |
 
 Every status but `rejected` is final for the sender: the event is stored and a
 resend is a `duplicate`. Every stored `listen` counts for sessions and history,
@@ -5077,9 +5077,16 @@ opens one):
 - **Order.** Events apply in corrected-time order (`ended_at`, or `at`; ties by
   request position) and are answered in request order.
 - **Fingerprint.** Only when the sent path is the indexed book itself (not a file or
-  a part) and both lengths are known: more than 10 s apart is another edition
-  (`duration_mismatch`). A path with no indexed book applies path-keyed with no
-  check, as a `PUT` does.
+  a part) and both lengths are known. Lengths further apart than 10 s, or 0.125 s per
+  file if that is more, are another edition (`duration_mismatch`). A download keeps the
+  lengths its files had, and another FFmpeg release can read
+  [an unchanged MP3](../scanner.md#mp3-lengths) a little shorter.
+  - When the lengths are more than 10 s apart, each end of a listen that names one of the
+    book's files must also land within the same allowance of the whole-book seconds sent.
+    Otherwise the listen is a `duration_mismatch` too, since that file name now holds
+    other audio. In a file the server holds at length 0, the seconds reached in the file
+    count, not the clamped place.
+  - A path with no indexed book applies path-keyed with no check, as a `PUT` does.
 - **File places.** An end whose file is one of the book's files is placed at that
   file's offset in the **current** order plus the seconds in it (clamped to the
   file's length); otherwise the sent whole-book seconds are used. Each end on its
