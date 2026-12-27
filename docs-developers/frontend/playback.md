@@ -1064,7 +1064,9 @@ order of importance:
    Collapsing to `loading` shows a spinner and lets the action-armed watchdog
    guarantee resolution. The store's `pause` clears the start window, so its
    `paused` reads as `paused`. On the web a Media Session Pause (`onPauseAsked`)
-   cancels only a pending Media Session Play, before the engine starts.
+   cancels a pending Media Session Play, before the engine starts. It also ends a
+   [play-on past a partial download](offline.md#a-download-that-ends-early) that is still
+   asking its server. It cancels no other start.
 3. **A surfaced `error` is held against everything except `playing`.** After the
    watchdog, or a real web or Android engine error, lands, the engine keeps
    re-reporting around the dead stream. iOS sends frozen `loading` ticks. Android
@@ -1295,6 +1297,10 @@ was finished.
 
 This lasts until Retry has read the place, or the listener chooses one: a chapter, a point
 on the seek bar or a bookmark. `placeShown` then removes `unreadPlace`.
+
+After a choice, Retry still runs the lookup, which finds the chosen place as this device's
+newest record. `persist` saves no 0:00, so after a choice of 0:00 Retry loads the server's
+place instead.
 
 ### An engine that runs off a short file
 
