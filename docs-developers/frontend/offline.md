@@ -317,8 +317,9 @@ make the server fetch it. An episode found gone is marked so in the
 show's cached lists (`markEpisodeGone`), so its planner doesn't ask for it again.
 
 A refused entry is dropped with no decline mark, and its planner plans it again once it
-may go. If the stream then answers `404` or `503`, the store asks once more, for a file
-that went in between.
+may go. A file that goes between this check and the stream still gets one request. If
+that answers `404` or `503`, the store reads the item once more, and drops the entry when
+the file is gone or the item can't be read.
 
 `runOne` takes its file specs from `bookFileSpecs` in `src/playback/book-queue.ts`,
 so **download order ≡ play order**. It fetches, in this order:
@@ -1462,9 +1463,10 @@ It shares the books' rules: `planKeepAhead`, `plan-runner.ts`, the network rule
 (`autoDownloadNext`), the reserve and the decline mark. With `autoDownloadNext` on
 `never` it does nothing, and `never` is the web player's default.
 
-**The app never asks a server to fetch an episode for it.** Three places check that:
+**The app doesn't ask a server to fetch an episode for it.** Three places check that:
 
-- the window holds only episodes the server's list says are `downloaded`;
+- the window holds only episodes the server's list says are `downloaded`, and ones already
+  kept here, which never start again;
 - `startOne` reads the item afresh, and the controller plans again without an episode
   that is gone;
 - the queue checks once more at the episode's turn ([Run](#run)).

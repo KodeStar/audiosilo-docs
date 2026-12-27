@@ -77,9 +77,11 @@ Choose **1**, **3** or **5** to keep that many of the newest episodes of each sh
 
 It removes an episode it downloaded when:
 
-- enough newer ones are on the device, or sooner if there's no room for both;
+- enough newer ones are on the device (sooner, if there's no room for both);
 - you finish it, even with **Remove a download when you finish the book** off;
 - you unfollow the show.
+
+A newer episode that you've already finished or removed counts as one of the latest too.
 
 It never removes:
 
@@ -87,7 +89,7 @@ It never removes:
 - an episode you downloaded yourself, or tapped **Retry** on;
 - an episode that **Download podcast episodes when you start them** downloaded.
 
-If you remove one of its episodes yourself, it leaves that episode alone until you restart the app or reload the web player. Turning the setting off removes nothing.
+If you remove one of its episodes yourself, it leaves that episode alone until you restart the app or reload the web player. Turning the setting off removes nothing. If you turn it on again, the same rules apply to the episodes it downloaded before.
 
 Episodes it downloaded are marked **Kept automatically**.
 
