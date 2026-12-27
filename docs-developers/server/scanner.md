@@ -1472,7 +1472,8 @@ an MP3 whose length ffprobe would only estimate. A Xing, Info or VBRI header
 can give the frame count for the whole file. The probe uses that count
 directly. With a recognized encoder tag, the 8.1 rules
 subtract encoder delay and end padding from the header duration. The 7.1 rules
-use the full frame duration.
+use the full frame duration. The two differ by up to about 0.05 s a file at
+44.1 kHz, and by about 0.05 to 0.12 s at 22.05 kHz.
 
 Without a header, a bitrate estimate can be wrong for a variable-bitrate (VBR)
 file. The probe checks the first 64 frames and up to 16 consecutive frames at

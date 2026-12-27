@@ -119,7 +119,10 @@ Changes to existing routes:
 
 - **A read-along stays `ready` when only FFmpeg's reading of the audio changed.** `/item`
   and [`/readalong`](reference.md#get-apiv1librariesidreadalong) allow each file's length to
-  differ by up to 0.25 s from the map's. Before, more than 0.05 s was `audio_changed`. See
+  differ by up to 0.25 s from the map's, with a limit on the total. Before, more than
+  0.05 s was `audio_changed`, so a map could go stale when the server read unchanged MP3s
+  again with a newer FFmpeg. The first scan after the update to 2.7.0 reads every MP3 book
+  again. Such a map is `ready` again and needs no remake. See
   [Read-along on the server](../../bridge/readalong.md#on-the-server).
 
 - **Places from devices with wrong clocks.**
