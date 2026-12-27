@@ -346,8 +346,7 @@ Both Cores run the shared vectors in `resume-own-row.json` and `own-row-date.jso
 
 `Resume.plan` first goes by the order of the book's events still waiting in the outbox
 (`followsCut`, fe#459). The times alone can undo a seek made offline after a cut when the
-watch's clock was set back in between, when the answer to the cut was lost, or when the
-server sends no `last_span`.
+watch's clock was set back in between, or when the server sends no `last_span`.
 
 The place kept follows the row's cut when it is less than 1 s (`Spans.EMPTY_SPAN`) from where
 the book's last heard event still waiting ended, in the same file when both name one, and one

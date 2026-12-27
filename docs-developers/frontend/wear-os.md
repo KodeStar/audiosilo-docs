@@ -230,8 +230,8 @@ database of its own. A request that finds no free space, or that fails on the st
 again after 30 s (fe#459). Meanwhile:
 
 - It holds back only its own kind: all the books' work, `sync` or `sync-periodic`.
-- A cancellation goes ahead of the enqueues that wait. Once WorkManager runs, a cancellation goes
-  through on a full disk too.
+- A cancellation goes ahead of the enqueues that wait. Once WorkManager runs, a cancellation is
+  tried on a full disk too, since it needs little or no room.
 - A new enqueue of `sync` or `sync-periodic` takes the place of the one waiting.
 
 When WorkManager refuses a sync request for any other reason, or fails on the storage outside a
@@ -328,9 +328,9 @@ the first-unlock rules has no twin here. What is Wear's own:
   it again.
 - Removing a book queued meanwhile takes only its record and its own folder. The item and place
   under its ref may belong to the copy the index names, so they stay (`removeDownload`).
-- Book folders no record names are dropped once a launch, off the main thread and after any wait
-  for the storage (`DownloadIndex.dropOrphans`). They stay while the index is unread, and while a
-  corrupt index set aside is still there.
+- Book folders no record names are dropped at each launch, and again once a wait for the storage
+  ends, off the main thread (`DownloadIndex.dropOrphans`). They stay while the index is unread, and
+  while a corrupt index set aside is still there.
 - An index the sign-out could not delete is deleted again on the durable writer, ahead of a new
   sign-in's token. Removing the last record counts as saved only once the file is deleted or surely
   gone.
