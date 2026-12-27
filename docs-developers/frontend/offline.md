@@ -237,10 +237,11 @@ The call resolves a `DownloadOutcome`, so a caller can act on a refusal. It is
 `declined` or `no-space`.
 
 - A repeat request for an entry that is not in error resolves `exists`. It can still
-  change whose the entry is. A listener who asks for an `episodes` entry takes it over
-  (`listener`), so it is never pruned. A `keep-ahead` book still waiting becomes `auto`
-  when it is started, and moves up the queue. An `episodes` entry that is only started
-  keeps its origin and its turn.
+  change whose the entry is. A listener who asks for a `keep-ahead` or `episodes` entry
+  takes it over (`listener`), so it is never pruned, nor dropped at its turn
+  ([Run](#run)). A `keep-ahead` book still waiting becomes `auto` when it is started,
+  and moves up the queue. An `episodes` entry that is only started keeps its origin and
+  its turn. An entry another tab is running keeps its origin.
 - An `error` entry is retried, keeping its manifest's finished `files` and chapters.
 - On web it refuses a book that streams through the server's transcoder
   (`webTranscodeFromCache`, see
@@ -308,18 +309,26 @@ downloads store loads at launch and must not pull in the player's start path.
 
 #### Run
 
-An `episodes` entry is checked first (`latestMayRun`), because it can wait in the queue
-for a long time. The setting must still be on, the network rule must allow it, and its
-server must still hold the file. The store reads the item afresh at the entry's turn. An
-entry that starts as soon as it is queued uses its planner's read, if that is under 5 s
-old. An item that can't be read counts as absent, because streaming an absent file would
-make the server fetch it. An episode found gone is marked so in the
-show's cached lists (`markEpisodeGone`), so its planner doesn't ask for it again.
+An entry planned ahead (`isPlannedAhead`) is checked first (`turnedAway`), because it can
+wait in the queue for a long time. `listener` and `auto` entries are not checked here.
+
+- The network rule (`canAutoDownload`) must allow it.
+- For a `keep-ahead` entry, `keepAhead` must not be Off. A lower number leaves what is
+  queued.
+- For an `episodes` entry (`latestMayRun`), `keepEpisodes` must not be Off, and its
+  server must still hold the file.
+
+For an episode, the store reads the item afresh at the entry's turn. An entry that starts
+as soon as it is queued uses its planner's read, if that is under 5 s old. An item that
+can't be read counts as absent, because streaming an absent file would make the server
+fetch it. An episode found gone is marked so in the show's cached lists
+(`markEpisodeGone`), so its planner doesn't ask for it again.
 
 A refused entry is dropped with no decline mark, and its planner plans it again once it
-may go. A file that goes between this check and the stream still gets one request. If
-that answers `404` or `503`, the store reads the item once more, and drops the entry when
-the file is gone or the item can't be read.
+may go. An entry the listener asks for during the check goes on. An episode's file that
+goes between this check and the stream still gets one request. If that answers `404` or
+`503`, the store makes the check once more, with the item read afresh, and drops the entry
+when it is refused.
 
 `runOne` takes its file specs from `bookFileSpecs` in `src/playback/book-queue.ts`,
 so **download order ≡ play order**. It fetches, in this order:
@@ -1432,6 +1441,8 @@ listener switched books, the old run stops and the controller plans from the
 new book. Since a query can wait offline and resume
 on mobile data, `startOne` checks the network rule again just before queuing
 each download. See [The online flag](state-and-data.md#the-online-flag-srclibdevice-onlinets).
+A queued book can wait behind others, so the store checks the rule and `keepAhead` once
+more when its turn comes ([Run](#run)).
 
 The same run plans again at once when a start is turned away:
 

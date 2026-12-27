@@ -59,6 +59,8 @@ Choose **1**, **2** or **3** to download that many books ahead while a book is l
 
 - AudioSilo takes books from the top of [Up next](up-next.md) first, then from the series you're playing. It skips finished books.
 - It follows the picker at the top of the card. With **Never**, it does nothing.
+- If you leave Wi-Fi while the picker says **On Wi-Fi**, books still waiting don't download on mobile data. AudioSilo picks the next books again once you're back on Wi-Fi.
+- If you turn the setting **Off**, books still waiting don't download. A book already downloading finishes, and finished ones stay on your device.
 - It leaves at least 1 GB free, or a tenth of your storage if that's more.
 
 If you switch books, it picks the next books after the new one and keeps the downloads you already have, even offline. Say Up next is empty, **2** is selected and you switch from book one to book three. Books four and five download next, once your connection allows it.
