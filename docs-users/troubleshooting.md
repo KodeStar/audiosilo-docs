@@ -226,6 +226,8 @@ An episode marked **Plays on demand** downloads first, which can take a minute o
 
 If the episode says your server can't read this show's folder, the server can't get any of its episodes. Ask the person who runs your server to check that folder's permissions. Trying again won't help until they do.
 
+If it says the episode changed in its feed, open the show and tap **Check for new episodes**. Then try the episode again. Some shows reuse one address for every episode, so an older episode may be gone for good.
+
 No podcasts at all? Update the app, and ask your admin whether you can see the podcast library.
 
 ### An episode download says the server couldn't get it {/* #an-episode-download-says-the-server-couldnt-get-it */}

@@ -2403,8 +2403,10 @@ The HTTP rules for feed, artwork and audio:
 - A proven resume requires an exact 206 range, total and strong ETag. A 200 restarts
   from zero.
 - Checkpoints omit URLs and seal validators.
-- Private enclosure resolution is a fresh, bounded feed read, with no merge. URLs stay
-  in memory.
+- Private enclosure resolution is a fresh, bounded feed read for each fetch, which saves
+  nothing to `feed.json`. URLs stay in memory. A public episode without a GUID is
+  resolved from the feed too, with one reading shared for 2 minutes
+  ([Reading the feed again](../bridge/podcasts.md#episode-downloads-and-proven-resume)).
 
 ## 18. The ebook reader
 

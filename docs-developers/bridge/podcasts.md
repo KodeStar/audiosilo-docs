@@ -242,8 +242,13 @@ SHA-256 of the first available identity:
    retain it because it may identify the episode.
 3. `title:<title>|<published>`.
 
+An episode's `id` is the first 16 hex of the same hash. Several episodes without a
+GUID can come to one address in turn. The first has the plain id, and each later one
+hashes the identity with a number added (`url:<address>#2`, then `#3`).
+
 **Merging** (`podcast.Merge`) decides which feed item is which kept episode. Each
-item first claims the kept episode with its own identity or id. The items left
+item first claims the kept episode with its own GUID or id. An item without a GUID
+skips this step, because its address may serve another episode by now. The items left
 over then try weaker matches. Each kind of match runs over the whole feed before the
 next, the surest first, so a weak match never takes an episode from a better one.
 "Enclosure path" here is the URL as identity 2 above reads it (`EnclosureBase`):
@@ -253,11 +258,13 @@ next, the surest first, so a weak match never takes an episode from a better one
 3. the same title and date, at any address;
 4. the same title or the same date, at the same enclosure path (see the two rules
    below);
-5. the same enclosure path alone, when the item or the kept episode has no GUID;
+5. the same enclosure path alone, when only one of the two has a GUID, or when
+   neither has one and the rule for items without GUIDs below doesn't tell them apart;
 6. the same title at any address, when neither has a date.
 
-A private `feed.json` keeps no enclosure URLs, so a private feed uses only the
-title and date matches.
+A private `feed.json` keeps no enclosure URLs. A private feed uses the title and date
+matches. For an item without a GUID, the kept ids also tell which episodes were at its
+address.
 
 **Two items at one enclosure path.** Some hosts serve every episode from one path,
 such as `/play.mp3?id=1` and `/play.mp3?id=2`, or replace the audio of one
@@ -271,17 +278,30 @@ therefore be two episodes (`sameListing`):
 - Otherwise they are two episodes. The new one gets its own id and path, and the
   kept one keeps its file and the listener's place.
 
-An item without a GUID has only its enclosure path as its identity, so nothing tells
-it apart from another item at that path. This has two effects:
+**Without GUIDs.** A feed may put its next episode at the address of the last one. An
+item without a GUID, at the enclosure path of a kept episode without one, is another
+episode when both have a date and the title **and** the date differ:
 
-- Of several such items at one path, only the first in the feed is kept.
-- **Known limit** ([bridge#221](https://github.com/KodeStar/audiosilo-bridge/issues/221)):
-  when a feed without GUIDs puts its next episode at the address of the last one, the
-  new item takes over the old episode's id, file and listening place, so it plays the
-  old audio.
+- The older episode keeps its id, file and listening place. The new one gets an id and
+  a path of its own.
+- If only the title or only the date differs, or a date is missing, it is still the
+  same episode. Publishers often correct one of the two.
+- Only the last episode to have the address can go on that way. An earlier one comes
+  back only when its title and date both match.
+- Once an episode without a GUID has been at the address, an item without one is not
+  matched to an episode with a GUID by the address alone.
+- When a kept episode moved to another path, a new item that appears at the old one gets
+  an id of its own.
 
-When a later poll finds that a kept episode moved to another path, a new item that
-appears at the old one gets an id of its own.
+Two limits remain:
+
+- Of several items without a GUID at one path in the same feed, only the first is kept.
+- A feed that lists only its newest item, always at one address, reads as one episode
+  if every item has the same title or no date.
+
+Merging does not repair episodes that an earlier Bridge mixed up: their files keep the
+wrong audio. To put one right while the feed still lists it, delete its audio file from
+the show's folder. The next fetch downloads it again.
 
 **What a merge keeps:**
 
@@ -408,13 +428,18 @@ new enclosure GET.
 bodies, URLs, headers or probe stderr. Besides the guard codes, the failures are:
 
 - `episode_not_found`;
-- `enclosure_missing`: the feed item has no enclosure the Bridge can use, or, for a
-  public feed, the episode left the feed and a listed episode now has its exact
-  enclosure URL. That
-  address serves the other episode's audio, so the Bridge makes no request
-  (`servesAnother`). A complete download kept from an earlier attempt still
+- `enclosure_missing`: the Bridge has no address to download the episode from. The
+  feed item has no usable enclosure, a private feed no longer lists the episode, or
+  the episode left a public feed and its address belongs to another episode now
+  (`servesAnother`): a listed one has the exact URL, or, without GUIDs, a later one
+  came to the enclosure path. A complete download kept from an earlier attempt still
   publishes, since it needs no request;
-- `identity_changed`;
+- `identity_changed`: the pairing, show or episode is no longer the one the job was
+  for. For an episode without a GUID it can also mean that the feed just read looks
+  older than the last poll's, because it has the episode at an address `feed.json`
+  gives to one that is not clearly older (`podcast.MovedBack`). With or without a
+  GUID, it also means that a poll gave the address to another episode during the
+  download, which is then not saved;
 - `invalid_audio`;
 - `probe_unavailable`;
 - `unsupported_encoding`;
@@ -1418,7 +1443,7 @@ HTTP(S), and disables environment proxies.
 
 A feed gets longer limits (`netguard.Request.Patient`), because some hosts build a
 large feed on demand or send it slowly. They apply to a follow, to a poll and to a
-private feed fetched again for an episode's enclosure. The job's own 3-minute limit
+feed read again for an episode's enclosure. The job's own 3-minute limit
 for its save starts only once the feed has arrived and, for a poll, the show's lock is
 held again. A poll or a follow keeps its
 `light` slot while it waits.
@@ -1471,11 +1496,31 @@ Waits for the mapping and the locks come before it.
 detected codec, MIME type and duration are recorded. Tags never replace the feed's
 metadata. The probe's inputs cannot open network or playlist resources.
 
+**Reading the feed again** (`itemNow`, `askFeed`). An episode with a GUID in a public feed
+downloads from the address in `feed.json`. Without a GUID that address may serve the next
+episode already, so the Bridge reads the feed again before every GET, retries included. It
+downloads from the item that the next poll would save as this episode.
+
+- One reading, or its failure, serves all the show's downloads for 2 minutes, or until a
+  poll or a follow saves the show. After that the request is conditional. Readings are kept
+  in memory only.
+- An episode the feed no longer lists keeps its saved address, unless another episode has
+  it now (`enclosure_missing`).
+- A feed that can't be reached (a network error, a timeout, a 429 or a 5xx) fails the job
+  with the feed's code. A resumable partial is kept for the next attempt.
+- After 12 hours without an answer to a poll or a download, the Bridge uses the saved
+  address. It counts from the first failure since it started. After a failure
+  that won't pass, such as a 404, a 410 or an answer that is no feed, it uses the saved
+  address at once.
+- A complete download kept from an earlier attempt needs no reading.
+
 A partial belongs to the enclosure that supplied it. A change of query alone can resume a named
 audio file when the feed gives the same known length and the strong ETag still matches. A
-completed download requires its original enclosure. A temporary private-feed outage preserves the
-checkpoint. A source mismatch starts from byte zero. If the stale partial cannot be cleared the
-job ends `write_failed`.
+completed download requires its original enclosure. For an episode without a GUID, an unchanged
+enclosure in `feed.json` is enough for a completed download, and for a partial from the same
+enclosure path, since a feed may tag its addresses anew at every request. A temporary feed outage
+preserves the checkpoint. A source mismatch starts from byte zero. If the stale partial cannot be
+cleared the job ends `write_failed`.
 
 **Resume** needs all of these:
 
@@ -1568,10 +1613,12 @@ The Bridge seals the URL **before** recording its local claim, under
 The Bridge's database and page responses never persist or expose the raw secret.
 
 **Fetching a private episode.** The fetch resolves the saved vault feed with an
-unconditional feed GET, under the [limits for a feed](#http-guard). It matches the
-assigned episode id or GUID, then
-falls back to a unique title and date, never the list position. Ambiguity is
-`enclosure_missing`. This does not merge or poll the feed. The enclosure URL stays
+unconditional feed GET, once per job, under the [limits for a feed](#http-guard). It
+matches the assigned episode id or GUID, then falls back to a unique title and date,
+never the list position. Ambiguity is `enclosure_missing`. An episode without a GUID is
+never matched by its id, which only names an address. It gets the item that a poll of
+this feed would save as it (`podcast.ItemOf`), or `enclosure_missing` when there is none.
+None of this saves the feed or counts as a poll. The enclosure URL stays
 in memory for the job's GET attempts, and never enters the checkpoint or the
 validator record in plaintext.
 

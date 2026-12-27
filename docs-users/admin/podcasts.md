@@ -169,6 +169,9 @@ can read it.
   book tools.
 - An episode removed from the publisher's feed isn't downloaded again, but a saved
   copy still plays.
+- If an episode plays another episode's audio and its feed still lists it, delete its
+  audio file from the show's folder. The Bridge downloads it again the next time
+  someone plays it.
 - After a failed download, the episode isn't tried again for a while (30 minutes at
   first).
 - The Bridge finds an episode's chapters when it downloads the episode
