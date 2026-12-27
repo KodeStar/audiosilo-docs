@@ -87,6 +87,10 @@ wide (`sips --resampleWidth 640`) and pass them through `pngquant` as above.
 starts with "KOReader". The token in `login.png` is the scratch server's, gone
 with it.
 
+A shot taken in both themes has two files, ending in `-dark` and `-light`. The page
+embeds both, marked for the theme each one is for (`custom.css`, and
+[the authoring rule](../docs-developers/contributing/documentation.md#screenshots)).
+
 The `phone-` filename prefix caps a shot at 320px (`custom.css`). Watch shots are
 capped by page, not by name, since most are under Docusaurus's 10 KB limit and
 inlined as data URIs with no filename to match. A `phone-` shot on a watch page
@@ -614,9 +618,14 @@ probe and a fetching status with bytes received. After the progress shot, the ne
 status read reports the server's `too_large` failure, so the player offers **Try again**.
 For `downloads.png` the browser downloads The Art of War, then starts offline
 downloads for two absent episodes. One server fetch stays active and the other
-fails, so **Retry** and the completed book’s on-device size appear together. The
-library is deleted, the module turned off, the player session signed out and this pass's
-audit log and event feed rows deleted (sqlite3), so neither the connect shots nor the
+fails, so **Retry** and the completed book’s on-device size appear together.
+
+`downloads-automatic-{dark,light}.png` and `settings-downloads-{dark,light}.png` come from
+one fresh browser per theme. It turns automatic downloads on, keeps the latest 3 episodes
+and waits for them to download.
+
+At the end the library is deleted, the module turned off, the player session signed out and
+this pass's audit log and event feed rows deleted (sqlite3), so neither the connect shots nor the
 admin console's show any of it.
 
 The Add shows shots (`web-player/find-shows-search.png`, `find-shows-address.png`,

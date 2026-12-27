@@ -1481,6 +1481,12 @@ const PODCAST_SHOTS = {
   downloads: 'web-player/downloads.png',
   phoneShow: 'web-player/phone-podcast-show.png',
 };
+// "Keep the latest episodes" at work, once per theme (captureLatestEpisodes).
+const LATEST_SHOTS = {
+  dark: {card: 'web-player/downloads-automatic-dark.png', settings: 'web-player/settings-downloads-dark.png'},
+  light: {card: 'web-player/downloads-automatic-light.png', settings: 'web-player/settings-downloads-light.png'},
+};
+const LATEST_FILES = Object.values(LATEST_SHOTS).flatMap((s) => Object.values(s));
 const PODCASTS_DIR = path.resolve(process.env.PODCASTS_DIR || path.join(CACHE, 'podcasts'));
 const PODCAST_LIBRARY = 'Podcasts';
 // A player that sees podcast libraries (the server's PodcastPlayerMinVersion).
@@ -1694,6 +1700,12 @@ async function capturePodcasts(pod) {
     // Find shows, on contexts of their own (the stand-in answers stay there).
     if (wanted(...Object.values(FIND_SHOTS))) await captureFindShows(ctx, pod, cid);
 
+    for (const [theme, shots] of Object.entries(LATEST_SHOTS)) {
+      if (wanted(...Object.values(shots))) {
+        await step(`podcasts: keep the latest episodes, ${theme}`, () => captureLatestEpisodes(ctx, shots, theme === 'light'));
+      }
+    }
+
     // A new context restores unfinished downloads. Stage these after the phone and Find shows captures.
     if (wanted(PODCAST_SHOTS.downloads)) {
       await step('podcasts: completed, waiting and stopped downloads', async () => {
@@ -1752,6 +1764,36 @@ const feedLabel = (url) => url.replace(/^(https?:\/\/[^/]+).*$/, '$1/...');
 // first one that is new (Follow answers 202 with a request).
 const seededResult = (pod) => pod.directory.find((d) => d.folder);
 const newResult = (pod) => pod.directory.find((d) => !d.folder);
+
+// Automatic downloads on On Wi-Fi (the web player starts at Never) and the latest 3 episodes
+// of the followed shows kept: they download here, then the Automatic downloads card and the
+// Settings pane are shot saying so. In a context of its own, which holds the downloads.
+async function captureLatestEpisodes(ctx, shots, light) {
+  const own = await sameDevice(ctx, {}, {light});
+  try {
+    const page = await own.newPage();
+    const choose = (setting, choice) =>
+      firstVisible(page.getByRole('radiogroup', {name: setting})).getByRole('radio', {name: choice, exact: true}).click({timeout: 8000});
+    const ready = firstVisible(page.getByText('The latest episodes are ready offline.', {exact: true}));
+    await page.goto(BASE + 'downloads', {waitUntil: 'networkidle', timeout: 45000});
+    await choose('Download automatically', 'On Wi-Fi');
+    await choose('Keep the latest episodes', '3');
+    await ready.waitFor({timeout: 120000});
+    // The card is the smallest box holding its title and its last setting.
+    const card = page
+      .locator('div')
+      .filter({has: page.getByText('Automatic downloads', {exact: true})})
+      .filter({has: page.getByRole('switch', {name: 'Remove a download when you finish the book'})})
+      .last();
+    await shootElement(page, card, shots.card);
+    if (!wanted(shots.settings)) return;
+    await page.goto(BASE + 'settings?section=downloads', {waitUntil: 'networkidle', timeout: 45000});
+    await ready.waitFor({timeout: 30000});
+    await settleShoot(page, shots.settings);
+  } finally {
+    await own.close();
+  }
+}
 
 // The made-up directory's results (the server's PodcastDiscoverySearch shape), and the
 // artwork behind each result's proxy id (read once; a missing file answers 404).
@@ -2029,7 +2071,7 @@ async function captureFindShows(ctx, pod, cid) {
   }
 }
 
-if (wanted(...Object.values(PODCAST_SHOTS), ...Object.values(FIND_SHOTS))) {
+if (wanted(...Object.values(PODCAST_SHOTS), ...Object.values(FIND_SHOTS), ...LATEST_FILES)) {
   console.log('== podcasts ==');
   const pod = {admin: null, library: null, moduleOn: false, shows: [], directory: [], marks: null};
   try {

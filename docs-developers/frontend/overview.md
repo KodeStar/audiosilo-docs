@@ -48,7 +48,8 @@ src/playback/       PlaybackService interface + per-platform engines, the player
                     interaction), transcode (web negotiation), up-next-resolver
                     (what plays next), jump-undo, time-left, rate helpers
 src/downloads/      offline downloads: native/web engines, registry store, the
-                    keep-ahead planner + controller, failure classification, the
+                    keep-ahead and latest-episodes planners + controllers (over one
+                    plan-runner), failure classification, the
                     offline companion (offline-meta: community metadata kept with a
                     download) and the Downloads page's pure view model (a sibling of
                     playback, not inside it)
@@ -133,7 +134,7 @@ Two conventions keep this layout healthy:
   components under `src/components/<feature>/`. Each feature keeps its rules in
   a pure, tested `*-model.ts`: `home-model.ts`, `series-model.ts`,
   `search-model.ts`, `up-next-model.ts`, `books-view.ts`, `downloads-view.ts`,
-  `keep-ahead.ts`, `book-page-model.ts`, `diary-model.ts`, `editor-model.ts`,
+  `keep-ahead.ts`, `latest-episodes.ts`, `book-page-model.ts`, `diary-model.ts`, `editor-model.ts`,
   `you-model.ts`, `stats-model.ts`, `year-model.ts`, `settings-model.ts`,
   `account-model.ts` and `connect-model.ts`.
 - **Path is identity, scoped by connection.** Every content call passes

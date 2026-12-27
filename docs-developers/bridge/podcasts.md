@@ -94,6 +94,10 @@ version bump, and the server skips and logs a version it doesn't support.
 - The Bridge allows **24 MiB** excluding the repeated show folder name in episode paths, up to **32 MiB** on disk, and **20,000 episodes**.
 - The server reads at most **32 MiB**, and requires a regular file, never a
   symlink.
+- The Bridge reads at most **32 MiB** too. A larger saved `feed.json` fails a poll
+  and a retention check as `too_large`, with a message that names the saved file rather
+  than the feed. An episode download fails as `episode_not_found`. A follow passes over
+  a folder whose file it can't read (`find`).
 
 A show is one real, non-hidden directory directly beneath the root.
 
@@ -210,6 +214,24 @@ lost its feed.json but still holds episode audio or a download temp also prevent
 Bridge logs the folder that holds the files. An unreadable original does not establish a rename.
 The server carries follows, settings and episode places at its next scan.
 
+**One folder or two.** On a filesystem that ignores case or normalizes Unicode, two spellings
+can open one folder. Some FUSE and CIFS mounts give two different folders the same inode number,
+so the Bridge never trusts the inode alone. `podcast.SameFolder` says one folder only when all of
+these hold:
+
+- the two names differ only in case or in Unicode normal form;
+- both names open the same folder, and the same `feed.json` with one size and one modification
+  time;
+- the library's listing does not hold both names.
+
+Otherwise the Bridge treats the like-named folder as a copy and leaves it alone.
+
+**Searching for a show.** When a show's folder is gone, for example after it was deleted by hand,
+each poll searches the library for its `show_id` (`relocate`). A search that finds nothing
+remembers which show each `feed.json` named, until the Bridge restarts. The next search reads
+only the files that are new, have changed or could not be read before. A folder renamed or moved
+in by hand has a new name or holds another file, so a later poll still finds it.
+
 Episode paths are `<show>/<UTC YYYY-MM-DD|undated>-<10 hex>.<ext>`. On a collision
 the hash expands to 16 hex, then the Bridge adds `-2`, `-3` and so on. The hash is
 SHA-256 of the first available identity:
@@ -220,12 +242,53 @@ SHA-256 of the first available identity:
    retain it because it may identify the episode.
 3. `title:<title>|<published>`.
 
-**Merging** a new feed into the file matches identities first, then public
-enclosure URLs, then title and date pairs.
+**Merging** (`podcast.Merge`) decides which feed item is which kept episode. Each
+item first claims the kept episode with its own identity or id. The items left
+over then try weaker matches. Each kind of match runs over the whole feed before the
+next, the surest first, so a weak match never takes an episode from a better one.
+"Enclosure path" here is the URL as identity 2 above reads it (`EnclosureBase`):
+
+1. the same title, date and whole enclosure URL;
+2. the same title and date, at the same enclosure path;
+3. the same title and date, at any address;
+4. the same title or the same date, at the same enclosure path (see the two rules
+   below);
+5. the same enclosure path alone, when the item or the kept episode has no GUID;
+6. the same title at any address, when neither has a date.
+
+A private `feed.json` keeps no enclosure URLs, so a private feed uses only the
+title and date matches.
+
+**Two items at one enclosure path.** Some hosts serve every episode from one path,
+such as `/play.mp3?id=1` and `/play.mp3?id=2`, or replace the audio of one
+`latest.mp3`. Two items that both name a GUID, and name different ones, can
+therefore be two episodes (`sameListing`):
+
+- When the whole URL is the same, one of the title and the date must also match for
+  them to be one episode.
+- When only the query differs, both must match. A missing date says nothing, so the
+  title is then enough. The date alone never is.
+- Otherwise they are two episodes. The new one gets its own id and path, and the
+  kept one keeps its file and the listener's place.
+
+An item without a GUID has only its enclosure path as its identity, so nothing tells
+it apart from another item at that path. This has two effects:
+
+- Of several such items at one path, only the first in the feed is kept.
+- **Known limit** ([bridge#221](https://github.com/KodeStar/audiosilo-bridge/issues/221)):
+  when a feed without GUIDs puts its next episode at the address of the last one, the
+  new item takes over the old episode's id, file and listening place, so it plays the
+  old audio.
+
+When a later poll finds that a kept episode moved to another path, a new item that
+appears at the old one gets an id of its own.
+
+**What a merge keeps:**
 
 - Existing paths, ids, `first_seen` and `fetch` survive metadata changes.
-- Duplicate items collapse, without merging distinct episodes that only share a
-  title and date.
+- An item that lists a claimed episode a second time, at the same enclosure path, is
+  dropped. An item with its own GUID is dropped only when its title or date also
+  says it is that episode. Two episodes that share only a title and a date both stay.
 - Missing items gain `removed_at`, and returning items clear it.
 - At the episode cap the Bridge drops removed episodes it never fetched, oldest
   removed first. If that is not enough it fails `too_large`.
@@ -345,7 +408,12 @@ new enclosure GET.
 bodies, URLs, headers or probe stderr. Besides the guard codes, the failures are:
 
 - `episode_not_found`;
-- `enclosure_missing`;
+- `enclosure_missing`: the feed item has no enclosure the Bridge can use, or, for a
+  public feed, the episode left the feed and a listed episode now has its exact
+  enclosure URL. That
+  address serves the other episode's audio, so the Bridge makes no request
+  (`servesAnother`). A complete download kept from an earlier attempt still
+  publishes, since it needs no request;
 - `identity_changed`;
 - `invalid_audio`;
 - `probe_unavailable`;
@@ -1046,6 +1114,10 @@ their rescans.
 - When Windows refuses to rename an open file, the Bridge skips that candidate.
 - Recovery aborts a delete journal whose audio never moved. Once the audio moved,
   recovery finishes the tombstone before another fetch.
+- Trash that a stopped job left behind is cleaned once it is 24 hours old. When its
+  record names an earlier folder of the show that is gone, the Bridge checks the show id
+  and the episode, then cleans it at the same age (`podcast.RehomeTrash`). It leaves any
+  other show's record alone.
 
 ## Publication, generations and serving
 
@@ -1072,10 +1144,25 @@ Per-episode process and filesystem locks keep reclaimed writers from overlapping
 - A `.fetch.lock` that an earlier Bridge left behind is opened and locked like any
   other, and removed when its new holder lets go.
 
-The short show mutation lock is shared by subscribe, poll, fetch and retain, and
-never spans an audio GET. Before committing, a writer recovers journals, confirms
-its lease, checks the mapping and identities, and rereads the latest feed. That
-keeps metadata changes from a concurrent poll.
+The short show mutation lock is shared by subscribe, poll, fetch and retain. It
+never spans an audio GET or a feed GET. Before committing, a writer recovers
+journals, confirms its lease, checks the mapping and identities, and rereads the
+latest `feed.json`. That keeps metadata changes from a concurrent poll.
+
+**A poll takes the lock twice.** A slow feed can take minutes, and a download of the
+same show may be waiting to publish. So a poll:
+
+1. reads the show under the lock, then lets the lock go;
+2. fetches the feed;
+3. takes the lock again and reads the show again, wherever its folder is now. What a
+   download or a retention check saved meanwhile is kept;
+4. merges and saves.
+
+A follow can save the show during step 2. The poll then saves nothing and fails as
+`bridge_lost`, either because the show's feed address changed or because its own
+answer may be older than the one the follow saved. The next poll checks the feed
+again. A `304` ends the poll without the second lock when the server has indexed the
+show since the Bridge started.
 
 If the server returns a 429 when a fetch calls `jobs.Reporter.ConfirmLease`, the
 Bridge retries within the [job's retry budget](pairing-and-jobs.md#when-the-server-returns-429).
@@ -1085,7 +1172,9 @@ fetch publishes the episode only after the server confirms the claim.
 
 ### Publication order
 
-1. Stage, hash and probe the audio.
+1. Stage, hash and probe the audio. The Bridge reads the finished download back once
+   and compares its hash (`podcast.Prove`). The install relies on that read while the
+   staged file keeps its size and modification time, and otherwise hashes it again.
 2. Write a durable journal.
 3. Install the audio.
 4. Write or remove the chapters file, atomically.
@@ -1319,18 +1408,27 @@ HTTP(S), and disables environment proxies.
 
 **Limits:**
 
-| Limit | Value |
-|---|---|
-| connect and TLS handshake | 10 seconds |
-| response headers | 15 seconds |
-| body stall | 30 seconds |
-| whole fetch, feeds and artwork | 3 minutes |
-| feed size | **32 MiB** by default, configurable from 1 to 64 MiB |
+| Limit | A feed | Artwork | Episode audio |
+|---|---|---|---|
+| connect, and TLS handshake | 10 seconds each | 10 seconds each | 10 seconds each |
+| response headers | 60 seconds | 15 seconds | 15 seconds |
+| gap in the body | 60 seconds | 30 seconds | 30 seconds |
+| whole fetch, with its retries | 5 minutes | 1 minute, or half the time the job has left when that is less | the job's [ceiling](#episode-downloads-and-proven-resume) |
+| size | **32 MiB** by default, configurable from 1 to 64 MiB | 10 MiB | 1024 MiB by default |
+
+A feed gets longer limits (`netguard.Request.Patient`), because some hosts build a
+large feed on demand or send it slowly. They apply to a follow, to a poll and to a
+private feed fetched again for an episode's enclosure. The job's own 3-minute limit
+for its save starts only once the feed has arrived and, for a poll, the show's lock is
+held again. A poll or a follow keeps its
+`light` slot while it waits.
 
 Gzip is decoded under the response size cap. Transient network failures and
 retryable HTTP responses get at most two retries, with jittered delays of 1 and 4
-seconds. A Retry-After above ten seconds is returned for the server to schedule,
-instead of slept through. Errors use bounded messages without remote URL text.
+seconds. A feed fetch that fails more than 90 seconds in is not tried again, so a host
+that never answers is asked twice and holds the job for about 2 minutes. A Retry-After above ten seconds is returned for
+the server to schedule, instead of slept through. Errors use bounded messages without
+remote URL text.
 
 For feeds on a trusted local network, configure `podcasts.allow_networks`
 explicitly (it is empty by default). It grants the named CIDRs to **feeds, artwork
@@ -1470,7 +1568,8 @@ The Bridge seals the URL **before** recording its local claim, under
 The Bridge's database and page responses never persist or expose the raw secret.
 
 **Fetching a private episode.** The fetch resolves the saved vault feed with an
-unconditional, bounded feed GET. It matches the assigned episode id or GUID, then
+unconditional feed GET, under the [limits for a feed](#http-guard). It matches the
+assigned episode id or GUID, then
 falls back to a unique title and date, never the list position. Ambiguity is
 `enclosure_missing`. This does not merge or poll the feed. The enclosure URL stays
 in memory for the job's GET attempts, and never enters the checkpoint or the

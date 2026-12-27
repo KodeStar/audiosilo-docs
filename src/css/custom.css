@@ -473,6 +473,19 @@ article[class*='searchResultItem_'] > h2 > a {
   max-width: 320px;
 }
 
+/* A shot taken in both themes: the page embeds both files, marked #gh-dark-mode-only and
+   #gh-light-mode-only, and shows the one in its own theme. Print is always light (section
+   12), so it takes the light one. */
+html:not([data-theme='dark']) .markdown img[src$='#gh-dark-mode-only'] {
+  display: none;
+}
+
+@media screen {
+  html[data-theme='dark'] .markdown img[src$='#gh-light-mode-only'] {
+    display: none;
+  }
+}
+
 /* A watch screen is smaller still. By page, not by name: a watch shot under Docusaurus's
    10 KB limit is inlined as a data URI, with no filename in its src. */
 .docs-doc-id-listening\/apple-watch .markdown img:not([src*='/phone-']),
@@ -587,6 +600,10 @@ pre {
 @media print {
   html[data-theme='dark'] .theme-code-block :is(pre, pre *) {
     color: var(--foreground) !important;
+  }
+
+  .markdown img[src$='#gh-dark-mode-only'] {
+    display: none;
   }
 }
 

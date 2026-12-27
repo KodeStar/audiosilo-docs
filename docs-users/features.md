@@ -33,7 +33,7 @@ Everything else works with the server alone.
 - [Read along without an ebook](admin/making-read-along.md#read-along-without-an-ebook): the Bridge writes an ebook from the narration for a book with none. **(Bridge)**
 - [Recaps and characters](listening/recaps-and-characters.md): catch up without spoilers past where you are.
 - [Upcoming releases](listening/upcoming.md): new and coming books in your series, with a calendar feed.
-- [Podcasts](listening/podcasts.md): follow and play shows, download episodes, and import shows from another app. **(Bridge)**
+- [Podcasts](listening/podcasts.md): follow and play shows, download episodes, keep the latest ones on your device, and import shows from another app. **(Bridge)**
 - [Your listening stats](listening/you.md): time listened, streaks, goals and your top authors.
 - [Your year in listening](listening/year-in-listening.md): a yearly story of cards you can share.
 - [Journal](listening/journal.md): every day you listened, and all your bookmarks and notes.

@@ -390,15 +390,16 @@ The guards run in this order:
    ([Offline](offline.md#an-episode-not-on-its-server-yet)).
 2. `autoDownloadNext === 'never'` skips.
 3. An existing download entry whose `status` isn't `error` skips: the book is
-   already downloaded, queued or downloading. Only an errored entry is retried,
-   which matches the downloads store's own guard.
+   already downloaded, queued or downloading. There are two exceptions. An errored
+   entry is retried, and a `keep-ahead` book still waiting its turn is asked for again,
+   which moves it up the queue ([Queue](offline.md#queue)).
 4. The network policy `canAutoDownload(mode)` must allow it.
 5. Then it asks `download(..., 'auto')`.
 
 The automatic rules it must agree on with
 [keep-ahead](offline.md#keep-the-next-books-ready-keep-aheadts--keep-ahead-controllerts)
 live in **one choke point**, the downloads store's `download()`. It applies them
-to the `auto` and `keep-ahead` origins and resolves a `DownloadOutcome` (see
+to the `auto`, `keep-ahead` and `episodes` origins and resolves a `DownloadOutcome` (see
 [Offline](offline.md)). The rules are:
 
 - skip a book the listener cancelled or removed this session (`isDeclined`);

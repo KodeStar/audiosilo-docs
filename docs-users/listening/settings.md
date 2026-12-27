@@ -46,8 +46,12 @@ What happens when a book ends (see [The end of a book](end-of-book.md)), and wha
 | **Automatically play next book** | When a book finishes, start [what plays next](end-of-book.md#what-plays-next) | Off |
 | **Automatic downloads** | Download the book you start, so it's ready offline. **Never**, **On Wi-Fi** or **Always** | On Wi-Fi in the apps, Never in the web player |
 | **Download podcast episodes when you start them** | Download the [episode](podcasts.md#download-an-episode) you start too, under the same network rule as books (so only while **Automatic downloads** isn't **Never**) | Off |
+| **Keep the latest episodes** | Keep the newest 1, 3 or 5 episodes of each show you follow on this device, once your server has them. See [Keep the latest episodes](offline-downloads.md#keep-the-latest-episodes) | Off |
 | **Keep the next books ready** | Download the next 1, 2 or 3 books from Up next and the series. See [Keep the next books ready](offline-downloads.md#keep-the-next-books-ready) | Off |
 | **Remove a download when you finish the book** | Free up space when a book is marked finished | On |
+
+![Up next and downloads in Settings: On Wi-Fi is chosen for automatic downloads, and Keep the latest episodes is set to 3](/img/screenshots/web-player/settings-downloads-dark.png#gh-dark-mode-only)
+![The same Up next and downloads settings in the light theme](/img/screenshots/web-player/settings-downloads-light.png#gh-light-mode-only)
 
 A browser can't tell Wi-Fi from mobile data, so in the web player **On Wi-Fi** downloads on any connection. You can always download a book by hand. See [Listen offline](offline-downloads.md).
 
