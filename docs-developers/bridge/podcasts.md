@@ -94,8 +94,10 @@ version bump, and the server skips and logs a version it doesn't support.
 - The Bridge allows **24 MiB** excluding the repeated show folder name in episode paths, up to **32 MiB** on disk, and **20,000 episodes**.
 - The server reads at most **32 MiB**, and requires a regular file, never a
   symlink.
-- The Bridge reads at most **32 MiB** too. A larger saved `feed.json` fails any podcast
-  job as `too_large`, with a message that names the saved file rather than the feed.
+- The Bridge reads at most **32 MiB** too. A larger saved `feed.json` fails a poll
+  and a retention check as `too_large`, with a message that names the saved file rather
+  than the feed. An episode download fails as `episode_not_found`. A follow passes over
+  a folder whose file it can't read (`find`).
 
 A show is one real, non-hidden directory directly beneath the root.
 
@@ -270,8 +272,16 @@ therefore be two episodes (`sameListing`):
   kept one keeps its file and the listener's place.
 
 An item without a GUID has only its enclosure path as its identity, so nothing tells
-it apart from another item at that path. When a kept episode has moved away from
-that path, a new item without a GUID that appears there gets an id of its own.
+it apart from another item at that path. This has two effects:
+
+- Of several such items at one path, only the first in the feed is kept.
+- **Known limit** ([bridge#221](https://github.com/KodeStar/audiosilo-bridge/issues/221)):
+  when a feed without GUIDs puts its next episode at the address of the last one, the
+  new item takes over the old episode's id, file and listening place, so it plays the
+  old audio.
+
+When a later poll finds that a kept episode moved to another path, a new item that
+appears at the old one gets an id of its own.
 
 **What a merge keeps:**
 
@@ -398,8 +408,9 @@ new enclosure GET.
 bodies, URLs, headers or probe stderr. Besides the guard codes, the failures are:
 
 - `episode_not_found`;
-- `enclosure_missing`: the feed item has no enclosure the Bridge can use, or the
-  episode left the feed and a listed episode now has its exact enclosure URL. That
+- `enclosure_missing`: the feed item has no enclosure the Bridge can use, or, for a
+  public feed, the episode left the feed and a listed episode now has its exact
+  enclosure URL. That
   address serves the other episode's audio, so the Bridge makes no request
   (`servesAnother`). A complete download kept from an earlier attempt still
   publishes, since it needs no request;
@@ -1149,8 +1160,9 @@ same show may be waiting to publish. So a poll:
 
 A follow can save the show during step 2. The poll then saves nothing and fails as
 `bridge_lost`, either because the show's feed address changed or because its own
-answer may be older than the one the follow saved. A `304` for a show the server has
-already indexed ends the poll without the second lock.
+answer may be older than the one the follow saved. The next poll checks the feed
+again. A `304` ends the poll without the second lock when the server has indexed the
+show since the Bridge started.
 
 If the server returns a 429 when a fetch calls `jobs.Reporter.ConfirmLease`, the
 Bridge retries within the [job's retry budget](pairing-and-jobs.md#when-the-server-returns-429).
@@ -1407,13 +1419,14 @@ HTTP(S), and disables environment proxies.
 A feed gets longer limits (`netguard.Request.Patient`), because some hosts build a
 large feed on demand or send it slowly. They apply to a follow, to a poll and to a
 private feed fetched again for an episode's enclosure. The job's own 3-minute limit
-for its save starts only once the feed has arrived. A poll or a follow keeps its
+for its save starts only once the feed has arrived and, for a poll, the show's lock is
+held again. A poll or a follow keeps its
 `light` slot while it waits.
 
 Gzip is decoded under the response size cap. Transient network failures and
 retryable HTTP responses get at most two retries, with jittered delays of 1 and 4
-seconds. A feed fetch starts no new try later than 90 seconds in, so the Bridge asks
-a silent host twice, not three times. A Retry-After above ten seconds is returned for
+seconds. A feed fetch that fails more than 90 seconds in is not tried again, so a host
+that never answers is asked twice and holds the job for about 2 minutes. A Retry-After above ten seconds is returned for
 the server to schedule, instead of slept through. Errors use bounded messages without
 remote URL text.
 
