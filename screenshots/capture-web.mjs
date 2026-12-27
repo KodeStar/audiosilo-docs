@@ -1344,6 +1344,44 @@ if (wanted('web-player/book-place-offer.png')) {
   });
 }
 
+// ── The seek lock: the locked player, once per theme ────────────────────────
+// The first book's player on a phone, paused, with the padlock on, just after a press of a
+// locked skip button: its message shows and the place has not moved. The lock is a setting
+// kept in the browser's storage, and each theme's context closes with it.
+const LOCKED_SHOTS = {
+  dark: 'web-player/phone-player-locked-dark.png',
+  light: 'web-player/phone-player-locked-light.png',
+};
+
+async function captureLocked(theme) {
+  const base = await newCaptureContext({storageState: AUTH});
+  const ctx = await sameDevice(base, {viewport: PHONE}, {light: theme === 'light'});
+  try {
+    const page = await ctx.newPage();
+    await openFirstBook(page);
+    await playThenPause(page);
+    const lock = tid(page, 'player-seek-lock');
+    await lock.click({timeout: 8000});
+    await page.waitForFunction(
+      (id) => document.querySelector(`[data-testid="${id}"]`)?.getAttribute('aria-pressed') === 'true',
+      'player-seek-lock',
+      {timeout: 8000},
+    );
+    // `force`: a locked button is `aria-disabled`, and Playwright waits for one of those to
+    // be enabled. It takes the click all the same, for its message.
+    await firstVisible(page.getByRole('button', {name: /^Forward .*, locked$/})).click({timeout: 8000, force: true});
+    await firstVisible(page.getByText('Seek controls locked', {exact: true})).waitFor({timeout: 5000});
+    await settleShoot(page, LOCKED_SHOTS[theme], SETTLE_MS);
+  } finally {
+    await ctx.close();
+    await base.close();
+  }
+}
+
+for (const theme of Object.keys(LOCKED_SHOTS)) {
+  if (wanted(LOCKED_SHOTS[theme])) await step(`locked player, ${theme}`, () => captureLocked(theme));
+}
+
 // ── Read-along (Bridge Phase 3c): the Text tab and Follow narration ─────────
 // run.sh seeds The Call of the Wild with its EPUB and the read-along map a Bridge made
 // for it (cut to the seeded audio files), so the server serves it `ready`. The book is
