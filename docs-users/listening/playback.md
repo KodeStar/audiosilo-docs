@@ -120,7 +120,8 @@ The choice also covers:
 These always change chapter:
 
 - CarPlay's and Android Auto's own next and previous
-- the previous and next buttons Android shows on the lock screen and in the notification
+- the app's previous and next buttons on Android's lock screen and in its notification
+- headphones connected to your watch, when you listen in the [Apple Watch](apple-watch.md) or [Wear OS](wear-os.md) app
 
 See [Get the apps](mobile-apps.md) for more on the apps.
 
@@ -136,7 +137,7 @@ Converting needs **ffmpeg** on your server. The Docker image includes it, and ot
 
 ## Books without chapters
 
-A long single file with no chapter marks is split into **Parts**, 30 minutes each by default. Parts work like chapters. The book page lists them on its **Parts** tab, and chapter skips and the sleep timer's **End of chapter** use them.
+A long single file with no chapter marks is split into **Parts**, 30 minutes each by default. Parts work like chapters. The book page lists them on its **Parts** tab, and chapter skips and the sleep timer's **End of chapter** use them. In the iOS and Android apps, only the app itself knows about Parts. The lock screen, headphones and the car treat the file as one long chapter.
 
 To change their length, set **Chapter length (unchaptered)** in [Settings](settings.md#playback), from 5 to 60 minutes.
 
@@ -149,11 +150,11 @@ Many such books can get real chapters, from the community database or from your 
 - **On servers before 2.7 that combine listening**, Stay wins only if the other device hasn't played on since yours asked, or your place is further on. A question you let go may not come back when you press Play or skip.
 - **MKA books.** An `.mka` book with MP3 inside plays like any MP3 book when your server has ffmpeg (see [Supported formats](../getting-started/organizing-your-library.md#supported-formats)). On the very first play of a large one, a jump may not land exactly until the server has finished preparing it.
 - **MP3 files recorded at a varying bitrate.** Skips, seeks and chapter jumps land at the place the player shows. If a file holds less audio than its listed length, playback stops with an error where its audio ends, instead of running on into the next file, and the book isn't marked finished. Move back into the file, or on to the next one, then press play or **Retry**.
-- **A file your server has no length for.** Without ffprobe, your server may not know how long some files are (see [ffmpeg and ffprobe](../getting-started/install-binary.md#ffmpeg-and-ffprobe)). In a book with such a file, a skip never crosses it, in the apps, the web player or on the watches. A skip forward stays inside that file, and a skip back from the next file stops at the start of that next file. On headphones, the lock screen or in the car, a second skip back from there goes to the start of the file before. When play runs on from it into the next file, your place and listening history keep up. The [sleep timer](sleep-timer.md#setting-a-timer) offers only the chapter ends it can find.
+- **A file your server has no length for.** Without ffprobe, your server may not know how long some files are (see [ffmpeg and ffprobe](../getting-started/install-binary.md#ffmpeg-and-ffprobe)). In a book with such a file, a skip never crosses it, in the apps, the web player or on the watches. A skip forward stays inside that file, and a skip back from the next file stops at the start of that next file. To get past it in the apps, use headphones, the lock screen or the car to skip back again within 1 second of that start. You then go to the start of the file before. When play runs on from it into the next file, your place and listening history keep up. The [sleep timer](sleep-timer.md#setting-a-timer) offers only the chapter ends it can find.
 - **A book that stopped with an error.** You can still skip, seek or pick a chapter, in the app or on the lock screen. The player shows the new place, and play or **Retry** loads the book there.
 - **Changing your mind while a book loads.** While a book you just started loads, the play button shows a spinner. Tap it and the book loads paused. Tap it again and it plays once it has loaded.
 - **A chapter or bookmark that is slow to load.** If you press Play on one while listening, the player waits for it for up to 30 seconds, even if **Retry** appears, then plays from there. Pause or pick another place to stop waiting.
 - **Very long single files on Android.** A book in one `.m4b` or `.m4a` file over about 41 hours shows a scrubber for the whole file on the lock screen, with no chapter buttons. Its chapters work as usual in the app.
-- **Next on Android in the last chapter.** Two quick presses of a headset's play/pause button count as next. In the last chapter, or in a one-file book with no chapters, they do nothing. The next button on Bluetooth LE Audio headphones does nothing there either.
+- **Next on Android in the last chapter.** Two quick presses of a headset's play/pause button count as next. In the last chapter, or in a one-file book with no chapters, they do nothing. The next button on Bluetooth LE Audio headphones does nothing there either. Their previous button also does nothing in a one-file book with no chapters.
 - **The largest text in a narrow browser window.** A running sleep timer can leave the player bar room for only one letter of the book's title, or three dots. Tap the book to see the title in the full player.
 - **A listen the server turns down**, such as one from a download of a different length, is listed with the reason on your [account page](account.md#listening-sync).

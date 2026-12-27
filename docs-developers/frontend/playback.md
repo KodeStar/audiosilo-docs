@@ -626,11 +626,12 @@ plain Bluetooth looks like headphones and follows the choice.
 
 **Android** tells a key from a command:
 
-- **A media key** comes to `LibraryCallback.onMediaButtonEvent`. While the choice is `skip`,
-  `TrackKeys.press` picks out the next and previous keys and `AudiobookPlayer.trackKey` skips
-  on the first press down. The key's repeats and its release are consumed with it. This runs
-  before Media3 sees the key, because Media3 drops a next key when the player has no next item.
-  So a key also skips in the last chapter and in a book of one item.
+- **A media key** comes to `LibraryCallback.onMediaButtonEvent`. While the choice is `skip` and
+  a book is loaded, `TrackKeys.press` picks out the next and previous keys and
+  `AudiobookPlayer.trackKey` skips on the first press down. The key's repeats and its release are
+  consumed with it. This runs before Media3 sees the key, because Media3 drops a next key when the player has no next item.
+  So a key also skips in the last chapter and in a book of one item. A key from the car's own
+  controller (`isCarController`) is left to Media3, so it steps by chapter.
 - **A transport command** (`seekToNext`, `seekToPrevious`) steps by chapter. The app, Android
   Auto and the buttons System UI draws send these.
 - **The drawn buttons below Android 13** send keys. Media3 builds those intents with the
@@ -655,7 +656,9 @@ plain Bluetooth looks like headphones and follows the choice.
 Limits:
 
 - **No next item on Android.** In the last chapter or a book of one item, Media3 drops the
-  double tap and an LE Audio headset's next, whatever the choice.
+  double tap and an LE Audio headset's next, whatever the choice. In a book of one item it drops
+  an LE Audio headset's previous too, because `AudiobookPlayer.getAvailableCommands` removes
+  both commands there.
 - **The Cast notification** belongs to the Cast framework and ignores the choice.
 - **The watch apps** have controls of their own and never read the setting.
 

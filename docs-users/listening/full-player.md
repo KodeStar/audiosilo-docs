@@ -49,7 +49,7 @@ The **padlock** stops an accidental tap from moving your place. It's at the top 
 1. Tap the padlock. It closes, and the skip and chapter buttons dim.
 2. Tap it again to unlock.
 
-On a tablet or computer, the [player bar](playback.md#the-mini-player-and-the-player-bar) has the same padlock.
+On a tablet or computer, the [player bar](playback.md#the-mini-player-and-the-player-bar) has the same padlock, unless the window is too narrow for it.
 
 ![The player on a phone with the padlock closed. The skip and chapter buttons are dimmed, and a message says Seek controls locked](/img/screenshots/web-player/phone-player-locked-dark.png#gh-dark-mode-only)
 ![The same locked player in the light theme](/img/screenshots/web-player/phone-player-locked-light.png#gh-light-mode-only)
