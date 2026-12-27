@@ -208,8 +208,10 @@ from arming in a car.
 
 **Play requests** (`onCarPlayRequest {id}`) are for a book native can't start alone.
 `handleCarPlayRequest` lets the loaded book play on and never restarts it, though an ended or
-failed one starts again like any other. A tap on the loaded book also ends a start of another
-one that is [still being read](playback.md#last-press-wins). It starts any other book through
+failed one starts again like any other. A tap on the loaded book that reaches it also ends a
+start of another one that is [still being read](playback.md#last-press-wins). On Android the
+service itself answers a tap on the book that is already playing, so that tap ends only a
+start the car asked for (`superseded`, below). The handler starts any other book through
 `startBookInPlace`, from its saved place. A downloaded book starts from its download when its
 server is slow or away (see [The end of a book](end-of-book.md#ending-a-book)). Its place
 lookup waits 3 s at most

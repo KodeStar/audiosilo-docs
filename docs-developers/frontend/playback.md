@@ -1006,7 +1006,8 @@ start was pressed (`startPressed`), and check after their reads what was pressed
 **Known limits** ([frontend#723](https://github.com/KodeStar/audiosilo-frontend/issues/723)):
 
 - On Android, the service itself answers a tap in the car on the book that is already
-  playing. The app never sees that press, so the start still wins.
+  playing. The app never sees that press, so a start made in the app still wins. A start the
+  car asked for ends ([`superseded`](native-integrations.md#what-the-controller-answers)).
 - On iOS, a call that paused the book before the start, and ends while the start is still
   reading, reads as a play. The start ends.
 
