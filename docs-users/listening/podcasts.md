@@ -158,7 +158,7 @@ An episode that isn't on your server yet is fetched there first, then downloads 
 
 Downloaded episodes are listed under **Podcast episodes** on the [Downloads page](offline-downloads.md#the-downloads-page). To free the space, choose **Remove download**. When you finish an episode you downloaded, its download is removed by itself, unless you turned off **Remove a download when you finish the book**.
 
-To always have the newest episodes of the shows you follow on this device, set **Keep the latest episodes** to **1**, **3** or **5** on the Downloads page. It's off unless you turn it on, and it keeps only episodes that are already on your server. See [Keep the latest episodes](offline-downloads.md#keep-the-latest-episodes).
+To always have the newest episodes of the shows you follow on this device, turn on [Keep the latest episodes](offline-downloads.md#keep-the-latest-episodes) on the Downloads page. It keeps only episodes that are already on your server.
 
 To download every episode you start, turn on **Download podcast episodes when you start them** in [Settings](settings.md#up-next-and-downloads). It's off unless you turn it on. It follows the same network rule as books, so **Automatic downloads** must be **On Wi-Fi** or **Always** too. The web player starts at **Never**.
 

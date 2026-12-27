@@ -310,10 +310,10 @@ downloads store loads at launch and must not pull in the player's start path.
 
 An `episodes` entry is checked first (`latestMayRun`), because it can wait in the queue
 for a long time. The setting must still be on, the network rule must allow it, and its
-server must still hold the file. The store reads the item from the server at the
-entry's turn. Only an entry that starts as it is queued uses the item its planner read
-up to 5 s earlier. An item that can't be read counts as absent, because streaming an
-absent file would make the server fetch it. An episode found gone is marked so in the
+server must still hold the file. The store reads the item afresh at the entry's turn. An
+entry that starts as soon as it is queued uses its planner's read, if that is under 5 s
+old. An item that can't be read counts as absent, because streaming an absent file would
+make the server fetch it. An episode found gone is marked so in the
 show's cached lists (`markEpisodeGone`), so its planner doesn't ask for it again.
 
 A refused entry is dropped with no decline mark, and its planner plans it again once it
@@ -1465,8 +1465,8 @@ It shares the books' rules: `planKeepAhead`, `plan-runner.ts`, the network rule
 **The app never asks a server to fetch an episode for it.** Three places check that:
 
 - the window holds only episodes the server's list says are `downloaded`;
-- `startOne` reads the item afresh. When the server no longer has the file, it marks the
-  show's cached lists (`markEpisodeGone`) and the controller plans again without it;
+- `startOne` reads the item afresh, and the controller plans again without an episode
+  that is gone;
 - the queue checks once more at the episode's turn ([Run](#run)).
 
 ### Which episodes
@@ -1529,8 +1529,7 @@ finished episodes. The controller takes a show's list as it is while it is under
 minutes old, unless another list of the show or a download says something newer.
 
 The tabs of the web player share the downloads, so one tab plans at a time (`tabLock`)
-and the tabs follow each other's `keepEpisodes` (`followKeepEpisodes`). It is the only
-setting they follow.
+and the tabs follow each other's `keepEpisodes` (`followKeepEpisodes`).
 
 ## The Downloads page
 

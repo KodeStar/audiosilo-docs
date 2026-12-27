@@ -94,6 +94,8 @@ version bump, and the server skips and logs a version it doesn't support.
 - The Bridge allows **24 MiB** excluding the repeated show folder name in episode paths, up to **32 MiB** on disk, and **20,000 episodes**.
 - The server reads at most **32 MiB**, and requires a regular file, never a
   symlink.
+- The Bridge reads at most **32 MiB** too. A larger saved `feed.json` fails any podcast
+  job as `too_large`, with a message that names the saved file rather than the feed.
 
 A show is one real, non-hidden directory directly beneath the root.
 
@@ -220,8 +222,7 @@ these hold:
   time;
 - the library's listing does not hold both names.
 
-Any doubt says two folders. The Bridge then treats the like-named folder as a copy and leaves it
-alone.
+Otherwise the Bridge treats the like-named folder as a copy and leaves it alone.
 
 **Searching for a show.** When a show's folder is gone, for example after it was deleted by hand,
 each poll searches the library for its `show_id` (`relocate`). A search that finds nothing
@@ -241,10 +242,9 @@ SHA-256 of the first available identity:
 
 **Merging** (`podcast.Merge`) decides which feed item is which kept episode. Each
 item first claims the kept episode with its own identity or id. The items left
-over then try weaker matches. The surest kind of match goes first over the whole
-feed, so no item takes an episode, its id or its file from the item that is more
-surely it. The enclosure path here is the URL as identity 2 above reads it
-(`EnclosureBase`):
+over then try weaker matches. Each kind of match runs over the whole feed before the
+next, the surest first, so a weak match never takes an episode from a better one.
+"Enclosure path" here is the URL as identity 2 above reads it (`EnclosureBase`):
 
 1. the same title, date and whole enclosure URL;
 2. the same title and date, at the same enclosure path;
@@ -424,9 +424,7 @@ It has priority `-20` and no requester, and is deduped by kind, library and path
 Progress is
 `{step:"retaining",message:"Checking retained episodes",message_code:"checking_retained"}`. Success is
 `{library_id,show_path,show_id,deleted:2,skipped:1}`. Protected, busy and stale
-candidates count as skipped. Mapping, feed and identity failures fail the job. A
-saved `feed.json` over the 32 MiB read cap fails any podcast job as `too_large`,
-with a message that names the show's saved `feed.json` rather than the feed.
+candidates count as skipped. Mapping, feed and identity failures fail the job.
 
 ## On-demand play and shared intents
 
@@ -1105,6 +1103,10 @@ their rescans.
 - When Windows refuses to rename an open file, the Bridge skips that candidate.
 - Recovery aborts a delete journal whose audio never moved. Once the audio moved,
   recovery finishes the tombstone before another fetch.
+- Trash that a stopped job left behind is cleaned once it is 24 hours old. When its
+  record names an earlier folder of the show that is gone, the Bridge checks the show id
+  and the episode, then cleans it at the same age (`podcast.RehomeTrash`). It leaves any
+  other show's record alone.
 
 ## Publication, generations and serving
 
@@ -1494,11 +1496,6 @@ partial the Bridge can't remove keeps its checkpoint record and validator, so a
 later clear tries it again. A new download's checkpoint never overwrites a record
 while that partial stays. After a day, cleanup can release a record it still cannot clear. The
 orphan sweep can then reclaim the file when it becomes accessible.
-
-A trash record that a stopped job left behind is cleaned once it is 24 hours old. When that
-record names an earlier folder of the show that is gone, the Bridge checks the show id and the
-episode, then cleans it at the same age (`podcast.RehomeTrash`). It leaves any other show's
-record alone.
 
 Cleanup groups checkpoint records by show and skips a partial claimed by another live record.
 Recovery cleans only owned records older than 24 hours with no live job, under
