@@ -135,6 +135,12 @@ Changes to existing routes:
   - [`PUT /libraries/{id}/progress`](reference.md#put-apiv1librariesidprogress) always
     stores a `version` above the one before. Before, it stored a non-zero `version` as sent.
 
+- **`POST /me/listening/sync` accepts a larger length difference for a book of many files.**
+  The device's `duration` may differ from the server's by 10 s, or by 0.125 s per file if
+  that is more. Past 10 s, a listen's file places must also match the whole-book seconds
+  it sends. Before, more than 10 s was always `duration_mismatch`. See the Fingerprint
+  rule in [How a batch is applied](reference.md#how-a-batch-is-applied).
+
 - **Older players never see an ebook made from the narration.** The console, the
   player from 2.8.0 and an app that lists `narration-ebooks` in
   `X-AudioSilo-Accepts` see it. Any other client gets such a book with no `ebook`
