@@ -37,6 +37,8 @@ const FONT = [
   '/System/Library/Fonts/Supplemental/Georgia Bold.ttf',
   '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
 ].find((f) => existsSync(f));
+// Some ffmpeg builds (Homebrew's) have no drawtext filter: their covers are the plain gradient.
+const DRAWS_TEXT = /\bdrawtext\b/.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], {encoding: 'utf8'}).stdout ?? '');
 
 // The title on a few short lines (drawtext doesn't wrap).
 function wrap(text, width = 14) {
@@ -53,7 +55,7 @@ function cover(file, show, dir) {
   const [c0, c1] = show.colors;
   const gradient = `gradients=s=600x600:c0=${c0}:c1=${c1}:x0=0:y0=0:x1=600:y1=600:nb_colors=2:speed=0`;
   const args = ['-f', 'lavfi', '-i', gradient, '-frames:v', '1'];
-  if (FONT) {
+  if (FONT && DRAWS_TEXT) {
     // Text from files, so no character in a name needs drawtext escaping.
     const titleFile = path.join(dir, '.cover-title.txt');
     const authorFile = path.join(dir, '.cover-author.txt');
