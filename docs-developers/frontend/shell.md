@@ -362,7 +362,7 @@ sign in again, then saved on this device, then synced or synced just now (see
 ## Toasts
 
 The root layout mounts `ShellToastHost` (`shell-toast-host.tsx`), the app's one
-`<ToastHost>`. It lifts toasts clear of whatever chrome is at the bottom:
+`<ToastHost>`. It places toasts clear of whatever chrome is at the bottom:
 
 - on a phone, the tab bar plus the mini player (or the iOS 26 accessory);
 - on tablet and desktop, the docked player bar;
@@ -390,3 +390,9 @@ bar. Each stack publishes only once it has measured.
 fallback before the first layout. With no bottom chrome (tablet or desktop with
 nothing loaded), or over a root modal such as the full player, toasts sit just
 above the home indicator.
+
+Over the full player on a phone with large text (`useLargeText()`), toasts sit below
+the player's header instead, because at the bottom they covered the play button. The
+pure `toastTopOffset()` works out that place from the header's bottom edge, which
+`PlayerView` publishes as `playerHeader`. While one of the player's sheets is open,
+toasts stay at the bottom, clear of the sheet's title row and **Close**.

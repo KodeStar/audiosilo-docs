@@ -825,7 +825,10 @@ the controls have room to grow and keeps at least its default height.
 
 The bars are drawn once per width, and a UI-thread clip reveals the played layer. So
 a tick moves transforms, not colours. Gesture and accessibility come from
-`useSliderControl`, shared with `Slider`. `SeekTimes` is the row under the bar.
+`useSliderControl`, shared with `Slider`. What a slider draws inside itself (bars, thumb,
+playhead, pins) takes `drawingPointerEvents()`, not a plain `pointerEvents="none"`: on
+Android, a `none` view under the finger keeps TalkBack from focusing the slider by touch.
+`SeekTimes` is the row under the bar.
 
 ### The whole-book timeline
 

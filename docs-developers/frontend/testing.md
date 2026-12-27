@@ -535,8 +535,11 @@ This needs no Simulator, only the Xcode toolchain. It compiles `VoiceBoostDSP.sw
   every header, a plain-http one the token only, and another host, port or scheme,
   or a local file, gets none;
 - what an emptied queue reports (`TransportReports`, fe#510): a remote skip off the
-  queue sends the move and progress at the last file's end, then `ended`; a natural
-  end, or a last file of unknown length, sends `ended` alone;
+  queue sends the move and progress at the last file's end, unless JS was told that
+  place already, then `ended`; a natural end, or a last file of unknown length, sends
+  `ended` alone;
+- a seek still landing (fe#724): no auto-rewind while one is out (`resumeRewind`), and
+  which landings count as the place JS was told (`landed`);
 - where a remote skip on an item not ready yet lands (`remoteSkipTarget`): within
   the file, last file or not, never before its start and at most its length (where
   asked when the length is unknown);
