@@ -1459,15 +1459,14 @@ Between runs the controller re-plans on any of these:
 - any successful `queue` query;
 - on native, a network change.
 
-A change of setting or network also restates the status at once (`restateKeepAhead`). It
-runs `planWindow` over the books planned last, on the network and settings as they are now.
-It reads nothing from a server and starts nothing. Without it the status line would go on
-saying "downloading" with the Wi-Fi gone, because the full plan's reads wait for the
-network.
-
 One `SETTLE_MS` timer covers them all, and it plans once more if something changed during
 a run. It never throws and reports nothing to reachability. A server that can't be
 reached means it plans nothing this time.
+
+A change of setting or network also restates the status line at once, for the books planned
+last (`restateKeepAhead`). It reads nothing from a server and starts nothing. The full plan's
+reads wait for the network, so without it the line would go on saying "downloading" with the
+Wi-Fi gone.
 
 ## Keep the latest episodes (`latest-episodes.ts` + `latest-episodes-controller.ts`)
 

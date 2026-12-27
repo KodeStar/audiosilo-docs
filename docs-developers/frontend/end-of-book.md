@@ -141,14 +141,14 @@ last file ended) (`useAutoPlayHold`, see [Moving on](#moving-on-end-of-bookts)),
 #### Another start on its way
 
 The listener can start a book just as this one ends. While that start is on its way
-(`startUnderWay`), the next book doesn't start by itself. The credits stay closed, in the
-foreground too, and the controller drops the finished book from Up next itself. An
-episode's end leaves the full player open (`unlessStarted`). If the start comes to nothing,
-the credits open or the player closes after all, unless the listener pressed something else
-since or the start handed an episode to its fetch.
+(`startUnderWay`), the next book doesn't start by itself and the credits stay closed. The
+controller drops the finished book from Up next itself. An episode's end leaves the full
+player open (`unlessStarted`). A start counts from its press, whether `startBookInPlace` or
+the [player route](playback.md#a-start-the-player-route-makes) makes it.
 
-A start counts from its press, whether `startBookInPlace` or the
-[player route](playback.md#a-start-the-player-route-makes) makes it.
+If the start comes to nothing, the credits open or the player closes after all. Neither
+happens if the listener pressed something else since, or if the start handed an episode to
+its fetch.
 
 ### Moving on (`end-of-book.ts`)
 

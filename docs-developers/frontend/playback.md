@@ -1016,23 +1016,22 @@ start was pressed (`startPressed`), and check after their reads what was pressed
 #### A start the player route makes
 
 A tap on a phone opens the player route, and so does a link. The route reads the book
-itself, so its start is a `RouteStart` (`start-book.ts`), on its way from the press. A tap
-records it with `rememberRouteStart`, and the route takes it once it is on screen
+itself, so its start is a `RouteStart` (`start-book.ts`), on its way from the press. Until it
+is over, the end credits, the next book and an address move wait for it (`startUnderWay`).
+A tap records it with `rememberRouteStart`, and the route takes it once it is on screen
 (`takeRouteStart`). A link or a Retry makes one with `routeStartPressed`.
 
-The route calls the start's `end` however the start is over: once the store has answered,
-the episode's fetch has the book, a later press won, the book couldn't be read or the player
-closed. A new way out must call it too. Two limits end a start that nothing else ends:
+The route must call the start's `end` on every way out, whether or not the book started. Two
+limits end a start that nothing else ends:
 
 - **`ROUTE_START_WAIT_MS` (10 s)** for a tap that no route took, and for a route waiting for
   its server's capability flags.
 - **`ROUTE_READ_WAIT_MS` (35 s)** for the route to read the book, then as long again for the
-  store to read its place. That is a little longer than the API client's two tries.
+  store to read its place.
 
-Both run on `engineTimeout` (`engine-ticks.ts`), because Android stops plain timers, the
-client's request timeout included, with the screen off. A limit only lets the end credits,
-the next book and an address move go ahead. A book read later still starts, unless
-something else was started or played since.
+Both run on `engineTimeout` (`engine-ticks.ts`), because Android stops plain timers, the API
+client's request timeout included, with the screen off. A limit only ends the wait. A book
+read later still starts, unless something else was started or played since.
 
 ### The stall-to-error watchdog {/* #the-stall--error-watchdog */}
 
@@ -1288,10 +1287,11 @@ was finished.
   use it too.
 - **It is never saved, and Retry never loads it.** Another device may have listened further
   since. Retry looks the place up again.
-- **A skip or Previous/Next does nothing** (`placeUnread`), from the keyboard, headphones and
-  the browser's media controls too, since it would count from an old place and save the
-  result. The skip and chapter buttons are disabled (`usePlaceUnread`).
-- **A finished download is not swapped in** (`switchCurrentBookSource`). Retry plays it.
+- **Skip, Previous and Next do nothing** (`placeUnread`). They would count from an old place
+  and save the result. That includes the keyboard, headphones and the browser's media
+  controls. The skip and chapter buttons are disabled (`usePlaceUnread`).
+- **A finished download is [not swapped in](offline.md#what-happens-during-the-switch).**
+  Retry plays it.
 
 This lasts until Retry has read the place, or the listener chooses one: a chapter, a point
 on the seek bar or a bookmark. `placeShown` then removes `unreadPlace`.
