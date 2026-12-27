@@ -568,7 +568,7 @@ the book now:
 | Check | State |
 |---|---|
 | the ebook's sha256 isn't the map's | `stale`, reason `ebook_changed` |
-| the book's audio files aren't the map's: another count, another set of book-relative paths, or a length off by more than 0.05 s | `stale`, reason `audio_changed` |
+| the book's audio files aren't the map's: another count, another set of book-relative paths, or lengths too far off (below) | `stale`, reason `audio_changed` |
 | otherwise | `ready`, with `coverage` (the text's) and `generated_at` |
 
 - A book with **no ebook now** gets no `readalong` block at all, and a player then drops
@@ -582,6 +582,20 @@ the book now:
 - The server checks its digest against the file on disk with one stat, so an
   edited ebook shows stale before any scan.
 - A stale map is invisible to listeners, and shown to admins with **Make again**.
+
+**How far lengths may differ.** The lengths fit the map when both of these hold:
+
+- Each file's length is within 0.25 s of its length in the map. A file cut by one
+  second doesn't fit.
+- The differences of all the files, longer or shorter, add up to at most 2 s, or
+  0.125 s per file if that is more.
+
+An unchanged MP3 can get a slightly different length when the server reads it again
+with another FFmpeg release, because releases differ on whether the encoder's padding
+counts ([MP3 lengths](../server/scanner.md#mp3-lengths)). The total has a limit because
+the map's times are whole-book seconds, so each file's difference moves every sentence
+after it. The limit grows with the number of files because each file has its own
+padding, at most about 0.12 s at sample rates of 22.05 kHz and above.
 
 **Serving.**
 [`GET /libraries/{id}/readalong`](../server/api/reference.md#get-apiv1librariesidreadalong)
