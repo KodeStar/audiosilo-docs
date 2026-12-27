@@ -172,11 +172,16 @@ podcast folder.
 1. Open `feed.json` in the show's folder and find the episode's title. The `path` in the
    same entry names its audio file. Don't go by the date in the file name, which can be
    an older episode's.
-2. Delete that audio file, and nothing else.
-3. Play the episode. The Bridge downloads it again.
+2. Check `removed_at` in the same entry. If it holds a date, the feed no longer lists the
+   episode, so stop here and keep the file.
+3. Delete that audio file, and nothing else.
+4. If you downloaded the episode to your own device, remove that download. Otherwise the
+   player plays your old copy and the Bridge downloads nothing.
+5. Play the episode. The Bridge downloads it again, which can take a minute or two. If the
+   player stops with an error meanwhile, wait and press **Retry**.
 
 Everyone keeps their place, which may be a different spot in the new audio. A copy on
-someone's own device stays wrong until they remove it and download it again.
+someone else's device stays wrong until they remove it and download it again.
 
 ## Good to know
 
