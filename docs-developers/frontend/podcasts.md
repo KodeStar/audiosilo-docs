@@ -268,9 +268,9 @@ player route checks `useIsDownloaded`.
   last tap wins.
 - A start that plays the episode itself ends a fetch of it still on its way
   (`cancelEpisodeFetchOf`).
-- A start [overtaken](playback.md#last-press-wins) while it looked its episode up
-  hands nothing on (`overtaken`). Nor does one the listener paused after
-  (`pausedAfter`), since the episode would sound once it is ready.
+- A start asks for no fetch if the listener
+  [pressed something else](playback.md#last-press-wins) while it looked its episode up.
+  That includes a pause, because the episode would play once it is ready.
 - Tapping the same episode again joins the fetch, taking the newer start options.
 
 ### Phases
@@ -298,7 +298,8 @@ episode lists stale. Then it calls `startBookInPlace(target, opts, {fetched: tru
 - A `fetched` start never goes back to the controller.
 - It plays only while the fetch is still `starting` (`isEpisodeFetchStarting`), so a
   Cancel or another start since then wins.
-- A start that fails stops as `failed`. One the listener pressed over ends quietly.
+- A start that fails stops as `failed`. If a later press ended it, the fetch ends
+  with no error.
 
 An episode that `advanceTo` hands to a fetch stays at the head of Up next. The
 fetched start drops it once it plays (`dropStartedBook`). A failed or cancelled fetch

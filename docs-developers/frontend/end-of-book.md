@@ -139,12 +139,13 @@ last file ended) (`useAutoPlayHold`, see [Moving on](#moving-on-end-of-bookts)),
 
 #### Another start on its way
 
-The listener can start a book just as this one ends, such as from Up next over the full
-player. While that start is still being read (`startUnderWay`), the next book doesn't
-start by itself. The credits waiting for the app's return don't open over it, and an
-episode's end doesn't close the full player (`unlessStarted`). If that start comes to
-nothing, the credits open or the player closes after all. They don't when the listener
-pressed something else since, or when the start handed an episode to its fetch.
+The listener can start a book just as this one ends. While that start is still being read
+(`startUnderWay`), the next book doesn't start by itself. The credits waiting for the app's
+return stay closed, and an episode's end leaves the full player open (`unlessStarted`). If
+the start comes to nothing, those credits open or the player closes after all, unless the
+listener pressed something else since or the start handed an episode to its fetch.
+
+The credits of a book that ends in the foreground open even so.
 
 ### Moving on (`end-of-book.ts`)
 
@@ -193,8 +194,9 @@ the URL. The book counts as still playing when it is loaded and not in `ended`.
 That covers a paused or errored book too, so a lock-screen pause can't read as
 "over" and auto-advance mid-listen.
 
-**Play now and the countdown** share one `start`. Play now is a press. The countdown is
-none, and when a start the listener asked for is on its way it stops instead of firing.
+**Play now and the countdown** take the same steps. Only Play now counts as a
+[press](playback.md#last-press-wins). The countdown stops, and starts nothing, if
+[another start](#another-start-on-its-way) is on its way when it runs out.
 
 1. A book that has really ended is finished first, and leaves Up next. It has
    really ended when the credits opened with `ended`, when it is in the `ended`
@@ -202,14 +204,14 @@ none, and when a start the listener asked for is on its way it stops instead of 
    [A place at the end](#a-place-at-the-end)).
 2. A book still mid-way is only `stop()`ped. Its place is saved, and it stays
    unfinished, in Up next, with its download.
-3. Then `start` calls `advanceTo(next, press)`.
+3. Then `advanceTo(next, press)` starts the next book.
    - On success, the player replaces the credits once the app is active
      (`navigateWhenActive`). It does not navigate at all if the credits were
      closed meanwhile.
    - On failure, the countdown stops and a toast says "Couldn't start
      Oathbringer. Try again." (`playFailedToast`, see
-     [the player store](playback.md#the-player-store-storets)). A start the listener
-     pressed over stops the countdown with no toast.
+     [the player store](playback.md#the-player-store-storets)). If a later press
+     ended the start, the countdown stops with no toast.
 
 Play now shows busy while the book starts. The countdown counts only the time
 its ticks saw, so a suspended app doesn't wake to a countdown that already ran
