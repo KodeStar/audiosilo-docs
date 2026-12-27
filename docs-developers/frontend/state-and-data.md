@@ -318,7 +318,8 @@ unknown state as online.
   falls back to the mirror, and a held read would never reach the mirror.
 - **A framework-free `queryClient.fetchQuery` waits too**, unless it asks with
   `networkMode: 'always'`. Keep-ahead's item and chapters reads are held this way
-  (see [Offline](offline.md#the-controller)).
+  (see [Offline](offline.md#the-controller)). The latest episodes' are not
+  (`fetchFailFast`), since a held read would keep the other tabs from planning.
 - **Writes are never held in the app.** The query client's `mutations` default
   there is `networkMode: 'always'`. A bookmark, note, rating, queue, collection or
   progress edit made with no network fails at once, unsent (see below), and shows
@@ -2014,6 +2015,10 @@ sleep timer's settings:
 - `keepAhead` (`0 | 1 | 2 | 3`, default `0`, which is off). `toKeepAhead` reads a
   stored value that isn't one of these as off (see
   [Offline](offline.md#keep-the-next-books-ready-keep-aheadts--keep-ahead-controllerts)).
+- `keepEpisodes` (`0 | 1 | 3 | 5`, default `0`, which is off). A stored value that isn't
+  one of these reads as off. It is the only setting the web player's open tabs follow
+  from each other (`followKeepEpisodes`), because they share their downloads (see
+  [Offline](offline.md#keep-the-latest-episodes-latest-episodests--latest-episodes-controllerts)).
 - `autoDeleteFinished` (on).
 
 `portraitStyle` (`'painted' | 'engraved' | 'flat' | 'initials'`, default

@@ -42,10 +42,14 @@ Downloads belong to each device. What you downloaded on your phone isn't on your
 
 ## Automatic downloads {/* #automatic-downloads */}
 
-The **Automatic downloads** card holds four settings. They're the same ones as in [Settings](settings.md#up-next-and-downloads).
+The **Automatic downloads** card holds five settings. They're the same ones as in [Settings](settings.md#up-next-and-downloads), and each device has its own.
+
+![The Automatic downloads card: On Wi-Fi is chosen, and Keep the latest episodes is set to 3 and says the latest episodes are ready offline](/img/screenshots/web-player/downloads-automatic-dark.png)
+![The same Automatic downloads card in the light theme](/img/screenshots/web-player/downloads-automatic-light.png)
 
 - The picker at the top: **Never**, **On Wi-Fi** or **Always**. With On Wi-Fi or Always, the book you start listening to downloads as you play it. The apps start at **On Wi-Fi** and the web player at **Never**. A browser can't tell Wi-Fi from mobile data, so there On Wi-Fi downloads on any connection.
 - **Download podcast episodes when you start them**: the same for episodes, under the picker's rule. It's off unless you turn it on.
+- **Keep the latest episodes**: **Off**, **1**, **3** or **5** episodes of each podcast you follow (below).
 - **Keep the next books ready**: **Off**, **1**, **2** or **3** (below). It never downloads episodes.
 - **Remove a download when you finish the book**, to free up space as you go. It removes finished episodes too. Your place is kept. It's on unless you turn it off.
 
@@ -60,6 +64,28 @@ Choose **1**, **2** or **3** to download that many books ahead while a book is l
 If you switch books, it picks the next books after the new one and keeps the downloads you already have, even offline. Say Up next is empty, **2** is selected and you switch from book one to book three. Books four and five download next, once your connection allows it.
 
 A line under the setting says what it's doing. Books it downloaded are marked **Kept ahead**.
+
+### Keep the latest episodes
+
+Choose **1**, **3** or **5** to keep that many of the newest episodes of each show you [follow](podcasts.md#following-a-show) on this device. The setting starts at **Off**. It doesn't appear where the device or browser can't keep downloads.
+
+- It downloads only episodes that are already on your server. It never asks the server to fetch one, and it skips trailers.
+- It follows the picker at the top of the card, as books do. With **On Wi-Fi**, the apps wait for Wi-Fi. With **Never**, where the web player starts, it does nothing.
+- It leaves the same free space as for books: at least 1 GB, or a tenth of your storage if that's more.
+- The app looks for new episodes when you open it or come back to it.
+- Your own downloads go first, then the next books, then these episodes.
+
+When a newer episode arrives, the oldest one it kept is removed. An episode it kept also goes when you finish it, even with **Remove a download when you finish the book** off, or when you unfollow the show. The older episode stays until the newer one is on the device, unless there's no room for both.
+
+It never removes:
+
+- an episode you've started and not finished, or the one in your player;
+- an episode you downloaded yourself, or tapped **Retry** on;
+- an episode that **Download podcast episodes when you start them** downloaded.
+
+If you remove one of its episodes yourself, it leaves that episode alone until you restart the app or reload the web player. Turning the setting off removes nothing.
+
+Episodes it downloaded are marked **Kept automatically**.
 
 ## When a download stops
 

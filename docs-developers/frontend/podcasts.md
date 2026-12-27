@@ -36,7 +36,8 @@ This page covers the screens and the controllers. The code is in:
 
 - `src/components/podcasts/`
 - `src/playback/episode-fetch.ts` and `episode-fetch-rules.ts`
-- `src/downloads/episode-ready.ts`
+- `src/downloads/episode-ready.ts`, `latest-episodes.ts` and
+  `latest-episodes-controller.ts`
 - `src/components/home/{new-episodes-model,use-new-episodes,new-episodes-rail}.ts*`
 - `src/lib/library-kind.ts`
 - `src/lib/podcast-requests.ts`
@@ -701,12 +702,17 @@ store ([Offline](offline.md#an-episode-not-on-its-server-yet)).
 - **On start.** `maybeAutoDownloadCurrent` downloads a started episode only when
   `autoDownloadEpisodes` is on, then under the books' network rule
   ([Auto-download on play](end-of-book.md#auto-download-on-play)).
+- **The latest ones.** `keepEpisodes` keeps the newest 1, 3 or 5 episodes of each
+  followed show on the device, only those already on their server
+  ([Keep the latest episodes](offline.md#keep-the-latest-episodes-latest-episodests--latest-episodes-controllerts)).
 - **Playing.** An episode on the device plays from it with no server fetch, from
   every start path ([One choke point](#one-choke-point)). A streaming episode moves
   onto its download when it lands, as a book does
   ([Downloaded while streaming](offline.md#downloaded-while-streaming)).
 - **Finishing.** "Remove a download when you finish the book"
-  (`autoDeleteFinished`) removes a finished episode's download as it does a book's.
+  (`autoDeleteFinished`) removes a finished episode's download as it does a book's. One
+  that Keep the latest episodes downloaded goes when it is finished, whatever that
+  setting says.
 - **Downloads page.** Episodes have their own "Podcast episodes" section
   ([The Downloads page](offline.md#the-downloads-page)). The car's Downloads tab
   lists them with the books
@@ -716,7 +722,8 @@ store ([Offline](offline.md#an-episode-not-on-its-server-yet)).
 
 ## What episodes never do
 
-- **Keep-ahead.** It plans books only. It tells a queued episode by its library,
+- **Keep-ahead.** It plans books only, and episodes have
+  [a planner of their own](offline.md#keep-the-latest-episodes-latest-episodests--latest-episodes-controllerts). It tells a queued episode by its library,
   since the queue's list shape has no `episode`.
 - **Send to watch.** The tile menu leaves it out for an episode
   ([Apple Watch](apple-watch.md)).

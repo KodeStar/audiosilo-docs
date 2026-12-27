@@ -473,6 +473,13 @@ article[class*='searchResultItem_'] > h2 > a {
   max-width: 320px;
 }
 
+/* A shot taken in both themes: the page embeds both files and shows the one in its own
+   theme. A built image's src ends in a hash, so the match is on "-light-". */
+html[data-theme='dark'] .markdown img:is([src*='-light-'], [src*='-light.']),
+html:not([data-theme='dark']) .markdown img:is([src*='-dark-'], [src*='-dark.']) {
+  display: none;
+}
+
 /* A watch screen is smaller still. By page, not by name: a watch shot under Docusaurus's
    10 KB limit is inlined as a data URI, with no filename in its src. */
 .docs-doc-id-listening\/apple-watch .markdown img:not([src*='/phone-']),
