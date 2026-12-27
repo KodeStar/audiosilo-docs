@@ -139,13 +139,18 @@ last file ended) (`useAutoPlayHold`, see [Moving on](#moving-on-end-of-bookts)),
 
 #### Another start on its way
 
-The listener can start a book just as this one ends. While that start is still being read
-(`startUnderWay`), the next book doesn't start by itself. The credits waiting for the app's
-return stay closed, and an episode's end leaves the full player open (`unlessStarted`). If
-the start comes to nothing, those credits open or the player closes after all, unless the
-listener pressed something else since or the start handed an episode to its fetch.
+The listener can start a book just as this one ends. While a start made through
+`startBookInPlace` is still being read (`startUnderWay`), the next book doesn't start by
+itself. The credits waiting for the app's return stay closed, and an episode's end leaves
+the full player open (`unlessStarted`). If the start comes to nothing, those credits open or
+the player closes after all, unless the listener pressed something else since or the start
+handed an episode to its fetch.
 
 The credits of a book that ends in the foreground open even so.
+
+`startUnderWay` doesn't see a start the player route makes, such as a tap on a book on a
+phone. While that start is being read, the next book can still start by itself, and an
+episode's end can close the player.
 
 ### Moving on (`end-of-book.ts`)
 
