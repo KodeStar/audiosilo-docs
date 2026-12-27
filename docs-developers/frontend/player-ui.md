@@ -201,8 +201,16 @@ by its **measured** width (`playerLayout`).
 
 When the route's own start ends without its book, for example because
 [another press](playback.md#last-press-wins) won, the route waits until no other start is on
-its way (`startsSettled`). If nothing is loaded then, it says "Couldn't start this book. Try
-again." with Retry and Close.
+its way (`startsSettled`). What it shows then depends on what is loaded:
+
+- **Nothing.** It says "Couldn't start this book. Try again." with Retry and Close.
+- **Another book.** The route clears its params (`NO_PLAYER_PARAMS`) and is that book's
+  player. The same link opened again is then a new start.
+
+The route also clears its params when its book can't be read and another book is loaded. It
+shows a toast if that book was already loaded at the press. A book that isn't in the library
+gets its own page instead. See
+[A start the player route makes](playback.md#a-start-the-player-route-makes).
 
 **Everywhere**, from the top:
 
@@ -745,6 +753,9 @@ the press and its message.
   nothing, even when the lock comes off during it.
 - The skip and chapter buttons dim to 45%. The sliders and the chapter rows keep their colour,
   since they still show the place.
+
+`SeekPressable` also takes a real `disabled`, dimmed the same. The skip and chapter buttons use
+it while the book's [place could not be read](playback.md#a-place-that-could-not-be-read).
 
 ### Speed and sleep sheets
 

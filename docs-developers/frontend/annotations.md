@@ -127,7 +127,8 @@ counts as unsupported.
 ## Adding
 
 - **One tap** (`addBookmarkHere`, `src/components/player/player-shortcuts.ts`): the
-  player's bookmark pill, the docked bar and the **B** key. It adds at the live place
+  player's bookmark pill, the docked bar and the **B** key. It adds at the live place,
+  which is always [the one the player shows](playback.md#a-place-that-could-not-be-read),
   and toasts *"Bookmark added"* with an **Add note** action (only with `annotations`,
   read with `cachedCapability`) that opens the editor on the new bookmark.
 - **`AddBookmarkAction`** ("Bookmark 17:26:50", the top of a Bookmarks tab):
@@ -138,8 +139,8 @@ counts as unsupported.
     at `usePlaceIn(target)`, so the listener sees where it lands first.
 - **`AddNoteAction`** ("Note at 17:26:50") always opens the note editor at
   `usePlaceIn(target)`. That is the live place once the engine has placed the loaded
-  book (`selectPlacedBookKey`), else the saved place, else 0. It re-renders every second
-  while the book plays, so it lives in its own small leaf.
+  book (`selectPlacedBookKey`), else the saved place, else 0. The button re-renders every
+  second while the book plays, so it lives in its own small leaf.
 - **The car's bookmark button** (CarPlay's Now Playing, Android Auto) does not use
   `addBookmarkHere`. The car controller (`src/car/car-controller.ts`) adds it at the
   engine's place, with no label and no toast. A bookmark that can't reach its server is

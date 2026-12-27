@@ -255,9 +255,12 @@ times in a row, then shows `ReaderStartError`.
 
 - A death `STABLE_MS` (60 s) or more after that WebView's `opened` resets the count.
   That is the system reclaiming a book that had stayed open.
-- A death while the app is in the background makes the new WebView only once the
-  app is back (`whenActive`). Made in the background, it may get no running process,
-  and its start timeout would run out.
+- A death off screen makes the new WebView only once the app is back (`whenOnScreen`).
+  Made off screen, it may get no running process, and its start timeout would run out.
+  Off screen is judged as for
+  [redraws](state-and-data.md#off-screen-a-tick-is-not-redrawn), so on Android a reader
+  still seen in split screen reloads at once. One behind a permission dialog reloads as the
+  dialog closes.
 - The host tells the screen about each new document (`onReopen`; the web host does
   too when its frame reloads). That clears `opened`, so the edges, toolbar and offer
   wait for the next `opened`.

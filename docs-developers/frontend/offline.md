@@ -1459,9 +1459,14 @@ Between runs the controller re-plans on any of these:
 - any successful `queue` query;
 - on native, a network change.
 
-One `SETTLE_MS` timer covers them, and it plans once more if something changed during
+One `SETTLE_MS` timer covers them all, and it plans once more if something changed during
 a run. It never throws and reports nothing to reachability. A server that can't be
 reached means it plans nothing this time.
+
+A change of setting or network also restates the status line at once, for the books planned
+last (`restateKeepAhead`). It reads nothing from a server and starts nothing. The full plan's
+reads wait for the network, so without it the line would go on saying "downloading" with the
+Wi-Fi gone.
 
 ## Keep the latest episodes (`latest-episodes.ts` + `latest-episodes-controller.ts`)
 
@@ -1713,7 +1718,9 @@ The swap keeps what the listener did while it was on its way.
   (`loadingBook`: a start, or an adoption's reload) or while a start is on its way
   (`startsInFlight`). The store then marks the swap due (`swapDue`) and runs it once
   they are over (`runDueSwap`), from the place that start put the book at. A start
-  that placed nothing, after a failed load or resume lookup, gets no swap. The next
+  that placed nothing, after a failed load or resume lookup, gets no swap. Nor does a
+  download that lands later, while the book's
+  [place could not be read](playback.md#a-place-that-could-not-be-read). The next
   start uses the download, or the stream once it is removed.
 - **A pause, a speed change, a stop or a new start during a native load.** The
   load runs as a play attempt only when the listener's intent is to play
@@ -1823,7 +1830,10 @@ Its end is the downloaded part's, so:
 - Play pressed at that end (`atPartialEnd`) starts no play attempt on the ended
   engine, since it never reports `playing` and the
   [stall watchdog](playback.md#the-stall--error-watchdog) would call it an error.
-  It streams on when it can, else it shows the notice again.
+  It streams on when it can, else it shows the notice again. A Play on the web's media
+  controls does the same. On Android the media session plays before JS hears of it, so its
+  Play there starts the last file over
+  ([frontend#729](https://github.com/KodeStar/audiosilo-frontend/issues/729)).
 - The end credits' Play never finishes such a book by its place
   (`queueEndsBook`): it stops, unfinished. Every check of whether a place ends the
   book goes through `placeEndsBook`, which never reads a partial queue's end as the
@@ -1839,7 +1849,8 @@ Its end is the downloaded part's, so:
   at the next file (by index, since a file the server has not measured yet shares
   its offset with the one after it). No network (an unknown one included), no
   answer, or a book that ends there now: the notice. A pause, a seek back or a start of
-  another book while it asks stands.
+  another book while it asks stands. After a pause, a new Play asks again. On the web a
+  Pause on the media controls counts too.
 - A span recovered after a kill in the last seconds (`mirrorSpanEnd`) never makes
   the record finished. Each mirror capture in a partial queue says so
   (`ProgressSave.partial`), and `mirrorSpanEnd` also asks the download

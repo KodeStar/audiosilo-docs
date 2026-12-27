@@ -305,7 +305,8 @@ can't hold kids mode back for a finish that never runs.
   summed (under `browse_people`); from an older server, its `books` counts plus
   `unknown`, which counts a co-authored book once per author. Null without
   `browse_people`, and until every list has loaded.
-- The listener's latest place on that server (`latestPlace`).
+- The listener's latest place on that server (`latestPlace`), once its chapters are read, so
+  its percent doesn't change on screen.
 - The "At home and away" card when the server has both addresses.
 
 Start listening leaves onboarding. When a place came with the listener, it plays that
@@ -686,10 +687,9 @@ in place, at its position and speed, through the existing `startBookInPlace`, wi
 change to the playback internals. It restarts only a streamed book that is placed and is
 playing or trying to (`playing`, `loading`), once per load and address. A paused book
 moves at the listener's next press on play, and a downloaded book plays from the device
-either way. It doesn't restart the book while another start made through
-`startBookInPlace` is on its way (`startUnderWay`). If
-[a later press](playback.md#last-press-wins) ended the restart and the book is still loaded,
-the runner tries again at a later report.
+either way. It doesn't restart the book while a start of the listener's is on its way
+(`startUnderWay`). If [a later press](playback.md#last-press-wins) ended the restart and the
+book is still loaded, the runner tries again at a later report.
 
 ### In the UI
 

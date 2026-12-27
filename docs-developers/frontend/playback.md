@@ -117,7 +117,9 @@ since there is no native queue. Key points:
   controls:
   - Play signals `onRemotePlay` before calling the audio element's `play()`. On
     the local route the store records the press time, so the tab can
-    [claim playback](#one-tab-plays-at-a-time-web) when sound starts.
+    [claim playback](#one-tab-plays-at-a-time-web) when sound starts. If the store
+    answers `true`, it plays the book itself and the engine starts nothing. It does that
+    at the end of [a download that ends early](offline.md#a-download-that-ends-early).
   - Pause, or a refused Play, signals `onPauseAsked`. That cancels a Media
     Session Play still pending, even before the first sound. A Play pressed in
     the page keeps its start window.
@@ -991,7 +993,7 @@ start was pressed (`startPressed`), and check after their reads what was pressed
 - If the player starts the book by itself, pass `noPress()`. That start ends no other, and
   a press after it ends it. The next book after an end and a move to
   [another address](connect-and-addresses.md#the-runner-srcapiaddress-runnerts) also stand
-  back while a start made through `startBookInPlace` is on its way (`startUnderWay`).
+  back while a start of the listener's is on its way (`startUnderWay`).
 - `toggle` and `retry` count as a play only without `askedAt`. If you pass it for a
   listener's press, call `playPressed` yourself.
 
@@ -1010,6 +1012,26 @@ start was pressed (`startPressed`), and check after their reads what was pressed
   car asked for ends ([`superseded`](native-integrations.md#what-the-controller-answers)).
 - On iOS, a call that paused the book before the start, and ends while the start is still
   reading, reads as a play. The start ends.
+
+#### A start the player route makes
+
+A tap on a phone opens the player route, and so does a link. The route reads the book
+itself, so its start is a `RouteStart` (`start-book.ts`), on its way from the press. Until it
+is over, the end credits, the next book and an address move wait for it (`startUnderWay`).
+A tap records it with `rememberRouteStart`, and the route takes it once it is on screen
+(`takeRouteStart`). A link or a Retry makes one with `routeStartPressed`.
+
+The route must call the start's `end` on every way out, whether or not the book started. Two
+limits end a start that nothing else ends:
+
+- **`ROUTE_START_WAIT_MS` (10 s)** for a tap that no route took, and for a route waiting for
+  its server's capability flags.
+- **`ROUTE_READ_WAIT_MS` (35 s)** for the route to read the book, then as long again for the
+  store to read its place.
+
+Both run on `engineTimeout` (`engine-ticks.ts`), because Android stops plain timers, the API
+client's request timeout included, with the screen off. A limit only ends the wait. A book
+read later still starts, unless something else was started or played since.
 
 ### The stall-to-error watchdog {/* #the-stall--error-watchdog */}
 
@@ -1042,7 +1064,9 @@ order of importance:
    Collapsing to `loading` shows a spinner and lets the action-armed watchdog
    guarantee resolution. The store's `pause` clears the start window, so its
    `paused` reads as `paused`. On the web a Media Session Pause (`onPauseAsked`)
-   cancels only a pending Media Session Play, before the engine starts.
+   cancels a pending Media Session Play, before the engine starts. It also ends a
+   [play-on past a partial download](offline.md#a-download-that-ends-early) that is still
+   asking its server. It cancels no other start.
 3. **A surfaced `error` is held against everything except `playing`.** After the
    watchdog, or a real web or Android engine error, lands, the engine keeps
    re-reporting around the dead stream. iOS sends frozen `loading` ticks. Android
@@ -1132,6 +1156,9 @@ its load lands. Once the later start reached its play attempt, the earlier start
 plays the engine, even after the later one ended. The earlier start still flushes the
 progress queue and asks for the auto-download.
 
+A press on the spinner calls the start off, so every play button is named Pause while its
+book is on its way to playing (`selectIsTransportLive`).
+
 A pause by the listener or the sleep timer while a Retry's load is on its way stands. Once
 loaded, the book stays paused unless a play was pressed after that pause
 (`pausedAttempt`).
@@ -1206,7 +1233,8 @@ starts again. Whether the resume plays from the saved file place is
   - For a *streaming* book, `playBook` fails safe. Instead of playing, it sets
     `state: 'error'` and records `resumeLookupFailed`, so `retry()` re-runs the
     lookup rather than reloading at a stale 0. Starting at 0 here would restart the
-    book, and a later save could overwrite the real position.
+    book, and a later save could overwrite the real position. See
+    [A place that could not be read](#a-place-that-could-not-be-read).
   - For a *downloaded* book, `failed` means offline-first and never started, so 0
     is correct.
 
@@ -1247,6 +1275,32 @@ whole-book seconds.
   makes that write impossible.
 - When Retry needs the floor, `reloadPlace` uses the file that set it. This keeps
   a low engine reading from restarting a different file at the same book second.
+
+### A place that could not be read
+
+A streaming book whose lookup `failed` is loaded with nothing in the engine and its
+snapshot at 0. `NowPlaying.unreadPlace` holds the last place this device knew of, from the
+cached progress row or the progress list. It is `null` when there is none, or when the book
+was finished.
+
+- **Screens show that place.** `atShownPlace` (`shown-place.ts`) puts it over the snapshot.
+  A component that shows the live place or chapter reads it through `useShownPlayer`, never
+  `usePlayer`. A bookmark or note, a chapter sleep timer and the text the reader follows
+  use it too.
+- **It is never saved, and Retry never loads it.** Another device may have listened further
+  since. Retry looks the place up again.
+- **Skip, Previous and Next do nothing** (`placeUnread`). They would count from an old place
+  and save the result. That includes the keyboard, headphones and the browser's media
+  controls. The skip and chapter buttons are disabled (`usePlaceUnread`).
+- **A finished download is [not swapped in](offline.md#what-happens-during-the-switch).**
+  Retry plays it.
+
+This lasts until Retry has read the place, or the listener chooses one: a chapter, a point
+on the seek bar or a bookmark. `placeShown` then removes `unreadPlace`.
+
+After a choice, Retry still runs the lookup, which finds the chosen place as this device's
+newest record. `persist` saves no 0:00, so after a choice of 0:00 Retry loads the server's
+place instead.
 
 ### An engine that runs off a short file
 
