@@ -959,6 +959,77 @@ after the chapters and files query has settled**, because the player screen wait
 for `useChapters`. Starting early made multi-file books stream the folder path and
 lose chapter info.
 
+### The last press wins (`latest-press.ts`) {/* #last-press-wins */}
+
+A start reads the book's item, chapters and saved place before it loads anything.
+Meanwhile the book already loaded can be played or paused, from the app, the car, a
+headset or the lock screen. `src/playback/latest-press.ts` keeps the order of those
+presses, with a counter rather than a clock. A start takes its number when it is asked
+for (`startPressed`). `startBookInPlace`, the player route and `playBook` then check it
+after each read:
+
+| Pressed since | What the start does |
+|---|---|
+| A play of the loaded book (`playedAfter`) | It ends. It loads nothing, moves no place and shows no error. |
+| Another start (`startedAfter`) | It ends the same way, whichever one's reads are faster. |
+| A pause (`pausedAfter`) | Its book loads paused, as one [pressed off while it loads](#the-stall--error-watchdog). An episode its server still has to fetch isn't fetched. |
+
+`overtaken` covers the first two. Inside `playBook` a later start wins only once it gets
+there too (`playerTakenAfter`), because its own reads can still fail before that.
+
+**Where a start takes its press.**
+
+- `startBookInPlace` takes it, unless its caller read something first and hands one on
+  (`StartHow.press`). A start that was overtaken resolves `false`, so a caller that
+  reports a failed start asks `overtaken` first.
+- On a phone the player route mounts after the tap. `usePlayBook` notes the press at
+  the tap (`rememberStart`) and the route picks it up (`takeStart`). A link counts as a
+  press when its route opens. A route that only shows the loaded book is none.
+- An episode's Try again on a row or its page takes one in `requestEpisodeFetch`.
+
+**What counts as a play.**
+
+- The store's `toggle` and `retry`.
+- A play of the loaded book while it already plays: a chapter row's Play, the car's tap,
+  a story in kids mode, or an Up next entry whose old path is that book.
+- A play from outside the app. Android and the browser's Media Session say when they are
+  asked to play. iOS and a Cast receiver only report `playing`, so one the store didn't
+  ask for counts.
+
+**What doesn't.**
+
+- Android's audio focus coming back after a moment.
+- On iOS or a Cast receiver, a play after a pause the engine reported since the start. It
+  can be a call ending.
+- The sleep timer resuming the book, on a shake or Keep listening (`playedOnByItself`).
+- A Cast session that begins and plays the book on there (`pausedByItself`), or a rejoin.
+
+The sleep timer running out counts as a pause. So does another app taking Android's
+audio for good, which looks the same as a headset's pause.
+
+**A start the player makes itself takes no press** (`noPress`): the next book after an
+end, a move to [another address](connect-and-addresses.md#the-runner-srcapiaddress-runnerts), an episode its
+server just fetched. It ends no other start, and a press after it ends it. The next book
+and the address move also stand back while a start made through `startBookInPlace` is on
+its way (`startUnderWay`).
+
+**When nothing is left to show.** The start that won can fail too. When the player
+route's own start ends without its book, the route waits until no other start is on its
+way (`startsSettled`). If nothing is loaded then, it says "Couldn't start this book. Try
+again." with Retry, which is a new press, and Close.
+
+**The loaded book gets its state back.** `playBook` clears the loaded book's state as it
+begins (`switchBook`). `leaveLoaded` keeps a copy, and a play of that book restores it
+(`takeBackLoaded`): its failed lookup, its pick-up check, why its next span begins and
+its saves. Anything new that a start clears belongs in that copy too.
+
+**Known limits** ([frontend#723](https://github.com/KodeStar/audiosilo-frontend/issues/723)):
+
+- On Android, the service itself answers a tap in the car on the book that is already
+  playing. The app never sees that press, so the start still wins.
+- On iOS, a call that paused the book before the start, and ends while the start is still
+  reading, reads as a play. The start is dropped.
+
 ### The stall-to-error watchdog {/* #the-stall--error-watchdog */}
 
 This is the part of the store that has broken most often. Its design rules, in
@@ -1042,8 +1113,9 @@ stateDiagram-v2
 In the diagram, `connecting` is the store's `startingPlayback` window. The snapshot
 the UI sees during it is `loading`.
 
-**A press while a start loads.** From its play attempt until it plays, the load of a
-`playBook` start is on its way (`startOnItsWay`). The engine still holds the book that
+**A press while a start loads.** Before a start's play attempt,
+[the last press wins](#last-press-wins). From its play attempt until it plays, the load
+of a `playBook` start is on its way (`startOnItsWay`). The engine still holds the book that
 load replaces, and a Cast receiver plays it until the queue lands. A pause sent to the
 engine then would be played over once the load lands, so `toggle` hands the press to
 that start (`pressDuringStart`):
@@ -1153,7 +1225,9 @@ starts again. Whether the resume plays from the saved file place is
   - For a *streaming* book, `playBook` fails safe. Instead of playing, it sets
     `state: 'error'` and records `resumeLookupFailed`, so `retry()` re-runs the
     lookup rather than reloading at a stale 0. Starting at 0 here would restart the
-    book, and a later save could overwrite the real position.
+    book, and a later save could overwrite the real position. The error shows before
+    the engine is emptied of the previous book, whose reports are ignored until then
+    (`emptiedFor`).
   - For a *downloaded* book, `failed` means offline-first and never started, so 0
     is correct.
 

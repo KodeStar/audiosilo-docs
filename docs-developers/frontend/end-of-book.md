@@ -63,7 +63,8 @@ A podcast episode (`FinishedBook.episode`) never opens the end credits.
 `startBookEndWatch`'s `endEpisode` drops it from Up next. Then, with auto-play on
 and the sleep timer not running (nor a pause just as it ended), it starts Up next's head only
 (`resolveUpNext(..., {queueOnly: true})`). Otherwise playback stops, and a full
-player left open on the episode closes once the app is active. See
+player left open on the episode closes once the app is active, unless
+[another start](#another-start-on-its-way) is on its way. See
 [Podcasts](podcasts.md#what-episodes-never-do).
 
 ### `finishBook()`
@@ -128,20 +129,31 @@ last file ended) (`useAutoPlayHold`, see [Moving on](#moving-on-end-of-bookts)),
     player, the dock or the car shows it;
   - otherwise the credits open once the app is active (`whenActive`,
     `src/lib/when-active.ts`) and a root layout reports its route (`whenRouted`),
-    unless another book is loaded by then.
+    unless another book is loaded by then or
+    [on its way](#another-start-on-its-way).
 
   Each end while away takes the waiting place (`waitingCredits`), even one that
   plays on in place and so leaves no credits waiting, and an earlier book's credits
   then never open. So a car session that plays several books to their end opens one
   credits screen at most, for the latest.
 
+#### Another start on its way
+
+The listener can start a book just as this one ends, such as from Up next over the full
+player. While that start is still being read (`startUnderWay`), the next book doesn't
+start by itself. The credits waiting for the app's return don't open over it, and an
+episode's end doesn't close the full player (`unlessStarted`). If that start comes to
+nothing, the credits open or the player closes after all. They don't when the listener
+pressed something else since, or when the start handed an episode to its fetch.
+
 ### Moving on (`end-of-book.ts`)
 
 `end-of-book.ts` holds the moving-on logic. It is framework-free, because the
 end of a book can run with no screen mounted. It has three parts.
 
-**`advanceTo(next)`** starts the next book through `startBookInPlace`, then takes
-the book's queue entry off Up next.
+**`advanceTo(next, press)`** starts the next book through `startBookInPlace`, then takes
+the book's queue entry off Up next. `press` is the listener's
+[press](playback.md#last-press-wins), or `noPress()` for a book that starts by itself.
 
 - `startBookInPlace` (`start-book.ts`) loads the item and chapters through the
   query cache, then calls `playBook`. For a downloaded book it asks the server
@@ -181,7 +193,8 @@ the URL. The book counts as still playing when it is loaded and not in `ended`.
 That covers a paused or errored book too, so a lock-screen pause can't read as
 "over" and auto-advance mid-listen.
 
-**Play now and the countdown** share one `playNext`:
+**Play now and the countdown** share one `start`. Play now is a press. The countdown is
+none, and when a start the listener asked for is on its way it stops instead of firing.
 
 1. A book that has really ended is finished first, and leaves Up next. It has
    really ended when the credits opened with `ended`, when it is in the `ended`
@@ -189,13 +202,14 @@ That covers a paused or errored book too, so a lock-screen pause can't read as
    [A place at the end](#a-place-at-the-end)).
 2. A book still mid-way is only `stop()`ped. Its place is saved, and it stays
    unfinished, in Up next, with its download.
-3. Then `playNext` calls `advanceTo(next)`.
+3. Then `start` calls `advanceTo(next, press)`.
    - On success, the player replaces the credits once the app is active
      (`navigateWhenActive`). It does not navigate at all if the credits were
      closed meanwhile.
    - On failure, the countdown stops and a toast says "Couldn't start
      Oathbringer. Try again." (`playFailedToast`, see
-     [the player store](playback.md#the-player-store-storets)).
+     [the player store](playback.md#the-player-store-storets)). A start the listener
+     pressed over stops the countdown with no toast.
 
 Play now shows busy while the book starts. The countdown counts only the time
 its ticks saw, so a suspended app doesn't wake to a countdown that already ran

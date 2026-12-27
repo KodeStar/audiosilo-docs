@@ -670,7 +670,10 @@ It shows the furthest recap the saved place is past.
 reconciliation. So it first waits for a span a kill left open to reach the mirror
 (`spanRecovered`, [2 s at most](playback.md#what-a-kill-leaves-behind)), then runs
 `loadInitialProgress` (server, mirror, offline queue) against Home's row, and calls
-`startBookInPlace` with that place's speed. The card is dark in both themes through
+`startBookInPlace` with that place's speed. If the listener
+plays the loaded book or starts another one meanwhile
+([the last press wins](playback.md#last-press-wins)), nothing opens, no failure is shown
+and the card stays. The card is dark in both themes through
 `ScopedThemeColors`.
 
 ## The player controls

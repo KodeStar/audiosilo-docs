@@ -686,7 +686,10 @@ in place, at its position and speed, through the existing `startBookInPlace`, wi
 change to the playback internals. It restarts only a streamed book that is placed and is
 playing or trying to (`playing`, `loading`), once per load and address. A paused book
 moves at the listener's next press on play, and a downloaded book plays from the device
-either way.
+either way. It doesn't restart the book while another start is on its way
+(`startUnderWay`). A restart the listener
+[pressed over](playback.md#last-press-wins) is made at a later report, if the book is
+still loaded.
 
 ### In the UI
 

@@ -1827,7 +1827,8 @@ Its end is the downloaded part's, so:
   go on past the queue's last file, the book starts again (`playBook`) with them,
   at the next file (by index, since a file the server has not measured yet shares
   its offset with the one after it). No network (an unknown one included), no
-  answer, or a book that ends there now: the notice. A pause or a seek back while it asks stands.
+  answer, or a book that ends there now: the notice. A pause, a seek back or a start of
+  another book while it asks stands.
 - A span recovered after a kill in the last seconds (`mirrorSpanEnd`) never makes
   the record finished. Each mirror capture in a partial queue says so
   (`ProgressSave.partial`), and `mirrorSpanEnd` also asks the download
