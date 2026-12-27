@@ -39,7 +39,7 @@ The listener's view is on [Reading the ebook](/users/listening/reading-the-ebook
 | The EPUB in downloads | `manifest.ebookUri` (`book.epub`) in `src/downloads/store.ts`; see [Offline & PWA](offline.md#lifecycle) |
 | Text size and reading settings | `src/reader/reader-settings.ts` (per device, not synced: `audiosilo.readerFontScale`, the page colours `audiosilo.readerTheme`, Hide while reading `audiosilo.readerAutoHide`); the theme and size both screens use, `use-reader-appearance.ts` |
 | One session setup (both hosts) | `src/reader/reader-session.ts` (`startReaderSession`), `use-place-gate.ts` (`usePlaceGate`), `page-edge.tsx` (`PageEdges`, `narrowPageEdges`, `FollowPill`) |
-| Read-along | the reader's `reader/src/readalong.js` (the core); `src/reader/readalong-map.ts` (`parseReadalongMap`, `readerMapOf`, `cfiAt`, `timeAtCfi`), `cfi-order.ts` (`cfiPoint`, `compareCfi`, `pointWithin`), `readalong-gating.ts`, `use-book-readalong.ts`, `narration.ts`, `use-reader-readalong.ts`; the Text tab in `src/components/player/companion/` ([Player UI](player-ui.md#the-text-tab-read-along)); the map in downloads in `src/downloads/readalong-file.ts` ([Offline](offline.md#the-read-along-map-in-downloads)) |
+| Read-along | the reader's `reader/src/readalong.js` (the core); `src/reader/readalong-map.ts` (`parseReadalongMap`, `mapOnAudio`, `readerMapOf`, `cfiAt`, `timeAtCfi`), `book-audio.ts` (`useBookAudio`), `cfi-order.ts` (`cfiPoint`, `compareCfi`, `pointWithin`), `readalong-gating.ts`, `use-book-readalong.ts`, `narration.ts`, `use-reader-readalong.ts`; the Text tab in `src/components/player/companion/` ([Player UI](player-ui.md#the-text-tab-read-along)); the map in downloads in `src/downloads/readalong-file.ts` ([Offline](offline.md#the-read-along-map-in-downloads)) |
 
 ## The reader document
 
@@ -757,7 +757,7 @@ or one made again, lets the last one go). Its reader form is kept per map object
 (`readerMapOfOnce`). So the phone's Text chip, mounted with each full-player open,
 neither reads up to 16 MiB again nor walks it again.
 
-Only a map with a sentence (`hasSpans`) reaches the reader. It returns:
+Only a map with a sentence (`hasSpans`) reaches the reader. `useBookReadalong` returns:
 
 | Field | Meaning |
 |---|---|
@@ -797,6 +797,35 @@ in. With no copy, the failure is `ebookChanged`, and the surface says "The
 read-along is for a different edition of the ebook" and asks the listener to remove
 the download and download the book again.
 
+### The map's times (`mapOnAudio`)
+
+A map's times are whole-book seconds, counted with the file lengths in its
+[`audio.files`](../bridge/readalong.md#the-map-audiosilo-readalongv1). The server's
+lengths can [change slightly](../bridge/readalong.md#on-the-server) after the map is
+made, and over a book of many files that adds up to seconds. So `mapOnAudio` moves each
+sentence with the file it starts in, by the difference between that file's start in the
+map and in the book:
+
+- Its start stays inside that file.
+- Its end stays there too, unless the sentence reads on into the next file and that file
+  plays directly after. The end then moves with the next file.
+
+`useBookAudio` gives the book's files: the player's queue while the book is loaded, else
+the item's `files`. The queue comes first because the narration's place and a tapped
+sentence's seek count from its file starts. The map's files and the book's are matched by
+book-relative path, in one Unicode spelling (`pathKey`).
+
+The map is used unchanged when any of these holds:
+
+- the book has one file, or its files aren't known;
+- a file before the book's last has an unknown length, or any file in the map has none;
+- the map and the book differ in the number of files or in their paths;
+- every file starts within 0.05 s (`MIN_SHIFT_S`) of its start in the map.
+
+Each map object keeps its last moved copy, so asking again with the same files returns
+the same object. `useBookReadalong` returns the times already moved. Any other code that
+reads a map's times must call `mapOnAudio` first.
+
 ### A reading place in the narration (`timeAtCfi`)
 
 The book page's [Listen from where you read](book-page.md#listen-from-where-you-read)
@@ -835,7 +864,7 @@ checked field by field both ways:
 
 | Direction | Message | Meaning |
 |---|---|---|
-| host -> reader | `readalong {map}` | the map's sections and spans (`{sections: [{href, spans: [{cfi, start, end}]}]}`, times in whole-book seconds), or `null`: none, stop following. A document that never had a map is sent nothing |
+| host -> reader | `readalong {map}` | the map's sections and spans (`{sections: [{href, spans: [{cfi, start, end}]}]}`, times in whole-book seconds, already moved onto the [book's own files](#the-maps-times-maponaudio)), or `null`: none, stop following. A document that never had a map is sent nothing |
 | host -> reader (app) | `readalong {length, chunks}` then `readalongChunk {seq, data}` | a map over 256 KB of JSON, as pieces of its text (`readalongMessages`, never cutting a surrogate pair); the reader's `createTextAssembly` refuses any wrong piece, and a wrong map is `none` |
 | host -> reader | `position {t, rate, playing}` | the narration's whole-book place, speed and whether it plays: once a second (`POSITION_MS`) while a map is in, and at once on a play, pause, seek or speed change |
 | host -> reader | `follow` | turn to the sentence being read and keep following (Back to narration, Follow narration) |

@@ -2558,7 +2558,9 @@ A Bridge's `readalong.align` job ([seam 16](#16-the-bridge)) writes the book's
 - Sentence spans as EPUB CFIs that match foliate's `epubcfi.js` (UTF-16 offsets),
   with whole-book `start` and `end` seconds.
 - The ebook's sha256.
-- The audio files it was made from, book-relative.
+- The audio files it was made from, book-relative, with their lengths. The times count on
+  those lengths, so the player
+  [moves them onto the book's own files](../frontend/reader.md#the-maps-times-maponaudio).
 
 The server:
 
