@@ -1860,9 +1860,10 @@ Its end is the downloaded part's, so:
   known, so the book is never finished. Only a span that ended in the book's last
   file (streamed, so its end is the book's) finishes it.
 
-**A partial queue's length.** Its own audio is the downloaded part's. With a whole file
-missing, that is usually further from the indexed book's length than the server allows,
-so it refused every listen over it (`duration_mismatch`). Each partial queue carries
+**A partial queue's length.** Its own length is the downloaded part's. With a whole file
+missing, that length is usually further from the indexed book's than
+[the server allows](../server/api/reference.md#how-a-batch-is-applied), and the server
+would refuse the listens over it (`duration_mismatch`). So each partial queue carries
 the book's length on its server instead (`queue.partial.bookDuration`):
 
 - `DownloadManifest.bookDuration`, kept beside `endsBefore` from the chapters answer
