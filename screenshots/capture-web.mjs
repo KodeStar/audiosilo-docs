@@ -1360,15 +1360,10 @@ async function captureLocked(theme) {
     const page = await ctx.newPage();
     await openFirstBook(page);
     await playThenPause(page);
-    const lock = tid(page, 'player-seek-lock');
-    await lock.click({timeout: 8000});
-    await page.waitForFunction(
-      (id) => document.querySelector(`[data-testid="${id}"]`)?.getAttribute('aria-pressed') === 'true',
-      'player-seek-lock',
-      {timeout: 8000},
-    );
-    // `force`: a locked button is `aria-disabled`, and Playwright waits for one of those to
-    // be enabled. It takes the click all the same, for its message.
+    await tid(page, 'player-seek-lock').click({timeout: 8000});
+    // Only a locked button has ", locked" in its name. `force`: it is `aria-disabled`, and
+    // Playwright waits for one of those to be enabled. It takes the click all the same, for
+    // its message.
     await firstVisible(page.getByRole('button', {name: /^Forward .*, locked$/})).click({timeout: 8000, force: true});
     await firstVisible(page.getByText('Seek controls locked', {exact: true})).waitFor({timeout: 5000});
     await settleShoot(page, LOCKED_SHOTS[theme], SETTLE_MS);

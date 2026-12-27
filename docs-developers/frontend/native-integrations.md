@@ -387,7 +387,8 @@ queries. The auth header is also scoped to the book's server
 [next or previous track key](playback.md#next-and-previous-track-keys) does), the module
 persists it in the `audiosilo.player` SharedPreferences (`config.autoRewindMaxMs`,
 `config.jumpForwardMs`, `config.jumpBackwardMs`, `config.trackKeysSkip`). The service
-restores it in `onCreate`. So a book the car starts with no JS honours the listener's Settings, as the effects switches do
+restores it in `onCreate`. So a book the car starts with no JS honours the listener's
+Settings, as the effects switches do
 ([Smart speed and Voice boost](audio-effects.md#android-one-processor-chain)).
 
 **Playback resumption.** `onPlaybackResumption` runs on a Bluetooth, headset or car play with an empty player. It
