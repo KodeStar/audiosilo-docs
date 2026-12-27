@@ -169,19 +169,23 @@ If an episode plays another episode's audio, the Bridge can download it again wh
 feed still lists it. The console has no button for this, so you need access to the
 podcast folder.
 
-1. Open `feed.json` in the show's folder and find the episode's title. The `path` in the
+1. On the show's page in the player, choose **Check for new episodes** and wait for it to
+   finish, so the next steps see the feed as it is now. The button shows only if you
+   follow the show.
+2. Open `feed.json` in the show's folder and find the episode's title. The `path` in the
    same entry names its audio file. Don't go by the date in the file name, which can be
    an older episode's.
-2. Check `removed_at` in the same entry. If it holds a date, the feed no longer lists the
+3. Check `removed_at` in the same entry. If it holds a date, the feed no longer lists the
    episode, so stop here and keep the file.
-3. Delete that audio file, and nothing else.
-4. If you downloaded the episode to your own device, remove that download. Otherwise the
+4. Delete that audio file, and nothing else.
+5. If you downloaded the episode to your own device, remove that download. Otherwise the
    player plays your old copy and the Bridge downloads nothing.
-5. Play the episode. The Bridge downloads it again, which can take a minute or two. If the
+6. Play the episode. The Bridge downloads it again, which can take a minute or two. If the
    player stops with an error meanwhile, wait and press **Retry**.
 
-Everyone keeps their place, which may be a different spot in the new audio. A copy on
-someone else's device stays wrong until they remove it and download it again.
+Everyone keeps their place, which may be a different spot in the new audio, and an episode
+marked as finished stays finished. A copy on someone else's device stays wrong until they
+remove it and download it again.
 
 ## Good to know
 
