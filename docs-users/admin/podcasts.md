@@ -163,15 +163,27 @@ Bridge's data folder in your backups.
 The downloaded audio is an ordinary file. Anyone who can read the library folder
 can read it.
 
+## Replace an episode's wrong audio
+
+If an episode plays another episode's audio, the Bridge can download it again while the
+feed still lists it. The console has no button for this, so you need access to the
+podcast folder.
+
+1. Open `feed.json` in the show's folder and find the episode's title. The `path` in the
+   same entry names its audio file. Don't go by the date in the file name, which can be
+   an older episode's.
+2. Delete that audio file, and nothing else.
+3. Play the episode. The Bridge downloads it again.
+
+Everyone keeps their place, which may be a different spot in the new audio. A copy on
+someone's own device stays wrong until they remove it and download it again.
+
 ## Good to know
 
 - Podcasts stay out of book search, author and series lists, and the console's
   book tools.
 - An episode removed from the publisher's feed isn't downloaded again, but a saved
   copy still plays.
-- If an episode plays another episode's audio and its feed still lists it, delete its
-  audio file from the show's folder. The Bridge downloads it again the next time
-  someone plays it.
 - After a failed download, the episode isn't tried again for a while (30 minutes at
   first).
 - The Bridge finds an episode's chapters when it downloads the episode
