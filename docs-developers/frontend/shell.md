@@ -369,6 +369,11 @@ The root layout mounts `ShellToastHost` (`shell-toast-host.tsx`), the app's one
 - at any width, the sleep timer's floating grace card while it shows (the
   `grace` piece, which sits above the rest, so toasts lift over it).
 
+Over the full player on a phone with large text (`useLargeText()`), toasts sit below
+the player's header instead (`toastTopOffset()`), because at the bottom they covered
+the play button. While one of the player's sheets is open, they stay at the bottom,
+clear of the sheet's title row and **Close**.
+
 ### Measuring the bottom chrome
 
 Each piece of bottom chrome (`bar`, `mini`, `accessory`, `dock`, `grace`)
@@ -390,9 +395,3 @@ bar. Each stack publishes only once it has measured.
 fallback before the first layout. With no bottom chrome (tablet or desktop with
 nothing loaded), or over a root modal such as the full player, toasts sit just
 above the home indicator.
-
-Over the full player on a phone with large text (`useLargeText()`), toasts sit below
-the player's header instead, because at the bottom they covered the play button. The
-pure `toastTopOffset()` works out that place from the header's bottom edge, which
-`PlayerView` publishes as `playerHeader`. While one of the player's sheets is open,
-toasts stay at the bottom, clear of the sheet's title row and **Close**.
