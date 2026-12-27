@@ -11,6 +11,8 @@ Everything else works with the server alone.
 
 - [Play a book](listening/playback.md): start, pause and skip from any screen, and pick up where you left off on any device.
 - [The full player](listening/full-player.md): chapters, time left, speed, Voice boost, and Smart speed on Android.
+- [Lock the seek controls](listening/full-player.md#lock-the-seek-controls): a padlock that stops an accidental tap from moving your place.
+- [Headphone buttons](listening/playback.md#headphone-next-and-previous): next and previous skip, or change chapter if you prefer.
 - [Listen offline](listening/offline-downloads.md): download books and podcast episodes to your phone, tablet or browser.
 - [Sleep timer](listening/sleep-timer.md): stop after some minutes or chapters, and shake to keep going.
 - [Bookmarks and notes](listening/bookmarks-and-notes.md): mark a moment with one tap and add a note.

@@ -2000,10 +2000,14 @@ change that genuinely can't be migrated.
 
 Playback tunables persist as one JSON blob (`audiosilo.settings`), with these
 defaults: `skipForward` (30), `skipBackward` (15), `defaultRate` (1),
-`autoRewindMax` (5 s), `virtualChapterInterval` (30 min), and the audio effects
-`smartSpeed` and `voiceBoost` (off; see
+`autoRewindMax` (5 s), `virtualChapterInterval` (30 min), `headphoneKeys` (`skip`; see
+[Next and previous track keys](playback.md#next-and-previous-track-keys)), and the audio
+effects `smartSpeed` and `voiceBoost` (off; see
 [Smart speed and Voice boost](audio-effects.md#the-settings-and-the-ui)). The
 playback layer subscribes and re-`configure`s the engine whenever these change.
+
+`seekLocked` (off) is the player's padlock, kept in the same document with no row in
+Settings ([The seek lock](player-ui.md#the-seek-lock)).
 
 The same document holds the end-of-book and download behaviour, and the auto
 sleep timer's settings:

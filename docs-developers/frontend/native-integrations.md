@@ -383,10 +383,12 @@ queries. The auth header is also scoped to the book's server
 ([Playback](playback.md#android-media3--exoplayer)).
 
 **Settings without JS.** Whenever the module's `setConfig` changes `PlayerConfig`
-(auto-rewind and the skip lengths), the module persists it in the `audiosilo.player`
-SharedPreferences (`config.autoRewindMaxMs`, `config.jumpForwardMs`,
-`config.jumpBackwardMs`). The service restores it in `onCreate`. So a book the car starts
-with no JS honours the listener's Settings, as the effects switches do
+(auto-rewind, the skip lengths and what a
+[next or previous track key](playback.md#next-and-previous-track-keys) does), the module
+persists it in the `audiosilo.player` SharedPreferences (`config.autoRewindMaxMs`,
+`config.jumpForwardMs`, `config.jumpBackwardMs`, `config.trackKeysSkip`). The service
+restores it in `onCreate`. So a book the car starts with no JS honours the listener's
+Settings, as the effects switches do
 ([Smart speed and Voice boost](audio-effects.md#android-one-processor-chain)).
 
 **Playback resumption.** `onPlaybackResumption` runs on a Bluetooth, headset or car play with an empty player. It

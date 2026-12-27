@@ -60,8 +60,9 @@ live in shared JS, so all three platforms behave identically.
   - Callers pass a value that is already clamped. `usePlayer.setOutputVolume` is
     the only route in, and it clamps once.
 - `configure(config)` takes runtime tunables from the settings store: the
-  auto-rewind window, the lock-screen skip intervals, and the `smartSpeed` and
-  `voiceBoost` switches ([Smart speed and Voice boost](audio-effects.md)).
+  auto-rewind window, the lock-screen skip intervals, `headphoneKeys`
+  ([Next and previous track keys](#next-and-previous-track-keys)), and the `smartSpeed`
+  and `voiceBoost` switches ([Smart speed and Voice boost](audio-effects.md)).
 - Optional native hooks, none of which the web has:
   - `onRemoteMove(handler)` reports the file index and seconds into that file
     for a move made outside the JS API, before the listeners hear the destination
@@ -123,6 +124,10 @@ since there is no native queue. Key points:
   - The skip controls use the configured jump intervals. Their seeks go through
     `onRemoteSeek` and `seekInTrack`, which lower the resume floor and save the
     chosen place.
+  - `nexttrack` and `previoustrack` go through `onTrackKey` to the store, which
+    skips or steps by chapter
+    ([Next and previous track keys](#next-and-previous-track-keys)). Because both are
+    registered, a browser may draw next and previous in its own media controls.
 - **A browser autoplay refusal is a pause, not an error.** `play()` without a user
   gesture, such as a cold `/player` deep link, rejects with `NotAllowedError`. The
   engine settles its snapshot on `paused` and rethrows the error as
@@ -257,7 +262,8 @@ gapless multi-file playback, pitch-corrected speed, the audio effects and the ca
 A JS reload does not reload native code, so a change needs a **native rebuild**
 (`npx expo run:ios` or `run:android`). Only its pure parts (`TimelineMap`, the
 effects processors, `VoiceBoostDSP`, `ChapterClips`, `CarArtworkPath`, `AuthScope`,
-`TransportReports`) have checks that need neither a device nor the Simulator
+`TransportReports`, `SkipPlace`, and `TrackKeys` on each platform) have checks that
+need neither a device nor the Simulator
 ([Native checks](testing.md#native-checks)). Its
 TypeScript surface is `modules/audiosilo-player/src/AudiosiloPlayer.types.ts` and
 `AudiosiloPlayerModule.ts`.
@@ -284,6 +290,7 @@ older binary, and JS detects it.
 | Function | `consumePendingBookmarks()` | Android: bookmarks pressed while no JS ran, oldest first, cleared by the read. iOS: `[]` |
 | Argument | `load(..., chapters, book)` | The `BookRef`. iOS keeps it to name the loaded book for CarPlay; Android stores it in each item's extras |
 | Config | `setConfig({ smartSpeed, voiceBoost })` | The effects switches |
+| Config | `setConfig({ headphoneKeys })` | `'skip'` (the default) or `'chapter'` ([Next and previous track keys](#next-and-previous-track-keys)). An older binary ignores it and steps by chapter |
 
 Car and widget code is in [Native integrations](native-integrations.md); the effects
 are in [Smart speed and Voice boost](audio-effects.md).
@@ -373,28 +380,33 @@ pause, rate change, rebuild or file advance. The commands work in chapters:
 
 - `changePlaybackPositionCommand`'s time is chapter-relative. The engine maps it
   into the shown clip and clamps it inside the clip.
-- `nextTrackCommand` goes to the next clip, across files through
-  `skip(to:position:)`. At the last clip it does nothing.
-- `previousTrackCommand` restarts the clip when more than 3 s in
+- `nextTrackCommand` and `previousTrackCommand` skip or step by chapter
+  ([Next and previous track keys](#next-and-previous-track-keys)). A step forward goes
+  to the next clip, across files through `skip(to:position:)`. At the last clip it
+  does nothing. A step back restarts the clip when more than 3 s in
   (`ChapterClips.restartThreshold`, Media3's `seekToPrevious` rule), else goes to
   the previous one.
 
-With 0 or 1 clips, Now Playing shows whole-file info, and next and previous go to
-the next or previous file. iOS chooses whether the lock screen draws the skip
+With 0 or 1 clips, Now Playing shows whole-file info, and a step goes to the next or
+previous file. iOS chooses whether the lock screen draws the skip
 buttons or the track buttons. Headsets and CarPlay send the track commands.
 
 **Remote moves.** The lock-screen commands and CarPlay chapter list use two paths.
+A skip first works out its file and position
+([Native skips cross chapters and files](#native-skips)), then takes one of them.
 
-- **Seek in a ready item.** While the seek is pending, `remoteMovePending` holds
-  back periodic progress and file-change reports. On completion, the engine
+- **Seek in a ready item.** `seekOut` holds the target of the seek still landing. While
+  that is a remote one (`remoteSeekTarget`), it holds back periodic progress and
+  file-change reports, and `currentPosition()` reads the target. Now Playing, a car
+  bookmark and a chapter step made meanwhile therefore use it. On completion, the engine
   reads the actual current item, since a seek past the end can land in the next
   file. For a completed remote seek, `publishPlace` sends `onRemoteMove`, then
   `onTrackChange` if the file changed, then `onProgress`. The generation check
   discards completions from superseded seeks.
-- **Queue rebuild.** A move to another file (a chapter there, or the next or
-  previous file without chapters) rebuilds the queue, and so does a remote seek
-  while the item is still loading or its start seek is pending. Such a remote seek
-  stays in its file, last file or not: at most the item's length when that is known,
+- **Queue rebuild.** A move to another file (a chapter or a skip that lands there, or
+  the next or previous file without chapters) rebuilds the queue, and so does a remote
+  seek while the item is still loading or its start seek is pending. A seek within the
+  file stays in it, last file or not: at most the item's length when that is known,
   never before its start (`TransportReports.remoteSkipTarget`). As soon as the
   engine installs the item, it sends `onRemoteMove` with the chosen file and
   position, then `onTrackChange` and `onProgress`. Only this first report is a
@@ -513,9 +525,8 @@ Media3 can hold both books' extractors in memory while loading the new items.
     legacy `ACTION_REWIND` and `ACTION_FAST_FORWARD`, which the modern Android media
     UI silently ignores (`dumpsys media_session` showed `custom actions=[]` and no
     buttons).
-  - They seek by the listener's skip lengths (`PlayerConfig`), within the current
-    item: `AudiobookPlayer.seekForward` stops at the item's length when that is known,
-    `seekBack` at its start.
+  - They seek by the listener's skip lengths (`PlayerConfig`), across chapters and files
+    ([Native skips cross chapters and files](#native-skips)).
   - Each wears the nearest of Media3's **predefined** `CommandButton` icons
     (`ICON_SKIP_BACK_5/10/15/30` and `ICON_SKIP_FORWARD_*`, available since Media3
     1.5.0). The app ships no drawable for them, and newer Android has no icon-less
@@ -532,11 +543,12 @@ Media3 can hold both books' extractors in memory while loading the new items.
   behavior applies wherever a command comes from: the lock screen, the
   notification, a headset or the JS bridge.
   - **Auto-rewind on resume** lives in its `play()`, which reads the live Settings
-    value from `PlayerConfig`.
+    value from `PlayerConfig`. It never leaves the current item.
   - `prepare()` resets the pause baseline, so a fresh book never inherits the
     previous one's pause time.
   - **Previous and next are hidden only when there is a single media item**: a
-    chapterless single-file book, where "previous" could only restart the book.
+    chapterless single-file book, where "previous" could only restart the book. A next or
+    previous key still skips there ([below](#next-and-previous-track-keys)).
 - **`SimpleCache` keeps clipped streaming gapless.** Chapter clips of a single-file
   m4b re-open the *same URL* at each boundary. A process-lifetime 64 MB LRU
   `SimpleCache` with a `CacheDataSource` means those re-opens hit bytes already
@@ -586,6 +598,93 @@ bitrate from the **first** frame, so a VBR file can read as a fraction of its le
 iOS measures these files correctly. The store's own guard
 ([An engine that runs off a short file](#an-engine-that-runs-off-a-short-file))
 covers both platforms.
+
+### Next and previous track keys {/* #next-and-previous-track-keys */}
+
+`headphoneKeys` (`src/stores/settings.ts`, **Headphone next / previous** in Settings) says
+what a next or previous track press does:
+
+- `skip`, the default: a skip by the listener's skip lengths.
+- `chapter`: a step to the next or previous chapter, or file in a book without chapters.
+
+`configure` hands the choice to each engine at launch and whenever it changes. A press on
+native is a [remote move](#native-bridge-servicenativets) either way. The player's
+[seek lock](player-ui.md#the-seek-lock) never holds a press.
+
+| Where the press comes from | iOS | Android |
+|---|---|---|
+| Headphones (wired or classic Bluetooth) and a keyboard | the choice | the choice |
+| An LE Audio headset | the choice | the choice, told by the sender's package |
+| A car on plain Bluetooth, its steering wheel included | the choice | the choice |
+| CarPlay or Android Auto | chapter | chapter |
+| The next and previous buttons the system draws | the choice | chapter |
+
+**iOS.** `AudioEngine.trackKey` runs the pure rule `TrackKeys.skip` (`TrackKeys.swift`).
+CarPlay's buttons and its wheel send the same command as headphones, so the engine tells
+CarPlay by the audio route: an output of type `.carAudio` always steps by chapter. A car on
+plain Bluetooth looks like headphones and follows the choice.
+
+**Android** tells a key from a command:
+
+- **A media key** comes to `LibraryCallback.onMediaButtonEvent`. While the choice is `skip` and
+  a book is loaded, `TrackKeys.press` picks out the next and previous keys and
+  `AudiobookPlayer.trackKey` skips on the first press down. The key's repeats and its release are
+  consumed with it. This runs before Media3 sees the key, because Media3 drops a next key when the player has no next item.
+  So a key also skips in the last chapter and in a book of one item. A key from the car's own
+  controller (`isCarController`) is left to Media3, so it steps by chapter.
+- **A transport command** (`seekToNext`, `seekToPrevious`) steps by chapter. The app, Android
+  Auto and the buttons System UI draws send these.
+- **The drawn buttons below Android 13** send keys. Media3 builds those intents with the
+  session's URI in `intent.data`, which a headset's key does not have, so they still step by
+  chapter.
+- **A double tap on a headset's play/pause key** becomes a next command inside Media3, from the
+  same controller as System UI's buttons. `playPauseKeyInProgress` marks the command as the
+  headset's while that key's message runs, so it follows the choice.
+- **An LE Audio headset** sends transport commands through Android's Bluetooth service.
+  `TrackKeys.fromHeadphones` knows that service by its package (`com.android.bluetooth` or
+  `com.google.android.bluetooth`), and `commandSkips` makes them follow the choice. This comes
+  from reading AOSP and Media3. No LE Audio headset has been tried.
+
+`PlayerConfig` persists the choice as `config.trackKeysSkip`, for a service started without JS
+([Settings without JS](native-integrations.md#a-medialibraryservice)).
+
+**Web.** The Media Session's `nexttrack` and `previoustrack` call `onTrackKey`, an optional
+`PlaybackService` hook that only the web engine has. The store answers with `runTrackKey`
+(`src/playback/track-keys.ts`), which reads the setting at the press and calls the app's own
+`skipSeconds` or `stepSegment`.
+
+Limits:
+
+- **No next item on Android.** In the last chapter or a book of one item, Media3 drops the
+  double tap and an LE Audio headset's next, whatever the choice. In a book of one item it drops
+  an LE Audio headset's previous too, because `AudiobookPlayer.getAvailableCommands` removes
+  both commands there.
+- **The Cast notification** belongs to the Cast framework and ignores the choice.
+- **The watch apps** have controls of their own and never read the setting.
+
+### Native skips cross chapters and files {/* #native-skips */}
+
+A skip from headphones, the lock screen, the notification or the car never passes through JS.
+The engine works out the place itself: `SkipPlace.of` in `SkipPlace.kt` by queue item (a
+chapter or a file), and `TransportReports.skipPlace` on iOS by file. Both follow one rule:
+
+- **Back** goes on into the item before by whatever is left of the skip, and stops at the
+  book's start.
+- **Forward** goes on into the item after in the same way. From an earlier item it lands inside
+  the last one, or at the last one's start when the skip would reach its end or its length is
+  unknown. Only a skip made in the last item can end the book.
+- **An item of unknown length is never skipped over.** Back stops at the start of the item after
+  it. A press within 1 s of that start (`AT_START_MS`, `atStart`) goes to the start of the item
+  of unknown length. Forward stays in it.
+
+An item's length is the engine's own reading once it has opened the item, else the length from
+the load. The engine makes one seek straight to the place, so JS hears one `onRemoteMove`.
+Quick presses add up, because each one counts from where the last one goes. On iOS that includes
+a seek of the app's own that has not landed yet (`seekOut`).
+
+The app's own skip (`skipPlace` in `book-queue.ts`) crosses files too, with two differences. It
+does not step out of a file's start when the length before is unknown, and a skip from an
+earlier file can reach the book's end.
 
 ## Building the queue: `book-queue.ts`
 

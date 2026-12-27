@@ -430,6 +430,10 @@ own update check, or, when GitHub refused that (60 unauthenticated requests an
 hour), asked again from the script with `GITHUB_TOKEN` when it is set
 (`GITHUB_TOKEN=$(gh auth token)`).
 
+The locked player shots (`web-player/phone-player-locked-{dark,light}.png`) come from one
+fresh phone browser per theme. Each presses the player's padlock, then a locked skip button,
+so the message shows. `LOCKED_SHOTS` in `capture-web.mjs` names them.
+
 The read-along shots (`web-player/player-text.png`,
 `web-player/reader-readalong.png`, `web-player/phone-player-text-chip.png`,
 `web-player/phone-player-text.png`, Bridge Phase 3c-2) need a book the server serves a `ready` read-along map for. No Bridge runs:

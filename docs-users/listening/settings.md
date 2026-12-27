@@ -20,6 +20,7 @@ Settings are **kept per device**, so your phone and your computer can differ. On
 | **Default speed** | Starting speed for new books. Each book then remembers its own | 0.5x-2x |
 | **Auto-rewind on resume** | How far playback backs up after a pause | Off-30 s (default 5 s) |
 | **Chapter length (unchaptered)** | Chapter size for long books with no chapters | 5-60 min (default 30 min) |
+| **Headphone next / previous** | What [next and previous on your headphones](playback.md#headphone-next-and-previous) do. **Skip** uses the skip lengths above. **Chapter** changes chapter | Skip or Chapter (default Skip) |
 | **Smart speed** | Shortens silences ([where it works](full-player.md#smart-speed-and-voice-boost)) | Off by default |
 | **Voice boost** | Evens out quiet and loud voices | Off by default |
 

@@ -20,7 +20,9 @@ In the **web player** you can control playback from the keyboard, on any page. P
 | **Esc** | Close whatever is on top |
 | **?** | Show this list |
 
-You can change the skip lengths in [Settings](settings.md#playback).
+You can change the skip lengths in [Settings](settings.md#playback). The shortcuts still work while the [seek controls are locked](full-player.md#lock-the-seek-controls).
+
+A keyboard's own next and previous track keys skip too, or change chapter if you [choose that](playback.md#headphone-next-and-previous).
 
 ## In the ebook reader
 
