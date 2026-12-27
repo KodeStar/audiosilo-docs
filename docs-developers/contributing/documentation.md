@@ -184,6 +184,9 @@ Rules that keep this maintainable:
    seeded state, then re-run; otherwise the next regeneration loses your edit.
 3. **UI changed? Re-run `screenshots/run.sh`** and commit the refreshed images
    alongside the docs change.
+4. **One shot, one theme, as a rule.** For a shot taken in both, embed the pair one
+   after the other and end the URLs with `#gh-dark-mode-only` and
+   `#gh-light-mode-only`. The page then shows the one that fits the site's theme.
 
 ## Adding a page
 
