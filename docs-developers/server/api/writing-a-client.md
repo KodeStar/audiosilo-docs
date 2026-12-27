@@ -219,12 +219,14 @@ To highlight the sentence being read:
 
 1. Fetch the EPUB and the map. The map's `ebook.sha256` must be the SHA-256 of
    the EPUB you hold.
-2. Turn the playing file and its position into whole-book seconds. The map's
-   `audio.files` lists the files in order, with their lengths.
+2. Turn the playing file and its position into whole-book seconds. Use the lengths in
+   the map's `audio.files`, which lists the files in order. The server's own lengths can
+   [differ slightly](../../bridge/readalong.md#on-the-server).
 3. Find the span whose `start` and `end` hold that time.
 4. Resolve the span's `cfi` in the page you show, and highlight it.
 
-To play from a sentence the reader taps, find its span and seek to `start`.
+To play from a sentence the reader taps, find its span. Turn its `start` back into a
+file and a position with the same lengths, and seek there.
 
 Each `cfi` is a **range** CFI (`epubcfi(/6/4!/4/2,/1:0,/1:118)`), with a start and
 an end. Your EPUB library has to resolve a range, not only a point. Two JavaScript

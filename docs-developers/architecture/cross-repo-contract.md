@@ -2576,7 +2576,9 @@ The server:
   keeps. A scan that runs during the copy records no ebook, so `readalong` can still be gone
   until the next scan.
 
-The player shows its Text panel only for a `ready` map of a book it can read.
+The player shows its Text panel only for a `ready` map of a book it can read. It moves the
+map's times from the lengths in `audio.files` onto the book's own files
+([The map](../frontend/reader.md#the-map)).
 
 ## 19. Listening sync (Sync v2)
 

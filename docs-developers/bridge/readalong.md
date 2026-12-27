@@ -523,7 +523,8 @@ whose [clip repair](generating.md#the-result) ended early.
 - `audio.files` are the book's audio files **relative to the book**, in the
   server's order, with the server's lengths. For a folder book they are inside its
   folder, and for a single-file book it is its name. A moved book keeps a fresh
-  map.
+  map. The player uses the lengths to
+  [move the times onto the book's own files](../frontend/reader.md#the-map).
 - `generator.asr` names the model from the [first-pass segment records](workers.md#what-decoded-each-segment),
   or `mixed` when their models differ. The Bridge uses the configured model if
   the records supply none. The `aligner` is `whisper-words/1`.
@@ -594,7 +595,9 @@ An unchanged MP3 can get a slightly different length when the server reads it ag
 with another FFmpeg release, because releases differ on whether the encoder's padding
 counts ([MP3 lengths](../server/scanner.md#mp3-lengths)). The total has a limit because
 the map's times are whole-book seconds, so each file's difference moves every sentence
-after it. The limit grows with the number of files because each file has its own
+after it. The player corrects this
+([The map](../frontend/reader.md#the-map)), but a client that uses the times as they are
+doesn't. The limit grows with the number of files because each file has its own
 padding, at most about 0.12 s at sample rates of 22.05 kHz and above.
 
 **Serving.**
