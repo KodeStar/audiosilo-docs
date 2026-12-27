@@ -425,7 +425,7 @@ bodies, URLs, headers or probe stderr. Besides the guard codes, the failures are
 - `enclosure_missing`: the Bridge has no address to download the episode from. The
   feed item has no usable enclosure, a private feed no longer lists the episode, or
   the episode left a public feed and
-  [another one has its address now](#which-address-an-episode-downloads-from). In that
+  [another one took its address](#which-address-an-episode-downloads-from). In that
   last case, a complete download kept from an earlier attempt still publishes, since it
   needs no request;
 - `identity_changed`, for one of these reasons:
@@ -1458,18 +1458,22 @@ names.
 
 ### Which address an episode downloads from
 
-An episode with a GUID in a public feed downloads from the address in `feed.json`. Without
-a GUID, that address may serve the next episode already. So the Bridge reads the feed again
-before every GET, retries included (`itemNow`, `askFeed`). It downloads from the item that
-the next poll would save as this episode. A private feed is always read again
+An episode with a GUID in a public feed downloads from the address in `feed.json`. If the
+episode left the feed and a listed episode has exactly that URL, the job fails with
+`enclosure_missing` instead (`servesAnother`).
+
+Without a GUID, that address may serve the next episode already. So the Bridge reads the
+feed again before every GET, retries included (`itemNow`, `askFeed`). It downloads from the
+item that the next poll would save as this episode. A private feed is always read again
 ([Fetching a private episode](#private-urls-and-recovery)).
 
 For an episode without a GUID in a public feed:
 
 - The show's downloads share one reading, or its failure, for 2 minutes. A poll or a follow
   that saves the show ends this early.
-- An episode the feed no longer lists keeps its saved address, unless another episode has
-  that address now (`enclosure_missing`).
+- An episode the feed no longer lists keeps its saved address, unless a later episode has
+  had that address since. The job then fails with `enclosure_missing`, even if the later
+  episode has moved or left the feed too (`podcast.AddressReused`).
 - The feed just read may be an older copy than the saved one. If it has the episode at an
   address that `feed.json` gives to another episode, and that one isn't clearly older, the
   job fails with `identity_changed` (`podcast.MovedBack`).
