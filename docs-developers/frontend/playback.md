@@ -959,6 +959,58 @@ after the chapters and files query has settled**, because the player screen wait
 for `useChapters`. Starting early made multi-file books stream the folder path and
 lose chapter info.
 
+### The last press wins (`latest-press.ts`) {/* #last-press-wins */}
+
+A start reads the book's item, chapters and saved place before it loads anything.
+Meanwhile the listener can press something else, in the app, in the car, on a headset or
+on the lock screen. So `startBookInPlace`, the player route and `playBook` note when the
+start was pressed (`startPressed`), and check after their reads what was pressed since:
+
+- **A play of the loaded book, or another start** (`overtaken`): the start ends. It loads
+  nothing, moves no place and shows no error.
+- **A pause** (`pausedAfter`): the start's book loads paused. An episode its server still
+  has to fetch isn't fetched.
+
+**What counts.** Only what the listener asked for:
+
+- A play of the loaded book counts even when it already plays, such as a chapter row's
+  Play.
+- The sleep timer running out counts as a pause. So does another app taking Android's
+  audio for good, which looks the same as a headset's pause.
+- Android's audio focus coming back, the sleep timer resuming the book and a Cast session
+  taking the book over don't count.
+- iOS and a Cast receiver report that they play or stopped, not who asked. Either counts
+  when the store didn't ask for it. The exception is a play after a pause the engine
+  reported since the start, because it can be a call ending.
+
+**Adding a caller:**
+
+- If it reads something before it calls `startBookInPlace`, take the press first and pass
+  it as `StartHow.press`. A start that was overtaken resolves `false`, so ask `overtaken`
+  before you report a failure.
+- If the player starts the book by itself, pass `noPress()`. That start ends no other, and
+  a press after it ends it. The next book after an end and a move to
+  [another address](connect-and-addresses.md#the-runner-srcapiaddress-runnerts) also stand
+  back while a start made through `startBookInPlace` is on its way (`startUnderWay`).
+- `toggle` and `retry` count as a play only without `askedAt`. If you pass it for a
+  listener's press, call `playPressed` yourself.
+
+**Changing `playBook`:**
+
+- Another start's own reads can still fail, so inside `playBook` it wins only once it gets
+  there too (`playerTakenAfter`).
+- `playBook` clears the loaded book's state before its reads end, and a play of that book
+  restores it (`leaveLoaded`, `takeBackLoaded`). Anything new that a start clears belongs
+  in that copy (`LeftBook`) too.
+
+**Known limits** ([frontend#723](https://github.com/KodeStar/audiosilo-frontend/issues/723)):
+
+- On Android, the service itself answers a tap in the car on the book that is already
+  playing. The app never sees that press, so a start made in the app still wins. A start the
+  car asked for ends ([`superseded`](native-integrations.md#what-the-controller-answers)).
+- On iOS, a call that paused the book before the start, and ends while the start is still
+  reading, reads as a play. The start ends.
+
 ### The stall-to-error watchdog {/* #the-stall--error-watchdog */}
 
 This is the part of the store that has broken most often. Its design rules, in
@@ -1043,10 +1095,11 @@ In the diagram, `connecting` is the store's `startingPlayback` window. The snaps
 the UI sees during it is `loading`.
 
 **A press while a start loads.** From its play attempt until it plays, the load of a
-`playBook` start is on its way (`startOnItsWay`). The engine still holds the book that
-load replaces, and a Cast receiver plays it until the queue lands. A pause sent to the
-engine then would be played over once the load lands, so `toggle` hands the press to
-that start (`pressDuringStart`):
+`playBook` start is on its way (`startOnItsWay`). For a press before that, see [The last
+press wins](#last-press-wins). The engine still holds the book that load replaces, and a
+Cast receiver plays it until the queue lands. A pause sent to the engine then would be
+played over once the load lands, so `toggle` hands the press to that start
+(`pressDuringStart`):
 
 - A press turns the start's play off. `showStartPaused` shows the book paused at once
   and sets `pausedAt`, so a play after a long pause is a

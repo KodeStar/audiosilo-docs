@@ -199,6 +199,11 @@ its pieces are in `player-parts.tsx` and its rules in `player-view-model.ts`. Th
 player is a root modal, but a desktop browser can be any size, so it lays itself out
 by its **measured** width (`playerLayout`).
 
+When the route's own start ends without its book, for example because
+[another press](playback.md#last-press-wins) won, the route waits until no other start is on
+its way (`startsSettled`). If nothing is loaded then, it says "Couldn't start this book. Try
+again." with Retry and Close.
+
 **Everywhere**, from the top:
 
 - `CoverWash` from the item's `cover_color`. Without one, `playerWash` uses a
@@ -670,7 +675,9 @@ It shows the furthest recap the saved place is past.
 reconciliation. So it first waits for a span a kill left open to reach the mirror
 (`spanRecovered`, [2 s at most](playback.md#what-a-kill-leaves-behind)), then runs
 `loadInitialProgress` (server, mirror, offline queue) against Home's row, and calls
-`startBookInPlace` with that place's speed. The card is dark in both themes through
+`startBookInPlace` with that place's speed. If
+[a later press](playback.md#last-press-wins) ended that start, nothing opens and the card
+stays. The card is dark in both themes through
 `ScopedThemeColors`.
 
 ## The player controls
