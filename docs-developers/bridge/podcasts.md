@@ -1470,7 +1470,8 @@ item that the next poll would save as this episode. A private feed is always rea
 For an episode without a GUID in a public feed:
 
 - The show's downloads share one reading, or its failure, for 2 minutes. A poll or a follow
-  that saves the show ends this early.
+  that saves the show ends this early. After a download that failed, the episode's next GET
+  needs a reading made since, in the same job or the next.
 - An episode the feed no longer lists keeps its saved address, unless a later episode has
   had that address since. The job then fails with `enclosure_missing`, even if the later
   episode has moved or left the feed too (`podcast.AddressReused`).
@@ -1622,8 +1623,9 @@ The Bridge seals the URL **before** recording its local claim, under
 The Bridge's database and page responses never persist or expose the raw secret.
 
 **Fetching a private episode.** The fetch resolves the saved vault feed with an
-unconditional feed GET, once per job, under the [limits for a feed](#http-guard). It never
-goes by the list position.
+unconditional feed GET, once per job, under the [limits for a feed](#http-guard). An episode
+without a GUID reads it again before every later GET of the job. It never goes by the list
+position.
 
 - **With a GUID**, it matches the episode's id or GUID, then a unique title and date.
   Ambiguity is `enclosure_missing`.
@@ -1631,7 +1633,7 @@ goes by the list position.
   item that a poll of this feed would save as it (`podcast.ItemOf`), or `enclosure_missing`
   when there is none.
 
-This read does not save the feed or count as a poll. The enclosure URL stays
+These reads do not save the feed or count as a poll. The enclosure URL stays
 in memory for the job's GET attempts, and never enters the checkpoint or the
 validator record in plaintext.
 
