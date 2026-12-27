@@ -1011,7 +1011,10 @@ A failed podcast job's result carries a `code` that says whose failure it was:
 - **the Bridge's own**: `write_failed` for a local fault (the show path, an
   unreadable `feed.json`, bad params, its own partial download), and
   `bridge_lost` for its own deadline or stop outside the fetch, or the server out
-  of reach at a lease check mid-job.
+  of reach at a lease check mid-job. A `podcast.poll` also fails as `bridge_lost`
+  when a follow saved the show, or changed its feed address, while the poll was
+  fetching the feed ([Locks](podcasts.md#locks)). The next poll checks the feed
+  again.
 
 The server reads a failed job with no code as `bridge_lost` (a lease that ran out
 on every attempt). Its scheduler's polls carry `"scheduled": true` in their
