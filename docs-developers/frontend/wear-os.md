@@ -87,15 +87,11 @@ tick the place changes in memory only.
 
 **Waits for the disk** (fe#459):
 
-- Before each chunk it sends, the outbox waits for the first try of both listening writers,
-  the one for `outbox.json` and the one for `sent-places.json`. Once both have landed, the next
-  chunk waits only if something was recorded since (`Outbox.protect`).
-- A play that takes a finished server row waits for the `removed` marker to be on disk before it
-  acknowledges the row. It waits off the main thread (`Outbox.forgetPlaceOffMain`) and goes no
-  further if another play, a sign-out or a removal has ended it meanwhile.
-- A change to the signed-in account, such as fresh addresses, is written to `account.json` off the
-  main thread (`AppModel.keep`). `TokenStore.keepAccount` writes it only over the same sign-in's
-  account, so it never brings back an account that left.
+- Before each chunk it sends, the outbox waits for one try at writing `outbox.json` and
+  `sent-places.json`, unless nothing was recorded since both last landed (`Outbox.protect`). A
+  failed try doesn't hold the send back.
+- A play that takes a finished server row waits for one try at writing the `removed` marker before
+  it acknowledges the row. It waits off the main thread (`Outbox.forgetPlaceOffMain`).
 
 **After a kill**, `SpanRecorder.recover(carry)` hands the span a kill left to
 `PlaceStore.recover` before it leaves its file. That takes the span's newest end: its own event's
@@ -231,16 +227,16 @@ when it starts.
 
 **A full or failing disk** (`WorkRequests` in `WorkStorage.kt`). WorkManager keeps its work in a
 database of its own. A request that finds no free space, or that fails on the storage, is tried
-again after 30 s. Meanwhile (fe#459):
+again after 30 s (fe#459). Meanwhile:
 
 - It holds back only its own kind: all the books' work, `sync` or `sync-periodic`.
-- A cancellation goes ahead of the enqueues that wait. Once WorkManager runs, it goes on a full
-  disk too.
-- At most one enqueue each of `sync` and `sync-periodic` waits, and a new one takes the place of
-  the one waiting.
-- When WorkManager refuses a sync request for any other reason, `AppModel.askSyncAgain` checks
-  30 s later what still needs a run and asks again. If the ask it lets go of was to replace a failed
-  chain, the next one replaces it (`ExpediteGate.unscheduled`).
+- A cancellation goes ahead of the enqueues that wait. Once WorkManager runs, a cancellation goes
+  through on a full disk too.
+- A new enqueue of `sync` or `sync-periodic` takes the place of the one waiting.
+
+When WorkManager refuses a sync request for any other reason, or fails on the storage outside a
+request, `AppModel.askSyncAgain` asks again 30 s later for what still needs a run. An ask that was
+to replace a failed chain leaves that to the next one (`ExpediteGate.unscheduled`).
 
 **Differs from the Apple Watch:** the worker builds the body when it runs, so each attempt sends
 a fresh `sent_at` and needs no `clock_offset`. The worker runs the `server_id` probe itself, so
@@ -249,8 +245,8 @@ attempt (`NoServer`) and the next run picks again. It never gates on a connectiv
 `NetworkCallback` only triggers a try.
 
 Sign-out, and a replacing account, are blocked while events wait unless the listener discards
-them. Sign-out stops the player first, then sends what waits and goes on once it has gone. An event
-that lands as that wait ends is sent and waited for on the same tap (`AccountRules.awaitSignOut`).
+them. Sign-out stops the player first, then sends the events that wait and goes on once none is
+left (`AccountRules.awaitSignOut`). What it removes is under [Sign-in](#sign-in).
 
 ## Playback
 
@@ -306,6 +302,10 @@ so a first play while offline dates this watch's own cut by it, as the Apple Wat
 exchange is `Settings.Global.DEVICE_NAME`, else `Build.MODEL`, so the User Guide does not promise
 the watch's own name.
 
+A change to the signed-in account, such as fresh addresses, is written to `account.json` off the
+main thread (`AppModel.keep`), and only over the same sign-in's account
+(`TokenStore.keepAccount`), so it never brings back an account that left.
+
 **A file that can't be read yet.** `JsonFile.load` tells a missing file, a value, an unreadable one
 and a corrupt one apart, with the Apple Watch's vectors. A file whose read fails is missing only
 when it is surely gone, so one in a folder that can't be searched is unreadable. The download
@@ -328,12 +328,12 @@ the first-unlock rules has no twin here. What is Wear's own:
   it again.
 - Removing a book queued meanwhile takes only its record and its own folder. The item and place
   under its ref may belong to the copy the index names, so they stay (`removeDownload`).
-- Book folders no record names are dropped once a launch, off the main thread
-  (`DownloadIndex.dropOrphans`). A launch that waited for its storage drops them after the wait.
-  They stay while the index is unread, and while a corrupt index set aside is still there.
+- Book folders no record names are dropped once a launch, off the main thread and after any wait
+  for the storage (`DownloadIndex.dropOrphans`). They stay while the index is unread, and while a
+  corrupt index set aside is still there.
 - An index the sign-out could not delete is deleted again on the durable writer, ahead of a new
-  sign-in's token. The account's book folders [don't wait for it](#sign-in). Removing the last
-  record counts as saved only once the file is deleted or surely gone.
+  sign-in's token. Removing the last record counts as saved only once the file is deleted or surely
+  gone.
 
 **Unreadable is not missing.** The session, the account, places, acks, sync state,
 `sent-places.json` and Continue listening's rows tell a file that won't read from one that isn't
@@ -406,15 +406,10 @@ anything else. Once the file is empty the sign-out stands, even if syncing it fa
 (`TokenStore.beginSignOut`), because the token is gone. The empty file stays until the
 account's other files are removed, so a launch that finds it finishes the sign-out.
 
-The account's book folders are deleted whether or not `downloads.json` can be removed
-(`removeDownloads`). Otherwise the old account's books could fill the disk and leave no room to
-save a new sign-in. A sign-out on the watch deletes them at once. A launch that finishes an
-interrupted sign-out lists them under the index's lock and deletes them on a worker thread, so
-they don't hold up the first frame. If a kill comes before they are gone, a later launch drops
-them.
-
-A launch with nobody signed in removes listening only where an interrupted sign-out left some
-(`listeningLeft`).
+The account's book folders are deleted even when `downloads.json` can't be removed
+(`removeDownloads`). Otherwise they could fill the disk and leave no room to save a new sign-in.
+A launch that finishes a sign-out deletes them off the main thread, and a later launch drops any
+that a kill leaves.
 
 **Sign-out ends the session on its server, later if need be.** Before a sign-out or an account
 switch (`leaveAccount`) removes the local session, the watch seals a `RevokeRequest` (the

@@ -312,8 +312,9 @@ these hold:
 
 - The row is unfinished, and its version is at least the acknowledged one.
 - Its position is more than 0.01 s (`Resume.REMAP_SLACK`) from the place kept. The
-  server can move a row by less when it puts it on its own file order, and the place
-  kept knows its file.
+  server's file order can account for less, and the place kept knows its file.
+- Its position is no more than 0.01 s from `last_span.to_pos`, when it has a `last_span`. A
+  row further away was moved onto the server's file order and carries no file.
 - The place kept doesn't [follow the row's cut](#a-place-that-follows-the-rows-cut).
 - The row is newer than the place kept.
 
@@ -331,40 +332,33 @@ the request's time on the way. A seek made just before a reload could read as
 older than the cut before it, and so could a skip back made offline before a
 background upload landed.
 
-A row whose `position` is more than `Resume.REMAP_SLACK` from
-`last_span.to_pos` was moved onto the server's file order and carries no file, so
-it never replaces a place kept here. With no place kept, the row is the place to
-start from, as any row is.
+With no place kept, the row is the place to start from, as any row is.
 
 When the watch takes its own unfinished row, that row becomes its place
 (`LocalPlace.taken`), so the place stays even if the next play saves none. The place is
-dated by the span's end when the row has one, else by `updated_at` moved back by the skew,
-and never later than now. Without that limit, a server ahead of a watch that has measured
-no skew yet, or a watch clock set back since, would date the place in the future, and it
-would beat what is heard next.
+dated by the span's end when the row has one, else by `updated_at` moved back by the skew.
+It is never dated later than now, since a place in the future would beat what is heard next.
 
 Both Cores run the shared vectors in `resume-own-row.json` and `own-row-date.json`
 (`watch-core/Tests/WatchCoreTests/Fixtures/`).
 
 #### A place that follows the row's cut
 
-A seek made offline after a cut must stay when the watch's clock is set back in between,
-when the answer to the cut is lost, or when the server sends no `last_span`. The times
-alone can get those cases wrong, so `Resume.plan` first looks at the book's events still
-waiting in the outbox and goes by their order (`followsCut`, fe#459).
+`Resume.plan` first goes by the order of the book's events still waiting in the outbox
+(`followsCut`, fe#459). The times alone can undo a seek made offline after a cut when the
+watch's clock was set back in between, when the answer to the cut was lost, or when the
+server sends no `last_span`.
 
-The place kept follows the row's cut when it is where the book's last heard event still
-waiting ended: less than 1 s away (`Spans.EMPTY_SPAN`), and in the same file when both name
-one. One of these must be true too:
+The place kept follows the row's cut when it is less than 1 s (`Spans.EMPTY_SPAN`) from where
+the book's last heard event still waiting ended, in the same file when both name one, and one
+of these is true:
 
 - That event was made on the row's version or a later one, so the watch already had the
   server's answer to the cut.
-- The cut itself still waits because its answer was lost. The watch finds it by the row's
-  `last_span`.
+- The cut itself, found by the row's `last_span`, still waits because its answer was lost.
 
-In every other case the times decide. An event from before the row proves nothing, since
-the outbox's file can hold old events when a full disk stopped its writes. Neither does a
-place anywhere else, since the writes after it can have failed.
+In every other case the times decide. A full disk can leave old events in the outbox's file or
+an old place in `places.json`, so neither proves the order.
 
 #### The book's end
 
@@ -447,7 +441,7 @@ kill before the first cut in these cases:
 
 Any other span is compared with the record by time, and loses to a `removed` marker.
 
-Four more rules apply at that launch:
+Three more rules apply at that launch:
 
 - **Which record is newest.** The outbox's last cut or finish replaces the one in
   `sent-places.json` when it surely came later (`overtaken`): the record's own event, or
@@ -456,14 +450,10 @@ Four more rules apply at that launch:
   outbox's file back.
 - **A book still marked removed** loses its place in `places.json` too, since a full disk
   can have held that removal back. A marker with no `id` leaves `places.json` as it is.
-- **Which events are the recovered span's.** The watch weighs the queue by its order and the
-  recovered span by time, so it tells the two apart by event id, not by count. Saving the span
-  can bring back an outbox that didn't read at launch, and those events join in front.
-- **A record of the same moment as the place kept** (at most 1 ms later) doesn't replace it
-  (`LocalPlace.newer`). The Apple Watch rounds a cut's time to the millisecond when it
-  writes it, so a cut can read as later than a speed change made right after it. The new
-  speed then survives a kill. Wear OS cuts the fraction off instead, so it needs no such
-  allowance.
+- **A record at most 1 ms (`Resume.SAME_MOMENT`) later than the place kept** doesn't replace it
+  on the Apple Watch (`LocalPlace.newer`), which rounds a cut's time to the millisecond. So a
+  speed chosen right after a cut survives a kill. Wear OS cuts the fraction off and needs no
+  such rule.
 
 A record is dropped once none of its book's heard listening waits in the outbox and
 `places.json` holds what it says (`Outbox.placesSaved`, `PlaceStore.saved`).
@@ -710,10 +700,9 @@ directly, and `SyncUploader.enqueue` moves the encoded body to a file for the ba
 
 **Signing out, or replacing the account,** is blocked while events wait unless the listener
 discards them (`Core/AccountRules.swift`). Both delete the account's downloads, held books,
-places and resume records. `DownloadManager.removeAll` drops the downloads without marking each
-book as removed, since `places.json` and `sent-places.json` go whole right after. A JSON file that
-can't be removed is emptied in place (`JSONFile.write(nil)`). If `sent-places.json` still names
-another account, it counts as none and is written over.
+places and resume records. A JSON file that can't be removed is emptied in place
+(`JSONFile.write(nil)`). A `sent-places.json` that still names another account counts as none and
+is written over.
 A `pair` for the account already signed in is a Send again, which keeps the token when the server
 still takes it ([`pair`](#pair-phone-to-watch)).
 
