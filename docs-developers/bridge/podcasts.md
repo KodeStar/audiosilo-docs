@@ -1480,11 +1480,13 @@ For an episode without a GUID in a public feed:
   job fails with `identity_changed` (`podcast.MovedBack`).
 - A feed that can't be reached (a network error, a timeout, a 429 or a 5xx) fails the job
   with the feed's code.
-- When polls and downloads have had no answer for 12 hours, the Bridge uses the saved
-  address. The 12 hours count from the first failure since the last answer, or since the
+- When polls and downloads have had no answer for 12 hours, the Bridge uses the last known
+  address: the one in the feed's last reading, or the saved one when `feed.json` is newer or
+  nothing was read. If that reading gave the address to another episode, the job fails with
+  `enclosure_missing` as above. The 12 hours count from the first failure since the last answer, or since the
   Bridge started.
 - After a lasting failure, such as a 404, a 410 or an answer that is no feed, the Bridge
-  uses the saved address at once.
+  uses the last known address at once.
 - A complete download kept from an earlier attempt needs no reading.
 
 ### Episode downloads and proven resume
