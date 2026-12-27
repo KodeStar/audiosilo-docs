@@ -259,7 +259,8 @@ times in a row, then shows `ReaderStartError`.
   Made off screen, it may get no running process, and its start timeout would run out.
   Off screen is judged as for
   [redraws](state-and-data.md#off-screen-a-tick-is-not-redrawn), so on Android a reader
-  still seen behind a permission dialog or in split screen reloads at once.
+  still seen in split screen reloads at once. One behind a permission dialog reloads as the
+  dialog closes.
 - The host tells the screen about each new document (`onReopen`; the web host does
   too when its frame reloads). That clears `opened`, so the edges, toolbar and offer
   wait for the next `opened`.
