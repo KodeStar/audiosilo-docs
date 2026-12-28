@@ -592,7 +592,8 @@ Media3 can hold both books' extractors in memory while loading the new items.
   - **A play by another controller at the end of a held queue** (`holdPlayAtEnd`)
     starts nothing and sends `onPlayAtEnd`. Media3 answers a play on an ended player
     with a seek to the start of its last item, then the play, so `AudiobookPlayer`
-    drops both. Without the hold, the last file would start over.
+    drops both. Without the hold, that item would start over: the last chapter, or the
+    last file in a queue without chapters.
   - `prepare()` resets the pause baseline, so a fresh book never inherits the
     previous one's pause time.
   - **Previous and next are hidden only when there is a single media item**: a
@@ -1075,13 +1076,16 @@ check after their reads what was pressed since:
 - A start whose saved place can't be read also takes the loaded book down, and shows its
   own book in error. The store then empties the engine, and ignores its reports until that
   is done (`emptiedFor`).
+- A start whose book is marked finished while it reads (`callOff`) takes the loaded book down
+  too, empties the engine and leaves nothing loaded.
 - A `stop` while a start is still reading unloads the loaded book. The start goes on.
 
 #### Known limits {/* #last-press-known-limits */}
 
-- On iOS, a Pause and then a Play on the lock screen while a start is still reading look
-  like a call that began and ended. The start goes on, and its book plays once it has
-  loaded.
+- On iOS, a Pause and then a Play on the lock screen or a headset while a start is still
+  reading look like a call that began and ended. The start goes on, and its book plays once
+  it has loaded. A Pause and then a Play on a Cast receiver's own controls do the same,
+  whichever device casts.
 - On Android, while a book the car asked for loads, a headset's Play can't undo a headset's
   Pause, so the book loads paused. The service plays each such book as its load lands, and
   the store can't tell that play from a press.
@@ -2143,7 +2147,10 @@ These are the saves on a server without `listening_sync`. A server with it gets
 
 ### Limits with the screen off
 
-Android stops plain JS timers with the screen off, the API client's request timeout included.
+Android stops plain JS timers while the app is in the background, whether the screen is off or
+another app is in front. The API client's request timeout stops too. The timers run there only
+[while a headless task runs](native-integrations.md#booting-js-without-an-activity).
+
 Put a limit that must end there on `engineTimeout` (`engine-ticks.ts`). The limits on a start,
 the stall watchdog and `withTimeout` (`src/lib/with-timeout.ts`) use it. It fires from
 whichever of these comes first:
@@ -2155,7 +2162,8 @@ whichever of these comes first:
   limit that is due.
 
 For a wait of up to a minute, `OneTick.kt` holds a wake lock, so the phone doesn't sleep
-through the tick. It lets go 2 s after the tick, or as soon as no limit is left.
+through the tick. The lock ends 2 s after the tick, so that JS can act on it. If the last
+limit is cancelled or runs before the tick, the lock ends at once.
 
 A repeating job uses an `engineTicker` instead, as the periodic save does.
 
