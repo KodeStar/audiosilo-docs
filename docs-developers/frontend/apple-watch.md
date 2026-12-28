@@ -307,9 +307,18 @@ never does). Unlike the phone, which weighs the times alone, another device's ro
 replaces the place here only when it is newer and its version is above the watch's
 acknowledged one, and an unfinished row with no device id never does.
 
-The watch's **own row** (its device id) replaces the place it keeps only when the
-row is unfinished, its position differs from that place, its version is at least
-the acknowledged one, and it is newer. When the server sends
+The watch's **own row** (its device id) replaces the place it keeps only when all of
+these hold:
+
+- The row is unfinished, and its version is at least the acknowledged one.
+- Its position is more than 0.01 s (`Resume.REMAP_SLACK`) from the place kept. The
+  server's file order can account for less, and the place kept knows its file.
+- Its position is no more than 0.01 s from `last_span.to_pos`, when it has a `last_span`. A
+  row further away was moved onto the server's file order and carries no file.
+- The place kept doesn't [follow the row's cut](#a-place-that-follows-the-rows-cut).
+- The row is newer than the place kept.
+
+When the server sends
 [`last_span`](../server/api/reference.md#get-apiv1meprogress), newer means the
 span's `ended_at`, already on the watch's clock, is more than 1 ms
 (`Resume.SAME_MOMENT`) after the local place. Both watches compare in whole
@@ -323,15 +332,36 @@ the request's time on the way. A seek made just before a reload could read as
 older than the cut before it, and so could a skip back made offline before a
 background upload landed.
 
-A row whose `position` is more than 0.01 s (`Resume.REMAP_SLACK`) from
-`last_span.to_pos` was moved onto the server's file order and carries no file, so
-it never replaces a place kept here. With no place kept, the row is the place to
-start from, as any row is. When the watch takes its own unfinished row, that row
-becomes its place (`LocalPlace.fromRow`, dated by the span's end when it has one), so
-the place stays even if the next play saves none. Both Cores run the shared vectors in
-`watch-core/Tests/WatchCoreTests/Fixtures/resume-own-row.json`.
+With no place kept, the row is the place to start from, as any row is.
 
-**The book's end.** A place at the end (or a finished row taken) starts the book again
+When the watch takes its own unfinished row, that row becomes its place
+(`LocalPlace.taken`), so the place stays even if the next play saves none. The place is
+dated by the span's end when the row has one, else by `updated_at` moved back by the skew.
+It is never dated later than now, since a place in the future would beat what is heard next.
+
+Both Cores run the shared vectors in `resume-own-row.json` and `own-row-date.json`
+(`watch-core/Tests/WatchCoreTests/Fixtures/`).
+
+#### A place that follows the row's cut
+
+`Resume.plan` first goes by the order of the book's events still waiting in the outbox
+(`followsCut`, fe#459). The times alone can undo a seek made offline after a cut when the
+watch's clock was set back in between, or when the server sends no `last_span`.
+
+The place kept follows the row's cut when it is less than 1 s (`Spans.EMPTY_SPAN`) from where
+the book's last heard event still waiting ended, in the same file when both name one, and one
+of these is true:
+
+- That event was made on the row's version or a later one, so the watch already had the
+  server's answer to the cut.
+- The cut itself, found by the row's `last_span`, still waits because its answer was lost.
+
+In every other case the times decide. A full disk can leave old events in the outbox's file or
+an old place in `places.json`, so neither proves the order.
+
+#### The book's end
+
+A place at the end (or a finished row taken) starts the book again
 from 0, with an `unfinish` and a `restart` span. `Resume.plan` takes the timeline and asks
 `Timeline.atEnd(position:file:filePos:)`, which reads the place where it will resume
 (`resumePlace`):
@@ -355,7 +385,9 @@ A chapter end inside a last file with no length raises the total. It doesn't giv
 file a length (`lengthOf`). The `resume` cases of the
 [shared vectors](playback.md#the-tie-rule) say which places restart.
 
-**Spans** follow the phone's rules
+#### Spans
+
+Spans follow the phone's rules
 ([Listening spans](playback.md#listening-spans-sync-v2)), except that the watch cuts every 15 s
 while its last sync answered. A bare move and a move to nowhere are the phone's
 (`Spans.isBareMove`, `Spans.movesNowhere`; the phone's `spanIsBareMove` and `movesNowhere`).
@@ -408,7 +440,7 @@ kill before the first cut in these cases:
 
 Any other span is compared with the record by time, and loses to a `removed` marker.
 
-Two more rules apply at that launch:
+Three more rules apply at that launch:
 
 - **Which record is newest.** The outbox's last cut or finish replaces the one in
   `sent-places.json` when it surely came later (`overtaken`): the record's own event, or
@@ -417,6 +449,10 @@ Two more rules apply at that launch:
   outbox's file back.
 - **A book still marked removed** loses its place in `places.json` too, since a full disk
   can have held that removal back. A marker with no `id` leaves `places.json` as it is.
+- **A record at most 1 ms (`Resume.SAME_MOMENT`) later than the place kept** doesn't replace it
+  on the Apple Watch (`LocalPlace.newer`), which rounds a cut's time to the millisecond. So a
+  speed chosen right after a cut survives a kill. Wear OS cuts the fraction off and needs no
+  such rule.
 
 A record is dropped once none of its book's heard listening waits in the outbox and
 `places.json` holds what it says (`Outbox.placesSaved`, `PlaceStore.saved`).
@@ -662,7 +698,10 @@ directly, and `SyncUploader.enqueue` moves the encoded body to a file for the ba
 `URLSession` upload.
 
 **Signing out, or replacing the account,** is blocked while events wait unless the listener
-discards them (`Core/AccountRules.swift`). Both delete the account's downloads and held books.
+discards them (`Core/AccountRules.swift`). Both delete the account's downloads, held books,
+places and resume records. A JSON file that can't be removed is emptied in place
+(`JSONFile.write(nil)`). A `sent-places.json` that still names another account counts as none and
+is written over.
 A `pair` for the account already signed in is a Send again, which keeps the token when the server
 still takes it ([`pair`](#pair-phone-to-watch)).
 
