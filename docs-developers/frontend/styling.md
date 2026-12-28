@@ -333,8 +333,8 @@ The rules are in the frontend `CONVENTIONS.md` ("Large text", "Touch targets",
   puts its icon tile above its words. Use minimum heights on rows that may grow,
   as [the top bar](shell.md#tablet) and the
   [full player's action pills](player-ui.md#the-full-player) do. The
-  shell also adapts the [phone tab labels](shell.md#phone) and the desktop
-  [top bar's destinations](shell.md#desktop) to the space available.
+  shell also adapts the [phone tab labels](shell.md#phone) and the
+  [top bar's labels and name](shell.md#what-the-top-bar-drops) to the space available.
 - **Below large text, a row still needs a min width.** A 20 px browser font on a
   320 px screen squeezes words beside a rem-sized control. A row that puts text
   beside a control gives the text a rem min width and wraps (`flex-wrap`), so the
@@ -387,10 +387,26 @@ The rules are in the frontend `CONVENTIONS.md` ("Large text", "Touch targets",
   `onAccessibilityEscape` on iOS, and a named `role="dialog"` with `aria-modal` on
   the web. A heading's `aria-level` comes from `headingLevelFor(variant)` unless
   it passes `level`.
-- **Drawings inside a slider** (bars, thumb, playhead, pins) take
-  `drawingPointerEvents()` (`use-slider-control.ts`), never a plain
-  `pointerEvents="none"`. On Android, a `none` view under the finger keeps TalkBack
-  from focusing the slider by touch.
+- **Exploring by touch on Android.** TalkBack focuses the control under the finger.
+  Four rules keep that working. The two functions they name are in
+  `src/components/ui/touch-target.ts`:
+  - **A drawing inside a control**, or inside a chart read as one image, takes
+    `drawingPointerEvents()`, never a plain `pointerEvents="none"`. Examples are a
+    slider's bars and thumb, a tile's covers and badges, and a progress ring. On
+    Android, a `none` view under the finger keeps TalkBack from focusing the control
+    around it. A `<Text>` needs neither, because it has no `pointerEvents` on Android.
+  - **A layer that is not inside a control** keeps `none`. If it lies over a control,
+    as an edge fade does, it would otherwise take that control's touches. The tooltips
+    keep `none` too, although they are drawn inside the slider or the chart.
+    `ChartTip` lies over `ChartPointer`, the layer that takes the chart's taps.
+  - **Plain words among controls in a scrolled page**, such as the full player's
+    status line and times row, spread `ownStop()`, which makes them a stop of their
+    own on Android. Without it, touching them focuses the whole block of controls
+    around them.
+  - **A `GhostCover` inside a labelled button** takes `decorative`, which hides it
+    from screen readers. Otherwise the cover is a stop of its own, and touching it
+    focuses the cover and not the button. The button's label must then say what the
+    cover shows, including the book's number in its series.
 - **Dialog focus on the web** (`useDialogFocus`, `overlay.tsx`). Radix returns
   focus only to its own Trigger and sends an alert's focus only to its own Cancel
   part. Callers use neither. So `DialogContent` and `AlertDialogContent` note what

@@ -55,10 +55,12 @@ keeps a 44 px minimum target.
 
 - **`TopBar`** is at least 64 high (`min-h-[64px]`). With larger text it grows
   taller, so the mark and server line keep their full height. It holds:
-  - the mark with a server line;
+  - the mark, with the product's name and a server line beside it where
+    [they fit](#what-the-top-bar-drops);
   - the Home, Library, Downloads and You destinations as icons;
   - the omnisearch field, or a search icon button that does the same when the
-    bar's middle measures under `OMNISEARCH_MIN` (180), as at 640-760;
+    destinations leave the field less than `OMNISEARCH_MIN` (180) of the bar's
+    middle, as at 640-760;
   - the `UpNextButton`;
   - the Settings gear (`openSettings`);
   - the `ProfileMenu`.
@@ -82,17 +84,35 @@ keeps a 44 px minimum target.
 
 Desktop has the tablet chrome with these additions:
 
-- the destinations are labelled where the labels fit (below);
+- the destinations are labelled where
+  [the labels fit](#what-the-top-bar-drops);
 - the profile button shows the user's name;
 - on the web, the omnisearch shows a ⌘K or Ctrl K hint;
 - the `DrawerSlot` beside the page holds the
   [Up next](#up-next-drawer-and-sheet) drawer.
 
-`tabLabelsFit` checks the labelled tabs, a 16 px gap and the 38 px search icon
-against the bar's middle. When they do not fit, the tabs fall back to icons, as on
-a tablet. The labelled width is remembered per text size and language, so the bar
-does not flip back to labels. Each tab keeps its `accessibilityLabel`, and the
-brand never shrinks (`shrink-0`).
+## What the top bar drops
+
+Two checks decide what the bar shows. `omnisearchFits` picks the omnisearch field or
+the [search icon button](#tablet), from the middle's width and the destinations' width
+as they are now. The field can therefore come back when the destinations drop their
+labels or the mark drops the name.
+
+`destinationsFit(middle, tabs)` checks the destinations, a 16 px gap and the 38 px
+search icon against the middle's width. `TopBar` asks it twice:
+
+1. **With the labels**, on desktop. When they do not fit, the destinations show as
+   icons, as on a tablet. Each keeps its `accessibilityLabel`.
+2. **As icons**, on tablet and desktop. When even the icons do not fit, the mark
+   drops the product's name and the server line. At 200 % text this happens in a
+   640 px wide window, and in a wider one with a long server line. In a narrow
+   window, a long server line can cause it at the default text size too.
+
+Both questions use the width the middle has with the name beside the mark, even while
+the name is hidden. Hiding the name therefore never brings the name or the labels
+back. `TopBar` remembers two widths (`useKeyedWidth`) and measures each again when
+something it depends on changes: the labels' width per text size and language, and
+the name's width per text size and server line. The mark never shrinks (`shrink-0`).
 
 ## The player in the shell
 
@@ -369,11 +389,29 @@ The root layout mounts `ShellToastHost` (`shell-toast-host.tsx`), the app's one
 - at any width, the sleep timer's floating grace card while it shows (the
   `grace` piece, which sits above the rest, so toasts lift over it).
 
-Over the full player on a phone with large text (`useLargeText()`), toasts sit below
-the player's header instead (`toastTopOffset()`), because at the bottom they covered
-the play button. While one of the player's sheets is open, they stay at the bottom,
-clear of the sheet's title row and **Close**. Under large text, on any
-screen, a toast's button sits below its words, not beside them.
+Under large text (`useLargeText()`), on any screen, a toast's button sits below its
+words, not beside them.
+
+### Toasts over the full player
+
+On a phone with large text, a toast at the bottom of the full player would cover the
+play button. Toasts sit below the player's header instead (`toastTopOffset()`). They
+stay at the bottom in two cases:
+
+- **There is more room under the transport row than over it.** Scrolling the page
+  brings the row up towards the header, where a toast would cover it.
+- **One of the player's sheets is open.** A toast below the header would cover the
+  sheet's title row and **Close**.
+
+`TransportSide` (`player-view.tsx`) wraps the transport row and compares the room on
+each side of it. It takes the row's place in the page from `useOffsetInPage`
+(`page-scroll.ts`) and subtracts the scroll. It publishes only the answer, as
+`playerTransportHigh` in `useShellMetrics`, so a scroll renders nothing until the
+side changes. When it does, a toast that is showing moves too.
+
+The wrapper is always mounted, because adding or removing it would mount the row
+again and drop the keyboard focus on it. It works out the side only while its `on`
+prop is set, on a phone with large text.
 
 ### Measuring the bottom chrome
 
@@ -396,4 +434,4 @@ bar. Each stack publishes only once it has measured.
 fallback before the first layout. With no bottom chrome (tablet or desktop with
 nothing loaded), or over a root modal such as the full player, that offset is just
 above the home indicator. Where `toastTopOffset()` gives a place, the toasts take
-that instead ([Toasts](#toasts)).
+that instead ([Toasts over the full player](#toasts-over-the-full-player)).

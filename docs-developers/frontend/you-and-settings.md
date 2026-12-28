@@ -327,7 +327,8 @@ The card shows how many listens wait to reach this server ("3 listens waiting to
 else "Everything you listened to is on `{server}`.") and when this device last synced.
 The "Couldn't sync" list shows each rejected event as "Book · 1:02:13 to 1:40:00" or
 "Book · Marked finished", with its reason in words and **Discard**. The list keeps an
-event for 30 days.
+event for 30 days. One refused for its length can leave sooner, when the outbox
+[sends it again](offline.md#listens-refused-for-their-length).
 
 ### E-readers
 

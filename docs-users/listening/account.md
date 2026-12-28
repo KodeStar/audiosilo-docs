@@ -81,6 +81,8 @@ The **Listening sync** card shows whether what you heard on this device has reac
 
 Anything the server turned down is listed under **Couldn't sync**, with the reason. Usually the downloaded copy is a different edition from the server's, or the listen is over 90 days old. Your place on the server isn't affected. **Discard** removes one from the list.
 
+If your server turned a listen down because your copy of the book has a different length, the app may send it again by itself. It does so after your server is updated to version 2.8.0 or later. If the book's length on the server has changed, it also does so once you've opened the book again. If your server turns the listen down again, it stays on the list.
+
 ## E-readers
 
 The **E-readers** card connects KOReader on a Kobo, Kindle or other e-reader to this server, so your reading place syncs. It lists each e-reader with when it last synced, and **End** stops one. See [KOReader and e-readers](koreader.md).

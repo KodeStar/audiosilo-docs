@@ -123,9 +123,11 @@ since there is no native queue. Key points:
   - Pause, or a refused Play, signals `onPauseAsked`. That cancels a Media
     Session Play still pending, even before the first sound. A Play pressed in
     the page keeps its start window.
-  - The skip controls use the configured jump intervals. Their seeks go through
-    `onRemoteSeek` and `seekInTrack`, which lower the resume floor and save the
-    chosen place.
+  - `seekbackward` and `seekforward` pass `onRemoteSeek` the configured jump
+    interval, in seconds, marked `relative`. `seekto` passes it a place in the
+    playing file. The engine handles `seekto`
+    [for transcoded tracks only](#web-transcode-negotiation-transcodets).
+    [The player store](#the-player-store-storets) does the skip or the seek.
   - `nexttrack` and `previoustrack` go through `onTrackKey` to the store, which
     skips or steps by chapter
     ([Next and previous track keys](#next-and-previous-track-keys)). Because both are
@@ -940,9 +942,12 @@ timeline. Speed is clamped to 0.5–2×.
     watchdog then shows the error state. A press that has nothing to add calls
     them through `quietly` (`src/lib/quietly.ts`), which leaves no unhandled
     rejection.
-- On the web the store registers **`onRemoteSeek`** on the engine, so the OS media
-  controls' seeks go through `seekInTrack`. They lower the resume floor and save
-  like any other seek.
+- On the web the store registers **`onRemoteSeek(handler)`** on the engine, and the OS
+  media controls' seeks call the handler with `(seconds, relative)`. A place in the
+  playing file goes through `seekInTrack`. With `relative` set, the store runs
+  `skipSeconds`, as the app's own skip buttons do, so a skip near a file's edge can
+  land [in the file before or after it](#the-tie-rule). Both lower the resume floor
+  and save like any other seek.
 - On native it registers **`onRemoteMove`**. The store calls `userMoved` with
   the reported position in whole-book seconds. `lowerFloorTo`
   lowers the resume floor to it, and `localMoves` counts it, so a
@@ -1310,8 +1315,8 @@ was finished.
 
 - **Screens show that place.** `atShownPlace` (`shown-place.ts`) puts it over the snapshot.
   A component that shows the live place or chapter reads it through `useShownPlayer`, never
-  `usePlayer`. A bookmark or note, a chapter sleep timer and the text the reader follows
-  use it too.
+  `usePlayer`. A bookmark or note, a chapter sleep timer, the text the reader follows, and
+  the iOS widget and Live Activity use it too.
 - **It is never saved, and Retry never loads it.** Another device may have listened further
   since. Retry looks the place up again.
 - **Skip, Previous and Next do nothing** (`placeUnread`). They would count from an old place
@@ -1324,8 +1329,9 @@ This lasts until Retry has read the place, or the listener chooses one: a chapte
 on the seek bar or a bookmark. `placeShown` then removes `unreadPlace`.
 
 After a choice, Retry still runs the lookup, which finds the chosen place as this device's
-newest record. `persist` saves no 0:00, so after a choice of 0:00 Retry loads the server's
-place instead.
+newest record. The start of the book is the exception. `persist` saves no 0:00, so the lookup
+would find an older place. For that choice Retry passes the chosen file to `playBook` as
+`startTrack` instead, and `playBook` loads that file from its start with no lookup.
 
 ### An engine that runs off a short file
 

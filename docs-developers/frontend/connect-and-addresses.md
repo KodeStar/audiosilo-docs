@@ -306,7 +306,8 @@ can't hold kids mode back for a finish that never runs.
   `unknown`, which counts a co-authored book once per author. Null without
   `browse_people`, and until every list has loaded.
 - The listener's latest place on that server (`latestPlace`), once its chapters are read, so
-  its percent doesn't change on screen.
+  its percent doesn't change on screen. If the chapters haven't arrived after 2 s, the place
+  shows without them (`useHoldFigures`, shared with Home's Now card).
 - The "At home and away" card when the server has both addresses.
 
 Start listening leaves onboarding. When a place came with the listener, it plays that
