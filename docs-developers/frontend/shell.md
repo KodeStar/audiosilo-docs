@@ -93,18 +93,22 @@ Desktop has the tablet chrome with these additions:
 
 ## What the top bar drops
 
-As the bar's middle narrows, the omnisearch field gives way first, to the
-[search icon button](#tablet). After that, `destinationsFit(middle, tabs)` checks the
-destinations, a 16 px gap and the 38 px search icon against the middle's width.
-`TopBar` asks it twice:
+Two checks decide what the bar shows. `omnisearchFits` picks the omnisearch field or
+the [search icon button](#tablet), from the middle's width and the destinations' width
+as they are now. The field can therefore come back when the destinations drop their
+labels or the mark drops the name.
+
+`destinationsFit(middle, tabs)` checks the destinations, a 16 px gap and the 38 px
+search icon against the middle's width. `TopBar` asks it twice:
 
 1. **With the labels**, on desktop. When they do not fit, the destinations show as
    icons, as on a tablet. Each keeps its `accessibilityLabel`.
 2. **As icons**, on tablet and desktop. When even the icons do not fit, the mark
    drops the product's name and the server line. At 200 % text this happens in a
-   640 px wide window, and in a wider one with a long server line.
+   640 px wide window, and in a wider one with a long server line. In a narrow
+   window, a long server line can cause it at the default text size too.
 
-Both checks use the width the middle has with the name beside the mark, even while
+Both questions use the width the middle has with the name beside the mark, even while
 the name is hidden. Hiding the name therefore never brings the name or the labels
 back. `TopBar` remembers two widths (`useKeyedWidth`) and measures each again when
 something it depends on changes: the labels' width per text size and language, and

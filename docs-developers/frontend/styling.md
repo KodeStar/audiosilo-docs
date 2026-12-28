@@ -388,16 +388,17 @@ The rules are in the frontend `CONVENTIONS.md` ("Large text", "Touch targets",
   the web. A heading's `aria-level` comes from `headingLevelFor(variant)` unless
   it passes `level`.
 - **Exploring by touch on Android.** TalkBack focuses the control under the finger.
-  Three rules keep that working. The two functions they name are in
+  Four rules keep that working. The two functions they name are in
   `src/components/ui/touch-target.ts`:
   - **A drawing inside a control**, or inside a chart read as one image, takes
     `drawingPointerEvents()`, never a plain `pointerEvents="none"`. Examples are a
     slider's bars and thumb, a tile's covers and badges, and a progress ring. On
     Android, a `none` view under the finger keeps TalkBack from focusing the control
-    around it. A layer that is not inside a control keeps `none`. If it lies over a
-    control, as an edge fade or a tooltip does, it would otherwise take that
-    control's touches. A `<Text>` needs neither, because it has no `pointerEvents`
-    on Android.
+    around it. A `<Text>` needs neither, because it has no `pointerEvents` on Android.
+  - **A layer that is not inside a control** keeps `none`. If it lies over a control,
+    as an edge fade does, it would otherwise take that control's touches. The tooltips
+    keep `none` too, although they are drawn inside the slider or the chart.
+    `ChartTip` lies over `ChartPointer`, the layer that takes the chart's taps.
   - **Plain words among controls in a scrolled page**, such as the full player's
     status line and times row, spread `ownStop()`, which makes them a stop of their
     own on Android. Without it, touching them focuses the whole block of controls
