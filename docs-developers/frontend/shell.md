@@ -372,7 +372,8 @@ The root layout mounts `ShellToastHost` (`shell-toast-host.tsx`), the app's one
 Over the full player on a phone with large text (`useLargeText()`), toasts sit below
 the player's header instead (`toastTopOffset()`), because at the bottom they covered
 the play button. While one of the player's sheets is open, they stay at the bottom,
-clear of the sheet's title row and **Close**.
+clear of the sheet's title row and **Close**. Under large text, on any
+screen, a toast's button sits below its words, not beside them.
 
 ### Measuring the bottom chrome
 
