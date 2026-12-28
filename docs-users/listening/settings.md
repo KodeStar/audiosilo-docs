@@ -164,7 +164,7 @@ The player works with VoiceOver on iPhone and iPad, TalkBack on Android, and scr
 - While a sheet is open, such as speed, sleep timer or chapters, the screen reader stays inside it. Close it with VoiceOver's escape gesture (a two-finger scrub), the back gesture on Android, or **Escape** on the web.
 - On the web, a dialog takes the keyboard focus when it opens. A dialog that asks you to confirm starts on **Cancel**. **Tab** stays inside the dialog, and when it closes, the focus goes back to what opened it.
 - In the Library's list view, a screen reader reads each book's progress with its title, such as "Finished" or "40% listened".
-- With VoiceOver or TalkBack on, a message at the bottom of the screen stays three times as long, and one with a button stays until you close it. On the web, a message stays while you point at it or move focus to it.
+- With VoiceOver or TalkBack on, a message that pops up stays three times as long, and one with a button stays until you close it. On the web, a message stays while you point at it or move focus to it. Messages show at the bottom of the screen, or near the top of the full player on a phone with large text.
 
 ## The app's version
 

@@ -362,12 +362,18 @@ sign in again, then saved on this device, then synced or synced just now (see
 ## Toasts
 
 The root layout mounts `ShellToastHost` (`shell-toast-host.tsx`), the app's one
-`<ToastHost>`. It lifts toasts clear of whatever chrome is at the bottom:
+`<ToastHost>`. It places toasts clear of whatever chrome is at the bottom:
 
 - on a phone, the tab bar plus the mini player (or the iOS 26 accessory);
 - on tablet and desktop, the docked player bar;
 - at any width, the sleep timer's floating grace card while it shows (the
   `grace` piece, which sits above the rest, so toasts lift over it).
+
+Over the full player on a phone with large text (`useLargeText()`), toasts sit below
+the player's header instead (`toastTopOffset()`), because at the bottom they covered
+the play button. While one of the player's sheets is open, they stay at the bottom,
+clear of the sheet's title row and **Close**. Under large text, on any
+screen, a toast's button sits below its words, not beside them.
 
 ### Measuring the bottom chrome
 
@@ -388,5 +394,6 @@ bar. Each stack publishes only once it has measured.
 `bottomChromeTop()` takes the highest piece. The pure `toastBottomOffset()`
 (`toast-offset.ts`) turns it (`chromeTop`) into the toast's offset, with one
 fallback before the first layout. With no bottom chrome (tablet or desktop with
-nothing loaded), or over a root modal such as the full player, toasts sit just
-above the home indicator.
+nothing loaded), or over a root modal such as the full player, that offset is just
+above the home indicator. Where `toastTopOffset()` gives a place, the toasts take
+that instead ([Toasts](#toasts)).

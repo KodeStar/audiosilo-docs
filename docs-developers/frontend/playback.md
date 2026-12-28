@@ -246,8 +246,12 @@ binary has the `supportsIndexedSeek` constant. On an older binary the bridge
 sends a seek given a file as `skipToTrack(index, seconds)` instead, which on iOS
 rebuilds the queue even within the same file. A seek given no file stays the
 one-argument call there, unless a move held for its report has left the
-snapshot's file. Either way the bridge's snapshot takes the file and the seconds
-once the move resolves.
+snapshot's file.
+
+Either way the bridge's snapshot takes the file and the seconds once the call
+resolves (`ownMove`), unless something newer came first: a later move of the app's
+own, a `load` or `reset`, or on iOS a remote move. AVPlayer can complete a replaced
+seek after the newer call has answered, and its place would undo the newer one.
 
 ## The native module (`modules/audiosilo-player`)
 
@@ -277,7 +281,7 @@ older binary, and JS detects it.
 |---|---|---|
 | Constant | `supportsIndexedSeek` | `true` on a binary whose `seekTo` takes the file index. Absent on older binaries |
 | Argument | `seekTo(seconds, fileIndex?)` | The file the seek is in. iOS rebuilds when the player is in another file; Android maps the file and seconds to its chapter item. Without it, the file JS was last told of |
-| Event | `onRemoteMove { trackIndex, position, duration? }` | A lock-screen, notification, headset or car control (chapter lists included) chose a position in seconds within a file. Sent before the `onTrackChange` or `onProgress` that reports the destination. iOS includes the file's duration. JS requests, auto-rewind, Smart speed and a file running on into the next send none |
+| Event | `onRemoteMove { trackIndex, position, duration? }` | A lock-screen, notification, headset or car control (chapter lists included) chose a position in seconds within a file. Sent before the `onTrackChange` or `onProgress` that reports the destination. iOS sends it as the move is made. If a seek in a ready item then lands elsewhere, iOS sends a second one. iOS includes the file's duration. JS requests, auto-rewind, Smart speed and a file running on into the next send none |
 | Event | `onTrackChange { index, duration?, position? }` | The file index and its duration. Android also sends seconds into that file. Older binaries send only the index |
 | Event | `onRateChange { rate }` | The OS changed the speed (iOS `changePlaybackRateCommand`, CarPlay's rate button, an Android controller). Already applied |
 | Event | `onRemoteBookmark { trackIndex, position, relPath?, connectionId?, libraryId?, path? }` | A bookmark button outside the app (CarPlay Now Playing, Android Auto's custom action), with the engine's own book when it has one. The car controller listens for it, not the engine |
@@ -324,6 +328,10 @@ Each behavior below guards against a specific OS quirk:
   - A `pause()` during the wait cancels the start. No status change follows,
     since the player was paused already, so the engine reports `paused` itself
     and updates Now Playing's state.
+- **No auto-rewind over a seek still landing.** `play()` makes no rewind while a seek
+  is out, the app's own or a remote one (`TransportReports.resumeRewind`, fe#724). The
+  player's time can still be the place before the seek, and a rewind from there would
+  replace the seek.
 - **Progress suppression during (re)load.** The 1 Hz progress timer emits nothing
   while `pendingSeek != 0` or while the current item isn't `.readyToPlay`. A fresh
   item reads `currentTime() == 0`, and emitting that would overwrite the saved
@@ -397,14 +405,24 @@ buttons or the track buttons. Headsets and CarPlay send the track commands.
 A skip first works out its file and position
 ([Native skips cross chapters and files](#native-skips)), then takes one of them.
 
-- **Seek in a ready item.** `seekOut` holds the target of the seek still landing. While
-  that is a remote one (`remoteSeekTarget`), it holds back periodic progress and
-  file-change reports, and `currentPosition()` reads the target. Now Playing, a car
-  bookmark and a chapter step made meanwhile therefore use it. On completion, the engine
-  reads the actual current item, since a seek past the end can land in the next
-  file. For a completed remote seek, `publishPlace` sends `onRemoteMove`, then
-  `onTrackChange` if the file changed, then `onProgress`. The generation check
-  discards completions from superseded seeks.
+- **Seek in a ready item.** The engine sends `onRemoteMove` with the place asked for as it
+  makes the seek, then `onTrackChange` if the file changed, then `onProgress`
+  (`publishPlace`). A pause or a kill while a slow link still seeks therefore keeps the
+  new place (fe#724).
+  - `seekOut` holds the target of the seek still landing. While that is a remote one
+    (`remoteSeekTarget`), it holds back periodic progress and file-change reports, and
+    `currentPosition()` reads the target. Now Playing, a car bookmark and a chapter step
+    made meanwhile therefore use it.
+  - On completion, the engine reads the actual current item and sends its place as
+    progress. If that is not the place JS was told, because the seek failed or ran into
+    another file (`TransportReports.landed` allows a small difference), it sends a second
+    `onRemoteMove` first. The store drops a progress report from the place a move left
+    ([A report from before a move](#a-report-from-before-a-move)).
+  - If the item has failed, the place told stands, for Retry to load. If the queue then
+    goes on to the next file by itself, the engine lets go of the seek
+    (`dropSeekOnFailedItem`), so that file's change and progress reach JS.
+  - A newer seek, the app's own included, replaces one still landing. The generation
+    check discards the old one's completion.
 - **Queue rebuild.** A move to another file (a chapter or a skip that lands there, or
   the next or previous file without chapters) rebuilds the queue, and so does a remote
   seek while the item is still loading or its start seek is pending. A seek within the
@@ -418,22 +436,20 @@ A skip first works out its file and position
     file change if the seek ran into another item, then a progress tick.
   - Retry or a relaunch during the wait can use the chosen place.
 - **Off the end of the queue.** A remote seek past the last file's end (a skip
-  forward near the end of the book) leaves the player with no item. The engine
-  then sends `onRemoteMove` and `onProgress` at the last file's end, then
-  `ended` (`TransportReports.queueEnded`, fe#510), so the store sees where the
-  move went before the book ends. A natural end, or a last file of unknown
-  length, sends `ended` alone. The seek's completion, the current-item observer
-  and the paused status can each see the empty queue first; whichever does
-  reports it, once per queue (`queueEndReported`). The end is the last item's
-  measured length, else the loaded track's.
+  forward near the end of the book) leaves the player with no item, and the engine
+  sends `ended` (`TransportReports.queueEnded`, fe#510). JS usually has the last
+  file's end as the move's place by then. If it was told another place, for example
+  because the file's length was not known yet, the engine first sends `onRemoteMove`
+  and `onProgress` at that end, so the store sees where the move went. A natural
+  end, or a last file of unknown length, sends `ended` alone. The seek's completion,
+  the current-item observer and the paused status can each see the empty queue
+  first; whichever does reports it, once per queue (`queueEndReported`). The end is
+  the last item's measured length, else the loaded track's.
 
 A JS `seekTo(seconds, fileIndex)` lands in `fileIndex`, the file the scrubber
 showed. When the player is in another file, because a remote move or a file change
-has not reached JS yet, the engine
-rebuilds at that file and place. A call with no index (older JS) lands in the file
-the engine last reported (`publishedIndex`). A JS seek sent while a remote seek is
-still held drops that move, which never reaches JS, as Android's `supersede()`
-does.
+has not reached JS yet, the engine rebuilds at that file and place. A call with no
+index (older JS) lands in the file the engine last reported (`publishedIndex`).
 
 The move, file change and progress reports all use `currentDuration()`. It
 reads the measured item duration, falls back to the loaded track's duration,
@@ -680,13 +696,19 @@ chapter or a file), and `TransportReports.skipPlace` on iOS by file. Both follow
   of unknown length. Forward stays in it.
 
 An item's length is the engine's own reading once it has opened the item, else the length from
-the load. The engine makes one seek straight to the place, so JS hears one `onRemoteMove`.
+the load. The engine makes one seek straight to the place, however many items the skip
+crosses.
 Quick presses add up, because each one counts from where the last one goes. On iOS that includes
 a seek of the app's own that has not landed yet (`seekOut`).
 
-The app's own skip (`skipPlace` in `book-queue.ts`) crosses files too, with two differences. It
-does not step out of a file's start when the length before is unknown, and a skip from an
-earlier file can reach the book's end.
+The app's own skip (`skipPlace` in `book-queue.ts`) follows the same rule by file, with two
+differences:
+
+- **Lengths.** It uses only the server's. A file the server has no length for stays unknown to it
+  even after the engine has opened the file, so a native skip can cross a file that the app's skip
+  stops at.
+- **The last file.** A skip from an earlier file can reach the book's end. If the last file's
+  length is unknown, the skip goes into the file by whatever is left of it, not to its start.
 
 ## Building the queue: `book-queue.ts`
 
@@ -807,11 +829,14 @@ order every place.
   (`lengthsKnownBetween`), that is the difference in whole-book seconds. Across a
   file of unknown length, a later file is ahead and an earlier one behind, whatever
   their seconds. A place in no file of the queue compares by whole-book seconds.
-- **Skips.** `skipPlace` (behind `skipSeconds`) never skips over a file of unknown
+- **Skips.** Across files of known length, `skipPlace` (behind `skipSeconds`) is the
+  whole-book skip, held to the book's ends. It never skips over a file of unknown
   length. Forward, the place stays in that file. Back, it stops at the start of the
-  file after it. For files at offsets 0, 60 and 60 s, Back 30 from 10 s into file
-  three stops at the start of file three. Across files of known length a skip is the
-  whole-book skip, held to the book's ends.
+  file after it, and a press within 1 s of that start goes to the start of the file
+  of unknown length. For files at offsets 0, 60 and 60 s, Back 30 from 10 s into file
+  three stops at the start of file three, and a second press goes to the start of file
+  two. The watches' `Timeline.skipPlace` has no such second step: it stays at the start
+  of file three.
 - **Steps.** Previous and Next order chapters by file, then by seconds into the file
   (`stepInFileOrder` in `transport.ts`). A chapter that maps to no file stands where
   a seek to its whole-book start lands (`locate`, preferring the playing file).

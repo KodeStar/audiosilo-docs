@@ -387,6 +387,10 @@ The rules are in the frontend `CONVENTIONS.md` ("Large text", "Touch targets",
   `onAccessibilityEscape` on iOS, and a named `role="dialog"` with `aria-modal` on
   the web. A heading's `aria-level` comes from `headingLevelFor(variant)` unless
   it passes `level`.
+- **Drawings inside a slider** (bars, thumb, playhead, pins) take
+  `drawingPointerEvents()` (`use-slider-control.ts`), never a plain
+  `pointerEvents="none"`. On Android, a `none` view under the finger keeps TalkBack
+  from focusing the slider by touch.
 - **Dialog focus on the web** (`useDialogFocus`, `overlay.tsx`). Radix returns
   focus only to its own Trigger and sends an alert's focus only to its own Cancel
   part. Callers use neither. So `DialogContent` and `AlertDialogContent` note what
