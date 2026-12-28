@@ -1310,8 +1310,8 @@ was finished.
 
 - **Screens show that place.** `atShownPlace` (`shown-place.ts`) puts it over the snapshot.
   A component that shows the live place or chapter reads it through `useShownPlayer`, never
-  `usePlayer`. A bookmark or note, a chapter sleep timer and the text the reader follows
-  use it too.
+  `usePlayer`. A bookmark or note, a chapter sleep timer, the text the reader follows, and
+  the iOS widget and Live Activity use it too.
 - **It is never saved, and Retry never loads it.** Another device may have listened further
   since. Retry looks the place up again.
 - **Skip, Previous and Next do nothing** (`placeUnread`). They would count from an old place
@@ -1324,8 +1324,9 @@ This lasts until Retry has read the place, or the listener chooses one: a chapte
 on the seek bar or a bookmark. `placeShown` then removes `unreadPlace`.
 
 After a choice, Retry still runs the lookup, which finds the chosen place as this device's
-newest record. `persist` saves no 0:00, so after a choice of 0:00 Retry loads the server's
-place instead.
+newest record. The start of the book is the exception. `persist` saves no 0:00, so the lookup
+would find an older place. For that choice Retry passes the chosen file to `playBook` as
+`startTrack` instead, and `playBook` loads that file from its start with no lookup.
 
 ### An engine that runs off a short file
 
