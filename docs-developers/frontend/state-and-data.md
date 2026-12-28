@@ -2020,10 +2020,16 @@ sleep timer's settings:
   stored value that isn't one of these as off (see
   [Offline](offline.md#keep-the-next-books-ready-keep-aheadts--keep-ahead-controllerts)).
 - `keepEpisodes` (`0 | 1 | 3 | 5`, default `0`, which is off). A stored value that isn't
-  one of these reads as off. It is the only setting the web player's open tabs follow
-  from each other (`followKeepEpisodes`), because they share their downloads (see
+  one of these reads as off (see
   [Offline](offline.md#keep-the-latest-episodes-latest-episodests--latest-episodes-controllerts)).
+- `autoDownloadEpisodes` (off).
 - `autoDeleteFinished` (on).
+
+The web player's open tabs share their downloads, so they follow each other's
+`autoDownloadNext`, `autoDownloadEpisodes`, `keepAhead` and `keepEpisodes`
+(`followDownloadSettings`, one of the root's services). It also takes the stored values as
+it starts, because a tab reads its settings before its services start. Every other setting,
+`autoDeleteFinished` included, stays each tab's own until it reloads.
 
 `portraitStyle` (`'painted' | 'engraved' | 'flat' | 'initials'`, default
 `'painted'`) is how authors and narrators are pictured (see

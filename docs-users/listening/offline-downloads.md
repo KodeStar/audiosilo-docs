@@ -59,7 +59,7 @@ Choose **1**, **2** or **3** to download that many books ahead while a book is l
 
 - AudioSilo takes books from the top of [Up next](up-next.md) first, then from the series you're playing. It skips finished books.
 - It follows the picker at the top of the card. With **Never**, it does nothing.
-- If you leave Wi-Fi while the picker says **On Wi-Fi**, books still waiting don't start. AudioSilo picks the next books again once you're back on Wi-Fi.
+- If you leave Wi-Fi while the picker says **On Wi-Fi**, books still waiting don't start. AudioSilo picks the next books again once you're back on Wi-Fi. If you started one of them meanwhile, it streams. It then downloads on Wi-Fi if it's still the book in your player.
 - If you turn the setting **Off**, books still waiting don't start. Finished downloads stay on your device.
 - In both cases, AudioSilo doesn't stop a book that's already downloading. After you leave Wi-Fi, it can carry on over mobile data. If the lost connection stops it, tap [**Retry**](#when-a-download-stops).
 - It leaves at least 1 GB free, or a tenth of your storage if that's more.
@@ -76,7 +76,7 @@ Choose **1**, **3** or **5** to keep that many of the newest episodes of each sh
 - It follows the picker at the top of the card, as the next books do. With **Never**, it does nothing.
 - It leaves the same free space as the next books do.
 - The app looks for new episodes when you open it or come back to it.
-- Your own downloads go first, then the next books, then these episodes.
+- The book you start goes first, even if it was already waiting as a next book. Then come your own downloads, the next books and these episodes.
 
 It removes an episode it downloaded when:
 
