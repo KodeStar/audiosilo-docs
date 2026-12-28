@@ -1013,8 +1013,9 @@ A failed podcast job's result carries a `code` that says whose failure it was:
   unreadable `feed.json`, bad params, its own partial download), and
   `bridge_lost` for its own deadline or stop outside the fetch, or the server out
   of reach at a lease check mid-job. A `podcast.poll` also fails this way
-  when a follow saved the show while the poll was fetching the feed, and a
-  `podcast.subscribe` when a poll moved the show to another feed address meanwhile
+  when, while it was fetching the feed, a follow saved another feed address or the
+  answer to a later request. A `podcast.subscribe` fails this way when a poll moved the
+  show to another feed address meanwhile
   ([Locks](podcasts.md#locks)).
 
 The server reads a failed job with no code as `bridge_lost` (a lease that ran out
