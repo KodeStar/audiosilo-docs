@@ -313,10 +313,11 @@ Some feeds move every episode at once, for example when `slot2.mp3` is always th
 newest. All the episodes that such a copy moves back keep their addresses.
 
 A publisher who takes the newest episode back looks the same, so the episodes before it can
-keep an outdated address for up to a day. A new `lastBuildDate` ends that at the next poll.
-Without one, the first poll after that day to read the feed in full merges the publisher's
-addresses. A `304` merges nothing, so that can take until the feed changes. A copy that is
-behind for longer than a day, or whose `lastBuildDate` is wrong, is merged the same way.
+keep an outdated address for up to a day after a poll first finds the newest one gone. A new
+`lastBuildDate` ends that at the next poll. A poll that holds an address reports no `ETag` or
+`Last-Modified`, so the next one reads the feed in full, and the first one after that day
+merges the publisher's addresses. A copy that is behind for longer than a day, or whose
+`lastBuildDate` is wrong, is merged the same way.
 Private feeds aren't covered, because their `feed.json` has no address to keep.
 
 **What a merge keeps:**
@@ -1517,9 +1518,8 @@ For an episode without a GUID in a public feed:
   address that `feed.json` gives to another episode, and that one isn't clearly older, the
   job fails with `identity_changed` (`podcast.MovedBack`). After a poll has merged such a
   copy, the job fails the same way while the merge's rule for
-  [an older copy of the feed](#names-and-identity) holds, up to a day. In a feed that moves
-  every episode at once, most episodes go on failing until a poll merges the feed again,
-  which a `304` doesn't do.
+  [an older copy of the feed](#names-and-identity) holds, up to a day. After that day the
+  download goes ahead, even if every poll since was answered with a `304`.
 - A feed that can't be reached (a network error, a timeout, a 429 or a 5xx) fails the job
   with the feed's code. Downloads then leave the feed alone for as long as its `Retry-After`
   asks, an hour at most, and for at least 2 minutes after a 429 (`holdOff`). Meanwhile a
