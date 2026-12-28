@@ -1914,7 +1914,8 @@ Its end is the downloaded part's, so:
   store sets `holdPlayAtEnd` while the book stands at that end. The engine then starts
   nothing and sends `onPlayAtEnd`
   ([Android](playback.md#android-media3--exoplayer),
-  [iOS](playback.md#ios-avqueueplayer)).
+  [iOS](playback.md#ios-avqueueplayer)). On iOS this is not yet confirmed on a device, so
+  the User Guide promises it for Android and the web only.
 - The end credits' Play never finishes such a book by its place
   (`queueEndsBook`): it stops, unfinished. Every check of whether a place ends the
   book goes through `placeEndsBook`, which never reads a partial queue's end as the

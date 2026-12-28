@@ -463,7 +463,9 @@ A skip first works out its file and position
   the last item's measured length, else the loaded track's.
   - A play or pause press there finds nothing to play. While the store holds that end
     (`holdPlayAtEnd`), `togglePlayback()` sends `onPlayAtEnd` instead
-    ([A download that ends early](offline.md#a-download-that-ends-early)).
+    ([A download that ends early](offline.md#a-download-that-ends-early)). Not yet
+    confirmed on a device: whether iOS still sends the press to the app with the queue
+    empty.
 
 A JS `seekTo(seconds, fileIndex)` lands in `fileIndex`, the file the scrubber
 showed. When the player is in another file, because a remote move or a file change
