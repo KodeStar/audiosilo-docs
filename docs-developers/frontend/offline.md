@@ -1909,9 +1909,10 @@ Its end is the downloaded part's, so:
   engine, since it never reports `playing` and the
   [stall watchdog](playback.md#the-stall--error-watchdog) would call it an error.
   It streams on when it can, else it shows the notice again. A Play on the web's media
-  controls does the same. On Android the media session plays before JS hears of it, so its
-  Play there starts the last file over
-  ([frontend#729](https://github.com/KodeStar/audiosilo-frontend/issues/729)).
+  controls does the same, and so does one on the phone's lock screen, on a headset or in
+  the car. For those, the store tells the native engine while the book stands at that end
+  (`holdPlayAtEnd`), and the engine then starts nothing and passes the press on
+  (`onPlayAtEnd`, see [Playback](playback.md#the-native-module-modulesaudiosilo-player)).
 - The end credits' Play never finishes such a book by its place
   (`queueEndsBook`): it stops, unfinished. Every check of whether a place ends the
   book goes through `placeEndsBook`, which never reads a partial queue's end as the
@@ -1927,8 +1928,10 @@ Its end is the downloaded part's, so:
   at the next file (by index, since a file the server has not measured yet shares
   its offset with the one after it). No network (an unknown one included), no
   answer, or a book that ends there now: the notice. A pause, a seek back or a start of
-  another book while it asks stands. After a pause, a new Play asks again. On the web a
-  Pause on the media controls counts too.
+  another book while it asks stands. After a pause, a new Play asks again. A Pause outside
+  the app counts too: on the web's media controls (`onPauseAsked`), and on Android's lock
+  screen or a headset (`onRemotePause`). iOS sends `onPlayAtEnd` for its one play/pause
+  button, so a second press while the server is asked ends the play-on.
 - A span recovered after a kill in the last seconds (`mirrorSpanEnd`) never makes
   the record finished. Each mirror capture in a partial queue says so
   (`ProgressSave.partial`), and `mirrorSpanEnd` also asks the download

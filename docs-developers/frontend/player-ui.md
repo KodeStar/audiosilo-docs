@@ -205,7 +205,9 @@ its way (`startsSettled`). What it shows then depends on what is loaded:
 
 - **Nothing.** It says "Couldn't start this book. Try again." with Retry and Close.
 - **Another book.** The route clears its params (`NO_PLAYER_PARAMS`) and is that book's
-  player. The same link opened again is then a new start.
+  player. The same link opened again is then a new start. When the press was a play of the
+  loaded book, the route does this at once, before its own book has been read
+  (`onOvertaken`).
 
 The route also clears its params when its book can't be read and another book is loaded. It
 shows a toast if that book was already loaded at the press. A book that isn't in the library

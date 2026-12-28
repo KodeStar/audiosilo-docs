@@ -144,7 +144,8 @@ The listener can start a book just as this one ends. While that start is on its 
 (`startUnderWay`), the next book doesn't start by itself and the credits stay closed. The
 controller drops the finished book from Up next itself. An episode's end leaves the full
 player open (`unlessStarted`). A start counts from its press, whether `startBookInPlace` or
-the [player route](playback.md#a-start-the-player-route-makes) makes it.
+the [player route](playback.md#a-start-the-player-route-makes) makes it. The wait has a limit,
+which also ends it [with the screen off](playback.md#limits-with-the-screen-off).
 
 If the start comes to nothing, the credits open or the player closes after all. Neither
 happens if the listener pressed something else since, or if the start handed an episode to
