@@ -239,10 +239,11 @@ The call resolves a `DownloadOutcome`, so a caller can act on a refusal. It is
 - A repeat request for an entry that is not in error resolves `exists`. It can still
   change whose the entry is. A listener who asks for a `keep-ahead` or `episodes` entry
   takes it over (`listener`), so it is never pruned. A `keep-ahead` book still waiting
-  becomes `auto` and moves up the queue when it is started, if **Download automatically**
-  allows it on the network at that moment (`maybeAutoDownloadCurrent`). An `episodes` entry
-  that is only started keeps its origin and its turn. An entry another tab is running keeps its
-  origin.
+  becomes `auto` and moves to the front of the queue when the listener starts it, if
+  **Download automatically** allows it on the network at that moment
+  (`maybeAutoDownloadCurrent`). `goesNext` makes the move and sets a new `savedAt`, which
+  [the Downloads page](#the-downloads-page) orders by. An `episodes` entry that is only
+  started keeps its origin and its turn. An entry another tab is running keeps its origin.
 - An `error` entry is retried, keeping its manifest's finished `files` and chapters.
 - On web it refuses a book that streams through the server's transcoder
   (`webTranscodeFromCache`, see
@@ -654,6 +655,8 @@ downloads on the device. On the web, other tabs' downloads of the connection go 
 ### Across browser tabs
 
 The web player's tabs share one stored registry, but each tab runs its own downloads.
+They follow each other's
+[automatic download settings](state-and-data.md#settings-srcstoressettingsts).
 
 **Each tab writes only its own changes.** `persist` writes the entries this tab
 changed since it last wrote or read them (`known`, compared by object), into the
@@ -1367,6 +1370,9 @@ The current book goes first among the waiting downloads:
 A keep-ahead download already running finishes first. If its remaining bytes leave no
 room, the store answers `no-space`, which the playback store does not retry.
 
+When a next book starts and the network rule or the room keeps it from downloading,
+[the controller](#the-controller) asks for it again.
+
 ### The planner
 
 `src/downloads/keep-ahead.ts` is pure and tested.
@@ -1405,7 +1411,8 @@ Books start in window order and stop at the first that doesn't fit.
 
 The plan's `status` is what the status line says: `off`, `never`, `idle`, `working`,
 `no-space`, `waiting`, `failed`, `ready`, `declined` or `unavailable` ("This browser
-can't keep the next books offline.").
+can't keep the next books offline."). A controller can also publish `unknown`
+([The controller](#the-controller)). The line says nothing for `off` and `unknown`.
 
 ### The controller
 
@@ -1435,6 +1442,9 @@ which Keep the latest episodes shares. The runner publishes `{ status, slots }` 
 calls `download(..., 'keep-ahead')`. It skips a book that was registered meanwhile, an
 errored entry too, because a planner never retries a failure.
 
+Each controller publishes `unknown` itself, until the registry has loaded and when it can't
+read what there is to keep.
+
 After a series lookup or a held read, `currentPlan` checks that the controller
 still runs and that the loaded book, `keepAhead` and `autoDownloadNext` are
 unchanged, before the controller publishes slots or starts a download. If the
@@ -1457,11 +1467,30 @@ Between runs the controller re-plans on any of these:
 - the two settings;
 - the registry's statuses (not byte counts);
 - any successful `queue` query;
-- on native, a network change.
+- on native, a network change (`onNetworkChange` in `src/lib/network.ts`);
+- the loaded book's server answering again after it was down
+  ([`onReconnect`](state-and-data.md#reachability-srcapireachabilityts)). Another Wi-Fi or
+  a VPN can report the same network, so the network alone doesn't tell.
+
+`onNetworkChange` calls back only when the type, the connection or whether it reaches the
+internet changed (`networkKey`). Android keeps reporting an unchanged network, and calling
+back each time would keep restarting the settle timer.
 
 One `SETTLE_MS` timer covers them all, and it plans once more if something changed during
 a run. It never throws and reports nothing to reachability. A server that can't be
 reached means it plans nothing this time.
+
+**A next book that started without downloading.** The playback store asks the network rule
+only once, as the book starts, so a next book started on mobile data under `wifi` would stay
+undownloaded. While that book is loaded, each plan the rule allows asks for it first, before
+the books after it (`askStarted`). The controller recognises it from its last plan. That
+plan is only in memory, so an app restart forgets it.
+
+- It stays a `keep-ahead` download. It goes after the listener's own downloads
+  ([Queue](#queue)), and its turn asks the network rule again.
+- After a `no-space` answer, the controller asks again when the registry changes.
+- The controller doesn't ask again for a book that was cancelled, removed or finished,
+  whose download failed, or that this device can't keep.
 
 A change of setting or network also restates the status line at once, for the books planned
 last (`restateKeepAhead`). It reads nothing from a server and starts nothing. The full plan's
@@ -1535,7 +1564,8 @@ doesn't start it. It polls nothing. It plans `SETTLE_MS` after a change to:
 - the registry's statuses;
 - `/me/podcasts` or a show's episode list, read again or marked stale;
 - the number of finished rows in the progress list;
-- the network, on native;
+- the network, on native, or a server that answers again after it was down, as for
+  [the next books](#the-controller);
 - the app, when it comes back in front.
 
 While the setting is off, or automatic downloads are on `never`, it watches only the
@@ -1543,11 +1573,11 @@ settings and sends no request.
 
 It plans the active profile's connections, and none in kids mode. A connection that
 can't be read keeps everything it has. A show whose list can't be read loses only its
-finished episodes. The controller takes a show's list as it is while it is under five
+finished episodes. If a connection or a show's list can't be read and the plan finds nothing
+to keep, the controller publishes `unknown`, not `idle`. The controller takes a show's list as it is while it is under five
 minutes old, unless another list of the show or a download says something newer.
 
-The tabs of the web player share the downloads, so one tab plans at a time (`tabLock`)
-and the tabs follow each other's `keepEpisodes` (`followKeepEpisodes`).
+The tabs of the web player share the downloads, so one tab plans at a time (`tabLock`).
 
 ## The Downloads page
 
@@ -1571,6 +1601,8 @@ and the tabs follow each other's `keepEpisodes` (`followKeepEpisodes`).
 - `splitDownloads` - **In progress** (running, then waiting in the order they will go,
   [`turnOf`](#queue), then failed) and **Ready offline** (newest first). `groupByServer` groups the ready ones
   in connection order, with unknown connections last.
+  The page splits them again when `listSignature` changes: an entry comes or goes, or its
+  status, `origin` or `savedAt` changes. Starting a waiting next book changes only the last two.
 - `isEpisodeEntry` - a ready podcast episode goes in its own **Podcast episodes**
   section instead of Ready offline, with its show as the second line
   (`episodeShowTitle`). The Ready offline count leaves episodes out. The storage bar

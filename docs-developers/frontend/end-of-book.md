@@ -411,8 +411,9 @@ The guards run in this order:
 3. An existing download entry whose `status` isn't `error` skips: the book is
    already downloaded, queued or downloading. There are two exceptions. An errored
    entry is retried, and a `keep-ahead` book still waiting its turn is asked for again,
-   which moves it up the queue ([Queue](offline.md#queue)).
-4. The network policy `canAutoDownload(mode)` must allow it.
+   which moves it to the front of the queue ([Queue](offline.md#queue)).
+4. The network policy `canAutoDownload(mode)` must allow it. A next book refused here can be
+   asked for again later ([Offline](offline.md#the-controller)).
 5. Then it asks `download(..., 'auto')`.
 
 The automatic rules it must agree on with

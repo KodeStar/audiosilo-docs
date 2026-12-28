@@ -257,6 +257,7 @@ The headless listeners come first, then the framework-free controllers:
 | `startAutoSleep()` | A framework-free controller that arms the nightly sleep timer. | [The sleep timer](sleep-timer.md#auto-sleep-timer-auto-sleepts--auto-sleep-controllerts) |
 | `startDriftWatch()` | The Fell asleep bookmark and the jump back. | [The sleep timer](sleep-timer.md#fell-asleep-drift-controllerts) |
 | `startJumpUndo()` | Undo a jump. | [Player UI](player-ui.md#undo-a-jump-jump-undots) |
+| `followDownloadSettings()` | Web only. Takes the automatic download settings another tab saved. | [State and data](state-and-data.md#settings-srcstoressettingsts) |
 | `startKeepAhead()` | Downloads the next books when the listener opted in. | [Offline](offline.md#keep-the-next-books-ready-keep-aheadts--keep-ahead-controllerts) |
 | `startLatestEpisodes()` | Keeps the newest episodes of the followed shows on the device when the listener opted in. The car's stack doesn't start it. | [Offline](offline.md#keep-the-latest-episodes-latest-episodests--latest-episodes-controllerts) |
 | `startAddressRouting()` | Native only. Picks each server's home or away address. | [Connect and home/away addresses](connect-and-addresses.md#the-runner-srcapiaddress-runnerts) |
