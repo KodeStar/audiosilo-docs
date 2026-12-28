@@ -313,10 +313,11 @@ Some feeds move every episode at once, for example when `slot2.mp3` is always th
 newest. All the episodes that such a copy moves back keep their addresses.
 
 A publisher who takes the newest episode back looks the same, so the episodes before it can
-keep an outdated address for up to a day. A new `lastBuildDate` ends that at the next poll. A
-copy that is behind for longer than a day, or whose `lastBuildDate` is wrong, is merged as the
-publisher's own change. The rule doesn't cover private feeds, whose `feed.json` has no address
-to keep.
+keep an outdated address for up to a day. A new `lastBuildDate` ends that at the next poll.
+Without one, the first poll after that day to read the feed in full merges the publisher's
+addresses. A `304` merges nothing, so that can take until the feed changes. A copy that is
+behind for longer than a day, or whose `lastBuildDate` is wrong, is merged the same way.
+Private feeds aren't covered, because their `feed.json` has no address to keep.
 
 **What a merge keeps:**
 
@@ -1505,9 +1506,9 @@ For an episode without a GUID in a public feed:
     episode up again. When that happens twice in one job, the job fails with
     `identity_changed`.
   - If the feed can't be reached, the job fails with the feed's code and keeps the complete
-    download, also across a restart. The next attempt asks the feed again, then publishes
-    the download with no new GET. If a poll has given the address to another episode by
-    then, the Bridge drops the audio instead.
+    download, also across a restart. The next attempt asks again. It publishes the download
+    with no new GET once the feed answers, has been silent for 12 hours or fails for good
+    (see below). If the address is another episode's by then, the Bridge drops the audio.
 - Any other complete download kept from an earlier attempt needs no reading.
 - An episode the feed no longer lists keeps its saved address, unless a later episode has
   had that address since. The job then fails with `enclosure_missing`, even if the later
@@ -1516,7 +1517,9 @@ For an episode without a GUID in a public feed:
   address that `feed.json` gives to another episode, and that one isn't clearly older, the
   job fails with `identity_changed` (`podcast.MovedBack`). After a poll has merged such a
   copy, the job fails the same way while the merge's rule for
-  [an older copy of the feed](#names-and-identity) holds, up to a day.
+  [an older copy of the feed](#names-and-identity) holds, up to a day. In a feed that moves
+  every episode at once, most episodes go on failing until a poll merges the feed again,
+  which a `304` doesn't do.
 - A feed that can't be reached (a network error, a timeout, a 429 or a 5xx) fails the job
   with the feed's code. Downloads then leave the feed alone for as long as its `Retry-After`
   asks, an hour at most, and for at least 2 minutes after a 429 (`holdOff`). Meanwhile a
@@ -1530,9 +1533,9 @@ For an episode without a GUID in a public feed:
   uses the last known address at once.
 - The last known address survives a restart. When a reading has an episode at another address
   than `feed.json`, or finds its address reused, the Bridge notes that in its database
-  (`setPlace`), until a poll saves a changed feed or the episode is downloaded. If the notes
-  can't be read, the job fails with `write_failed`, because the address in `feed.json` may
-  be another episode's.
+  (`setPlace`), until a poll or a follow saves a changed feed or the episode is downloaded.
+  If the Bridge needs the notes and can't read them, the job fails with `write_failed`,
+  because the address in `feed.json` may be another episode's.
 
 ### Episode downloads and proven resume
 
