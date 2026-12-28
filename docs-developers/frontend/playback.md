@@ -123,9 +123,12 @@ since there is no native queue. Key points:
   - Pause, or a refused Play, signals `onPauseAsked`. That cancels a Media
     Session Play still pending, even before the first sound. A Play pressed in
     the page keeps its start window.
-  - The skip controls use the configured jump intervals. Their seeks go through
-    `onRemoteSeek` and `seekInTrack`, which lower the resume floor and save the
-    chosen place.
+  - `seekto` gives a place in the playing file. It goes through `onRemoteSeek` to
+    `seekInTrack`, which lowers the resume floor and saves the chosen place.
+  - `seekbackward` and `seekforward` use the configured jump intervals. They pass
+    `onRemoteSeek` the seconds to skip by, marked `relative`, and the store runs
+    `skipSeconds`, as the app's own skip buttons do. A skip near a file's edge
+    can therefore land in the file before or after it.
   - `nexttrack` and `previoustrack` go through `onTrackKey` to the store, which
     skips or steps by chapter
     ([Next and previous track keys](#next-and-previous-track-keys)). Because both are
@@ -940,9 +943,11 @@ timeline. Speed is clamped to 0.5–2×.
     watchdog then shows the error state. A press that has nothing to add calls
     them through `quietly` (`src/lib/quietly.ts`), which leaves no unhandled
     rejection.
-- On the web the store registers **`onRemoteSeek`** on the engine, so the OS media
-  controls' seeks go through `seekInTrack`. They lower the resume floor and save
-  like any other seek.
+- On the web the store registers **`onRemoteSeek(handler)`** on the engine, and the OS
+  media controls' seeks call the handler with `(seconds, relative)`. A place in the
+  playing file goes through `seekInTrack`. With `relative` set, the store skips by
+  `seconds` with `skipSeconds`, [across file edges](#the-tie-rule). Both lower the
+  resume floor and save like any other seek.
 - On native it registers **`onRemoteMove`**. The store calls `userMoved` with
   the reported position in whole-book seconds. `lowerFloorTo`
   lowers the resume floor to it, and `localMoves` counts it, so a
