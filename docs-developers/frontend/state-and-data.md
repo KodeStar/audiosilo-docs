@@ -2371,10 +2371,11 @@ See [the place readers](playback.md#what-a-kill-leaves-behind).
   `useSavedProgress` and `useBookProgress`. `pendingFinishPlace` keeps a server
   row that is at least as recent after clock correction. A server API error
   excludes that book or connection from the local finish overlay.
-- **A saved place has one percentage on every list and tile.** Read it from
+- **A saved place has one percentage on every list and tile in the app.** Read it from
   `useAllProgressAll`, or from `useSavedProgress` for one book (a cover tile, its menu, and a
   row of the book page's Other recordings). Their rows carry the `position` and `duration` to
-  divide. Never divide a raw row's `position` by another length.
+  divide. Never divide a raw row's `position` by another length. The car's lists
+  are the exception. `car-controller.ts` reads the raw rows, so a book's bar there can differ.
   - `savedTimeline` maps the saved position within a file onto the file order of the book's
     chapters. The total comes from those chapters when available, then the saved duration,
     then the catalog duration.

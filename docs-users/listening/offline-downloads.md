@@ -62,6 +62,7 @@ Choose **1**, **2** or **3** to download that many books ahead while a book is l
 - AudioSilo takes books from the top of [Up next](up-next.md) first, then from the series you're playing. It skips finished books.
 - It follows the picker at the top of the card. With **Never**, it does nothing.
 - If you leave Wi-Fi while the picker says **On Wi-Fi**, books still waiting don't start. AudioSilo picks the next books again once you're back on Wi-Fi.
+- If you cancel a next book that's still waiting, AudioSilo leaves it out until you restart the app.
 - With **On Wi-Fi**, a next book that isn't downloaded yet streams if it starts playing away from Wi-Fi. It downloads once you're back on Wi-Fi, if it's still in your player and you haven't cancelled or removed its download. If you restarted the app meanwhile, it downloads the next time you play it on Wi-Fi.
 - If you turn the setting **Off**, books still waiting don't start. Finished downloads stay on your device.
 - Leaving Wi-Fi or turning the setting **Off** doesn't stop a book that's already downloading. After you leave Wi-Fi, it can carry on over mobile data. If the lost connection stops it, tap [**Retry**](#when-a-download-stops).
@@ -195,7 +196,7 @@ If audio files were added to a book on your server after you downloaded it, your
 - A download that's missing only an earlier file, such as an intro added later, still has the book's end. Offline, reaching that end finishes the book as usual.
 - **Mark as finished** on a download that's missing the end of the book shows the whole book as 100% finished, not just the downloaded part.
 - Your listening on such a download syncs like any other, and the player's percentage is of the whole book. While your server can't be reached, Home, your lists and the book's page can show a higher percentage, because it's of the downloaded part only.
-- If your server turned down listens from such a download for their length, the app sends them again by itself. See [Listening sync](account.md#listening-sync).
+- If an earlier version of the app sent listens from such a download with the wrong length, your server may have turned them down. The app sends those again by itself, whatever version your server has. See [Listening sync](account.md#listening-sync).
 
 To hear the rest offline, remove the download and download the book again.
 

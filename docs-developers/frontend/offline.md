@@ -980,17 +980,17 @@ now:
     [allows more](../server/api/reference.md#how-a-batch-is-applied) for a book of many
     files. A development build with no release version counts as new enough.
   - The app has read the book's chapters since the refusal, and their length differs from
-    the one recorded with the refusal (`by`, below). A partial download's own chapters
-    don't count.
+    the one recorded with the refusal (`by`, below). With no length recorded, any length
+    counts as different. A partial download's own chapters don't count.
 
 It never sends the other listens with the newly read length. A download of another edition
 would then pass for this one, with its places wrong.
 
 Each entry on the list records what the server judged it by (`by`): the server's version
 and the book's length, as far as the device knew them. The entry carries `by` through the
-outbox when it is sent again. So a listen refused once more stays on the list until the server's
-version or the book's length changes again. An entry an older build wrote has no `by`, which
-counts as never tried.
+outbox when it is sent again. So a listen refused once more stays on the list until the
+server's version or the book's length differs from its `by`. An entry an older build wrote
+has no `by`, which counts as never tried.
 
 A listen leaves the list only once storage holds it in the outbox. A stop in between can
 send it twice (the server answers `duplicate`), but never loses it. Nothing is queued for a
@@ -1955,7 +1955,11 @@ a mirror save as its `duration` (`bookLengthOf`: the book's length when known, e
 the queue's), so a percent read from the mirror is of the book. The full player's percent
 reads the same length (`selectBookLength`). While the server is out of reach, Home, the
 lists and the book's page can show a higher one, because they
-[count on the downloaded part](state-and-data.md#the-place-resume-plays). Marking such a book finished records the book's length as both its position and its
+[count on the downloaded part](state-and-data.md#the-place-resume-plays). For the loaded
+book, Home's Now card counts on the queue's own length. So it keeps the higher percent after
+the server is back, until the book is loaded again with the server's chapters.
+
+Marking such a book finished records the book's length as both its position and its
 duration, so it reads 100% of the whole book ([`finishBook()`](end-of-book.md#finishbook)).
 
 Listens the server refused because an earlier build sent the part's length
