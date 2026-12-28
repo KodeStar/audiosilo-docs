@@ -176,9 +176,9 @@ another device's place picked up: `pausedMove`) or another book writes a snapsho
 
 - **With a car met but none connected**, the full snapshot (`writeForResumption`), on no
   timer and from the query cache (`cachedBuild`: a server is asked only for a list the cache
-  never held). Android pauses JS timers in the background, a request's timeout included, so
-  reading the cache lets a pause there still write it. Such a write does not start the 2 s gap for
-  a car that connects right after.
+  never held). Android [stops JS timers](playback.md#limits-with-the-screen-off) there, a
+  request's timeout included, so reading the cache lets a pause there still write it. Such a
+  write does not start the 2 s gap for a car that connects right after.
 - **Before any car**, a minimal resumable snapshot (`buildResumable`). It holds the
   resumption's book at its live place and the downloaded books (a kids profile's loaded
   story only), with the progress rows the app last read standing in for the servers'. It
@@ -211,8 +211,9 @@ from arming in a car.
 failed one starts again like any other. A tap on the loaded book also ends a start of another
 one that is [still being read](playback.md#last-press-wins). On Android the service itself
 answers a tap on the book it holds, and tells JS with `onCarPlayLoaded`. The controller counts
-that as a press on the book (`onLoadedPlayed`). The handler starts any other book through
-`startBookInPlace`, from its saved place. A downloaded book starts from its download when its
+that as a press on the book (`onLoadedPlayed`).
+
+The handler starts any other book through `startBookInPlace`, from its saved place. A downloaded book starts from its download when its
 server is slow or away (see [The end of a book](end-of-book.md#ending-a-book)). Its place
 lookup waits 3 s at most
 ([Starting a downloaded book](state-and-data.md#starting-a-downloaded-book)), well inside the
@@ -234,9 +235,8 @@ notification or controls. JS marks the request called off (`cancelledPlays`, whi
   heard);
 - a late lookup that finds another start took the player (`replaced`) loads nothing;
 - a start called off because another play took its place is `superseded`, and loads nothing if
-  it was still looking its book up. The store's own book is still loaded then. If the engine
-  plays another one by that time, the controller
-  [adopts it](#adopting-a-book-the-service-loaded) as the start ends;
+  it was still reading its book. The engine's book may then be
+  [adopted](#adopting-a-book-the-service-loaded);
 - a podcast episode still fetching for it ends quietly (`requestEpisodeFetch`'s `wanted`).
 
 A new request for the item takes the mark off. A call-off while JS boots never ends a cast.

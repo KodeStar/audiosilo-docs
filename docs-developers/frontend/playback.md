@@ -290,7 +290,7 @@ older binary, and JS detects it.
 | Event | `onRemoteMove { trackIndex, position, duration? }` | A lock-screen, notification, headset or car control (chapter lists included) chose a position in seconds within a file. Sent before the `onTrackChange` or `onProgress` that reports the destination. iOS sends it as the move is made. If a seek in a ready item then lands elsewhere, iOS sends a second one. iOS includes the file's duration. JS requests, auto-rewind, Smart speed and a file running on into the next send none |
 | Event | `onTrackChange { index, duration?, position? }` | The file index and its duration. Android also sends seconds into that file. Older binaries send only the index |
 | Event | `onRateChange { rate }` | The OS changed the speed (iOS `changePlaybackRateCommand`, CarPlay's rate button, an Android controller). Already applied |
-| Event | `onRemotePause` | Android: a controller other than the app paused (the lock screen, a headset, the car). `onState` reports that pause and the app's own alike |
+| Event | `onRemotePause` | Android: a controller other than the app paused (the lock screen, a headset, the car). Why `onState` isn't enough: [Android](#android-media3--exoplayer) |
 | Event | `onPlayAtEnd` | Play was pressed outside the app at the end of a queue that JS holds (`holdPlayAtEnd`), and the engine started nothing. iOS sends it for a play or a pause press, since its remote commands all toggle |
 | Event | `onTick` | Android: the tick JS asked for with `tickIn` |
 | Event | `onRemoteBookmark { trackIndex, position, relPath?, connectionId?, libraryId?, path? }` | A bookmark button outside the app (CarPlay Now Playing, Android Auto's custom action), with the engine's own book when it has one. The car controller listens for it, not the engine |
@@ -305,8 +305,8 @@ older binary, and JS detects it.
 | Function | `setCarSnapshot(json)` | Both platforms: the [car snapshot](native-integrations.md#the-car-snapshot-srccar) |
 | Function | `getLoadedBook()` | Android: the book the service has loaded (`LoadedBook`), else null. Its `files?` are the loaded files' library-relative paths in file-index order. iOS: null |
 | Function | `consumePendingBookmarks()` | Android: bookmarks pressed while no JS ran, oldest first, cleared by the read. iOS: `[]` |
-| Function | `endCarPlay(id)` | Android: JS ended the start of that car play for a later press, so the service stops waiting for its load and the car shows no failure |
-| Function | `holdPlayAtEnd(held)` | JS plays on from the end of the loaded queue itself, so a play pressed there outside the app comes as `onPlayAtEnd` |
+| Function | `endCarPlay(id)` | Android: ends the service's wait for that car play's load ([Native integrations](native-integrations.md#what-the-controller-answers)) |
+| Function | `holdPlayAtEnd(held)` | Turns `onPlayAtEnd` on or off for the end of the loaded queue ([A download that ends early](offline.md#a-download-that-ends-early)) |
 | Function | `tickIn(ms)` | Android: one `onTick` in `ms`, also with the screen off. It replaces the tick asked for before, and 0 asks for none ([Limits with the screen off](#limits-with-the-screen-off)) |
 | Argument | `load(..., chapters, book)` | The `BookRef`. iOS keeps it to name the loaded book for CarPlay; Android stores it in each item's extras |
 | Config | `setConfig({ smartSpeed, voiceBoost })` | The effects switches |
@@ -365,9 +365,8 @@ Each behavior below guards against a specific OS quirk:
   auto-resumes only if that flag is set **and** the interruption carries
   `.shouldResume`. Without the flag, the charging chime resumed books the user had
   paused: it is a brief system interruption whose `.ended` carries `.shouldResume`.
-  Nobody pressed play then, so the next `playing` report carries `resumed`
-  (`TransportReports.state`), and the store doesn't take it for
-  [a press](#last-press-wins).
+  The next `playing` report then carries `resumed` (`TransportReports.state`), so it
+  doesn't count as [a press](#last-press-wins).
 - **Failures are reported as sustained `loading`, never `error`.** A failed item
   parks the player at `.paused`, which would read as a user pause. The engine
   therefore watches the item's `.failed` status, `failedToPlayToEndTime` and
@@ -462,10 +461,9 @@ A skip first works out its file and position
   the current-item observer and the paused status can each see the empty queue
   first; whichever does reports it, once per queue (`queueEndReported`). The end is
   the last item's measured length, else the loaded track's.
-  - A play or pause press there finds nothing to play. At the end of
-    [a partial download](offline.md#a-download-that-ends-early) the store has set
-    `holdPlayAtEnd`, so `togglePlayback()` sends `onPlayAtEnd` and the store
-    streams on.
+  - A play or pause press there finds nothing to play. While the store holds that end
+    (`holdPlayAtEnd`), `togglePlayback()` sends `onPlayAtEnd` instead
+    ([A download that ends early](offline.md#a-download-that-ends-early)).
 
 A JS `seekTo(seconds, fileIndex)` lands in `fileIndex`, the file the scrubber
 showed. When the player is in another file, because a remote move or a file change
@@ -499,11 +497,10 @@ commands from every other controller's. That is how the service reports
 notification and lock-screen UI itself.
 
 The module drops its `MediaController` when the service goes away (`onDisconnected`),
-and a `load` with no controller connects again first. A `reset` asked meanwhile runs
-after that load. Run before it, the reset would find no controller to empty, and a
-stopped book would stay loaded in the service. A `load` that can't connect, and a move
-made with no controller, reject with `ERR_NO_CONTROLLER`. The store reads it as refused
-and keeps the place.
+and the next `load` connects again first. A `reset` asked meanwhile waits for that load,
+or the stopped book would stay loaded in the service. A `load` that can't connect, and a
+move made with no controller, reject with `ERR_NO_CONTROLLER`. The store reads it as
+refused and keeps the place.
 
 **Chapters are clipped media items (Audible-parity lock screen).** When the JS side
 passes chapter clips to `load`, each chapter becomes a `MediaItem` with a
@@ -544,10 +541,10 @@ Media3 can hold both books' extractors in memory while loading the new items.
   with playback requested.
 - Android Auto and media resumption can set the queue directly through Media3.
   For a nonempty replacement on a prepared engine, `AudiobookPlayer.replaceQueue`
-  stops the engine, sets the items and prepares it again. It does so
-  even if setting the items throws, so the old queue isn't left stopped. An idle engine takes
-  its usual prepare path. When the service marks an identical car queue for
-  reuse, the player keeps its place and its pause time for auto-rewind.
+  stops the engine, sets the items and prepares it again, even when setting the
+  items throws. An idle engine takes its usual prepare path. When the service marks
+  an identical car queue for reuse, the player keeps its place and its pause time
+  for auto-rewind.
 
 - **`TimelineMap` keeps the bridge contract file-based.** The JS store and iOS
   think in `(fileIndex, positionInFile)`; the Android engine plays clip items.
@@ -1034,17 +1031,15 @@ check after their reads what was pressed since:
 **What counts.** Only what the listener asked for:
 
 - A play of the loaded book counts even when it already plays, such as a chapter row's
-  Play or a tap in the car. On Android the service answers that tap itself, and tells
-  the app with `onCarPlayLoaded`.
+  Play or [a tap in the car](native-integrations.md#what-the-controller-answers).
 - The sleep timer running out counts as a pause. So does another app taking Android's
   audio for good, which looks the same as a headset's pause.
-- Android's audio focus coming back, the sleep timer resuming the book and a Cast session
-  taking the book over don't count.
-- iOS and a Cast receiver report that they play or stopped, not who asked. Either counts
-  when the store didn't ask for it, with two exceptions. A play that iOS marks `resumed`
-  doesn't count, because the engine resumed by itself after a call or Siri
-  (`reportedByItself`). Nor does a play after a pause the engine reported since the start,
-  because it can be a call ending.
+- A play nobody pressed doesn't count. Examples are Android's audio focus coming back, the
+  sleep timer resuming the book, a Cast session taking the book over, and iOS resuming by
+  itself after a call or Siri (`onState.resumed`, `reportedByItself`).
+- Otherwise iOS and a Cast receiver report that they play or stopped, not who asked. Either
+  counts when the store didn't ask for it, except a play after a pause the engine reported
+  since the start, because it can be a call ending.
 
 **Adding a caller:**
 
@@ -1057,48 +1052,49 @@ check after their reads what was pressed since:
   back while a start of the listener's is on its way (`startUnderWay`).
 - `toggle` and `retry` count as a play only without `askedAt`. If you pass it for a
   listener's press, call `playPressed` yourself.
-- If something outside the start waits for it, `onOvertaken(press, tell)` calls `tell` as
-  soon as a later press ends the start, while its reads still go on. The car uses it to
-  [end the service's wait](native-integrations.md#what-the-controller-answers), and the
-  player route to become the loaded book's player.
+- If something outside the start waits for it, pass a callback to `onOvertaken(press, tell)`.
+  It runs as soon as a later press ends the start, even while the start's reads go on. The
+  car uses it to
+  [end the service's wait](native-integrations.md#what-the-controller-answers). The player
+  route uses it to become the loaded book's player.
 
 **Changing `playBook`:**
 
 - Another start's own reads can still fail, so inside `playBook` it wins only once it gets
   there too (`playerTakenAfter`).
 - As it begins, `playBook` only claims the player (`claimPlayer`, which sets
-  `claimedStart`). The loaded book keeps its engine queue, its save loop and its listening
-  span, and `lastPlayRequest` stays its own start. If the new start ends before its load,
-  because its reads failed or the loaded book was played, nothing has to be put back.
-- `leaveLoaded` takes the loaded book down. It saves the place where the sound stops and
-  calls `switchBook`, which ends the span, stops the save loop and clears the rest. Call it
-  in the turn that swaps `nowPlaying`, with no `await` between the two. Set nothing of the
-  new book before it, or the old book's last save would carry it.
+  `claimedStart`). The loaded book keeps its engine queue, its save loop, its listening
+  span and its own `lastPlayRequest`. A start that ends before its load therefore has
+  nothing to put back.
+- Call `leaveLoaded` in the turn that swaps `nowPlaying`, with no `await` between the two,
+  and before you set anything of the new book. Otherwise the old book's last save would carry
+  the new book's values. `leaveLoaded` saves the place where the sound stops, then calls
+  `switchBook`, which ends the span, stops the save loop and clears the rest.
 - A start whose saved place can't be read also takes the loaded book down, and shows its
-  own book in error. The engine is emptied after that, and its reports are ignored until
-  it is (`emptiedFor`).
-- A `stop` while a start still looks its book up unloads the loaded book. The start goes on.
+  own book in error. The store then empties the engine, and ignores its reports until that
+  is done (`emptiedFor`).
+- A `stop` while a start is still reading unloads the loaded book. The start goes on.
 
-**Known limits:**
+#### Known limits {/* #last-press-known-limits */}
 
 - On iOS, a Pause and then a Play on the lock screen while a start is still reading look
-  like a call that began and ended. The start isn't called off, and its book plays once it
-  has loaded.
-- On Android, a headset's Pause while a start made from the car loads can't be undone with
-  the headset's Play. The book loads paused. The service plays each book the car asked for
-  as its load lands, and the store can't tell that play from a press.
+  like a call that began and ended. The start goes on, and its book plays once it has
+  loaded.
+- On Android, while a book the car asked for loads, a headset's Play can't undo a headset's
+  Pause, so the book loads paused. The service plays each such book as its load lands, and
+  the store can't tell that play from a press.
 
 #### A start the player route makes
 
 A tap on a phone opens the player route, and so does a link. The route reads the book
-itself, so its start is a `RouteStart` (`start-book.ts`), on its way from the press. Until it
-is over, the end credits, the next book and an address move wait for it (`startUnderWay`),
-as they do for a start by `startBookInPlace`.
-A tap records it with `rememberRouteStart`, and the route takes it once it is on screen
+itself, so its start is a `RouteStart` (`start-book.ts`), on its way from the press. A tap
+records it with `rememberRouteStart`, and the route takes it once it is on screen
 (`takeRouteStart`). A link or a Retry makes one with `routeStartPressed`.
 
-The route must call the start's `end` on every way out, whether or not the book started. Two
-limits end the wait for a start that nothing else ends:
+The end credits, the next book and an address move wait until a start is over
+(`startUnderWay`), whether the route or `startBookInPlace` makes it. The route must call its
+start's `end` on every way out, whether or not the book started. Two limits end the wait for
+a start that nothing else ends, [also with the screen off](#limits-with-the-screen-off):
 
 - **`ROUTE_START_WAIT_MS` (10 s)** for a tap that no route took, and for a route waiting for
   its server's capability flags.
@@ -1107,19 +1103,6 @@ limits end the wait for a start that nothing else ends:
 
 A limit only ends the wait. A book read later still starts, unless something else was started
 or played since.
-
-#### Limits with the screen off
-
-Android stops plain JS timers with the screen off, the API client's request timeout included.
-So these limits run on `engineTimeout` (`engine-ticks.ts`), as do the stall watchdog and
-every `withTimeout`, such as the 3 s a downloaded book waits for its server. An
-`engineTimeout` fires from its own timer or from the first engine event past its deadline,
-whichever comes first.
-
-An engine whose book has ended or is paused sends no events. On Android, JS therefore asks
-the module for one native tick at the earliest deadline (`tickIn`), and `onTick` runs every
-limit that is due. `OneTick.kt` holds a wake lock until 2 s after the tick, so the phone
-doesn't sleep through it. It takes none for a wait of over a minute.
 
 ### The stall-to-error watchdog {/* #the-stall--error-watchdog */}
 
@@ -1133,7 +1116,7 @@ order of importance:
    adoption's reload (`reloadAdopted`). It sets two
    module-level flags, `wantsPlayback` (we intend to be playing) and
    `startingPlayback` (an attempt is in flight), and starts a `STALL_GRACE_MS` (3 s)
-   timer. When the timer fires, the only test is *"are we `playing`?"*, so no
+   [`engineTimeout`](#limits-with-the-screen-off). When the timer fires, the only test is *"are we `playing`?"*, so no
    transient state the bridge left behind can stop it from firing. If not playing,
    the store synthesizes `state: 'error'`, clears the intent, and persists progress.
 2. **While `startingPlayback` is set, every incoming state except `playing` and
@@ -1237,7 +1220,7 @@ played over once the load lands, so `toggle` hands the press to that start
 - On Android, a Pause on the lock screen or a headset (`onRemotePause`) calls the store's
   `pause` while a start loads. A Play there turns the start's play on again
   (`playAskedFromOutside`), except for a start made from the car
-  ([Known limits](#last-press-wins)).
+  ([Known limits](#last-press-known-limits)).
 
 Only the latest start of the book the store holds takes the press (`pressableStart`),
 and none does once a `stop` or a sign-out took the book. A start of the same book made
@@ -2121,8 +2104,7 @@ These are the saves on a server without `listening_sync`. A server with it gets
   [The periodic save's pace](#the-periodic-saves-pace)) runs **only while actually
   playing**. The engine's `playing` transition starts it, and `paused`, `ended` or
   `error` stops it (through `haltAndPersist`). That covers lock-screen pauses and
-  books that finish without a `stop()` call. When another book is started, the loop
-  runs on until that book [takes the loaded one's place](#last-press-wins).
+  books that finish without a `stop()` call.
 - More saves fire on every seek (`seekBook`, `seekInTrack`, `goToTrack`), on
   `setRate` and on `stop`.
 - Saves go through `saveProgress` (`progress-sync.ts`): the mirror first, then the
@@ -2156,6 +2138,24 @@ These are the saves on a server without `listening_sync`. A server with it gets
 `switchCurrentBookSource` changes the loaded book's audio source when
 [its download finishes](offline.md#downloaded-while-streaming) or when
 [the listener removes it](offline.md#removing-the-loaded-download).
+
+### Limits with the screen off
+
+Android stops plain JS timers with the screen off, the API client's request timeout included.
+Put a limit that must end there on `engineTimeout` (`engine-ticks.ts`). The limits on a start,
+the stall watchdog and `withTimeout` (`src/lib/with-timeout.ts`) use it. It fires from
+whichever of these comes first:
+
+- its own timer;
+- the first engine event past its deadline;
+- on Android, a native tick. An engine whose book is paused or has ended sends no events, so
+  JS asks the module for one tick at the earliest deadline (`tickIn`), and `onTick` runs every
+  limit that is due.
+
+For a wait of up to a minute, `OneTick.kt` holds a wake lock, so the phone doesn't sleep
+through the tick. It lets go 2 s after the tick, or as soon as no limit is left.
+
+A repeating job uses an `engineTicker` instead, as the periodic save does.
 
 ### The periodic save's pace
 
