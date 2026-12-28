@@ -2371,21 +2371,24 @@ See [the place readers](playback.md#what-a-kill-leaves-behind).
   `useSavedProgress` and `useBookProgress`. `pendingFinishPlace` keeps a server
   row that is at least as recent after clock correction. A server API error
   excludes that book or connection from the local finish overlay.
-- **A saved place has one percentage on every list.** Read it from `useAllProgressAll`,
-  whose rows carry the `position` and `duration` to divide. Never divide a raw row's
-  `position` by another length. A cover's own bar and the book page's Other recordings still
-  read the raw row (`useSavedProgress`), so their percentage can differ.
+- **A saved place has one percentage on every list and tile.** Read it from
+  `useAllProgressAll`, or from `useSavedProgress` for one book (a cover tile, its menu, and a
+  row of the book page's Other recordings). Their rows carry the `position` and `duration` to
+  divide. Never divide a raw row's `position` by another length.
   - `savedTimeline` maps the saved position within a file onto the file order of the book's
     chapters. The total comes from those chapters when available, then the saved duration,
     then the catalog duration.
-  - `useAllProgressAll` does that on the cached chapters and never fetches them
+  - Both hooks do that on the cached chapters and never fetch them
     (`useOnSavedTimelines` in `src/playback/use-saved-timelines.ts`).
   - The chapters a launch seeds from a
-    [download that ends early](offline.md#a-download-that-ends-early) are left out
-    (`isPartChapters`), because their length isn't the book's.
+    [download that ends early](offline.md#a-download-that-ends-early) (`isPartChapters`)
+    count only while the book's server is
+    [out of reach](#reachability-srcapireachabilityts). The book's page has only those
+    chapters then too. Otherwise `savedTimeline` ignores them, because their length isn't
+    the book's.
   - The Now card and the "Your library is ready" screen fetch the chapters themselves.
-    They hold the figures back until the chapters are in, the Now card for 2 s at most
-    (`FIGURES_WAIT_MS`).
+    They hold the figures back until the chapters are in, for 2 s at most
+    (`useHoldFigures` and `FIGURES_WAIT_MS` in `src/lib/use-delayed.ts`).
 
 :::note[No realtime sync]
 Progress sync is REST-only. The server advertises a `websocket` capability flag
@@ -2522,6 +2525,10 @@ sync layer can wait for the server it needs.
   connection flagged `server-reset`: another server now answers at its address, so a
   check tells nothing about this one, and only signing in again replaces the
   connection.
+- **`outOfReach(cid, online, deviceOnline)`** is the one rule for a server that can't be
+  reached now. It is true when the device has no network or the server is marked down.
+  `serverStatus` and Home's `playableHere` call it. The saved places' percentages read it
+  through `useOutOfReach` (`src/lib/server-away.ts`).
 - **`firstOffline(connections, online)`** names the first connection that is not
   answering. The top bar's server line and Home's servers pill show
   "&lt;server&gt; isn't answering" for it (`shell.notAnswering`) rather than a

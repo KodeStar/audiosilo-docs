@@ -822,8 +822,12 @@ The map is used unchanged when any of these holds:
 
 - the book has one file, or its files aren't known;
 - a file before the book's last has an unknown length, or any file in the map has none;
-- the map and the book differ in the number of files or in their paths;
-- every file starts within 0.05 s (`MIN_SHIFT_S`) of its start in the map.
+- the map and the book differ in the number of files or in their paths.
+
+When every file starts within 0.05 s (`MIN_SHIFT_S`) of its start in the map, only a file's
+first sentence can move. A map's times are rounded to 0.01 s, so that sentence can start a few
+milliseconds before its file, and a tap on it would seek to the end of the file before.
+`mapOnAudio` starts it with its file.
 
 Each map object keeps its last moved copy, so asking again with the same files returns
 the same object. `useBookReadalong` returns the times already moved. Any other code that
@@ -910,9 +914,16 @@ in `reader/test/fixtures` are byte copies of audiosilo-bridge testdata.
 - **The clock** is a 50 ms tick that reads `PositionClock` and finds the sentence by
   binary search (`spanAt`, held 2 s across a short gap). `PositionClock` holds the
   host's one-a-second samples, moved on at the speed while playing, and never runs
-  more than 3 s past the last. The highlight is foliate's annotation drawn with
-  `Overlayer.highlight`. A sentence running over the page end turns the page once
-  the narration passes the share of it shown.
+  more than 3 s past the last.
+- **A sentence counts as started 0.05 s before its time** (`START_SLACK`), playing or
+  paused. After a seek to a sentence's start, the player can report a place slightly
+  before it: Android reports whole milliseconds of the file, iOS the start of an audio
+  frame. Without the slack, the sentence before stays highlighted while the player is
+  paused there. `cfiAt`, which picks the sentence the Text tab opens on, uses the same
+  value (`START_SLACK_S` in `readalong-map.ts`), and a test holds the two equal.
+- **The highlight** is foliate's annotation drawn with `Overlayer.highlight`. A sentence
+  running over the page end turns the page once the narration passes the share of it
+  shown.
 - **A tap** finds its sentence by CFI order (`findInOrder` on the caret's CFI),
   seeks to its start and follows. For 2.5 s (`SEEK_GRACE_MS`) the core ignores
   samples more than 1.5 s from the tapped sentence, so a late sample doesn't pull the

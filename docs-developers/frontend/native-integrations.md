@@ -879,6 +879,10 @@ function:
   `playerParams`, so a cold launch opens that book.
 - `sleepActivityProps` holds the title, chapter, cover, `endsAt`, `pausedAt` and the deep link.
 
+Both read the player through `atShownPlace`. So a book whose place could not be read shows the
+[last place this device knew](playback.md#a-place-that-could-not-be-read), as the app's screens
+do, and choosing another place updates both.
+
 **Links into the app keep their encoding.** `src/app/+native-intent.tsx`
 (`redirectSystemPath`, with the rule in `src/lib/native-intent.ts`, `appLinkPath`) turns an
 `audiosilo://...` link into a plain path (`/player?...`) before Expo Router sees it. That
