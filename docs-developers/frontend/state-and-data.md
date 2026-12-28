@@ -2382,10 +2382,9 @@ See [the place readers](playback.md#what-a-kill-leaves-behind).
     (`useOnSavedTimelines` in `src/playback/use-saved-timelines.ts`).
   - The chapters a launch seeds from a
     [download that ends early](offline.md#a-download-that-ends-early) (`isPartChapters`)
-    count only while the book's server is
-    [out of reach](#reachability-srcapireachabilityts). The book's page has only those
-    chapters then too. Otherwise `savedTimeline` ignores them, because their length isn't
-    the book's.
+    don't have the book's length. So `savedTimeline` uses them only while the book's server
+    is [out of reach](#reachability-srcapireachabilityts), when the book's page has no others
+    either.
   - The Now card and the "Your library is ready" screen fetch the chapters themselves.
     They hold the figures back until the chapters are in, for 2 s at most
     (`useHoldFigures` and `FIGURES_WAIT_MS` in `src/lib/use-delayed.ts`).

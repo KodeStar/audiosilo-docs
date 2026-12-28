@@ -194,8 +194,8 @@ If audio files were added to a book on your server after you downloaded it, your
 - **Back online**, press play at that point to stream the rest from your server. If the network comes back before the book gets there, it plays on past it. In the iOS and Android apps, use the app's own play button. On Android, play on the lock screen or your headphones starts the last downloaded file again.
 - A download that's missing only an earlier file, such as an intro added later, still has the book's end. Offline, reaching that end finishes the book as usual.
 - **Mark as finished** on a download that's missing the end of the book shows the whole book as 100% finished, not just the downloaded part.
-- Your listening on such a download syncs like any other, and the player's percentage is of the whole book. While your server can't be reached, Home, your lists and the book's page count on the downloaded part only, so their percentage can be higher.
-- Listens from such a download that an earlier version of the app couldn't sync, listed under **Couldn't sync** on your [account page](account.md#listening-sync), are sent again.
+- Your listening on such a download syncs like any other, and the player's percentage is of the whole book. While your server can't be reached, Home, your lists and the book's page can show a higher percentage, because it's of the downloaded part only.
+- If your server turned down listens from such a download for their length, the app sends them again by itself. See [Listening sync](account.md#listening-sync).
 
 To hear the rest offline, remove the download and download the book again.
 

@@ -431,9 +431,8 @@ rather than breaking the page.
 (`isDeclined(cid, lib, path)`, a module-level `Set` that is never stored). No automatic
 download then fetches a book the listener just cancelled or removed, including a book
 removed by "remove a download when you finish the book". On the web every open tab
-marks it (`tellTabs`), so another tab's automatic downloads leave it alone too.
-`onDeclined` tells the [keep-ahead controller](#the-controller) of each mark, because
-cancelling a book that was only planned changes nothing in the registry.
+marks it (`tellTabs`), so another tab's automatic downloads leave it alone too. Each mark
+also makes the [keep-ahead controller](#the-controller) plan again (`onDeclined`).
 
 A `download()` with `origin: 'listener'` lifts the mark. `auto`, `keep-ahead` and
 `episodes` never do, which is why the playback store's automatic download asks as `auto`.
@@ -871,8 +870,10 @@ one runs makes it go round once more. It sends chunks of 200 events and sets
 `listening-sync.ts` drives the launch, server-back, foreground, server-updated and
 signed-in-again triggers. The launch, foreground and server-updated ones send every
 connection's outbox (`flushAllOutboxes`), with the
-[refused listens the server may take now](#listens-refused-for-their-length). The root layout and the car's headless task start it. The bookmark outbox
-uses the same `onSignedInAgain`.
+[refused listens the server may take now](#listens-refused-for-their-length).
+
+The root layout and the car's headless task start `listening-sync.ts`. The bookmark
+outbox uses the same `onSignedInAgain`.
 
 **While the server is marked down** (`isReachable` false: a check got
 [no answer from the API](state-and-data.md#reachability-srcapireachabilityts)), a
@@ -965,7 +966,8 @@ a finish), because a lease's timer never fires on a page that is going.
 
 #### Listens refused for their length
 
-`resendMismatched` runs in each `flushAllOutboxes`, before the outboxes go. It sends a listen on the
+`resendMismatched` runs in each `flushAllOutboxes` (at launch, when the app comes to the
+front and after a server update), before the outboxes go. It sends a listen on the
 couldn't-sync list again when the server refused it as `duration_mismatch` and may take it
 now:
 
@@ -977,21 +979,22 @@ now:
     listen yet. From 2.8.0 the server
     [allows more](../server/api/reference.md#how-a-batch-is-applied) for a book of many
     files. A development build with no release version counts as new enough.
-  - The app has read the book's chapters since the refusal, and their length is not one the
-    listen was refused by. A partial download's own chapters don't count.
+  - The app has read the book's chapters since the refusal, and their length differs from
+    the one recorded with the refusal (`by`, below). A partial download's own chapters
+    don't count.
 
 It never sends the other listens with the newly read length. A download of another edition
 would then pass for this one, with its places wrong.
 
-Each entry on the list keeps what it was refused by (`by`: the server's version and the
-book's length, as far as the device knew them). The entry carries `by` through the outbox
-when it is sent again. So a listen refused once more stays on the list until the server's
+Each entry on the list records what the server judged it by (`by`): the server's version
+and the book's length, as far as the device knew them. The entry carries `by` through the
+outbox when it is sent again. So a listen refused once more stays on the list until the server's
 version or the book's length changes again. An entry an older build wrote has no `by`, which
 counts as never tried.
 
-A listen goes into the outbox before it leaves the list, and leaves the list only once
-storage holds it in the outbox. A stop in between sends it twice (the server answers
-`duplicate`), never not at all. Nothing is queued for a connection removed meanwhile.
+A listen leaves the list only once storage holds it in the outbox. A stop in between can
+send it twice (the server answers `duplicate`), but never loses it. Nothing is queued for a
+connection removed meanwhile.
 
 ### What the listener sees
 
@@ -1503,7 +1506,8 @@ Between runs the controller re-plans on any of these:
 - the loaded book;
 - the two settings;
 - the registry's statuses (not byte counts);
-- a book cancelled or removed, in this tab or another (`onDeclined`);
+- a book cancelled or removed, in this tab or another (`onDeclined`). Cancelling a book that
+  was only planned changes nothing in the registry;
 - any successful `queue` query;
 - on native, a network change (`onNetworkChange` in `src/lib/network.ts`);
 - the loaded book's server answering again after it was down
@@ -1949,10 +1953,9 @@ the book's length on its server instead (`queue.partial.bookDuration`):
 A span sends it as its `duration` (0 sends none, and the server then checks none), and
 a mirror save as its `duration` (`bookLengthOf`: the book's length when known, else
 the queue's), so a percent read from the mirror is of the book. The full player's percent
-reads the same length (`selectBookLength`). While the server is
-[out of reach](state-and-data.md#reachability-srcapireachabilityts), Home, the lists and
-the book's page count on the downloaded part instead, so their percent can be higher.
-Marking such a book finished records the book's length as both its position and its
+reads the same length (`selectBookLength`). While the server is out of reach, Home, the
+lists and the book's page can show a higher one, because they
+[count on the downloaded part](state-and-data.md#the-place-resume-plays). Marking such a book finished records the book's length as both its position and its
 duration, so it reads 100% of the whole book ([`finishBook()`](end-of-book.md#finishbook)).
 
 Listens the server refused because an earlier build sent the part's length

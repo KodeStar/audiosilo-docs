@@ -81,7 +81,7 @@ The **Listening sync** card shows whether what you heard on this device has reac
 
 Anything the server turned down is listed under **Couldn't sync**, with the reason. Usually the downloaded copy is a different edition from the server's, or the listen is over 90 days old. Your place on the server isn't affected. **Discard** removes one from the list.
 
-If your server turned a listen down because your copy of the book has a different length, the app sends it again by itself. It does so once for each version of your server from 2.8.0 on, and again when the book's length on the server has changed. The app checks when you open it, when you come back to it, and when your server is updated while the app is open.
+If your server turned a listen down because your copy of the book has a different length, the app may send it again by itself. It does so after your server is updated to version 2.8.0 or later, and when the book's length on the server has changed. If your server turns the listen down again, it stays on the list.
 
 ## E-readers
 

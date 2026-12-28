@@ -824,10 +824,10 @@ The map is used unchanged when any of these holds:
 - a file before the book's last has an unknown length, or any file in the map has none;
 - the map and the book differ in the number of files or in their paths.
 
-When every file starts within 0.05 s (`MIN_SHIFT_S`) of its start in the map, only a file's
-first sentence can move. A map's times are rounded to 0.01 s, so that sentence can start a few
-milliseconds before its file, and a tap on it would seek to the end of the file before.
-`mapOnAudio` starts it with its file.
+When every file starts within 0.05 s (`MIN_SHIFT_S`) of its start in the map, `mapOnAudio`
+moves only a file's first sentence, and only to the file's start. A map's times are rounded
+to 0.01 s, so without the move that sentence could start a few milliseconds before its file,
+and a tap on it would seek to the end of the file before.
 
 Each map object keeps its last moved copy, so asking again with the same files returns
 the same object. `useBookReadalong` returns the times already moved. Any other code that
