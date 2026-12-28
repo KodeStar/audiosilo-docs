@@ -25,8 +25,8 @@ Each tab remembers where you were. Tap the tab you're already on to go back to i
 
 From left to right:
 
-- The **AudioSilo** logo, which goes Home. Under it is the server you're using, with a warning if it isn't answering, your device is offline, or it needs you to sign in again.
-- **Home**, **Library**, **Downloads** and **You**. On narrower screens these are icons only.
+- The **AudioSilo** logo, which goes Home. Under it is the server you're using, with a warning if it isn't answering, your device is offline, or it needs you to sign in again. With [large text](settings.md#text-size), a narrow bar shows only the logo.
+- **Home**, **Library**, **Downloads** and **You**. On narrower screens, or with large text, these can be icons only.
 - A **search field**. In the web player it opens [quick search](#quick-search-in-the-web-player). In the app on a tablet it opens the Search page.
 - **Up next**, with the number of books queued.
 - A **gear** for [Settings](settings.md).

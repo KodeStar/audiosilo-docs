@@ -124,7 +124,8 @@ The play, skip and chapter buttons grow up to one and a half times their usual s
 
 - On **Android**, a long tab name can end in three dots. With large text, only the selected tab shows its name, sized to fit. TalkBack still reads every name in full.
 - In a **phone browser**, all five tabs keep their names. With large text, a long name can wrap onto another line.
-- On a **tablet or computer**, the top bar grows taller to fit the larger text. On a computer, Home, Library, Downloads and You show as icons when their names don't fit. A screen reader still reads each name. If the icons don't fit either, the bar hides the name AudioSilo and your server's name beside the logo.
+- On a **tablet or computer**, the top bar grows taller to fit the larger text. On a computer, Home, Library, Downloads and You show as icons when their names don't fit. A screen reader still reads each name. On a tablet or a computer, when even the icons don't fit, the bar hides the name AudioSilo and your server's name beside the logo.
+- On a **phone** with large text, a message that pops up in the full player shows near the top, clear of the play button. It shows at the bottom while a sheet such as speed or chapters is open, or once you scroll the play button into the upper half of the screen.
 - Some choices shown side by side share their row, such as **Invite code** and **Username and password** when you sign in. A long one wraps onto another line rather than ending in three dots. With large text they sit one above the other.
 - On **iPhone**, text in the tab bar's player can grow by up to 30% so both lines fit. The back button shows the name of the page you came from, and a long name can wrap beside the page title.
 - The squares in your [listening calendar](you.md#the-charts) grow with the weekday labels.
@@ -164,7 +165,7 @@ The player works with VoiceOver on iPhone and iPad, TalkBack on Android, and scr
 - While a sheet is open, such as speed, sleep timer or chapters, the screen reader stays inside it. Close it with VoiceOver's escape gesture (a two-finger scrub), the back gesture on Android, or **Escape** on the web.
 - On the web, a dialog takes the keyboard focus when it opens. A dialog that asks you to confirm starts on **Cancel**. **Tab** stays inside the dialog, and when it closes, the focus goes back to what opened it.
 - In the Library's list view, a screen reader reads each book's progress with its title, such as "Finished" or "40% listened".
-- With VoiceOver or TalkBack on, a message that pops up stays three times as long, and one with a button stays until you close it. On the web, a message stays while you point at it or move focus to it. Messages show at the bottom of the screen. In the full player on a phone with large text, they show near the top, and move to the bottom when you scroll the play button up there.
+- With VoiceOver or TalkBack on, a message that pops up stays three times as long, and one with a button stays until you close it. On the web, a message stays while you point at it or move focus to it. Messages show at the bottom of the screen, except in the full player on a phone with [large text](#text-size).
 
 ## The app's version
 

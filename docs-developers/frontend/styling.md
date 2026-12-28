@@ -394,13 +394,14 @@ The rules are in the frontend `CONVENTIONS.md` ("Large text", "Touch targets",
     `drawingPointerEvents()`, never a plain `pointerEvents="none"`. Examples are a
     slider's bars and thumb, a tile's covers and badges, and a progress ring. On
     Android, a `none` view under the finger keeps TalkBack from focusing the control
-    around it. A layer beside the control it lies over, such as an edge fade or a
-    tooltip, keeps `none`, because otherwise it would take that control's touches.
-    So does a layer with no control around it.
-  - **Plain words among controls in a scrolled page** spread `ownStop()`, which makes
-    them one stop on Android. Without it, touching them focuses the whole block of
-    controls around them. The full player's titles, status line, times row, error
-    line and grace card use it.
+    around it. A layer that is not inside a control keeps `none`. If it lies over a
+    control, as an edge fade or a tooltip does, it would otherwise take that
+    control's touches. A `<Text>` needs neither, because it has no `pointerEvents`
+    on Android.
+  - **Plain words among controls in a scrolled page**, such as the full player's
+    status line and times row, spread `ownStop()`, which makes them a stop of their
+    own on Android. Without it, touching them focuses the whole block of controls
+    around them.
   - **A `GhostCover` inside a labelled button** takes `decorative`, which hides it
     from screen readers. Otherwise the cover is a stop of its own, and touching it
     focuses the cover and not the button. The button's label must then say what the

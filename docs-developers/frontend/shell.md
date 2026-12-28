@@ -59,7 +59,8 @@ keeps a 44 px minimum target.
     [they fit](#what-the-top-bar-drops);
   - the Home, Library, Downloads and You destinations as icons;
   - the omnisearch field, or a search icon button that does the same when the
-    bar's middle measures under `OMNISEARCH_MIN` (180), as at 640-760;
+    destinations leave the field less than `OMNISEARCH_MIN` (180) of the bar's
+    middle, as at 640-760;
   - the `UpNextButton`;
   - the Settings gear (`openSettings`);
   - the `ProfileMenu`.
@@ -90,26 +91,24 @@ Desktop has the tablet chrome with these additions:
 - the `DrawerSlot` beside the page holds the
   [Up next](#up-next-drawer-and-sheet) drawer.
 
-### What the top bar drops
+## What the top bar drops
 
-`destinationsFit(middle, tabs)` checks the destinations, a 16 px gap and the 38 px
-search icon against the width of the bar's middle. `TopBar` asks it twice:
+As the bar's middle narrows, the omnisearch field gives way first, to the
+[search icon button](#tablet). After that, `destinationsFit(middle, tabs)` checks the
+destinations, a 16 px gap and the 38 px search icon against the middle's width.
+`TopBar` asks it twice:
 
 1. **With the labels**, on desktop. When they do not fit, the destinations show as
    icons, as on a tablet. Each keeps its `accessibilityLabel`.
 2. **As icons**, on tablet and desktop. When even the icons do not fit, the mark
-   drops the product's name and the server line. Examples are a 640 px wide
-   window at 200 % text, and a wider one with a long server line at that text size.
+   drops the product's name and the server line. At 200 % text this happens in a
+   640 px wide window, and in a wider one with a long server line.
 
-Both checks use the middle's width with the name beside the mark, whether or not
-the name shows. The room that a dropped name leaves therefore never brings the name
-or the labels back. `TopBar` remembers the labels' width per text size and language,
-and the name's width per text size and server line (`useKeyedWidth`). It measures
-them again when either changes. The mark never shrinks (`shrink-0`).
-
-On the web, a layout event can arrive after a later render has dropped the name or
-the labels. The handlers therefore read what is on screen from a ref (`shown`), not
-from the render that created them.
+Both checks use the width the middle has with the name beside the mark, even while
+the name is hidden. Hiding the name therefore never brings the name or the labels
+back. `TopBar` remembers two widths (`useKeyedWidth`) and measures each again when
+something it depends on changes: the labels' width per text size and language, and
+the name's width per text size and server line. The mark never shrinks (`shrink-0`).
 
 ## The player in the shell
 
@@ -392,12 +391,11 @@ words, not beside them.
 ### Toasts over the full player
 
 On a phone with large text, a toast at the bottom of the full player would cover the
-play button. Toasts sit below the player's header instead (`toastTopOffset()`),
-except in two cases that keep them at the bottom:
+play button. Toasts sit below the player's header instead (`toastTopOffset()`). They
+stay at the bottom in two cases:
 
-- **The page is scrolled so far that there is more room under the transport row than
-  over it.** Scrolling brings the row up towards the header, so a toast there would
-  cover it.
+- **There is more room under the transport row than over it.** Scrolling the page
+  brings the row up towards the header, where a toast would cover it.
 - **One of the player's sheets is open.** A toast below the header would cover the
   sheet's title row and **Close**.
 
@@ -405,10 +403,11 @@ except in two cases that keep them at the bottom:
 each side of it. It takes the row's place in the page from `useOffsetInPage`
 (`page-scroll.ts`) and subtracts the scroll. It publishes only the answer, as
 `playerTransportHigh` in `useShellMetrics`, so a scroll renders nothing until the
-side changes. A toast that is showing then changes sides too. The wrapper is always
-mounted, because adding or removing it would mount the row again and drop the
-keyboard focus on it. It measures only while its `on` prop is set, on a phone with
-large text.
+side changes. When it does, a toast that is showing moves too.
+
+The wrapper is always mounted, because adding or removing it would mount the row
+again and drop the keyboard focus on it. It works out the side only while its `on`
+prop is set, on a phone with large text.
 
 ### Measuring the bottom chrome
 
