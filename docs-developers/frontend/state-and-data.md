@@ -2027,9 +2027,10 @@ sleep timer's settings:
 
 The web player's open tabs share their downloads, so they follow each other's
 `autoDownloadNext`, `autoDownloadEpisodes`, `keepAhead` and `keepEpisodes`
-(`followDownloadSettings`, one of the root's services). It also takes the stored values as
-it starts, because a tab reads its settings before its services start. Every other setting,
-`autoDeleteFinished` included, stays each tab's own until it reloads.
+(`followDownloadSettings`, one of the root's services). `followDownloadSettings` also takes
+the stored values as it starts, to catch a change another tab saved after this tab read its
+settings. Every other setting in this document, `autoDeleteFinished` included, stays each
+tab's own until it reloads.
 
 `portraitStyle` (`'painted' | 'engraved' | 'flat' | 'initials'`, default
 `'painted'`) is how authors and narrators are pictured (see
@@ -2539,7 +2540,8 @@ sync layer can wait for the server it needs.
     (`onReconnect`) go as soon as the server answers, even with the app idle in
     the foreground.
 - **`onReconnect(cb)`** is the hook everything else builds on. The progress queue
-  flush and the global query invalidation both register here. The offline banner
+  flush, the global query invalidation and the
+  [download planners](offline.md#the-controller) register here, among others. The offline banner
   (`src/components/layout/offline-banner.tsx`) reads the store reactively.
 
 Callers in the write paths (`progress-sync`, the history recorder in the player
