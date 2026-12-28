@@ -447,8 +447,8 @@ bodies, URLs, headers or probe stderr. Besides the guard codes, the failures are
   feed item has no usable enclosure, a private feed no longer lists the episode, or
   the episode left a public feed and
   [another one took its address](#which-address-an-episode-downloads-from). In that
-  last case, a complete download kept from an earlier attempt still publishes, unless it
-  was kept because the feed had yet to confirm its address;
+  last case, a complete download kept from an earlier attempt still publishes, unless the
+  feed had yet to confirm its address;
 - `identity_changed`, for one of these reasons:
   - the pairing, show or episode is no longer the one the job was for;
   - the address went to another episode during the download, by a poll or by the feed
@@ -1206,10 +1206,9 @@ answer may be older than the one the follow saved. The next poll checks the feed
 again. A `304` ends the poll without the second lock when the server has indexed the
 show since the Bridge started.
 
-A follow of a show already in the library fetches the feed without the lock too. If a poll
-saved another feed address for the show meanwhile, the follow saves nothing and fails as
-`bridge_lost`, so it never moves the show back to the old address. Following the feed again
-finds the same show at its new address.
+If a poll saves another feed address for a show while a follow of it fetches the feed, the
+follow saves nothing and fails as `bridge_lost`, so it never moves the show back. Following
+the feed again finds the show by its previous address.
 
 If the server returns a 429 when a fetch calls `jobs.Reporter.ConfirmLease`, the
 Bridge retries within the [job's retry budget](pairing-and-jobs.md#when-the-server-returns-429).
@@ -1500,40 +1499,40 @@ For an episode without a GUID in a public feed:
   that saves the show ends this early. After a download that failed, the episode's next GET
   needs a reading made since, in the same job or the next.
 - A download that used an earlier download's reading asks the feed once more when it is
-  complete (`givenOn`), because the publisher may have replaced the file since that reading.
-  The request is conditional, and a backlog makes about one per episode.
+  complete (`givenOn`), because the publisher may have replaced the file since. The request
+  is conditional. A backlog makes about one per episode.
   - If the address is another episode's by now, the Bridge drops the audio and looks the
     episode up again. When that happens twice in one job, the job fails with
     `identity_changed`.
   - If the feed can't be reached, the job fails with the feed's code and keeps the complete
-    download, also across a restart. The next attempt asks the feed again and then publishes
-    it with no new GET. If a poll has given the address to another episode by then, it drops
-    the audio instead.
+    download, also across a restart. The next attempt asks the feed again, then publishes
+    the download with no new GET. If a poll has given the address to another episode by
+    then, the Bridge drops the audio instead.
+- Any other complete download kept from an earlier attempt needs no reading.
 - An episode the feed no longer lists keeps its saved address, unless a later episode has
   had that address since. The job then fails with `enclosure_missing`, even if the later
   episode has moved or left the feed too (`podcast.AddressReused`).
 - The feed just read may be an older copy than the saved one. If it has the episode at an
   address that `feed.json` gives to another episode, and that one isn't clearly older, the
   job fails with `identity_changed` (`podcast.MovedBack`). After a poll has merged such a
-  copy, the job fails the same way for as long as the merge would
-  [keep the saved address](#names-and-identity), up to a day.
+  copy, the job fails the same way while the merge's rule for
+  [an older copy of the feed](#names-and-identity) holds, up to a day.
 - A feed that can't be reached (a network error, a timeout, a 429 or a 5xx) fails the job
-  with the feed's code. The Bridge keeps the feed's `Retry-After` for an hour at most, and
-  waits at least 2 minutes after a 429 (`holdOff`). Until then a download that needs a new
-  reading makes no request, and fails with the same code and the time left.
+  with the feed's code. Downloads then leave the feed alone for as long as its `Retry-After`
+  asks, an hour at most, and for at least 2 minutes after a 429 (`holdOff`). Meanwhile a
+  download that needs a new reading fails with the same code and the time left.
 - When polls and downloads have had no answer for 12 hours, the Bridge uses the last known
   address: the one in the feed's last reading, or the saved one when `feed.json` is newer or
   nothing was read. If that reading gave the address to another episode, the job fails with
-  `enclosure_missing` as above. The 12 hours count from the first failure since the last answer, or since the
-  Bridge started.
-- The last known address survives a restart. When a reading has an episode at another address
-  than `feed.json`, or finds its address reused, the Bridge notes that in its database
-  (`setPlace`). A poll that saves a changed feed removes the show's notes, and a finished
-  download removes the episode's. If the notes can't be read, the job fails with
-  `write_failed`, because the address in `feed.json` may be another episode's.
+  `enclosure_missing` as above. The 12 hours count from the first failure since the last
+  answer, or since the Bridge started.
 - After a lasting failure, such as a 404, a 410 or an answer that is no feed, the Bridge
   uses the last known address at once.
-- A complete download kept from an earlier attempt for any other reason needs no reading.
+- The last known address survives a restart. When a reading has an episode at another address
+  than `feed.json`, or finds its address reused, the Bridge notes that in its database
+  (`setPlace`), until a poll saves a changed feed or the episode is downloaded. If the notes
+  can't be read, the job fails with `write_failed`, because the address in `feed.json` may
+  be another episode's.
 
 ### Episode downloads and proven resume
 
@@ -1565,9 +1564,9 @@ total, or the configured cap. A 300 MiB file gets 65 minutes 6 seconds. The
 ceiling starts before the GET and can only tighten, and retries never reset it.
 Waits for the mapping and the locks come before it. Its clock stops while the Bridge reads
 the show's feed for the episode (`readingFeed`), so a slow feed takes no time from a slow
-file. Each look at the feed has a limit of 10 minutes, enough to wait for another download's
-look and then make its own. Past it the job fails with `timeout`, and a download that can go
-on later is kept.
+file. Each of those readings may take 10 minutes, with any wait for another download's
+reading. Past that the job fails with `timeout`, and keeps a complete download or a partial
+it can resume.
 
 **The probe.** The complete, nonempty bytes are hashed and probed locally within
 60 seconds, for a finite positive duration and a supported audio stream. The
@@ -1615,10 +1614,9 @@ above, and the next job resumes it. A host may never serve the rest, so when two
 row add nothing to a partial, the Bridge drops it and the next job starts from zero.
 
 **Cleanup.** Only a resumable stop with a proven partial may keep it. A terminal
-cancellation, a lost identity, pairing or mapping, a cap or probe failure, or any
-other answer from the host, such as a 404, cleans the owned partials and validators
-when that is safe. A
-partial the Bridge can't remove keeps its checkpoint record and validator, so a
+cancellation, a lost identity, pairing or mapping, a cap or probe failure, or a lasting
+refusal from the host, such as a 404, cleans the owned partials and validators when that
+is safe. A partial the Bridge can't remove keeps its checkpoint record and validator, so a
 later clear tries it again. A new download's checkpoint never overwrites a record
 while that partial stays. After a day, cleanup can release a record it still cannot clear. The
 orphan sweep can then reclaim the file when it becomes accessible.

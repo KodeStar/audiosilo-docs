@@ -1008,14 +1008,14 @@ A failed podcast job's result carries a `code` that says whose failure it was:
   redirects, `http_<status>`, and `gone` for an HTTP 410 from a feed or an
   episode host), or what the answer was (`not_a_feed`, say). An episode download
   that runs past its ceiling is `timeout` wherever it stops, and so is one whose
-  feed takes longer than [its own limit](podcasts.md#episode-downloads-and-proven-resume);
+  feed takes more than 10 minutes ([The ceiling](podcasts.md#episode-downloads-and-proven-resume));
 - **the Bridge's own**: `write_failed` for a local fault (the show path, an
   unreadable `feed.json`, bad params, its own partial download), and
   `bridge_lost` for its own deadline or stop outside the fetch, or the server out
   of reach at a lease check mid-job. A `podcast.poll` also fails this way
   when a follow saved the show while the poll was fetching the feed, and a
-  `podcast.subscribe` when a poll moved the show to another feed address while
-  the follow was fetching the old one ([Locks](podcasts.md#locks)).
+  `podcast.subscribe` when a poll moved the show to another feed address meanwhile
+  ([Locks](podcasts.md#locks)).
 
 The server reads a failed job with no code as `bridge_lost` (a lease that ran out
 on every attempt). Its scheduler's polls carry `"scheduled": true` in their

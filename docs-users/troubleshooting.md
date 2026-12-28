@@ -222,11 +222,11 @@ The book was moved, renamed or removed since the link was made, or you can't see
 
 ### A podcast episode won't start
 
-An episode marked **Plays on demand** downloads first, which can take a minute or two. If it stops with a message, see [Playing an episode](./listening/podcasts.md#playing-an-episode). A podcast's site can ask your server to wait, and then **Try again** can keep failing for up to an hour. Your admin can check that **Podcasts** is on in **Server > Settings > Modules** and the [Bridge](./admin/bridge.md) is online.
+An episode marked **Plays on demand** downloads first, which can take a minute or two. If it stops with a message, see [Playing an episode](./listening/podcasts.md#playing-an-episode). If **Try again** keeps failing, wait an hour and try once more. The podcast's site may have asked your server to wait. Your admin can check that **Podcasts** is on in **Server > Settings > Modules** and the [Bridge](./admin/bridge.md) is online.
 
 If the episode says your server can't read this show's folder, the server can't get any of its episodes. Ask the person who runs your server to check that folder's permissions. Trying again won't help until they do.
 
-If it says the episode changed in its feed, open the show and tap **Check for new episodes**. The button is there only if you follow the show. Then try the episode again. If it still won't play, try once more the next day. Your server can hold an episode back for up to a day while its feed looks out of date. After that, the show may have replaced it with a newer episode, and your server can't get the older one any more.
+If it says the episode changed in its feed, open the show and tap **Check for new episodes**. The button is there only if you follow the show. Then try the episode again. If it still won't play, try once more the next day. Your server can hold an episode back for up to a day while the show's feed looks out of date. If it fails then too, the show may have replaced it with a newer episode, and your server can't get the older one any more.
 
 If an episode plays a different episode's audio, ask the person who runs your server to [replace the file](./admin/podcasts.md#replace-an-episodes-wrong-audio).
 
