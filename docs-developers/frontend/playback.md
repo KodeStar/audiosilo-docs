@@ -1099,6 +1099,13 @@ check after their reads what was pressed since:
 - On Android, while a book the car asked for loads, a headset's Play can't undo a headset's
   Pause, so the book loads paused. The service plays each such book as its load lands, and
   the store can't tell that play from a press.
+- On Android, when the system ended the app while a partly downloaded book waits at the end
+  of its download, a headset's Play starts from the download alone. A second Play can move the
+  saved place back
+  ([frontend#748](https://github.com/KodeStar/audiosilo-frontend/issues/748)).
+
+The smaller ones are listed in
+[frontend#747](https://github.com/KodeStar/audiosilo-frontend/issues/747).
 
 #### A start the player route makes
 
