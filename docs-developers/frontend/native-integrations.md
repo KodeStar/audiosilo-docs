@@ -176,9 +176,9 @@ another device's place picked up: `pausedMove`) or another book writes a snapsho
 
 - **With a car met but none connected**, the full snapshot (`writeForResumption`), on no
   timer and from the query cache (`cachedBuild`: a server is asked only for a list the cache
-  never held). Android pauses JS timers in the background, a request's timeout included, so
-  reading the cache lets a pause there still write it. Such a write does not start the 2 s gap for
-  a car that connects right after.
+  never held). Android [stops JS timers](playback.md#limits-with-the-screen-off) there, a
+  request's timeout included, so reading the cache lets a pause there still write it. Such a
+  write does not start the 2 s gap for a car that connects right after.
 - **Before any car**, a minimal resumable snapshot (`buildResumable`). It holds the
   resumption's book at its live place and the downloaded books (a kids profile's loaded
   story only), with the progress rows the app last read standing in for the servers'. It
@@ -208,13 +208,15 @@ from arming in a car.
 
 **Play requests** (`onCarPlayRequest {id}`) are for a book native can't start alone.
 `handleCarPlayRequest` lets the loaded book play on and never restarts it, though an ended or
-failed one starts again like any other. A tap on the loaded book that reaches it also ends a
-start of another one that is [still being read](playback.md#last-press-wins). On Android the
-service itself answers a tap on the book that is already playing, so that tap ends only a
-start the car asked for (`superseded`, below). The handler starts any other book through
-`startBookInPlace`, from its saved place. A downloaded book starts from its download when its
-server is slow or away (see [The end of a book](end-of-book.md#ending-a-book)). Its place
-lookup waits 3 s at most
+failed one starts again like any other. A tap on the loaded book also ends a start of another
+one that is [still being read](playback.md#last-press-wins). On Android the service itself
+answers a tap on the book it holds, and tells JS with `onCarPlayLoaded`. The controller counts
+that as a press on the book (`onLoadedPlayed`), unless another book's load is already on its
+way (`loadingBook`). That book then replaces the one tapped.
+
+The handler starts any other book through `startBookInPlace`, from its saved place. A
+downloaded book starts from its download when its server is slow or away (see
+[The end of a book](end-of-book.md#ending-a-book)). Its place lookup waits 3 s at most
 ([Starting a downloaded book](state-and-data.md#starting-a-downloaded-book)), well inside the
 car's 10 s wait. Without the cap, a frozen server would hold a car's start for the whole
 request timeout. A place that arrives after the wait gets the place reconcile's rule once the
@@ -233,12 +235,18 @@ notification or controls. JS marks the request called off (`cancelledPlays`, whi
 - a start already loading loads paused (a pause before the load, so a downloaded book is never
   heard);
 - a late lookup that finds another start took the player (`replaced`) loads nothing;
-- a start called off because another play took its place is `superseded`. When it had
-  already switched the store to its book, the controller then adopts the engine's book
-  (`checkLoadedBook` with `gaveWay`), because the switch let the store's own book go;
+- a start called off because another play took its place is `superseded`, and loads nothing if
+  it was still reading its book. The engine's book may then be
+  [adopted](#adopting-a-book-the-service-loaded);
 - a podcast episode still fetching for it ends quietly (`requestEpisodeFetch`'s `wanted`).
 
 A new request for the item takes the mark off. A call-off while JS boots never ends a cast.
+
+**A request JS gave up on ends native's wait** (Android, `endCarPlay`). When a later press on
+the phone or a headset ends the car's start, the controller tells the service at once. The
+service would otherwise wait out its 10 s, and the car would then say the book is unavailable
+while the other one plays. It does this only for the car's latest request.
+
 Natively, a load of the book the service gave up on never completes another book's pending
 play (`PlayerBridge.completesCarPlay`), and a downloaded book that `playFromCar` starts
 natively ends a car play still waiting for JS.
@@ -336,9 +344,9 @@ built the item.
 
 | Situation | What the service does |
 |---|---|
-| The book the player already has, ready or buffering | Plays on from where it is (`playingQueue`). Sent to JS, the request would wait for a `load` that never comes. |
+| The book the player already has, ready or buffering | Plays on from where it is (`playingQueue`) and sends `onCarPlayLoaded`. Sent to JS as a request, it would wait for a `load` that never comes. |
 | No JS runtime (`PlayerBridge.sink == null`) and a play spec (downloaded) | Starts at once from the spec, with no auth headers, because every track is local |
-| Anything else | Returns a `SettableFuture`, makes sure JS runs and emits `onCarPlayRequest`. It completes with the queue that the module's next `load` sets. After 10 s it fails with an error Auto shows (`labels.unavailable`) and sends `onCarPlayCancel`, so JS never starts the book late. |
+| Anything else | Returns a `SettableFuture`, makes sure JS runs and emits `onCarPlayRequest`. It completes with the queue that the module's next `load` sets. After 10 s it fails with an error Auto shows (`labels.unavailable`) and sends `onCarPlayCancel`, so JS never starts the book late. JS can end the wait sooner (`endCarPlay`). |
 
 "Anything else" includes a downloaded book while a JS runtime exists. JS may hold another
 book as `nowPlaying`, and swapping the engine under it would save one book's place as
@@ -503,8 +511,8 @@ The module's `MediaController` connects with the connection hint `audiosilo.app=
 app's own uid (`controller.uid == Process.myUid()`). Any connecting app could send the hint,
 and Media3's own notification controller shares the uid but not the hint.
 
-For every seek, skip and speed change, `AudiobookPlayer` asks whether the request came from a
-controller other than the app's (`isRemoteRequest`, via the session's
+For every seek, skip, speed change and pause, `AudiobookPlayer` asks whether the request came
+from a controller other than the app's (`isRemoteRequest`, via the session's
 `controllerForCurrentRequest`). The skip buttons are custom session commands, which the
 session doesn't attribute, so `onCustomCommand` passes their origin in with `withOrigin`.
 `AudiobookPlayer` reports remote requests through `PlayerBridge`, an in-process seam in the
@@ -620,7 +628,9 @@ service's book, at these moments:
 - on returning to the foreground;
 - when the engine moves to another file or starts playing on its own (never for the store's
   own switch or load);
-- when an engine report names another book than the store's (`onOtherBookReported`).
+- when an engine report names another book than the store's (`onOtherBookReported`);
+- when a start that held an adoption back ends without its book, and the engine still holds
+  another book than the store's (`tellUnadopted`).
 
 **Engine reports name their book.** The transport reports (`onState`, `onProgress`,
 `onTrackChange`, `onRemoteMove`, `onRateChange`) carry `book`, the module's `BookReport`. On

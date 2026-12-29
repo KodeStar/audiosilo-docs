@@ -49,7 +49,9 @@ Pick a [downloaded](offline-downloads.md) book for a drive through places with n
 
 On Android, the car's play button resumes a downloaded book even after Android has closed the app. See [Lock-screen and headphone controls](playback.md#lock-screen-and-headphone-controls).
 
-On Android Auto, a book that takes too long to start shows as unavailable. It never starts playing later by itself. If it was already loading, it loads paused. Tap it again to play it. If you tap another book while one is still starting, the last book you tapped plays.
+On Android Auto, a book that takes too long to start shows as unavailable. It never starts playing later by itself. If it was already loading, it loads paused. Tap it again to play it.
+
+If you choose another book while one is still starting, in the car or on your phone, the last one you chose plays.
 
 | | Android Auto | CarPlay |
 |---|---|---|
