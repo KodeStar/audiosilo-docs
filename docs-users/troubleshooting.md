@@ -222,7 +222,7 @@ The book was moved, renamed or removed since the link was made, or you can't see
 
 ### A podcast episode won't start
 
-An episode marked **Plays on demand** downloads first, which can take a minute or two. If it stops with a message, see [Playing an episode](./listening/podcasts.md#playing-an-episode). Your admin can check that **Podcasts** is on in **Server > Settings > Modules** and the [Bridge](./admin/bridge.md) is online.
+An episode marked **Plays on demand** downloads first, which can take a minute or two. If it stops with a message, see [Playing an episode](./listening/podcasts.md#playing-an-episode). If **Try again** keeps failing, wait an hour and try once more. The podcast's site may have asked your server to wait. Your admin can check that **Podcasts** is on in **Server > Settings > Modules** and the [Bridge](./admin/bridge.md) is online.
 
 If the episode says your server can't read this show's folder, the server can't get any of its episodes. Ask the person who runs your server to check that folder's permissions. Trying again won't help until they do.
 

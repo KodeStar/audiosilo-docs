@@ -230,7 +230,8 @@ gets its own page instead. See
   its band keeps at least the chip's height (`UNDO_CHIP_HEIGHT`).
 - `PlayerSeekBar` over `PlayerBookTimeline` with its pins. The seek bar's `SeekTimes`
   row is hidden through `timesHidden` while the timeline's tip floats into it.
-- `TransportControls`.
+- `TransportControls`, inside `TransportSide`, which must stay mounted
+  ([Toasts over the full player](shell.md#toasts-over-the-full-player)).
 - `PlayerErrorLine`.
 - `PlayerActions`. On tablet and desktop it adds the Smart speed / Voice boost state
   pill (`useEffectsPill`) while either is on; see
@@ -700,8 +701,9 @@ The building blocks shared by the full player and the docked bar.
 the same press, hover and focus states.
 
 **Touch targets.** The minimum is 44 on iOS and the web and 48 dp on Android
-(`minTarget()`). A rem is 14 pt on native but 16 px on the web. The helpers are in
-`src/components/ui/touch-target.ts`:
+(`minTarget()`). A rem is 14 pt on native but 16 px on the web. The size helpers are in
+`src/components/ui/touch-target.ts`, beside the two for
+[exploring by touch](styling.md#large-text-targets-and-screen-readers):
 
 - A rem-sized control takes `hitSlop={slopTo44(rem)}`, which adds only what it
   lacks of the minimum: zero for an `h-11` or `min-h-11` control on the web, 4 px

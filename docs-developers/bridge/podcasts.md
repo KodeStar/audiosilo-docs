@@ -288,11 +288,14 @@ the new one gets its own id and path.
 - Only the last episode that had the address can be matched that way. An earlier one is
   matched only when its title and date are both the same.
 
-Two limits remain:
+Three limits remain:
 
 - Of several items without a GUID at one path in the same feed, only the first is kept.
 - A feed that lists only its newest item, always at one address, reads as one episode
   if every item has the same title or no date.
+- When a cache answers a poll with an older copy of the feed, the merge can give an episode
+  its old address back, where a later episode's audio may be by now
+  ([audiosilo-bridge#224](https://github.com/KodeStar/audiosilo-bridge/issues/224), open).
 
 Merging does not repair a file that already holds another episode's audio. An admin can
 [replace it](/users/admin/podcasts#replace-an-episodes-wrong-audio).
@@ -426,11 +429,12 @@ bodies, URLs, headers or probe stderr. Besides the guard codes, the failures are
   feed item has no usable enclosure, a private feed no longer lists the episode, or
   the episode left a public feed and
   [another one took its address](#which-address-an-episode-downloads-from). In that
-  last case, a complete download kept from an earlier attempt still publishes, since it
-  needs no request;
+  last case, a complete download kept from an earlier attempt still publishes, unless the
+  feed had yet to confirm its address;
 - `identity_changed`, for one of these reasons:
   - the pairing, show or episode is no longer the one the job was for;
-  - a poll gave the address to another episode during the download. The audio is not
+  - the address went to another episode during the download, by a poll or by the feed
+    [read again after it](#which-address-an-episode-downloads-from). The audio is not
     saved;
   - for an episode without a GUID, the feed just read
     [looks older than the saved one](#which-address-an-episode-downloads-from);
@@ -1179,10 +1183,21 @@ same show may be waiting to publish. So a poll:
 4. merges and saves.
 
 A follow can save the show during step 2. The poll then saves nothing and fails as
-`bridge_lost`, either because the show's feed address changed or because its own
-answer may be older than the one the follow saved. The next poll checks the feed
-again. A `304` ends the poll without the second lock when the server has indexed the
-show since the Bridge started.
+`bridge_lost` in two cases:
+
+- the follow saved another feed address;
+- the follow's request for the feed went out after the poll's (`savedAsk`), so the poll's
+  answer may be the older one.
+
+The next poll checks the feed again. If the poll's request went out last and the address is
+the same, the poll merges its answer. A `304` ends the poll without the second lock when the
+server has indexed the show since the Bridge started. With the lock, a `304` fails only when
+the feed address changed.
+
+If a poll saves another feed address for a show while a follow of it fetches the feed, the
+follow saves nothing and fails as `bridge_lost`, so it never moves the show back. Following
+the feed again finds the show by its previous address. The order of the requests never fails
+a follow.
 
 If the server returns a 429 when a fetch calls `jobs.Reporter.ConfirmLease`, the
 Bridge retries within the [job's retry budget](pairing-and-jobs.md#when-the-server-returns-429).
@@ -1470,24 +1485,47 @@ item that the next poll would save as this episode. A private feed is always rea
 For an episode without a GUID in a public feed:
 
 - The show's downloads share one reading, or its failure, for 2 minutes. A poll or a follow
-  that saves the show ends this early. After a download that failed, the episode's next GET
-  needs a reading made since, in the same job or the next.
+  whose request for the feed went out after that reading's ends this early, even when the feed
+  had not changed. After a download that failed, the episode's next GET needs a reading made
+  since, in the same job or the next.
+- A download that used an earlier download's reading asks the feed once more when it is
+  complete (`givenOn`), because the publisher may have replaced the file since. The request
+  is conditional. A backlog makes about one per episode.
+  - If another episode has taken the address, the Bridge drops the audio and looks the
+    episode up again. When that happens twice in one job, the job fails with
+    `identity_changed`.
+  - If the feed can't be reached, the job fails with the feed's code and keeps the complete
+    download, also across a restart. The next attempt asks again. It publishes the download
+    with no new GET once the feed answers, has been silent for 12 hours or fails for good
+    (see below). If another episode has taken the address by then, the Bridge drops the audio.
+- Any other complete download kept from an earlier attempt needs no reading.
 - An episode the feed no longer lists keeps its saved address, unless a later episode has
   had that address since. The job then fails with `enclosure_missing`, even if the later
   episode has moved or left the feed too (`podcast.AddressReused`).
 - The feed just read may be an older copy than the saved one. If it has the episode at an
-  address that `feed.json` gives to another episode, and that one isn't clearly older, the
-  job fails with `identity_changed` (`podcast.MovedBack`).
-- A feed that can't be reached (a network error, a timeout, a 429 or a 5xx) fails the job
-  with the feed's code.
+  address where `feed.json` lists a later episode, or one whose date doesn't show that it is
+  earlier, the job fails with `identity_changed` (`podcast.MovedBack`). Downloads go ahead
+  again once a reading no longer has the episode there, or once a poll or a follow has saved
+  the feed that does.
+- A feed that can't be reached (a network error, a timeout, a 408, a 429 or a 5xx) fails
+  the job with the feed's code. Downloads then leave the feed alone for as long as its
+  `Retry-After` asks, an hour at most, and for at least 2 minutes after a 429 (`holdOff`).
+  Meanwhile a download that needs a new reading fails with the same code and the time left.
 - When polls and downloads have had no answer for 12 hours, the Bridge uses the last known
-  address: the one in the feed's last reading, or the saved one when `feed.json` is newer or
-  nothing was read. If that reading gave the address to another episode, the job fails with
-  `enclosure_missing` as above. The 12 hours count from the first failure since the last answer, or since the
-  Bridge started.
+  address: the one in the feed's last reading, or the saved one when `feed.json` is newer,
+  nothing was read or that reading looks like an older copy. If that reading gave the
+  address to another episode, the job fails with `enclosure_missing` as above. The 12 hours
+  count from the first failure since the last answer, or since the Bridge started.
 - After a lasting failure, such as a 404, a 410 or an answer that is no feed, the Bridge
   uses the last known address at once.
-- A complete download kept from an earlier attempt needs no reading.
+- The last known address survives a restart. When a download's reading has its episode at
+  another address than `feed.json`, or finds its address reused, the Bridge notes that in its
+  database (`setPlaces`).
+  - Each new reading of the feed updates the show's notes (`renewPlaces`).
+  - A poll or a follow whose request for the feed went out after the last reading's clears
+    them, even when the feed had not changed (`current`).
+  - If the Bridge needs the notes and can't read them, the job fails with `write_failed`,
+    because the address in `feed.json` may be another episode's.
 
 ### Episode downloads and proven resume
 
@@ -1517,7 +1555,11 @@ more than five minutes the Bridge logs the problem and leaves the files in place
 `5 min + 3 * ceil(B / 262144) seconds + 6 seconds`. `B` is the known whole-file GET
 total, or the configured cap. A 300 MiB file gets 65 minutes 6 seconds. The
 ceiling starts before the GET and can only tighten, and retries never reset it.
-Waits for the mapping and the locks come before it.
+Waits for the mapping and the locks come before it. Its clock stops while the Bridge reads
+the show's feed for the episode (`readingFeed`), so a slow feed takes no time from a slow
+file. Each of those readings may take 10 minutes, with any wait for another download's
+reading. Past that the job fails with `timeout`, and keeps a complete download or a partial
+it can resume.
 
 **The probe.** The complete, nonempty bytes are hashed and probed locally within
 60 seconds, for a finite positive duration and a supported audio stream. The
@@ -1559,10 +1601,16 @@ If the partial is gone or has changed, the Bridge can start from zero. If a temp
 prevents verification, it keeps the partial. If a restart needs to remove a partial and cannot,
 the job fails with `write_failed` and leaves the checkpoint for cleanup.
 
+**When the host breaks off.** If the last try ends in a network failure, a timeout, a 408,
+a 429 or a 5xx, or the job reaches its ceiling, the Bridge keeps a partial that meets the
+conditions above, and the next job resumes it. A host may never serve the rest, so when two
+jobs in a row add nothing to a partial, the Bridge drops it and the next job starts from
+zero.
+
 **Cleanup.** Only a resumable stop with a proven partial may keep it. A terminal
-cancellation, a lost identity, pairing or mapping, a cap or probe failure, or
-exhausted work cleans the owned partials and validators when that is safe. A
-partial the Bridge can't remove keeps its checkpoint record and validator, so a
+cancellation, a lost identity, pairing or mapping, a cap or probe failure, or a lasting
+refusal from the host, such as a 404, cleans the owned partials and validators when that
+is safe. A partial the Bridge can't remove keeps its checkpoint record and validator, so a
 later clear tries it again. A new download's checkpoint never overwrites a record
 while that partial stays. After a day, cleanup can release a record it still cannot clear. The
 orphan sweep can then reclaim the file when it becomes accessible.
