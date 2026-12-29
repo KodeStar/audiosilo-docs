@@ -1058,6 +1058,11 @@ check after their reads what was pressed since:
   a press after it ends it. The next book after an end and a move to
   [another address](connect-and-addresses.md#the-runner-srcapiaddress-runnerts) also stand
   back while a start of the listener's is on its way (`startUnderWay`).
+- If the player waits or looks something up before it starts a book by itself, take
+  `noPress()` as that begins. The next book after an end does. Any start, play or pause
+  since the credits' countdown or the lookup of the next book began means that nothing
+  starts, and so does another book loaded since
+  ([`mayPlayOn`](end-of-book.md#moving-on-end-of-bookts)).
 - `toggle` and `retry` count as a play only without `askedAt`. If you pass it for a
   listener's press, call `playPressed` yourself.
 - If something outside the start waits for it, pass a callback to `onOvertaken(press, tell)`.

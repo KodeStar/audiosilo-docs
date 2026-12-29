@@ -1929,12 +1929,20 @@ Its end is the downloaded part's, so:
   down too, since the mark can predate the network coming back. When the chapters
   go on past the queue's last file, the book starts again (`playBook`) with them,
   at the next file (by index, since a file the server has not measured yet shares
-  its offset with the one after it). No network (an unknown one included), no
-  answer, or a book that ends there now: the notice.
-- A pause, a seek back or a start of another book while the store asks the server ends the
-  play-on. After a pause, a new Play asks again. A Pause on the web's media controls
-  (`onPauseAsked`), on Android's lock screen or on a headset there (`onRemotePause`) counts
-  too. On iOS a pause arrives as another `onPlayAtEnd`, since either press sends it.
+  its offset with the one after it). No network, no answer, or a book that ends
+  there now: the notice.
+- **A Play with the app away waits for the network first** (`isAway`: a headset, the lock
+  screen or the car), for up to 3 s (`networkBack`, `NETWORK_BACK_WAIT_MS`). Android blocks
+  an app's network after about ten minutes in the background. The press gives it back, but
+  the app hears of that only a moment later. When the system hasn't yet said whether there
+  is a network, the store doesn't wait and asks the server.
+- With the app in front, a Play with no network, or with one still unknown, shows the
+  notice at once. The engine reaching the end by itself never waits either.
+- A pause, a stop, a seek back or a start of another book ends the play-on, both during
+  that wait and while the store asks the server. After a pause, a new Play asks again. A
+  Pause on the web's media controls (`onPauseAsked`), on Android's lock screen or on a
+  headset there (`onRemotePause`) counts too. On iOS a pause arrives as another
+  `onPlayAtEnd`, since either press sends it.
 - A span recovered after a kill in the last seconds (`mirrorSpanEnd`) never makes
   the record finished. Each mirror capture in a partial queue says so
   (`ProgressSave.partial`), and `mirrorSpanEnd` also asks the download

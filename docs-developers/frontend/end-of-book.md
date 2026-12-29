@@ -23,7 +23,7 @@ Five pieces then take over:
 |---|---|
 | [`finishBook()`](#finishbook) (`store.ts`) | The one "this book is done" action. |
 | [`startBookEndWatch`](#startbookendwatch) | Notices the end, finishes the book, and either opens the credits or starts the next book. |
-| [`end-of-book.ts`](#moving-on-end-of-bookts) | Moving on: `advanceTo`, `dropFromQueue` and `useAutoPlayHold`. |
+| [`end-of-book.ts`](#moving-on-end-of-bookts) | Moving on: `advanceTo`, `mayPlayOn`, `dropFromQueue` and `useAutoPlayHold`. |
 | [`/finished`](#the-end-credits-finished) | The end-credits screen, with its countdown and Play now. |
 | [`resolveUpNext`](#what-plays-next-up-next-resolverts) | Decides which book plays next. |
 
@@ -127,7 +127,8 @@ last file ended) (`useAutoPlayHold`, see [Moving on](#moving-on-end-of-bookts)),
   from Up next at once. Then:
   - with `autoPlayNext` on and no sleep-timer hold, it resolves the next book
     (`resolveUpNext`) and starts it **in place** (`advanceTo`), so the mini
-    player, the dock or the car shows it;
+    player, the dock or the car shows it. It starts nothing if the listener pressed
+    something during that lookup (`mayPlayOn`);
   - otherwise the credits open once the app is active (`whenActive`,
     `src/lib/when-active.ts`) and a root layout reports its route (`whenRouted`),
     unless another book is loaded by then or
@@ -154,7 +155,7 @@ its fetch.
 ### Moving on (`end-of-book.ts`)
 
 `end-of-book.ts` holds the moving-on logic. It is framework-free, because the
-end of a book can run with no screen mounted. It has three parts.
+end of a book can run with no screen mounted. It has four parts.
 
 **`advanceTo(next, press)`** starts the next book through `startBookInPlace`, then takes
 the book's queue entry off Up next. `press` is the listener's
@@ -174,6 +175,18 @@ the book's queue entry off Up next. `press` is the listener's
   `advanceTo` hands it to the fetch (`useEpisodeFetch`'s `pending`), and it stays
   at the head of Up next until the fetch's own start drops it. A failed or
   cancelled fetch leaves it there.
+
+**`mayPlayOn(finished, began)`** says whether the next book may still start by itself.
+The credits ask it when their countdown runs out. The controller asks it once it has
+looked up a next book that starts with no credits shown, which is also how Up next goes on
+after an episode. `began` is the `noPress()` taken as the countdown or the lookup began.
+Nothing starts in these cases:
+
+- The listener started, played or paused a book since then
+  ([The last press wins](playback.md#last-press-wins)).
+- [Another start](#another-start-on-its-way) is still on its way.
+- A book other than the finished one is loaded. This covers a book that Android's service
+  started by itself, which counts as no press.
 
 **`dropFromQueue(connectionId, books)`** removes books from one connection's
 queue (see [Leaving the queue](#leaving-the-queue)).
@@ -199,8 +212,9 @@ That covers a paused or errored book too, so a lock-screen pause can't read as
 "over" and auto-advance mid-listen.
 
 **Play now and the countdown** take the same steps. Only Play now counts as a
-[press](playback.md#last-press-wins). The countdown stops, and starts nothing, if
-[another start](#another-start-on-its-way) is on its way when it runs out.
+[press](playback.md#last-press-wins). When the countdown runs out it starts nothing if
+`mayPlayOn` says no ([Moving on](#moving-on-end-of-bookts)). The credits stay open, and Play
+now still plays.
 
 1. A book that has really ended is finished first, and leaves Up next. It has
    really ended when the credits opened with `ended`, when it is in the `ended`
