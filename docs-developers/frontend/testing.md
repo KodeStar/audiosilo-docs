@@ -546,13 +546,23 @@ This needs no Simulator, only the Xcode toolchain. It compiles `VoiceBoostDSP.sw
   queue sends the move and progress at the last file's end, unless JS was told that
   place already, then `ended`; a natural end, or a last file of unknown length, sends
   `ended` alone;
-- what the engine tells of the player's own state (`TransportReports.playerState`, fe#752):
-  nothing once the queue has played out, and `loading` for a stall, a play waiting for its
-  start seek or a failed file, the queue's last one too (`playedOut`);
+- what the engine tells of the player's own state (`TransportReports.playerState`, fe#752,
+  fe#753): nothing once the queue has played out, `loading` for a stall, a play waiting for its
+  start seek or a failed file, even one that still sounds, and never a status that lags the
+  play or pause asked for;
+- when a play asked for has begun (`started`): once its file is ready and its start seek has
+  landed;
+- when the queue stands still (`standsStill`): at its end and at a failed file, but not in a
+  stall or while a damaged file still sounds;
+- what follows once the player holds no item (`runOut`, fe#753), on whole books, by the rules
+  for [a file that fails](playback.md#ios-failed-file);
 - the place (`TransportReports.place`): the last file's end once the queue has played out,
   or where that file stopped when its length is unknown;
 - a play the engine resumed by itself (`TransportReports.state`): the first `playing` after
   it carries `resumed`, and no later one does;
+- whether the end of a call plays the book on (`InterruptionResume`, fe#753), by
+  [its rules](playback.md#ios-avqueueplayer): a pause, a stop or a load during the call,
+  headphones lost or put on, and headphones back a moment after the end;
 - a seek still landing (fe#724): no auto-rewind while one is out (`resumeRewind`), and
   which landings count as the place JS was told (`landed`);
 - where a remote skip on an item not ready yet lands (`remoteSkipTarget`): within

@@ -349,6 +349,19 @@ Each behavior below guards against a specific OS quirk:
   - A `pause()` during the wait cancels the start. No status change follows,
     since the player was paused already, so the engine reports `paused` itself
     and updates Now Playing's state.
+  - A play with no seek to wait for, on an item that isn't ready yet, starts the player at
+    once and is `loading` too. `AVQueuePlayer` drops to paused for some ms there by itself.
+    The intent to play ends once the item is ready and plays (`TransportReports.started`).
+- **Whether the book is to play is the player's `rate`** (`wantsToPlay`, or a pending
+  `wantsPlay`; fe#753). A play or a pause changes `rate` at once, while `timeControlStatus`
+  can lag it by some ms. A skip that read the status in that moment could start a book the
+  listener had paused. `isPlaying` follows `rate` too, but a queue that
+  [has ended](#ios-queue-end) or stopped at [a file that failed](#ios-failed-file) isn't
+  playing. The engine works out the state it reports to JS from `rate` and the status
+  together, and reports it when either changes (`reportState`, `TransportReports.playerState`):
+  - `playing` needs the status to say so, `rate` to be set and the file not to have failed;
+  - otherwise a book that is to play, or whose file has failed, is `loading`, and any other
+    is `paused`.
 - **No auto-rewind over a seek still landing.** `play()` makes no rewind while a seek
   is out, the app's own or a remote one (`TransportReports.resumeRewind`, fe#724). The
   player's time can still be the place before the seek, and a rewind from there would
@@ -366,25 +379,34 @@ Each behavior below guards against a specific OS quirk:
   book is already playing, and the press does nothing. This was the "pause needs
   two presses" bug. The fix: `playCommand`, `pauseCommand` and
   `togglePlayPauseCommand` **all route through `togglePlayback()`**, which flips
-  from the real `timeControlStatus`. A pending `wantsPlay` counts as playing. A queue that
-  [has ended](#ios-queue-end) doesn't.
-- **Interruption auto-resume only when it should.** The engine captures
-  `wasPlayingBeforeInterruption` *before* pausing on `.began`. `.ended`
-  auto-resumes only if that flag is set **and** the interruption carries
-  `.shouldResume`. Without the flag, the charging chime resumed books the user had
-  paused: it is a brief system interruption whose `.ended` carries `.shouldResume`.
-  The next `playing` report then carries `resumed` (`TransportReports.state`), so it
-  doesn't count as [a press](#last-press-wins). A queue that [has ended](#ios-queue-end)
-  isn't playing, so nothing resumes there.
+  what the engine is really doing (`isPlaying`, above).
+- **Interruption auto-resume only when it should** (`InterruptionResume`, fe#753). The book
+  resumes after a call only if it was playing as the call began and the call is still what
+  paused it. The interruption's `.ended` must carry `.shouldResume` too, but that alone isn't
+  enough. The charging chime is a brief interruption that carries it, and it used to resume
+  books the user had paused.
+  - iOS may have stopped the player before the engine hears of the call, so `isPlaying` alone
+    doesn't decide whether the book was playing. A `timeControlStatus` that isn't paused yet
+    counts too, unless the engine itself had paused the book.
+  - A pause or a stop during the call, or a load of another book, ends the intent to resume. A
+    load of the same book keeps it, because the store loads the book again when its download
+    finishes.
+  - A book that was on headphones, in a car or on AirPlay resumes only onto such a route,
+    never out of the phone's speaker. The engine reads the route once the session is active
+    again. Bluetooth can take a moment to go back from the call to music, so a route change
+    in the 5 s after the call is checked too (`routeSlack`).
+  - A route lost during the call (`oldDeviceUnavailable`) doesn't end that intent, because a
+    call that takes AirPods over may look the same as AirPods taken out. The book then counts
+    as one that was on headphones.
+  - The next `playing` report carries `resumed` (`TransportReports.state`), so it doesn't
+    count as [a press](#last-press-wins).
 - **Failures are reported as sustained `loading`, never `error`.** A failed item
   parks the player at `.paused`, which would read as a user pause. The engine
   therefore watches the item's `.failed` status, `failedToPlayToEndTime` and
   `playbackStalled`, and reports `loading` for all of them. The **shared JS
   watchdog** owns the promotion to `error` after a uniform grace. An instant native
-  error caused a rapid-retry race. A failed last file leaves the queue empty, and that is
-  [`loading` too](#ios-queue-end), never `ended`. Known limit: a file that fails in the
-  middle of a book is skipped with no error
-  ([frontend#753](https://github.com/KodeStar/audiosilo-frontend/issues/753)).
+  error caused a rapid-retry race. [A file that fails](#ios-failed-file) says where the book
+  stops.
 - **Rate re-assertion (`reassertRateWhenReady`).** AVPlayer can silently drop a
   rate set on a not-yet-ready item back to 1.0 once the item becomes ready. This
   showed when a mid-playback download swap replaced the streaming item. The engine
@@ -447,16 +469,14 @@ A skip first works out its file and position
     another file (`TransportReports.landed` allows a small difference), it sends a second
     `onRemoteMove` first. The store drops a progress report from the place a move left
     ([A report from before a move](#a-report-from-before-a-move)).
-  - If the item has failed, the place told stands, for Retry to load. If the queue then
-    goes on to the next file by itself, the engine lets go of the seek
-    (`dropSeekOnFailedItem`), so that file's change and progress reach JS.
+  - If the item has failed, the place told stands, for Retry to load.
   - A newer seek, the app's own included, replaces one still landing. The generation
     check discards the old one's completion.
 - **Queue rebuild.** A move to another file (a chapter or a skip that lands there, or
   the next or previous file without chapters) rebuilds the queue, and so does a remote
-  seek while the item is still loading or its start seek is pending. A seek within the
-  file stays in it, last file or not: at most the item's length when that is known,
-  never before its start (`TransportReports.remoteSkipTarget`). As soon as the
+  seek while the item is still loading, its start seek is pending or
+  [its file has failed](#ios-failed-file). A seek within the file stays in it, last file or
+  not: at most the item's length when that is known, never before its start (`TransportReports.remoteSkipTarget`). As soon as the
   engine installs the item, it sends `onRemoteMove` with the chosen file and
   position, then `onTrackChange` and `onProgress`. Only this first report is a
   remote move.
@@ -491,9 +511,9 @@ and returns zero if neither is known.
 Now Playing shows it as `PlaybackRate` while playing and as `DefaultPlaybackRate`
 always, so CarPlay's button doesn't read 0× while paused.
 
-**`MPNowPlayingInfoCenter.playbackState`.** The engine sets it from the real
-transport state (`syncPlaybackState`) on every `timeControlStatus` change, every
-whole-info rewrite and every `reset`. A device ignores it, but the Simulator needs
+**`MPNowPlayingInfoCenter.playbackState`.** The engine sets it from the same
+`isPlaying` as the toggle (`syncPlaybackState`) on every change of the player's `rate` or
+status, every whole-info rewrite and every `reset`. A device ignores it, but the Simulator needs
 it. Without it, CarPlay's Simulator window reads the app as paused.
 
 #### Once the queue has run out on iOS {/* #ios-queue-end */}
@@ -517,11 +537,44 @@ until a load or a move back into the queue (fe#752):
   - An interruption, such as a call or Siri, or unplugged headphones send `onRemotePause`
     (`pauseByPhone`).
 
-A queue whose last file failed runs out too, because `AVQueuePlayer` drops a failed item as it
-does a played one. **The engine never sends `ended` for that queue**
-(`TransportReports.playedOut`), because `ended` would finish the book with the file unheard. It
-reports `loading` instead, and JS keeps the last place heard.
-[The watchdog](#the-stall--error-watchdog) then shows the error with Retry.
+A queue whose last file failed runs out too, but it hasn't played to its end. The engine never
+sends `ended` for it, and the rules of the next section hold instead.
+
+#### A file that fails on iOS {/* #ios-failed-file */}
+
+**A file that fails stops the book there**, the last file included, as on Android and the web
+(fe#753). The engine reports `loading`, and
+[the watchdog](#the-stall--error-watchdog) then shows the error with Retry. The place is the
+failed file's start, or the place a load or a skip into it asked for. When a damaged file fails
+part-way, the place is where the sound had got to.
+
+`AVQueuePlayer` doesn't stop by itself. It drops a failed item as it does a played one, and
+plays the item behind it before the engine hears of the failure, so a whole file could go by
+unheard. The engine prevents that:
+
+- **One file ahead** (`feedQueue`). The player holds only the current file and the next one, which
+  the engine adds once the current file is ready. `AVQueuePlayer` loads no further ahead
+  anyway, so the hand-over stays gapless.
+- **A failed preload is silent.** If a file fails while the one before it still plays, the
+  engine reports nothing. It loads the file once more as the book reaches it (`goOn`, decided
+  by `TransportReports.runOut`). If the file loads then, the book plays on. If it fails again,
+  the book stops.
+- **A damaged file** can fail part-way with the next file already waiting. The engine takes
+  that next file back (`stopAtFailedFile`).
+
+The lock screen shows the book as stopped at a failed file (`TransportReports.standsStill`),
+even before the error shows, unless a damaged file is still playing. A failed item never plays
+again, so one press on Play there or on a headset loads the file afresh and plays it, as Retry
+does. A skip or a scrub there loads the book at its new place.
+
+Known limit: a damaged MP3 can still be passed over. iOS mostly reports it as played to its end, so
+the next file starts with no error
+([frontend#760](https://github.com/KodeStar/audiosilo-frontend/issues/760)).
+
+Known limit: with a damaged M4A, iOS reports the failure 10 to 12 s of audio before the
+damage. The book stops about 3 s later, so some good audio before the damage isn't heard. Each
+Retry plays a few seconds more, and near the damage it can move the place a few seconds into
+silence ([frontend#757](https://github.com/KodeStar/audiosilo-frontend/issues/757)).
 
 ### Android: Media3 / ExoPlayer
 
@@ -1228,8 +1281,8 @@ order of importance:
    sustained `loading`: a `.failed` item, a failure to play to the end, a buffer
    stall. The web and Android engines may emit a real `error` directly, with the
    watchdog as the backstop for a buffer that never resolves. Recovery is
-   `retry()`, which *reloads* the queue at the known-good position, since `play()`
-   alone cannot revive a dead `AVPlayerItem`. Before it reloads a local file it
+   `retry()`, which *reloads* the queue at the known-good position, since an
+   `AVPlayerItem` that failed never plays again. Before it reloads a local file it
    checks the file is still there (`fileExists`, an unreadable store counting as
    present), and reloads the book's streams when the file or its download entry is
    gone. With no signed-in connection to the book's server it stops instead.

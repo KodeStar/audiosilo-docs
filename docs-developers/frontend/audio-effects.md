@@ -132,9 +132,9 @@ and freed in `finalize`.
 its render chain, which is an audible ~1 s dropout on a device. So the engine sets the
 mix while an item is still waiting, for the current item and the **two ahead**.
 
-- The window slides on at each file change. It is not the whole queue AVQueuePlayer
-  holds, because `loadTracks` on a streamed asset reads the file's header over HTTP, and
-  a book can be a hundred files.
+- The window slides on at each file change. It does not cover the whole book, because
+  `loadTracks` on a streamed asset reads the file's header over HTTP, and a book can be a
+  hundred files.
 - Two ahead means the next item has its tap before AVQueuePlayer prerolls it.
 - Playback never waits for a tap.
 
