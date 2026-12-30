@@ -786,10 +786,13 @@ service or JS holds that end:
 
 #### Known limits with the app closed {/* #app-closed-known-limits */}
 
-- On Android 14, a play that lands more than about 10 s after the press, on a book paused for
-  over 10 minutes, can sound while the notification still shows the book paused.
+- On Android 14, a play that lands more than about 10 s after the press can sound while the
+  notification still shows the book paused. It was seen on a book paused for over 10 minutes
+  whose service Android had restarted.
 - When Android restarted the service with nothing loaded, a headset's play/pause key starts
   nothing. A Play key does start the book.
+
+Both are in [frontend#749](https://github.com/KodeStar/audiosilo-frontend/issues/749).
 
 ## CarPlay
 
