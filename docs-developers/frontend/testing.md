@@ -554,16 +554,15 @@ This needs no Simulator, only the Xcode toolchain. It compiles `VoiceBoostDSP.sw
   landed;
 - when the queue stands still (`standsStill`): at its end and at a failed file, but not in a
   stall or while a damaged file still sounds;
-- what follows once the player holds no item (`runOut`, fe#753), on whole books: each file
-  loads once, a preload that failed is tried once more, a file that fails again stops the book
-  with nothing behind it loaded, and a failed last file never ends the book;
+- what follows once the player holds no item (`runOut`, fe#753), on whole books, by the rules
+  for [a file that fails](playback.md#ios-failed-file);
 - the place (`TransportReports.place`): the last file's end once the queue has played out,
   or where that file stopped when its length is unknown;
 - a play the engine resumed by itself (`TransportReports.state`): the first `playing` after
   it carries `resumed`, and no later one does;
-- whether the end of a call plays the book on (`InterruptionResume`, fe#753): only when the
-  call paused it, not after a pause, a stop or another book's load during the call, and for a
-  book that was on headphones only onto headphones, back by the end or within 5 s of it;
+- whether the end of a call plays the book on (`InterruptionResume`, fe#753), by
+  [its rules](playback.md#ios-avqueueplayer): a pause, a stop or a load during the call,
+  headphones lost or put on, and headphones back a moment after the end;
 - a seek still landing (fe#724): no auto-rewind while one is out (`resumeRewind`), and
   which landings count as the place JS was told (`landed`);
 - where a remote skip on an item not ready yet lands (`remoteSkipTarget`): within

@@ -351,12 +351,14 @@ Each behavior below guards against a specific OS quirk:
     and updates Now Playing's state.
   - A play with no seek to wait for, on an item that isn't ready yet, starts the player at
     once and is `loading` too. `AVQueuePlayer` drops to paused for some ms there by itself.
-    The wish ends once the item is ready and plays (`TransportReports.started`).
+    The intent to play ends once the item is ready and plays (`TransportReports.started`).
 - **Whether the book is to play is the player's `rate`** (`wantsToPlay`, or a pending
   `wantsPlay`; fe#753). A play or a pause changes `rate` at once, while `timeControlStatus`
   can lag it by some ms. A skip that read the status in that moment could start a book the
-  listener had paused. JS is told a state made from both, on a change of either
-  (`reportState`, `TransportReports.playerState`):
+  listener had paused. `isPlaying` follows `rate` too, but a queue that
+  [has ended](#ios-queue-end) or stopped at [a file that failed](#ios-failed-file) isn't
+  playing. The engine works out the state it reports to JS from `rate` and the status
+  together, and reports it when either changes (`reportState`, `TransportReports.playerState`):
   - `playing` needs the status to say so, `rate` to be set and the file not to have failed;
   - otherwise a book that is to play, or whose file has failed, is `loading`, and any other
     is `paused`.
@@ -377,28 +379,24 @@ Each behavior below guards against a specific OS quirk:
   book is already playing, and the press does nothing. This was the "pause needs
   two presses" bug. The fix: `playCommand`, `pauseCommand` and
   `togglePlayPauseCommand` **all route through `togglePlayback()`**, which flips
-  what the engine is really doing (`isPlaying`). That is whether the book is to play, as
-  above, but a queue that [has ended](#ios-queue-end) or stopped at
-  [a file that failed](#ios-failed-file) isn't playing.
+  what the engine is really doing (`isPlaying`, above).
 - **Interruption auto-resume only when it should** (`InterruptionResume`, fe#753). The book
-  resumes after a call only if it was playing as the call began and the call is still what
-  paused it. The interruption's `.ended` must carry `.shouldResume` too, but that alone isn't
+  resumes after a call only if it was playing (`isPlaying`) as the call began and the call is
+  still what paused it. The interruption's `.ended` must carry `.shouldResume` too, but that alone isn't
   enough. The charging chime is a brief interruption that carries it, and it used to resume
   books the user had paused.
-  - A pause or a stop during the call, or a load of another book, ends the wish to resume. A
+  - A pause or a stop during the call, or a load of another book, ends the intent to resume. A
     load of the same book keeps it, because the store loads the book again when its download
     finishes.
   - A book that was on headphones, in a car or on AirPlay resumes only onto such a route,
     never out of the phone's speaker. The engine reads the route once the session is active
     again. Bluetooth can take a moment to go back from the call to music, so a route change
     in the 5 s after the call is checked too (`routeSlack`).
-  - A route lost during the call (`oldDeviceUnavailable`) doesn't end the wish, because a
+  - A route lost during the call (`oldDeviceUnavailable`) doesn't end that intent, because a
     call that takes AirPods over may look the same as AirPods taken out. The book then counts
     as one that was on headphones.
   - The next `playing` report carries `resumed` (`TransportReports.state`), so it doesn't
     count as [a press](#last-press-wins).
-  - A queue that [has ended](#ios-queue-end) or stopped at
-    [a file that failed](#ios-failed-file) isn't playing, so nothing resumes there.
 - **Failures are reported as sustained `loading`, never `error`.** A failed item
   parks the player at `.paused`, which would read as a user pause. The engine
   therefore watches the item's `.failed` status, `failedToPlayToEndTime` and
@@ -544,24 +542,22 @@ sends `ended` for it, and the rules of the next section hold instead.
 **A file that fails stops the book there**, the last file included, as on Android and the web
 (fe#753). The engine reports `loading`, and
 [the watchdog](#the-stall--error-watchdog) then shows the error with Retry. The place is the
-failed file's start, the place a skip into it asked for, or where the sound had got to when a
-damaged file fails part-way.
+failed file's start, or the place a skip into it asked for. When a damaged file fails
+part-way, the place is where the sound had got to.
 
 `AVQueuePlayer` doesn't stop by itself. It drops a failed item as it does a played one, and
 plays the item behind it before the engine hears of the failure, so a whole file could go by
 unheard. The engine prevents that:
 
-- **One file ahead** (`feedQueue`). The player holds only the file it plays and the one after,
-  and it gets that one once the playing one is ready. It loads no further ahead anyway, so the
-  hand-over stays gapless.
-- **A failed preload is silent.** A file that failed while the one before it still played is
-  told to nobody. The engine loads it once more as the book reaches it (`goOn`). If it loads
-  then, the book plays on. If it fails again, the book stops.
+- **One file ahead** (`feedQueue`). The player holds only the current file and the next one, which
+  the engine adds once the current file is ready. `AVQueuePlayer` loads no further ahead
+  anyway, so the hand-over stays gapless.
+- **A failed preload is silent.** If a file fails while the one before it still plays, the
+  engine reports nothing. It loads the file once more as the book reaches it (`goOn`, decided
+  by `TransportReports.runOut`). If the file loads then, the book plays on. If it fails again,
+  the book stops.
 - **A damaged file** can fail part-way with the next file already waiting. The engine takes
   that next file back (`stopAtFailedFile`).
-
-`TransportReports.runOut` decides what follows once the player holds no item: the next file,
-the failed one once more, a stop at the failed one or the end of the queue.
 
 The lock screen shows the book as stopped at a failed file (`TransportReports.standsStill`),
 even before the error shows, unless a damaged file is still playing. A failed item never plays
