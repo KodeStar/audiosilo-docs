@@ -212,7 +212,7 @@ It's probably an `.mka` file with AAC, Opus or FLAC inside. The apps can't play 
 
 Usually a flaky connection. Press **Retry**, which reloads the track. For travel, [download the book](./listening/offline-downloads.md) first.
 
-If it stops at the same place every time, the file there may be missing or damaged. Pick a later chapter to carry on, and ask your admin to check the book's files.
+If it stops at or near the same place every time, the file there may be missing or damaged. Pick a later chapter to carry on, and ask your admin to check the book's files.
 
 ### A book won't start
 

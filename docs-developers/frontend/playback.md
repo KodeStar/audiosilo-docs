@@ -381,10 +381,13 @@ Each behavior below guards against a specific OS quirk:
   `togglePlayPauseCommand` **all route through `togglePlayback()`**, which flips
   what the engine is really doing (`isPlaying`, above).
 - **Interruption auto-resume only when it should** (`InterruptionResume`, fe#753). The book
-  resumes after a call only if it was playing (`isPlaying`) as the call began and the call is
-  still what paused it. The interruption's `.ended` must carry `.shouldResume` too, but that alone isn't
+  resumes after a call only if it was playing as the call began and the call is still what
+  paused it. The interruption's `.ended` must carry `.shouldResume` too, but that alone isn't
   enough. The charging chime is a brief interruption that carries it, and it used to resume
   books the user had paused.
+  - iOS may have stopped the player before the engine hears of the call, so `isPlaying` alone
+    doesn't decide whether the book was playing. A `timeControlStatus` that isn't paused yet
+    counts too, unless the engine itself had paused the book.
   - A pause or a stop during the call, or a load of another book, ends the intent to resume. A
     load of the same book keeps it, because the store loads the book again when its download
     finishes.
@@ -542,7 +545,7 @@ sends `ended` for it, and the rules of the next section hold instead.
 **A file that fails stops the book there**, the last file included, as on Android and the web
 (fe#753). The engine reports `loading`, and
 [the watchdog](#the-stall--error-watchdog) then shows the error with Retry. The place is the
-failed file's start, or the place a skip into it asked for. When a damaged file fails
+failed file's start, or the place a load or a skip into it asked for. When a damaged file fails
 part-way, the place is where the sound had got to.
 
 `AVQueuePlayer` doesn't stop by itself. It drops a failed item as it does a played one, and
@@ -1274,8 +1277,8 @@ order of importance:
    sustained `loading`: a `.failed` item, a failure to play to the end, a buffer
    stall. The web and Android engines may emit a real `error` directly, with the
    watchdog as the backstop for a buffer that never resolves. Recovery is
-   `retry()`, which *reloads* the queue at the known-good position, since `play()`
-   alone cannot revive a dead `AVPlayerItem`. Before it reloads a local file it
+   `retry()`, which *reloads* the queue at the known-good position, since an
+   `AVPlayerItem` that failed never plays again. Before it reloads a local file it
    checks the file is still there (`fileExists`, an unreadable store counting as
    present), and reloads the book's streams when the file or its download entry is
    gone. With no signed-in connection to the book's server it stops instead.
