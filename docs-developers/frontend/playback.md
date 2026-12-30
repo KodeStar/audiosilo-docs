@@ -1538,27 +1538,46 @@ it, through `onPickedUpAgain`, and never looks anything up itself.
 #### A place past a partial download {/* #a-place-past-a-partial-download */}
 
 A [partial queue](offline.md#a-download-that-ends-early) can't play a place past its end.
-A move or a Jump there would land at that end on the other device's version, and the next
-listening would move that device's place back. `holdsPlace` (`book-queue.ts`) tells whether
-a queue holds a place. Past the start of a file of unknown length, no place counts as held.
+A move or a Jump there would land at that end, with the other device's version acknowledged.
+The next listening would then move that device's place back. `holdsPlace` (`book-queue.ts`)
+tells whether a queue holds a place. No place after the start of a file of unknown length
+counts as held.
 
-For another device's place that the loaded queue doesn't hold:
+When the loaded queue doesn't hold another device's place:
 
-- The reconcile doesn't move to it and acknowledges nothing (`past-download`). It guards
-  the book's saves (`guardPlace`), so on the `PUT` path a save from inside the download
-  can't move that place back. On a `listening_sync` server the version not acknowledged
-  does the same.
-- No toast offers it, and neither does
+- **The player leaves it alone.** The reconcile stays where it would have moved
+  (`past-download`), and acknowledges nothing. No toast offers the place
+  (`offerLoadedPlace`), and neither does
   [the book page's line](book-page.md#the-primary-action-and-the-action-row).
-- It comes back when the book [plays on past the download](offline.md#a-download-that-ends-early).
-  That queue is the whole book's, and the pick-up check moves to the place or offers it.
+- **On a `listening_sync` server** this device's listening is still sent, on the version it
+  had acknowledged before. The server keeps the further place
+  ([the ack rule](../architecture/cross-repo-contract.md#the-ack-rule)). A listen it answers
+  as `diverged` is kept on the row as `other_place`, so the other device can offer it.
+- **On the `PUT` path** the reconcile guards the book's saves from then on (`guardPlace`).
+  They wait in this device's queue while the further place stands
+  ([The replay guard](state-and-data.md#the-replay-guard)).
 
-Moving back inside the loaded download doesn't answer that place. The other device's
-further place stays on the server, with no toast, until the book plays on or is started
-again from a queue that holds the place. This device keeps its own place in the mirror.
-Starting the book at a chapter or a bookmark inside the download does answer it. On a
-`listening_sync` server that start acknowledges the row this device last read, so the choice
-wins over it.
+The place counts again once the loaded queue holds it. Mostly that is when the book
+[plays on past the download](offline.md#a-download-that-ends-early), since its queue is then
+the whole book's. The pick-up check moves to the place when it is newer than this device's
+own save. Otherwise the player offers it:
+
+- on a `listening_sync` server, from the check or a sync answer;
+- on the `PUT` path, from a save the replay guard holds.
+
+**A move back inside the loaded download doesn't answer the place.** In the loaded book, a
+tap on a chapter or a bookmark is such a move (`seekBook`). There is still no toast. The
+mirror keeps this device's own place until the app reads a newer row.
+
+**A start inside the download is the listener's own choice.** A book that isn't loaded starts
+at the chapter or bookmark tapped (`playBook`). Whether that wins over the further place
+depends on the server:
+
+- On a `listening_sync` server, the start acknowledges the server's row in the app's cached
+  progress for the book (`knownProgress`). The choice wins while that is still the server's
+  row. When the server has a newer row, it keeps the further place. With no row cached, as
+  after a launch offline, the start goes on the version this device acknowledged before.
+- On the `PUT` path the start is not guarded, so its saves win over any older row.
 
 ### Offering another device's place (Sync v2)
 

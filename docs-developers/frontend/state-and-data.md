@@ -2463,6 +2463,9 @@ instead:
   listener runs on its own, so one that throws never turns a held save into a
   queued one. The loaded book offers the row with the usual Jump and Stay toast
   ([Offering another device's place](playback.md#offering-another-devices-place-sync-v2)).
+  When that place is
+  [past its partial download](playback.md#a-place-past-a-partial-download), the save stays
+  held with no toast.
 - **Signing out.** The legacy queue's last flush before the token is revoked
   (`flushConnectionSaves`, after the outbox:
   [Sign-out](offline.md#what-the-listener-sees)) makes one guard read for each
