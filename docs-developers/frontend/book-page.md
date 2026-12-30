@@ -161,6 +161,9 @@ Answering acknowledges the row's version and notes the place, so it isn't offere
 again. Nor is a place whose toast timed out
 (`settledOffers`), and the line never repeats a held offer
 ([the throttles](playback.md#offering-another-devices-place-sync-v2)). Nothing shows on a server without the flag.
+Nor does a place past the end of the partial download this book is loaded from, or would be
+loaded from while its server is out of reach
+([A place past a partial download](playback.md#a-place-past-a-partial-download)).
 While this book is loaded and paused, the page reads the book's progress row again
 each time it opens (`useBookProgress(..., { reread: true })`, staleTime 0): this
 device's own sync answer has just written that cached row, so without the re-read a

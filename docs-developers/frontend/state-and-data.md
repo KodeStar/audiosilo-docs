@@ -2316,7 +2316,8 @@ The offline-safe write path for listening progress:
   [Resume by file](offline.md#what-the-listener-sees)).
   `ack_version` is what a listening span sends as its `base_version`. It is
   set when a sync answer kept this device's event, when a resume or an explicit
-  start takes a server row, when the place reconcile moves to one, and when an
+  start takes a server row and [its queue can land on the place asked
+  for](playback.md#the-player-store-storets), when the place reconcile moves to one, and when an
   offer is answered ([the outbox](offline.md#listening-sync-the-outbox)).
 - **On a `listening_sync` server** the capture writes only the mirror. The place
   reaches the server as listening events
@@ -2432,9 +2433,13 @@ instead:
   when the server was not reached, or when this device's newer record resumes
   more than 30 s behind the server's unfinished row. A downloaded book's `failed`
   start counts too. So does a book adopted from the engine (`adoptLoadedBook`),
-  whose place is the engine's and was never looked up. The store keeps a guard per
-  session (`placeGuard`, with a random id). It puts `guard` and the session's
-  `guard_session` on its saves, but never on an explicit place or a finish.
+  whose place is the engine's and was never looked up, and a book
+  [playing on past a partial download](offline.md#a-download-that-ends-early). A start at a
+  place its queue can't land on counts, resumed or chosen. Any other explicit place does
+  not. A loaded book is guarded from the moment the reconcile finds another device's place
+  [past its partial download](playback.md#a-place-past-a-partial-download). The store keeps
+  a guard per session (`placeGuard`, with a random id). It puts `guard` and the session's
+  `guard_session` on its saves, but never on a finish.
   Neither field is sent or kept in the mirror.
 - **Holding a save.** `guardHolds` checks for an unfinished row from another
   device more than 30 s ahead of this capture (`GUARD_SLACK_S`). If the mirror

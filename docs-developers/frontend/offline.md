@@ -1945,15 +1945,18 @@ Its end is the downloaded part's, so:
   - or, when this device's own last record is unfinished and in a later file, at that
     place (`savedPastPart`).
 
+  The start passes [`playBook`'s `goesOn`](playback.md#the-player-store-storets), because the
+  listener didn't choose that place. It is a `resume`, it acknowledges no other device's row,
+  and the [pick-up check](playback.md#picking-up-another-devices-place-place-reconcilets) runs
+  as it plays. So the player moves to or offers a further place another device left meanwhile.
+  Until then [that place is left alone](playback.md#a-place-past-a-partial-download).
+
   No network, no answer, or a book that ends there now: the notice.
 - **A book Android resumed with no JS** stands at that end once `adoptLoaded` takes it
   ([Native integrations](native-integrations.md#resumed-at-a-partial-end)). That place
   was never checked against the server:
   - Neither the place nor a speed set there is saved until the book is heard playing on, or
-    the listener moves it (`quietAdopted`, and
-    [`playBook`'s `goesOn`](playback.md#the-player-store-storets)). When it plays on, the
-    [pick-up check](playback.md#picking-up-another-devices-place-place-reconcilets) runs
-    before the first save.
+    the listener moves it (`quietAdopted`). It plays on as any book does at that end.
   - When a new download holds the later file this device's own record is in, the book
     moves to that place (`ownPlaceIn`).
 - **The download removed and made again** while a book stands at that end starts no sound by
@@ -2019,6 +2022,7 @@ download lacks builds its queue from the server's chapters
 
 The regression tests are `store-adopt.test.ts` (play-on too),
 `store-partial-end.test.ts` (the store at that end, over the real native bridge),
+`store-partial-elsewhere.test.ts` (another device's further place meanwhile),
 `store-listening.test.ts` (the length, the play going on), `EndAskTest.kt`,
 `EndKeysTest.kt` and `LivePlaceTest.kt` (the service's side), `end-credits.test.tsx`,
 `listening-outbox.test.ts` (span recovery, the resend),
