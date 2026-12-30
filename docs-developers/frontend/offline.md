@@ -1978,7 +1978,10 @@ Its end is the downloaded part's, so:
   headset there (`onRemotePause`) counts too. So does a headset's play/pause key on Android,
   which arrives as `onPlayAtEnd` with `toggles`
   ([A headset's keys at that end](native-integrations.md#headset-keys-at-a-partial-end)). On
-  iOS a pause arrives as another `onPlayAtEnd`, since either press sends it.
+  iOS a pause arrives as another `onPlayAtEnd`, since either press sends it. A call or lost
+  headphones there end the play-on too, as `onRemotePause`, since the engine tells of no
+  pause at that end. So does a short interruption, such as Siri. It leaves the book paused,
+  although elsewhere the book resumes after one.
 - A span recovered after a kill in the last seconds (`mirrorSpanEnd`) never makes
   the record finished. Each mirror capture in a partial queue says so
   (`ProgressSave.partial`), and `mirrorSpanEnd` also asks the download
@@ -2044,6 +2047,10 @@ changes of its own. So the snapshot has to keep the engine's word:
 - A load first takes the `ended` of the queue it replaces out of the snapshot
   (`NativePlaybackService.load`). Otherwise the new queue's first report would carry it and
   finish the book. A load that fails puts it back.
+- Once the iPhone's queue has run out, `ended` is
+  [the engine's last word](playback.md#ios-queue-end). Its player still wants to play and
+  says so again at each speed or play there. Passed on, that would end the stand, and the next
+  Play would start nothing and end in an error.
 
 There is one exception, a move made after
 [the download was removed there](#removing-the-loaded-download). The engine isn't asked, so

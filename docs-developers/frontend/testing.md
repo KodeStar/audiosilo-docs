@@ -546,6 +546,12 @@ This needs no Simulator, only the Xcode toolchain. It compiles `VoiceBoostDSP.sw
   queue sends the move and progress at the last file's end, unless JS was told that
   place already, then `ended`; a natural end, or a last file of unknown length, sends
   `ended` alone;
+- what the engine tells of the player's own state (`TransportReports.playerState`, fe#752):
+  nothing once the queue has played out, `loading` for a stall, a failed file or a play
+  waiting for its start seek. A queue whose last file failed has not played out
+  (`playedOut`), so it is `loading` too;
+- the place (`TransportReports.place`): the last file's end once the queue has played out,
+  or where that file stopped when its length is unknown;
 - a play the engine resumed by itself (`TransportReports.state`): the first `playing` after
   it carries `resumed`, and no later one does;
 - a seek still landing (fe#724): no auto-rewind while one is out (`resumeRewind`), and
