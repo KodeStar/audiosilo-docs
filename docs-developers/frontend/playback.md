@@ -87,8 +87,9 @@ live in shared JS, so all three platforms behave identically.
   [Native integrations](native-integrations.md#the-car-snapshot-srccar)).
 
   Nor are two things that happen on the phone outside the app: a pause
-  (`onRemotePause`) and a Play at the end of a partial download (`onPlayAtEnd`). The pause is
-  a press on Android. On iOS it is a call or lost headphones, and only at that same end.
+  (`onRemotePause`) and a Play at the end of a partial download (`onPlayAtEnd`).
+  [The native module's events](#the-native-module-modulesaudiosilo-player) say when each
+  platform sends them.
   `service.native.ts` hands them to the store through
   `src/playback/outside-presses.ts`, past the Cast route switch, because they are
   the phone's own. The store ignores them while it casts.
@@ -296,7 +297,7 @@ older binary, and JS detects it.
 | Event | `onRemoteMove { trackIndex, position, duration? }` | A lock-screen, notification, headset or car control (chapter lists included) chose a position in seconds within a file. Sent before the `onTrackChange` or `onProgress` that reports the destination. iOS sends it as the move is made. If a seek in a ready item then lands elsewhere, iOS sends a second one. iOS includes the file's duration. JS requests, auto-rewind, Smart speed and a file running on into the next send none |
 | Event | `onTrackChange { index, duration?, position? }` | The file index and its duration. Android also sends seconds into that file. Older binaries send only the index |
 | Event | `onRateChange { rate }` | The OS changed the speed (iOS `changePlaybackRateCommand`, CarPlay's rate button, an Android controller). Already applied |
-| Event | `onRemotePause` | Android: a controller other than the app paused (the lock screen, a headset, the car). Why `onState` isn't enough: [Android](#android-media3--exoplayer). iOS: a call began or the headphones went at the end of a held queue (`holdPlayAtEnd`), where [no state tells of a pause](#ios-queue-end). iOS sends it nowhere else |
+| Event | `onRemotePause` | Android: a controller other than the app paused (the lock screen, a headset, the car). Why `onState` isn't enough: [Android](#android-media3--exoplayer). iOS: a call or another interruption began, or the headphones were unplugged, at the end of a held queue (`holdPlayAtEnd`), where [no state tells of a pause](#ios-queue-end). iOS sends it nowhere else |
 | Event | `onPlayAtEnd { toggles? }` | Play was pressed outside the app at the end of a held queue (`holdPlayAtEnd`), and the engine started nothing. iOS sends it for a play or a pause press, since its remote commands all toggle. On Android, `toggles` is `true` for a headset's play/pause key, which ends a play still asked for |
 | Event | `onTick` | Android: the tick JS asked for with `tickIn` |
 | Event | `onRemoteBookmark { trackIndex, position, relPath?, connectionId?, libraryId?, path? }` | A bookmark button outside the app (CarPlay Now Playing, Android Auto's custom action), with the engine's own book when it has one. The car controller listens for it, not the engine |
@@ -373,23 +374,24 @@ Each behavior below guards against a specific OS quirk:
   `.shouldResume`. Without the flag, the charging chime resumed books the user had
   paused: it is a brief system interruption whose `.ended` carries `.shouldResume`.
   The next `playing` report then carries `resumed` (`TransportReports.state`), so it
-  doesn't count as [a press](#last-press-wins). At the end of a partial download the engine
-  isn't playing, so it resumes nothing there
-  ([A download that ends early](offline.md#a-download-that-ends-early)).
+  doesn't count as [a press](#last-press-wins). A queue that [has ended](#ios-queue-end)
+  isn't playing, so nothing resumes there.
 - **Failures are reported as sustained `loading`, never `error`.** A failed item
   parks the player at `.paused`, which would read as a user pause. The engine
   therefore watches the item's `.failed` status, `failedToPlayToEndTime` and
   `playbackStalled`, and reports `loading` for all of them. The **shared JS
   watchdog** owns the promotion to `error` after a uniform grace. An instant native
   error caused a rapid-retry race. A failed last file leaves the queue empty, and that is
-  [`loading` too](#ios-queue-end), never `ended`.
+  [`loading` too](#ios-queue-end), never `ended`. Known limit: a file that fails in the
+  middle of a book is skipped with no error
+  ([frontend#753](https://github.com/KodeStar/audiosilo-frontend/issues/753)).
 - **Rate re-assertion (`reassertRateWhenReady`).** AVPlayer can silently drop a
   rate set on a not-yet-ready item back to 1.0 once the item becomes ready. This
   showed when a mid-playback download swap replaced the streaming item. The engine
   watches the fresh item and re-asserts the intended rate.
 - Other details:
-  - Unplugging headphones (`oldDeviceUnavailable`) pauses, on the main thread. iOS posts
-    that notice on another one.
+  - Unplugging headphones (`oldDeviceUnavailable`) pauses. iOS posts that notification on a
+    secondary thread, so the engine moves to the main thread first, where it uses the queue.
   - A queue rebuild sets a `rebuilding` flag that suppresses the transient state
     and track events `removeAllItems` fires.
   - The engine maintains Now Playing metadata and artwork by hand. It fetches the
@@ -471,13 +473,8 @@ A skip first works out its file and position
   end, or a last file of unknown length, sends `ended` alone. The seek's completion,
   the current-item observer and the player's status can each see the empty queue
   first; whichever does reports it, once per queue (`queueEndReported`). The end is
-  the last item's measured length, else the loaded track's. What holds from then on is in
-  [Once the queue has run out](#ios-queue-end).
-  - A play or pause press there finds nothing to play. While the store holds that end
-    (`holdPlayAtEnd`), `togglePlayback()` sends `onPlayAtEnd` instead
-    ([A download that ends early](offline.md#a-download-that-ends-early)). Not yet
-    confirmed on a device: whether iOS still sends the press to the app with the queue
-    empty.
+  the last item's measured length, else the loaded track's.
+  [Once the queue has run out](#ios-queue-end) says what holds from then on.
 
 A JS `seekTo(seconds, fileIndex)` lands in `fileIndex`, the file the scrubber
 showed. When the player is in another file, because a remote move or a file change
@@ -501,24 +498,30 @@ it. Without it, CarPlay's Simulator window reads the app as paused.
 
 #### Once the queue has run out on iOS {/* #ios-queue-end */}
 
-`AVQueuePlayer` then holds no item. Once the queue has played to its end, two rules hold until
-a load or a move back into the queue (fe#752):
+`AVQueuePlayer` then holds no item. Once the queue has played to its end, three rules hold
+until a load or a move back into the queue (fe#752):
 
-- **`ended` is the engine's last word** (`TransportReports.playerState`). The player still
-  wants to play, waiting with no item, and says so again at each speed or play there. The
-  engine tells JS none of it, and Now Playing and CarPlay show the book as not playing
-  (`isPlaying`). The store [counts on that word](offline.md#standing-at-a-partial-end). A move
-  back into the queue always sends a state of its own (`skip`).
-- **The place is the last file's end** (`TransportReports.place`), in Now Playing and in a
-  CarPlay bookmark too. The empty player itself reads 0:00.
+- **The engine sends no state after `ended`** (`TransportReports.playerState`), and the store
+  [relies on that](offline.md#standing-at-a-partial-end). `AVQueuePlayer` still wants to play.
+  It waits with no item, and reports that again at each speed change or play. The engine
+  doesn't pass it on, and Now Playing and CarPlay show the book as not playing (`isPlaying`).
+  A move back into the queue always sends a new state (`skip`).
+- **The place is the last file's end** (`TransportReports.place`), or where that file stopped
+  when its length is unknown. Now Playing and a CarPlay bookmark use it too. The empty player
+  itself reads 0:00.
+- **No state tells of a press or a pause.** The player has nothing to play or to pause. While
+  the store holds that end (`holdPlayAtEnd`), the engine sends an event instead, and the store
+  acts on it ([A download that ends early](offline.md#a-download-that-ends-early)):
+  - A play or pause press sends `onPlayAtEnd` (`togglePlayback()`). Not yet confirmed on a
+    device: whether iOS still sends the press to the app with the queue empty.
+  - An interruption, such as a call or Siri, or unplugged headphones send `onRemotePause`
+    (`pauseByPhone`).
 
 A queue whose last file failed runs out too, because `AVQueuePlayer` drops a failed item as it
-does a played one. **That queue never says `ended`** (`TransportReports.playedOut`), which would
-finish the book with the file unheard. The engine reports `loading` instead, JS keeps the last
-place heard, and the watchdog turns it into the error with Retry.
-
-Known limit: a file that fails in the middle of a book is skipped with no error
-([frontend#753](https://github.com/KodeStar/audiosilo-frontend/issues/753)).
+does a played one. **The engine never sends `ended` for that queue**
+(`TransportReports.playedOut`), because `ended` would finish the book with the file unheard. It
+reports `loading` instead, and JS keeps the last place heard.
+[The watchdog](#the-stall--error-watchdog) then shows the error with Retry.
 
 ### Android: Media3 / ExoPlayer
 
@@ -1222,9 +1225,9 @@ order of importance:
    error flash, then a spinner. A retry releases the hold (`wantsPlayback` flips
    true), and so does a genuine `playing`.
 4. **The engines never decide `error` on iOS.** iOS reports every failure shape as
-   sustained `loading`: a `.failed` item (the queue's last one too), a failure to play to
-   the end, a buffer stall. The web and Android engines may emit a real `error` directly,
-   with the watchdog as the backstop for a buffer that never resolves. Recovery is
+   sustained `loading`: a `.failed` item, a failure to play to the end, a buffer
+   stall. The web and Android engines may emit a real `error` directly, with the
+   watchdog as the backstop for a buffer that never resolves. Recovery is
    `retry()`, which *reloads* the queue at the known-good position, since `play()`
    alone cannot revive a dead `AVPlayerItem`. Before it reloads a local file it
    checks the file is still there (`fileExists`, an unreadable store counting as
@@ -1292,9 +1295,7 @@ played over once the load lands, so `toggle` hands the press to that start
   book the load replaces stops there too.
 - On Android, a Pause on the lock screen or a headset (`onRemotePause`) calls the store's
   `pause` while a start loads. It does the same while the engine has reported nothing yet of
-  a play the store asked for, because the pause can reach the engine before that play. iOS
-  sends `onRemotePause` only
-  [at a partial download's end](offline.md#a-download-that-ends-early).
+  a play the store asked for, because the pause can reach the engine before that play.
 - On Android, a Play on the lock screen or a headset while a start loads turns the start's
   play on again (`playAskedFromOutside`), except for a start made from the car
   ([Known limits](#last-press-known-limits)).
