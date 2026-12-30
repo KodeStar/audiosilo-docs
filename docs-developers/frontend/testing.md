@@ -473,7 +473,7 @@ Head Unit or the iOS Simulator. Jest and the web prove nothing about Swift or Ko
 
 | You changed... | Run... |
 |---|---|
-| Android `TimelineMap` (in `MediaItems.kt`), `AudiobookPlayer.kt`, `SkipPlace.kt`, `TrackKeys.kt`, `OneTick.kt` or the effects processors | [the Android JVM tests](#android-jvm-tests) |
+| Android `TimelineMap` (in `MediaItems.kt`), `AudiobookPlayer.kt`, `SkipPlace.kt`, `TrackKeys.kt`, `OneTick.kt`, `LivePlace.kt`, `EndAsk.kt` or the effects processors | [the Android JVM tests](#android-jvm-tests) |
 | iOS `VoiceBoostDSP.swift`, `ChapterClips.swift`, `CarArtworkPath.swift`, `AuthScope.swift`, `TransportReports.swift` or `TrackKeys.swift` | [the iOS self-check](#the-ios-self-check) |
 | The watch's `targets/watch/Core/` or `targets/watch/Net/APIClient.swift`, or the phone's `modules/audiosilo-watch/ios/RowTransfers.swift` | [`npm run test:watch`](#the-watch-core) |
 | The Wear OS app's `wear-core/` | [`npm run test:wear`](#the-wear-os-core) |
@@ -610,6 +610,9 @@ Check:
 - "Hey Google, play AudioSilo";
 - the chapter queue, the skips, the bookmark in the overflow, saves reaching the server;
 - the car's play button after a stop (playback resumption);
+- a headset's Play, twice, with the app killed and the book at
+  [the end of a partial download](native-integrations.md#resumed-at-a-partial-end): it streams
+  on, or offline stays at that place;
 - on the phone, the lock screen row still shows five actions (`adb shell dumpsys
   notification` shows `actions=5`).
 

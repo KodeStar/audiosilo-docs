@@ -1757,7 +1757,9 @@ The swap **keeps the engine's file order**:
 - **A download holding other files** moves the listener to the same file (by the
   path-keyed track id) at the same in-file place, else to the same whole-book place.
   The resume floor moves with it, and the track index changes
-  ([While the track index moves](#while-the-track-index-moves)).
+  ([While the track index moves](#while-the-track-index-moves)). A book Android resumed at
+  the end of a partial download can move further
+  ([A download that ends early](#a-download-that-ends-early)).
 
 #### While the track index moves
 
@@ -1837,9 +1839,10 @@ listening event.
 - **Paused.** The book stays paused, and the reload saves no place until it plays or
   the listener moves it (`quietAdopted`).
 - **Ended.** The stream is committed with no load and the book is faulted
-  (`markFaulted`), so the next press reloads it. The stream is also committed with
-  no load for a book that Android resumed with no JS and that still stands at the end of
-  [a download that ends early](#a-download-that-ends-early). A Play there streams on.
+  (`markFaulted`), so the next press reloads it.
+- **Resumed by Android at the end of [a partial download](#a-download-that-ends-early), and
+  not heard since.** The stream is committed with no load here too. The book stays at that
+  end, and a Play there streams on.
 - **Offline, the server unreachable, or the load failed.** The book shows `error` at
   that place (`failedStreamLoad`), and Retry reloads the stream.
 - **No signed-in connection to the book's server.** The player saves the place on
@@ -1851,9 +1854,9 @@ listening event.
 
 ### Started by the car
 
-On Android the car can start a downloaded book with no JS running. The playback
-service starts it from the car snapshot's play spec (`file://` tracks, no auth
-headers).
+On Android the car, a headset or the resume card can start a downloaded book with no JS
+running. The playback service starts it from the car snapshot's play spec (`file://`
+tracks, no auth headers).
 
 Once JS boots, the store's `adoptLoaded` takes it over. It builds the same queue from
 the manifest, and does not reload the engine when the engine plays the manifest's
@@ -1926,26 +1929,28 @@ Its end is the downloaded part's, so:
   the files' lengths can tell the end
   ([A place at the end](end-of-book.md#a-place-at-the-end)).
 - **Online again, it streams on** (`playOnPastPart`). A Play pressed at that end, or
-  the engine reaching it with the device online and the server marked reachable, asks the server's chapters (for up to
-  `SERVED_ORDER_WAIT_MS`, 3 s, under the spinner). A press asks a server marked
-  down too, since the mark can predate the network coming back. When the chapters
-  go on past the queue's last file, the book starts again (`playBook`) with them,
-  at the next file (by index, since a file the server has not measured yet shares
-  its offset with the one after it). When this device's own last record is unfinished
-  and in a later file, the book starts at that place instead (`savedPastPart`). It
-  keeps the speed the book has at that end. No network, no answer, or a book that
-  ends there now: the notice.
+  the engine reaching it with the device online and the server marked reachable, asks
+  the server's chapters (for up to `SERVED_ORDER_WAIT_MS`, 3 s, under the spinner). A
+  press asks a server marked down too, since the mark can predate the network coming
+  back. When the chapters go on past the queue's last file, the book starts again
+  (`playBook`) with them, at the speed it had:
+  - at the next file (by index, since a file the server has not measured yet shares its
+    offset with the one after it);
+  - or, when this device's own last record is unfinished and in a later file, at that
+    place (`savedPastPart`).
+
+  No network, no answer, or a book that ends there now: the notice.
 - **A book Android resumed with no JS** stands at that end once `adoptLoaded` takes it
   ([Native integrations](native-integrations.md#resumed-at-a-partial-end)). That place
   was never checked against the server:
-  - Nothing saves the place, or a speed set there, until the play that goes on is heard
-    (`quietAdopted`, and `playBook`'s `goesOn`). The pick-up check runs before that
-    play's first save.
-  - [Removing the download](#removing-the-loaded-download) leaves the book at that end,
-    and a Play streams on from there.
+  - Neither the place nor a speed set there is saved until the book is heard playing on
+    (`quietAdopted`, and [`playBook`'s `goesOn`](playback.md#the-player-store-storets)). The
+    [pick-up check](playback.md#picking-up-another-devices-place-place-reconcilets) runs
+    before the first save.
   - When a new download holds the later file this device's own record is in, the book
-    moves to that place (`ownPlaceIn`), and still saves nothing until it plays.
-  - A play still asking the server goes on through either change.
+    moves to that place (`ownPlaceIn`).
+  - A play still asking the server goes on through that move, and through
+    [the download's removal](#removing-the-loaded-download).
 - **A Play with the app away waits for the network first** (`isAway`: a headset, the lock
   screen or the car), for up to 3 s (`networkBack`, `NETWORK_BACK_WAIT_MS`). Android blocks
   an app's network after about ten minutes in the background. The press gives it back, but

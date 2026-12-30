@@ -191,7 +191,7 @@ The iOS and Android apps add more than this. See [Get the apps](mobile-apps.md).
 If audio files were added to a book on your server after you downloaded it, your download doesn't have them. The book still plays:
 
 - **Online**, with your server reachable, the player plays what's on your device and streams the rest from your server.
-- **Offline**, or when your server can't be reached, a download that's missing the end of the book pauses where the downloaded part ends. The player says **The rest of this book isn't downloaded**, and the book isn't marked finished. Pressing play there keeps the book at that point and shows the message again.
+- **Offline**, or when your server can't be reached, a download that's missing the end of the book pauses where the downloaded part ends. The player says **The rest of this book isn't downloaded**, and the book isn't marked finished. Pressing play there shows the message again.
 - **Back online**, press play at that point to stream the rest from your server. If the network comes back before the book gets there, it plays on past it. On Android, play also works from the lock screen, your headphones and the car, even after Android has closed the app. In a browser, your keyboard's media keys work too. On an iPhone or iPad, use the app's own play button.
 - A download that's missing only an earlier file, such as an intro added later, still has the book's end. Offline, reaching that end finishes the book as usual.
 - **Mark as finished** on a download that's missing the end of the book shows the whole book as 100% finished, not just the downloaded part.

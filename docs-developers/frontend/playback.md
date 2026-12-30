@@ -595,9 +595,9 @@ Media3 can hold both books' extractors in memory while loading the new items.
     starts nothing and sends `onPlayAtEnd`. Media3 answers a play on an ended player
     with a seek to the start of its last item, then the play, so `AudiobookPlayer`
     drops both. Without the hold, that item would start over: the last chapter, or the
-    last file in a queue without chapters. A queue the service started itself is also held
-    when it ends before the book does
-    ([Native integrations](native-integrations.md#resumed-at-a-partial-end)).
+    last file in a queue without chapters. At the end of a partial download that the
+    service started itself, the play starts nothing either, and the service
+    [keeps it for JS](native-integrations.md#resumed-at-a-partial-end).
   - `prepare()` resets the pause baseline, so a fresh book never inherits the
     previous one's pause time.
   - **Previous and next are hidden only when there is a single media item**: a
@@ -937,14 +937,12 @@ timeline. Speed is clamped to 0.5–2×.
   chapter tap, a bookmark, Previously on. There the resume lookup that normally
   supplies the speed is skipped, so `knownSpeed` reads the cached progress and the
   local mirror. Otherwise the default would be saved over the book's own speed.
-- `playBook` takes **`goesOn`** for a start at a place the listener didn't choose, where an
-  adopted book's own play
-  [goes on past a partial download](offline.md#a-download-that-ends-early). That place was
-  never checked against the server.
+- `playBook` takes **`goesOn`** when an adopted book
+  [plays on past a partial download](offline.md#a-download-that-ends-early). The listener
+  didn't choose that place, and it was never checked against the server.
   - The start is a `resume`, or a `jump` past a file of unknown length. It acknowledges no
     other device's row and never marks the book unfinished.
-  - Nothing saves its place until the first `playing` (`quietAdopted`), which runs the
-    [pick-up check](#picking-up-another-devices-place-place-reconcilets). A play paused or
+  - Nothing saves its place until the first `playing` (`quietAdopted`), so a play paused or
     failed before that writes nothing.
 - **`loadingBook`** is the `contentKey` of a book `playBook` just swapped in whose
   engine load hasn't landed.
