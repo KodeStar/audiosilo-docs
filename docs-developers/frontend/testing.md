@@ -402,7 +402,7 @@ Co-located suites exist for:
 | Playback | `src/playback/book-queue.test.ts`, `progress-sync.test.ts`, `store.test.ts`, `service.web.test.ts`, `sleep-timer.test.ts`, `auto-sleep.test.ts`, `auto-sleep-controller.test.ts`, `rate.test.ts`, `next-book.test.ts`, `prettify-title.test.ts`, `types.test.ts`, `transcode.test.ts` (the web negotiation rules), `latest-press.test.ts` and `later-play.test.ts` ([the last press wins](playback.md#last-press-wins): the order, each source of a play or pause during a start, and the loaded book playing on when a start fails), `shown-place.test.ts` (the last known place, when it shows), `use-saved-timelines.test.tsx` (one percentage for a saved place), `up-next-resolver.test.ts` (what plays next), `up-next-sources.test.ts`, `jump-undo.test.ts`, `time-left.test.ts`, `drift.test.ts`, `drift-controller.test.ts`, `last-interaction.test.ts`, `use-shake-to-extend.test.ts` (the burst detector and sensitivity tunings), `track-keys.test.ts` (a next or previous press, by the setting), `effects.test.ts` (where Smart speed and Voice boost apply), `time-saved.test.ts`, `book-source.test.ts` (where a book plays and resumes from) |
 | Playback: saves, the engine and the bridge | `src/playback/place-reconcile.test.ts` (a loaded book picks up another device's place), `engine-ticks.test.ts` (`engineTicker`, a period read at each check, the native tick), `store-listening.test.ts` (the loaded book's saves and span under a start still looking its book up, among others), `store-away.test.ts` (the save's 15 s and 60 s paces, the device's own record at 15 s, leaving and coming back, the saves that still go at once, what the hook shows off screen), `src/lib/app-activity.test.ts`, `src/lib/visible-store.test.tsx` (`quietOffScreen`: a tick is not shown off screen, every other change is), `service.native.test.ts` (the native bridge: the newer events, `load`'s `book` only on a binary that takes it, the presses made outside the app), `store-race.test.ts` (the bridge created once however many callers race; a remote move while a book loads is ignored) |
 | Current sign-in during a save | `src/api/live-client.test.ts`, `src/api/connection-clients.test.ts` and `src/playback/progress-sync-reachability.test.ts` cover client changes and late refusals. |
-| Playback: adopting a book | `src/playback/store-adopt.test.ts` (`adoptLoaded`: no engine reload, saves under the adopted book, the floor is the adopted place, the service's book read again. In the engine's file order: the server's chapters in that order, streaming a file the download lacks, else a reload at the same file and in-file place) |
+| Playback: adopting a book | `src/playback/store-adopt.test.ts` (`adoptLoaded`: no engine reload, saves under the adopted book, the floor is the adopted place, the service's book read again. In the engine's file order: the server's chapters in that order, streaming a file the download lacks, else a reload at the same file and in-file place. A book the service played out at the end of a partial download: the play that goes on, and what saves nothing before it sounds), `store-partial-end.test.ts` (the store at [the end of a partial download](offline.md#standing-at-a-partial-end), over the real native bridge and a stand-in for Android's engine: a speed set there, the download removed and made again, a headset's keys) |
 | Playback: one tab at a time (web) | `src/playback/playing-claim.test.ts` and `store-tabs.test.ts` (one tab plays at a time, the place the tabs share and the answer of the tab that gave way; two tabs run as two copies of the modules over `src/testing/fake-browser.ts`), `other-tab-notice.test.ts`, `listening-outbox-tabs.test.ts` (an Undo and a send in different tabs, the swept span); `src/lib/tab-channel.test.ts` (both transports) |
 | Downloads | `src/downloads/store.test.ts`, `offline-meta.test.ts`, `offline-companion.test.tsx` (a downloaded book's community data end to end, offline), `keep-ahead.test.ts`, `keep-ahead-controller.test.ts`, `latest-episodes.test.ts` (which episodes are kept and which go), `latest-episodes-controller.test.ts`, `store-tabs.test.ts`, `failure.test.ts`, `downloads-view.test.ts`, `use-download-controls.test.ts`; `src/components/downloads/downloads-screen.test.tsx`, `rules-card.test.tsx` |
 | Car and widgets | `src/car/car-model.test.ts` (the snapshot, item ids, play specs), `car-artwork.test.ts`, `car-controller.test.ts` (writes, play requests, ending native's wait, the car's tap on the loaded book, bookmarks, a kept bookmark's file across a re-ordered download, adopting), `car-native.native.test.ts` (what an older binary lacks), `car-task.test.ts`; `src/widgets/widget-model.test.ts`, `widget-sync.ios.test.ts`; `src/lib/bootstrap.test.ts` (the shared launch steps) |
@@ -448,6 +448,9 @@ The shared test helpers live outside that list, in `src/testing/`:
 - `notifyQueriesSynchronously` (`query-notify.ts`);
 - the stand-in for one browser's tabs (`fake-browser.ts`, with `tabStorage` for a
   per-tab `@/lib/storage`);
+- the stand-in for Android's playback module and service (`android-engine.ts`,
+  `AndroidEngine`), which sends its events in the module's order and plays on by itself where
+  Media3 does, for a test of the store over the real `service.native.ts`;
 - `driveAppState` (`app-state.ts`), which sets `AppState` and tells its listeners,
   for a suite that puts the app in the background;
 - `hidesLetters` (`text-wrap.ts`), which fails a rendered text that would clip a
@@ -473,7 +476,7 @@ Head Unit or the iOS Simulator. Jest and the web prove nothing about Swift or Ko
 
 | You changed... | Run... |
 |---|---|
-| Android `TimelineMap` (in `MediaItems.kt`), `AudiobookPlayer.kt`, `SkipPlace.kt`, `TrackKeys.kt`, `OneTick.kt` or the effects processors | [the Android JVM tests](#android-jvm-tests) |
+| Android `TimelineMap` (in `MediaItems.kt`), `AudiobookPlayer.kt`, `SkipPlace.kt`, `TrackKeys.kt`, `OneTick.kt`, `LivePlace.kt`, `EndAsk.kt`, `EndKeys.kt` or the effects processors | [the Android JVM tests](#android-jvm-tests) |
 | iOS `VoiceBoostDSP.swift`, `ChapterClips.swift`, `CarArtworkPath.swift`, `AuthScope.swift`, `TransportReports.swift` or `TrackKeys.swift` | [the iOS self-check](#the-ios-self-check) |
 | The watch's `targets/watch/Core/` or `targets/watch/Net/APIClient.swift`, or the phone's `modules/audiosilo-watch/ios/RowTransfers.swift` | [`npm run test:watch`](#the-watch-core) |
 | The Wear OS app's `wear-core/` | [`npm run test:wear`](#the-wear-os-core) |
@@ -490,7 +493,10 @@ No device. Among the suites are `TimelineMapTest` (file to item mapping and back
 `SkipPlaceTest` (where a [native skip](playback.md#native-skips) lands), `TrackKeysTest` (which
 keys and senders the [headphone setting](playback.md#next-and-previous-track-keys) covers),
 `AudiobookPlayerTest` (what the player does with them, and with a pause or play by another
-controller), `OneTickTest` (the [native tick](playback.md#limits-with-the-screen-off) and how long
+controller), `EndAskTest` and `LivePlaceTest` (a book resumed at
+[the end of a partial download](native-integrations.md#resumed-at-a-partial-end), and the live
+place), `EndKeysTest` (a headset's pause and play/pause keys at that end), `OneTickTest` (the
+[native tick](playback.md#limits-with-the-screen-off) and how long
 it keeps the phone awake), and `NarrationSilenceProcessorTest` and
 `VoiceBoostProcessorTest` (synthetic PCM from `effects/Pcm.kt`). After a prebuild:
 
@@ -608,6 +614,9 @@ Check:
 - "Hey Google, play AudioSilo";
 - the chapter queue, the skips, the bookmark in the overflow, saves reaching the server;
 - the car's play button after a stop (playback resumption);
+- a headset's Play, twice, with the app killed and the book at
+  [the end of a partial download](native-integrations.md#resumed-at-a-partial-end): it streams
+  on, or offline stays at that place;
 - on the phone, the lock screen row still shows five actions (`adb shell dumpsys
   notification` shows `actions=5`).
 

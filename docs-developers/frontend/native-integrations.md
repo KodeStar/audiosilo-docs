@@ -31,7 +31,7 @@ each of these.
 | Car snapshot, play requests, car bookmarks, adopting | `src/car/` |
 | JS entry (registers the headless task) | `index.ts` (`package.json` `main`), then `expo-router/entry` |
 | Launch steps shared by the root layout and the car task | `src/lib/bootstrap.ts` (`bootstrapPlayback`) |
-| Android Auto | `modules/audiosilo-player/android/.../AudiosiloPlayerService.kt`, `LibraryCallback.kt`, `CarBrowseTree.kt`, `CarSnapshot.kt`, `ArtworkProvider.kt`, `JsRuntime.kt`, `PlayerBridge.kt`, `PendingBookmarks.kt`, `CarConnectionMonitor.kt`, `ResumptionReceiver.kt`, `MediaItems.kt` |
+| Android Auto | `modules/audiosilo-player/android/.../AudiosiloPlayerService.kt`, `LibraryCallback.kt`, `CarBrowseTree.kt`, `CarSnapshot.kt`, `ArtworkProvider.kt`, `JsRuntime.kt`, `PlayerBridge.kt`, `PendingBookmarks.kt`, `CarConnectionMonitor.kt`, `ResumptionReceiver.kt`, `MediaItems.kt`, `LivePlace.kt`, `EndAsk.kt`, `EndKeys.kt` |
 | CarPlay and the UIScene life cycle | `plugins/withCarPlay.js`; `modules/audiosilo-player/ios/AudiosiloScenes.swift`, `AudiosiloPhoneSceneDelegate.swift`, `AudiosiloCarPlaySceneDelegate.swift`, `AudiosiloCarSnapshot.swift`, `AudioEngine+CarPlay.swift` |
 | Tokens readable on a locked iPhone | `src/lib/secure-store.ts` |
 | Widgets and the Live Activity (iOS) | `src/widgets/`, `expo-widgets`, `plugins/withXcode26SwiftUICoreFix.js`, `plugins/widgets-entitlements.test.ts`; their links open through `src/app/+native-intent.tsx` |
@@ -135,7 +135,9 @@ no JS:
 - the start index and position, from the resume lookup. It reads them through `resumeStart`
   in `src/playback/book-source.ts`, as `playBook` reads them: a finished book starts at 0,
   and its saved speed wins over the default;
-- the rate.
+- the rate;
+- `endsEarly`, when the download lacks the book's last file (`endsBeforeBook`), so the end of
+  these tracks isn't the book's.
 
 No session token is ever written outside expo-secure-store for the car.
 
@@ -166,8 +168,8 @@ connected, two writes are never closer than `MIN_GAP_MS` (2 s). It writes:
 - when the language changes;
 - while a car is connected, when a book starts or pauses;
 - after `SETTLE_MS` (2 s), when any of these change: the progress lists, the Up next queue,
-  the downloads registry, the session's connections or default connection, the library
-  selection or the default speed;
+  the downloads registry (a download's chapters and `endsBefore` included), the session's
+  connections or default connection, the library selection or the default speed;
 - once covers that a written snapshot lacked have been fetched, so the next one names them.
 
 **For a resumption (Android).** What a headset or Bluetooth play after a kill resumes must be
@@ -444,21 +446,23 @@ file of its own (`audiosilo.liveplace`): the book, the file by its library-relat
 its index, and the seconds in it. `LivePlaceRecorder` saves it every 10 s while a book plays,
 and at once on a play, a pause and a seek, stamped with the device's clock (`savedAt`). The end
 of the book, an emptied player (JS's `reset`: a stop or a finish) and the app's own `load` drop
-it, so a stopped or finished book still never resumes. A resumption (read by
+it, so a stopped or finished book still never resumes. The end of a partial download that the
+service started [keeps it](#resumed-at-a-partial-end). A resumption (read by
 `ResumptionReceiver`, `onPlaybackResumption` and the placeholder's title) then picks:
 
 - the live place's book, at the live place, when the snapshot lists it with a play spec;
 - else the book `resume` names, at its own place.
 
-The later place wins. Each play spec carries when JS saved its place (`placeSavedAt`, a paused
-book's when first written, else the resume lookup's row by this device's clock), and a spec
-with none counts as older. So a place a dead process left never beats a newer one JS read
-since, such as another device's listen. Across books too: when `resume` names another book
-whose `placeSavedAt` is later than the live place's `savedAt`, that book resumes at its own
-place. With either time missing, the live place's book wins. A `resume` of null (kids mode
-changed, another person's book) resumes nothing, whatever the engine last held. A car tap on
-the live book that `playFromCar` starts natively starts at the live place too when it is newer
-(`CarPlaySpec.at`).
+The later place wins. Each play spec carries when JS saved its place (`placeSavedAt`, a
+paused book's when first written, else the resume lookup's row by this device's clock), and a
+spec with none counts as older. So a place a dead process left never beats a newer one JS
+read since, such as another device's listen. A live place kept at the end of a partial
+download (`atEnd`) also loses to a play spec that starts in a later file. Across books too:
+when `resume` names another book whose `placeSavedAt` is later than the live place's
+`savedAt`, that book resumes at its own place. With either time missing, the live place's
+book wins. A `resume` of null (kids mode changed, another person's book) resumes nothing,
+whatever the engine last held. A car tap on the live book that `playFromCar` starts natively
+starts at the live place too when it is newer (`CarPlaySpec.at`).
 
 So a crash or kill mid-play, a pause in a cold runtime away from every server (which writes no
 snapshot) and a resumption write still queued behind a build lose at most 10 s.
@@ -553,6 +557,7 @@ The service needs JS in these cases:
 
 - a car play that JS must start;
 - a book playing with no JS that must save its progress;
+- a play at [the end of a partial download](#resumed-at-a-partial-end) that JS must go on with;
 - a pending bookmark;
 - Auto connecting.
 
@@ -565,7 +570,11 @@ snapshot writes are timers.
 
 The runtime runs in-process, not in a `HeadlessJsTaskService`, because Android 12+ forbids
 starting a service from the background, and we already run inside one. `release()` finishes
-the task once no car is connected and nothing plays.
+the task once no car is connected, nothing plays and no
+[ask at the end of a partial download](#resumed-at-a-partial-end) stands. The service checks
+for such an ask just after its 30 s, so a pause at that end doesn't finish the task sooner. JS
+can still be loading the rest of the book then. The service checks again every 30 s until the
+load is over.
 
 On the JS side, `index.ts` (the `package.json` `main`) imports `src/car/register-car-task`
 **before** `expo-router/entry`. On Android that file registers `AudiosiloCar` with
@@ -606,8 +615,8 @@ later on the same runtime finds the launch steps done.
 ### Adopting a book the service loaded
 
 `getLoadedBook()` names the book the service has loaded, on Android. On iOS it resolves null.
-The service loaded the book either because the car started it with no JS or because it kept
-playing while JS restarted. `getLoadedBook()` returns the file index, the position, the rate
+The service has a book of its own when the car or a resumption started it with no JS, or when
+it kept playing while JS restarted. `getLoadedBook()` returns the file index, the position, the rate
 and whether it plays.
 
 It also carries `files` (`LoadedBook.files?: string[]`): the library-relative paths of the
@@ -619,6 +628,9 @@ unit-tested on the JVM in `LoadedFilesTest.kt`. It leaves `files` out when an id
 shape, when two items of one file disagree, or when an index has no item. iOS never sends
 `files`, and nor does a binary that predates it. `adoptLoaded` reads the file index in that
 order ([The engine's file order](#the-engines-file-order)).
+
+When the service has played its queue out, `ended` is true and `playing` is false.
+`askedAtEnd` then says whether [a play there](#resumed-at-a-partial-end) still stands.
 
 The controller calls the store's `adoptLoaded(book, reread)` when `nowPlaying` isn't the
 service's book, at these moments:
@@ -680,6 +692,8 @@ When the engine plays the queue's file order, adopting then does all of this **w
    started from. It then starts the save loop and a listening span.
 
 When the engine plays another file order, see [The engine's file order](#the-engines-file-order).
+When it has played out a partial download, see
+[A play at the end of a partial download](#resumed-at-a-partial-end).
 
 It gives up and changes nothing when another book started while the item was read, or when,
 once read again, the service plays another book, another file order or none. The regression
@@ -728,6 +742,57 @@ lacks the book's last file is partial: its end is a pause, never a finish (see
 - A paused book is paused again once loaded, unless play was pressed while it loaded. A pause
   pressed while it loads stands.
 - A load that fails leaves the book in `error` (Retry).
+
+### A play at the end of a partial download {/* #resumed-at-a-partial-end */}
+
+On Android a headset, a Bluetooth device, the resume card or the car can start a downloaded
+book with no JS running. When the download lacks the book's last file and the book's place is
+at the download's end, the service gets to that end before JS runs. It can't stream the rest,
+because a play spec holds no token. So it holds the place, and JS plays on:
+
+1. Every item of a queue built from a spec with `endsEarly` carries
+   `MediaItems.KEY_ENDS_EARLY`. The app's own load never does, because JS holds that end with
+   `holdPlayAtEnd`.
+2. When such a queue ends, the service saves that end as the live place, with `atEnd`
+   (`LivePlaceRecorder.onEnded`).
+3. It also boots JS and notes in `EndAsk` that a play is asked. The ask stands for 30 s, or
+   until a pause, so an app opened long after never starts to play by itself.
+4. A Play pressed there from any controller but the app's starts nothing, so the last file
+   never starts over. It renews the ask, until JS holds that end itself. A headset's
+   play/pause key ends an ask that stands, and asks for a play otherwise.
+5. `adoptNow` reads `ended` and leaves the book paused
+   [at that end](offline.md#standing-at-a-partial-end), with `holdPlayAtEnd` on.
+   When `askedAtEnd` is true, the store waits for the
+   [startup network check](state-and-data.md#starting-a-downloaded-book), then goes on as for
+   [a Play pressed there](offline.md#a-download-that-ends-early) (`playOnAdopted`).
+
+A snapshot written by an older app has no `endsEarly`, so the service holds no Play at that
+end until JS has adopted the book.
+
+#### A headset's keys at that end {/* #headset-keys-at-a-partial-end */}
+
+Media3 treats an ended player as a stopped one, so its session offers a play and no pause.
+`LibraryCallback.onMediaButtonEvent` therefore passes two keys through `EndKeys` while the
+service or JS holds that end:
+
+- **Pause.** Media3 pauses the player itself once its notification controller has connected,
+  about 0.45 s after the service starts. Before that, Android drops the key, because the
+  session offers no pause. The app takes the key then and pauses the player
+  (`EndKeys.takesPause`).
+- **Play/pause.** Media3 turns the key into a play once its double-tap window (0.3 s) is
+  over. The app notes the key as it goes down, so it can tell that play from a Play key's.
+  Before JS holds the end, the service acts on the key (step 4 of the list above). After
+  that, the store gets `onPlayAtEnd` with `toggles`.
+
+#### Known limits with the app closed {/* #app-closed-known-limits */}
+
+- On Android 14, a play that lands more than about 10 s after the press can sound while the
+  notification still shows the book paused. It was seen on a book paused for over 10 minutes
+  whose service Android had restarted.
+- When Android restarted the service with nothing loaded, a headset's play/pause key starts
+  nothing. A Play key does start the book.
+
+Both are in [frontend#749](https://github.com/KodeStar/audiosilo-frontend/issues/749).
 
 ## CarPlay
 
