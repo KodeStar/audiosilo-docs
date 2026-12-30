@@ -2681,7 +2681,8 @@ The server persists a diverged event's lost place on the row (`other_place`). So
 device that never saw that answer still offers it.
 
 - The player's `offerOf` decides when to show it: another device's place, more than
-  30 s away, not answered yet.
+  30 s away, not answered yet. The player holds back
+  [a place past a partial download](../frontend/playback.md#a-place-past-a-partial-download).
 - The player shows it as a Jump or Stay toast, and as the book page's "Play from
   there".
 - Answering acknowledges the row.

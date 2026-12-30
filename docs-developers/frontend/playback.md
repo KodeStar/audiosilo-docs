@@ -942,15 +942,24 @@ timeline. Speed is clamped to 0.5–2×.
 - `playBook` takes a **`startSpeed`**. Without one, a book plays at its saved speed,
   else at the default. That holds **also when it starts at an explicit place**: a
   chapter tap, a bookmark, Previously on. There the resume lookup that normally
-  supplies the speed is skipped, so `knownSpeed` reads the cached progress and the
+  supplies the speed is skipped, so `knownProgress` reads the cached progress and the
   local mirror. Otherwise the default would be saved over the book's own speed.
-- `playBook` takes **`goesOn`** when a book adopted at the end of a partial download, and not
-  heard since, [plays on past it](offline.md#a-download-that-ends-early). The listener
-  didn't choose that place, and it was never checked against the server.
+- `playBook` takes **`goesOn`** for every start that
+  [plays on past a partial download](offline.md#a-download-that-ends-early). The listener
+  didn't choose that place, so another device's further place still counts.
   - The start is a `resume`, or a `jump` past a file of unknown length. It acknowledges no
     other device's row and never marks the book unfinished.
+  - The download's end, where the book stood, is not saved again. A new save would carry the
+    current time, so it would look newer than a place another device has left since.
   - Nothing saves its place until the first `playing` or the listener's own move
-    (`quietAdopted`), so a play only paused or failed before that writes nothing.
+    (`quietAdopted`), so a play only paused or failed before that writes nothing. That
+    `playing` runs the
+    [pick-up check](#picking-up-another-devices-place-place-reconcilets).
+- **A start acknowledges a server row only when its queue can land on the place asked
+  for.** Asked for a place past its end, a partial queue lands at its end. Asked for a file
+  index past its last file, it lands at the start of that last file. Such a start, chosen or
+  resumed, acknowledges nothing, and
+  [the replay guard](state-and-data.md#the-replay-guard) covers its saves.
 - **`loadingBook`** is the `contentKey` of a book `playBook` just swapped in whose
   engine load hasn't landed.
   - Until the load lands, the snapshot still holds the **previous** book's place.
@@ -1495,6 +1504,11 @@ stale place is never written. On a `listening_sync` server the hold keeps the
 - A hold that ends with no move (released with a flush, or by its timer at the 5 s
   deadline) saves and makes the owed cut. A move cuts the span itself, so a release
   after a move makes none. A second hold takes over the first one's owed cut.
+  - The exception is a hold that ends on
+    [a place past a partial download](#a-place-past-a-partial-download). It saves and makes
+    the owed cut only when the book played on or its speed changed during the hold.
+    Otherwise a save would give the old place the current time, and it would look newer than
+    the other device's.
 - Where the timer cannot fire (Android pauses JS timers in the background), the
   first save past the deadline ends the hold as its flush, without the owed cut. The
   save loop's next tick cuts the span, and the keep stores it again from then on.
@@ -1507,15 +1521,63 @@ The reconcile moves only when the server's record meets all of these:
   clock. See [Resume protection](#resume-protection).
 - The row is unfinished and its position is above zero.
 - Its position is more than `MOVE_THRESHOLD_S` (30 s) from the engine's place.
+- The loaded queue holds its position
+  ([A place past a partial download](#a-place-past-a-partial-download)).
 
 A seek of the listener's own while the check was out wins (`localMoveCount`). The
 move is `seekBook`, so the resume floor and the undo chip see it, and a toast
 ("Picked up your place from another device") offers Undo. When the move is made,
 the row it moved to counts as seen. On a `listening_sync` server, its version is
-acknowledged (`ackVersion`, see the next section).
+acknowledged (`ackVersion`, see the next section). A move also lifts
+[the replay guard](state-and-data.md#the-replay-guard) (`placeChecked`), so the place an
+Undo goes back to is saved.
 
 This module is the only place that reconciles a loaded book. `toggle()` only tells
 it, through `onPickedUpAgain`, and never looks anything up itself.
+
+#### A place past a partial download {/* #a-place-past-a-partial-download */}
+
+A [partial queue](offline.md#a-download-that-ends-early) can't play a place past its end.
+A move or a Jump there would land at that end, with the other device's version acknowledged.
+The next listening would then move that device's place back. `holdsPlace` (`book-queue.ts`)
+tells whether a queue holds a place. No place after the start of a file of unknown length
+counts as held.
+
+When the loaded queue doesn't hold another device's place:
+
+- **The player leaves it alone.** The reconcile stays where it would have moved
+  (`past-download`), and acknowledges nothing. No toast offers the place
+  (`offerLoadedPlace`), and neither does
+  [the book page's line](book-page.md#the-primary-action-and-the-action-row).
+- **On a `listening_sync` server** this device's listening is still sent, on the version it
+  had acknowledged before. The server keeps the further place
+  ([the ack rule](../architecture/cross-repo-contract.md#the-ack-rule)). A listen it answers
+  as `diverged` is kept on the row as `other_place`, so the other device can offer it.
+- **On the `PUT` path** the reconcile guards the book's saves from then on (`guardPlace`).
+  They wait in this device's queue while the further place stands
+  ([The replay guard](state-and-data.md#the-replay-guard)).
+
+The place counts again once the loaded queue holds it. Mostly that is when the book
+[plays on past the download](offline.md#a-download-that-ends-early), since its queue is then
+the whole book's. The pick-up check moves to the place when it is newer than this device's
+own save. Otherwise the player offers it:
+
+- on a `listening_sync` server, from the check or a sync answer;
+- on the `PUT` path, from a save the replay guard holds.
+
+**A move back inside the loaded download doesn't answer the place.** In the loaded book, a
+tap on a chapter or a bookmark is such a move (`seekBook`). There is still no toast. The
+mirror keeps this device's own place until the app reads a newer row.
+
+**A start inside the download is the listener's own choice.** A book that isn't loaded starts
+at the chapter or bookmark tapped (`playBook`). Whether that wins over the further place
+depends on the server:
+
+- On a `listening_sync` server, the start acknowledges the server's row in the app's cached
+  progress for the book (`knownProgress`). The choice wins while that is still the server's
+  row. When the server has a newer row, it keeps the further place. With no row cached, as
+  after a launch offline, the start goes on the version this device acknowledged before.
+- On the `PUT` path the start is not guarded, so its saves win over any older row.
 
 ### Offering another device's place (Sync v2)
 
@@ -1537,7 +1599,8 @@ order:
    keys per book (`answered`).
 
 `offerLoadedPlace` shows the offer for the loaded book as a toast, `On {device} you
-were at {place}. Jump there?`. `describePlace` gives the chapter and the time into
+were at {place}. Jump there?`, unless it is
+[a place past a partial download](#a-place-past-a-partial-download). `describePlace` gives the chapter and the time into
 it, or "another device" when the server has no name. The toast has two answers:
 
 - **Jump** closes the preceding span, acknowledges the row and calls `seekBook`.

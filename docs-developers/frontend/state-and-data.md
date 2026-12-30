@@ -2316,7 +2316,8 @@ The offline-safe write path for listening progress:
   [Resume by file](offline.md#what-the-listener-sees)).
   `ack_version` is what a listening span sends as its `base_version`. It is
   set when a sync answer kept this device's event, when a resume or an explicit
-  start takes a server row, when the place reconcile moves to one, and when an
+  start takes a server row and [its queue can land on the place asked
+  for](playback.md#the-player-store-storets), when the place reconcile moves to one, and when an
   offer is answered ([the outbox](offline.md#listening-sync-the-outbox)).
 - **On a `listening_sync` server** the capture writes only the mirror. The place
   reaches the server as listening events
@@ -2428,14 +2429,23 @@ its server would move another device's further place back when it reconnects. In
 one reported case a place went from 3570 s to 4.78 s. The guard holds such saves
 instead:
 
-- **Which sessions.** `loadInitialProgress` marks its `ResumeLookup` `unchecked`
-  when the server was not reached, or when this device's newer record resumes
-  more than 30 s behind the server's unfinished row. A downloaded book's `failed`
-  start counts too. So does a book adopted from the engine (`adoptLoadedBook`),
-  whose place is the engine's and was never looked up. The store keeps a guard per
-  session (`placeGuard`, with a random id). It puts `guard` and the session's
-  `guard_session` on its saves, but never on an explicit place or a finish.
-  Neither field is sent or kept in the mirror.
+- **Which sessions.** The guard covers a session whose place was not checked against the
+  server, or is behind another device's:
+  - a resume that `loadInitialProgress` marks `unchecked`: the server was not reached, or
+    this device's newer record resumes more than 30 s behind the server's unfinished row. A
+    downloaded book's `failed` start counts too;
+  - a book adopted from the engine (`adoptLoadedBook`), whose place is the engine's and was
+    never looked up;
+  - a book [playing on past a partial download](offline.md#a-download-that-ends-early);
+  - a start whose queue [can't land on the place asked
+    for](playback.md#the-player-store-storets), even one the listener chose. A start at any
+    other explicit place is not guarded;
+  - a loaded book, from the moment the reconcile finds another device's place
+    [past its partial download](playback.md#a-place-past-a-partial-download).
+
+  The store keeps a guard per session (`placeGuard`, with a random id). It puts `guard` and
+  the session's `guard_session` on its saves, but never on a finish. Neither field is sent or
+  kept in the mirror.
 - **Holding a save.** `guardHolds` checks for an unfinished row from another
   device more than 30 s ahead of this capture (`GUARD_SLACK_S`). If the mirror
   has no answer for that `device_id|updated_at`, the guard holds the save.
@@ -2453,6 +2463,9 @@ instead:
   listener runs on its own, so one that throws never turns a held save into a
   queued one. The loaded book offers the row with the usual Jump and Stay toast
   ([Offering another device's place](playback.md#offering-another-devices-place-sync-v2)).
+  When that place is
+  [past its partial download](playback.md#a-place-past-a-partial-download), the save stays
+  held with no toast.
 - **Signing out.** The legacy queue's last flush before the token is revoked
   (`flushConnectionSaves`, after the outbox:
   [Sign-out](offline.md#what-the-listener-sees)) makes one guard read for each
