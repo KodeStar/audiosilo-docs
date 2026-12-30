@@ -358,7 +358,8 @@ Each behavior below guards against a specific OS quirk:
   listener had paused. JS is told a state made from both, on a change of either
   (`reportState`, `TransportReports.playerState`):
   - `playing` needs the status to say so, `rate` to be set and the file not to have failed;
-  - otherwise a book that is to play is `loading`, and one that isn't is `paused`.
+  - otherwise a book that is to play, or whose file has failed, is `loading`, and any other
+    is `paused`.
 - **No auto-rewind over a seek still landing.** `play()` makes no rewind while a seek
   is out, the app's own or a remote one (`TransportReports.resumeRewind`, fe#724). The
   player's time can still be the place before the seek, and a rewind from there would
@@ -379,14 +380,25 @@ Each behavior below guards against a specific OS quirk:
   what the engine is really doing (`isPlaying`). That is whether the book is to play, as
   above, but a queue that [has ended](#ios-queue-end) or stopped at
   [a file that failed](#ios-failed-file) isn't playing.
-- **Interruption auto-resume only when it should** (`InterruptionResume`). The book
+- **Interruption auto-resume only when it should** (`InterruptionResume`, fe#753). The book
   resumes after a call only if it was playing as the call began and the call is still what
-  paused it. A pause or a stop since, or a load of another book, ends that. The
-  interruption's `.ended` must carry `.shouldResume` too, but that alone isn't enough. The
-  charging chime is a brief interruption that carries it, and it used to resume books the
-  user had paused. The next `playing` report then carries `resumed` (`TransportReports.state`), so it
-  doesn't count as [a press](#last-press-wins). A queue that [has ended](#ios-queue-end)
-  isn't playing, so nothing resumes there.
+  paused it. The interruption's `.ended` must carry `.shouldResume` too, but that alone isn't
+  enough. The charging chime is a brief interruption that carries it, and it used to resume
+  books the user had paused.
+  - A pause or a stop during the call, or a load of another book, ends the wish to resume. A
+    load of the same book keeps it, because the store loads the book again when its download
+    finishes.
+  - A book that was on headphones, in a car or on AirPlay resumes only onto such a route,
+    never out of the phone's speaker. The engine reads the route once the session is active
+    again. Bluetooth can take a moment to go back from the call to music, so a route change
+    in the 5 s after the call is checked too (`routeSlack`).
+  - A route lost during the call (`oldDeviceUnavailable`) doesn't end the wish, because a
+    call that takes AirPods over may look the same as AirPods taken out. The book then counts
+    as one that was on headphones.
+  - The next `playing` report carries `resumed` (`TransportReports.state`), so it doesn't
+    count as [a press](#last-press-wins).
+  - A queue that [has ended](#ios-queue-end) or stopped at
+    [a file that failed](#ios-failed-file) isn't playing, so nothing resumes there.
 - **Failures are reported as sustained `loading`, never `error`.** A failed item
   parks the player at `.paused`, which would read as a user pause. The engine
   therefore watches the item's `.failed` status, `failedToPlayToEndTime` and
@@ -532,7 +544,8 @@ sends `ended` for it, and the rules of the next section hold instead.
 **A file that fails stops the book there**, the last file included, as on Android and the web
 (fe#753). The engine reports `loading`, and
 [the watchdog](#the-stall--error-watchdog) then shows the error with Retry. The place is the
-failed file's start, or where the sound had got to when a damaged file fails part-way.
+failed file's start, the place a skip into it asked for, or where the sound had got to when a
+damaged file fails part-way.
 
 `AVQueuePlayer` doesn't stop by itself. It drops a failed item as it does a played one, and
 plays the item behind it before the engine hears of the failure, so a whole file could go by

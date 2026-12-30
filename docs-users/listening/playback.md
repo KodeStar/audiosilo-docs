@@ -90,7 +90,7 @@ In the iOS and Android apps, playback carries on in the background:
 
 - **Android**: the lock screen and notification show previous and next chapter, a chapter scrubber, and skip buttons that use your skip lengths from [Settings](settings.md#playback). Tap the notification to open the app.
 - **iOS**: the lock screen and Control Centre show the chapter, a chapter scrubber, play/pause and skip buttons.
-- **Headphones**: play/pause controls the book, and next and previous [skip](#headphone-next-and-previous). Playback pauses for a call or a navigation prompt, and resumes after if it was playing.
+- **Headphones**: play/pause controls the book, and next and previous [skip](#headphone-next-and-previous). Playback pauses for a call or a navigation prompt, and resumes after if it was playing. On an iPhone or iPad, a book that was playing on headphones, a car or an AirPlay speaker never resumes out loud on the device itself. If they're gone when the call ends, the book stays paused.
 - **In the car**: see [In the car](in-the-car.md).
 
 The previous chapter button goes back to the start of the chapter. Within the first 3 seconds of a chapter, it goes to the chapter before.

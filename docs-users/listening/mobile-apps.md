@@ -21,7 +21,7 @@ New features reach the apps through normal updates. If something on these pages 
 
 The iOS and Android apps do a few things a browser can't do as well:
 
-- **Background playback.** Books keep playing with the screen off. A phone call pauses the book, and it resumes afterwards only if it was playing.
+- **Background playback.** Books keep playing with the screen off. A phone call pauses the book. See [when it resumes](playback.md#lock-screen-and-headphone-controls).
 - **Lock-screen and headphone controls.** See [Lock-screen and headphone controls](playback.md#lock-screen-and-headphone-controls).
 - **In the car.** Books on the car's screen with [CarPlay and Android Auto](in-the-car.md).
 - **Watches.** Send books to your watch and leave the phone at home. See [Listen on your Apple Watch](apple-watch.md) or [Listen on your Wear OS watch](wear-os.md).

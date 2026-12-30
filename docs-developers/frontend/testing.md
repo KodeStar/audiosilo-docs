@@ -562,7 +562,8 @@ This needs no Simulator, only the Xcode toolchain. It compiles `VoiceBoostDSP.sw
 - a play the engine resumed by itself (`TransportReports.state`): the first `playing` after
   it carries `resumed`, and no later one does;
 - whether the end of a call plays the book on (`InterruptionResume`, fe#753): only when the
-  call paused it, and not after a pause, a stop or another book's load during the call;
+  call paused it, not after a pause, a stop or another book's load during the call, and for a
+  book that was on headphones only onto headphones, back by the end or within 5 s of it;
 - a seek still landing (fe#724): no auto-rewind while one is out (`resumeRewind`), and
   which landings count as the place JS was told (`landed`);
 - where a remote skip on an item not ready yet lands (`remoteSkipTarget`): within
