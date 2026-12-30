@@ -1925,7 +1925,7 @@ Its end is the downloaded part's, so:
   store sets `holdPlayAtEnd` while the book stands at that end. The engine then starts
   nothing and sends `onPlayAtEnd`
   ([Android](playback.md#android-media3--exoplayer),
-  [iOS](playback.md#ios-avqueueplayer)). On iOS this is not yet confirmed on a device, so
+  [iOS](playback.md#ios-queue-end)). On iOS this is not yet confirmed on a device, so
   the User Guide promises it for Android and the web only. Before JS runs, the Android
   service [holds such a Play itself](native-integrations.md#resumed-at-a-partial-end).
 - The end credits' Play never finishes such a book by its place
@@ -1974,11 +1974,15 @@ Its end is the downloaded part's, so:
   notice at once. The engine reaching the end by itself never waits either.
 - A pause, a stop, a seek back or a start of another book ends the play-on, both during
   that wait and while the store asks the server. After a pause, a new Play asks again. A
-  Pause on the web's media controls (`onPauseAsked`), on Android's lock screen or on a
-  headset there (`onRemotePause`) counts too. So does a headset's play/pause key on Android,
-  which arrives as `onPlayAtEnd` with `toggles`
-  ([A headset's keys at that end](native-integrations.md#headset-keys-at-a-partial-end)). On
-  iOS a pause arrives as another `onPlayAtEnd`, since either press sends it.
+  pause made outside the app counts too:
+  - Web: a Pause on the media controls (`onPauseAsked`).
+  - Android: a Pause on the lock screen or on a headset (`onRemotePause`), or a headset's
+    play/pause key, which arrives as `onPlayAtEnd` with `toggles`
+    ([A headset's keys at that end](native-integrations.md#headset-keys-at-a-partial-end)).
+  - iOS: a pause press, which arrives as another `onPlayAtEnd`, since either press sends it.
+    A call or unplugged headphones also end the play-on (`onRemotePause`), and so does a short
+    interruption, such as Siri. The book then stays paused, although elsewhere it resumes
+    after a short interruption.
 - A span recovered after a kill in the last seconds (`mirrorSpanEnd`) never makes
   the record finished. Each mirror capture in a partial queue says so
   (`ProgressSave.partial`), and `mirrorSpanEnd` also asks the download
@@ -2044,6 +2048,10 @@ changes of its own. So the snapshot has to keep the engine's word:
 - A load first takes the `ended` of the queue it replaces out of the snapshot
   (`NativePlaybackService.load`). Otherwise the new queue's first report would carry it and
   finish the book. A load that fails puts it back.
+
+The engine has to keep to `ended` too. On iOS it sends
+[no state after it](playback.md#ios-queue-end). Another state would make the store take the
+book as having left the end, and the next Play would start nothing and end in an error.
 
 There is one exception, a move made after
 [the download was removed there](#removing-the-loaded-download). The engine isn't asked, so
