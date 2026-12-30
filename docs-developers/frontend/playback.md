@@ -949,16 +949,17 @@ timeline. Speed is clamped to 0.5–2×.
   didn't choose that place, so another device's further place still counts.
   - The start is a `resume`, or a `jump` past a file of unknown length. It acknowledges no
     other device's row and never marks the book unfinished.
-  - The end it leaves is not saved again. Dated now, it would read as newer than a place
-    another device has left since.
+  - The download's end, where the book stood, is not saved again. A new save would carry the
+    current time, so it would look newer than a place another device has left since.
   - Nothing saves its place until the first `playing` or the listener's own move
     (`quietAdopted`), so a play only paused or failed before that writes nothing. That
     `playing` runs the
     [pick-up check](#picking-up-another-devices-place-place-reconcilets).
 - **A start acknowledges a server row only when its queue can land on the place asked
-  for.** A partial queue lands a place past its end at that end, and a file index past its
-  last file at that file's start. Such a start, chosen or resumed, acknowledges nothing, and
-  [the replay guard](state-and-data.md#the-replay-guard) holds its saves.
+  for.** Asked for a place past its end, a partial queue lands at its end. Asked for a file
+  index past its last file, it lands at the start of that last file. Such a start, chosen or
+  resumed, acknowledges nothing, and
+  [the replay guard](state-and-data.md#the-replay-guard) covers its saves.
 - **`loadingBook`** is the `contentKey` of a book `playBook` just swapped in whose
   engine load hasn't landed.
   - Until the load lands, the snapshot still holds the **previous** book's place.
@@ -1503,9 +1504,11 @@ stale place is never written. On a `listening_sync` server the hold keeps the
 - A hold that ends with no move (released with a flush, or by its timer at the 5 s
   deadline) saves and makes the owed cut. A move cuts the span itself, so a release
   after a move makes none. A second hold takes over the first one's owed cut.
-- A hold that ends on [a place past a partial download](#a-place-past-a-partial-download)
-  saves and cuts only when the book played on or its speed changed meanwhile. Saved
-  otherwise, the old place would be dated now, newer than the other device's.
+  - The exception is a hold that ends on
+    [a place past a partial download](#a-place-past-a-partial-download). It saves and makes
+    the owed cut only when the book played on or its speed changed during the hold.
+    Otherwise a save would give the old place the current time, and it would look newer than
+    the other device's.
 - Where the timer cannot fire (Android pauses JS timers in the background), the
   first save past the deadline ends the hold as its flush, without the owed cut. The
   save loop's next tick cuts the span, and the keep stores it again from then on.
@@ -1577,7 +1580,8 @@ order:
    keys per book (`answered`).
 
 `offerLoadedPlace` shows the offer for the loaded book as a toast, `On {device} you
-were at {place}. Jump there?`. `describePlace` gives the chapter and the time into
+were at {place}. Jump there?`, unless it is
+[a place past a partial download](#a-place-past-a-partial-download). `describePlace` gives the chapter and the time into
 it, or "another device" when the server has no name. The toast has two answers:
 
 - **Jump** closes the preceding span, acknowledges the row and calls `seekBook`.
@@ -1596,9 +1600,6 @@ when no move took it. Stored before the move, that copy is what a kill in betwee
 recover, and it would move this device's record back to the old place over the row
 just answered. A mirror that cannot be read leaves the acknowledgement
 unwritten, and the move still goes.
-
-`offerLoadedPlace` shows nothing for
-[a place past a partial download](#a-place-past-a-partial-download).
 
 A toast that times out (12 s) acknowledges nothing. `ignoreOffer` only notes its
 key in the mirror's `ignored` list, while Jump and Stay note theirs in `answered`

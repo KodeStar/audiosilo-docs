@@ -1945,11 +1945,10 @@ Its end is the downloaded part's, so:
   - or, when this device's own last record is unfinished and in a later file, at that
     place (`savedPastPart`).
 
-  The start passes [`playBook`'s `goesOn`](playback.md#the-player-store-storets), because the
-  listener didn't choose that place. It is a `resume`, it acknowledges no other device's row,
-  and the [pick-up check](playback.md#picking-up-another-devices-place-place-reconcilets) runs
-  as it plays. So the player moves to or offers a further place another device left meanwhile.
-  Until then [that place is left alone](playback.md#a-place-past-a-partial-download).
+  The listener didn't choose that place, so the start passes
+  [`playBook`'s `goesOn`](playback.md#the-player-store-storets). If another device left a
+  further place meanwhile, the player moves to it or offers it once the book plays on. Until
+  then [that place is left alone](playback.md#a-place-past-a-partial-download).
 
   No network, no answer, or a book that ends there now: the notice.
 - **A book Android resumed with no JS** stands at that end once `adoptLoaded` takes it

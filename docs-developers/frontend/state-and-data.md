@@ -2429,18 +2429,23 @@ its server would move another device's further place back when it reconnects. In
 one reported case a place went from 3570 s to 4.78 s. The guard holds such saves
 instead:
 
-- **Which sessions.** `loadInitialProgress` marks its `ResumeLookup` `unchecked`
-  when the server was not reached, or when this device's newer record resumes
-  more than 30 s behind the server's unfinished row. A downloaded book's `failed`
-  start counts too. So does a book adopted from the engine (`adoptLoadedBook`),
-  whose place is the engine's and was never looked up, and a book
-  [playing on past a partial download](offline.md#a-download-that-ends-early). A start at a
-  place its queue can't land on counts, resumed or chosen. Any other explicit place does
-  not. A loaded book is guarded from the moment the reconcile finds another device's place
-  [past its partial download](playback.md#a-place-past-a-partial-download). The store keeps
-  a guard per session (`placeGuard`, with a random id). It puts `guard` and the session's
-  `guard_session` on its saves, but never on a finish.
-  Neither field is sent or kept in the mirror.
+- **Which sessions.** The guard covers a session whose place was not checked against the
+  server, or is behind another device's:
+  - a resume that `loadInitialProgress` marks `unchecked`: the server was not reached, or
+    this device's newer record resumes more than 30 s behind the server's unfinished row. A
+    downloaded book's `failed` start counts too;
+  - a book adopted from the engine (`adoptLoadedBook`), whose place is the engine's and was
+    never looked up;
+  - a book [playing on past a partial download](offline.md#a-download-that-ends-early);
+  - a start whose queue [can't land on the place asked
+    for](playback.md#the-player-store-storets), even one the listener chose. A start at any
+    other explicit place is not guarded;
+  - a loaded book, from the moment the reconcile finds another device's place
+    [past its partial download](playback.md#a-place-past-a-partial-download).
+
+  The store keeps a guard per session (`placeGuard`, with a random id). It puts `guard` and
+  the session's `guard_session` on its saves, but never on a finish. Neither field is sent or
+  kept in the mirror.
 - **Holding a save.** `guardHolds` checks for an unfinished row from another
   device more than 30 s ahead of this capture (`GUARD_SLACK_S`). If the mirror
   has no answer for that `device_id|updated_at`, the guard holds the save.
