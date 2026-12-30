@@ -293,7 +293,7 @@ older binary, and JS detects it.
 | Event | `onTrackChange { index, duration?, position? }` | The file index and its duration. Android also sends seconds into that file. Older binaries send only the index |
 | Event | `onRateChange { rate }` | The OS changed the speed (iOS `changePlaybackRateCommand`, CarPlay's rate button, an Android controller). Already applied |
 | Event | `onRemotePause` | Android: a controller other than the app paused (the lock screen, a headset, the car). Why `onState` isn't enough: [Android](#android-media3--exoplayer) |
-| Event | `onPlayAtEnd` | Play was pressed outside the app at the end of a queue that JS holds (`holdPlayAtEnd`), and the engine started nothing. iOS sends it for a play or a pause press, since its remote commands all toggle |
+| Event | `onPlayAtEnd` | Play was pressed outside the app at the end of a held queue (`holdPlayAtEnd`), and the engine started nothing. iOS sends it for a play or a pause press, since its remote commands all toggle |
 | Event | `onTick` | Android: the tick JS asked for with `tickIn` |
 | Event | `onRemoteBookmark { trackIndex, position, relPath?, connectionId?, libraryId?, path? }` | A bookmark button outside the app (CarPlay Now Playing, Android Auto's custom action), with the engine's own book when it has one. The car controller listens for it, not the engine |
 | Event | `onCarConnection { connected }` | CarPlay or Android Auto connected or left |
@@ -305,7 +305,7 @@ older binary, and JS detects it.
 | Field | `BookReport.load` | The load number of the JS load that installed the queue, so two loads of the same book can be told apart. Older binaries, and queues Android started on its own, omit it |
 | Field | `onProgress.silenceSaved` | Book seconds Smart speed removed since the app's process started, summed over every player the service builds. Monotonic ([Android only](audio-effects.md#why-smart-speed-isnt-on-iphone-yet)) |
 | Function | `setCarSnapshot(json)` | Both platforms: the [car snapshot](native-integrations.md#the-car-snapshot-srccar) |
-| Function | `getLoadedBook()` | Android: the book the service has loaded (`LoadedBook`), else null. Its `files?` are the loaded files' library-relative paths in file-index order. iOS: null |
+| Function | `getLoadedBook()` | Android: the book the service has loaded (`LoadedBook`), else null. Its `files?` are the loaded files' library-relative paths in file-index order. `ended?` says the queue has played out, and `askedAtEnd?` that a play there still stands ([Native integrations](native-integrations.md#resumed-at-a-partial-end)). iOS: null |
 | Function | `consumePendingBookmarks()` | Android: bookmarks pressed while no JS ran, oldest first, cleared by the read. iOS: `[]` |
 | Function | `endCarPlay(id)` | Android: ends the service's wait for that car play's load ([Native integrations](native-integrations.md#what-the-controller-answers)) |
 | Function | `holdPlayAtEnd(held)` | Turns `onPlayAtEnd` on or off for the end of the loaded queue ([A download that ends early](offline.md#a-download-that-ends-early)) |
@@ -595,7 +595,9 @@ Media3 can hold both books' extractors in memory while loading the new items.
     starts nothing and sends `onPlayAtEnd`. Media3 answers a play on an ended player
     with a seek to the start of its last item, then the play, so `AudiobookPlayer`
     drops both. Without the hold, that item would start over: the last chapter, or the
-    last file in a queue without chapters.
+    last file in a queue without chapters. A queue the service started itself is also held
+    when it ends before the book does
+    ([Native integrations](native-integrations.md#resumed-at-a-partial-end)).
   - `prepare()` resets the pause baseline, so a fresh book never inherits the
     previous one's pause time.
   - **Previous and next are hidden only when there is a single media item**: a
@@ -935,6 +937,15 @@ timeline. Speed is clamped to 0.5–2×.
   chapter tap, a bookmark, Previously on. There the resume lookup that normally
   supplies the speed is skipped, so `knownSpeed` reads the cached progress and the
   local mirror. Otherwise the default would be saved over the book's own speed.
+- `playBook` takes **`goesOn`** for a start at a place the listener didn't choose, where an
+  adopted book's own play
+  [goes on past a partial download](offline.md#a-download-that-ends-early). That place was
+  never checked against the server.
+  - The start is a `resume`, or a `jump` past a file of unknown length. It acknowledges no
+    other device's row and never marks the book unfinished.
+  - Nothing saves its place until the first `playing` (`quietAdopted`), which runs the
+    [pick-up check](#picking-up-another-devices-place-place-reconcilets). A play paused or
+    failed before that writes nothing.
 - **`loadingBook`** is the `contentKey` of a book `playBook` just swapped in whose
   engine load hasn't landed.
   - Until the load lands, the snapshot still holds the **previous** book's place.
@@ -1099,10 +1110,6 @@ check after their reads what was pressed since:
 - On Android, while a book the car asked for loads, a headset's Play can't undo a headset's
   Pause, so the book loads paused. The service plays each such book as its load lands, and
   the store can't tell that play from a press.
-- On Android, when the system ended the app while a partly downloaded book waits at the end
-  of its download, a headset's Play starts from the download alone. A second Play can move the
-  saved place back
-  ([frontend#748](https://github.com/KodeStar/audiosilo-frontend/issues/748)).
 
 The smaller ones are listed in
 [frontend#747](https://github.com/KodeStar/audiosilo-frontend/issues/747).

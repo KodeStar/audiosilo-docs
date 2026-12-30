@@ -1837,7 +1837,9 @@ listening event.
 - **Paused.** The book stays paused, and the reload saves no place until it plays or
   the listener moves it (`quietAdopted`).
 - **Ended.** The stream is committed with no load and the book is faulted
-  (`markFaulted`), so the next press reloads it.
+  (`markFaulted`), so the next press reloads it. The stream is also committed with
+  no load for a book that Android resumed with no JS and that still stands at the end of
+  [a download that ends early](#a-download-that-ends-early). A Play there streams on.
 - **Offline, the server unreachable, or the load failed.** The book shows `error` at
   that place (`failedStreamLoad`), and Retry reloads the stream.
 - **No signed-in connection to the book's server.** The player saves the place on
@@ -1915,22 +1917,35 @@ Its end is the downloaded part's, so:
   nothing and sends `onPlayAtEnd`
   ([Android](playback.md#android-media3--exoplayer),
   [iOS](playback.md#ios-avqueueplayer)). On iOS this is not yet confirmed on a device, so
-  the User Guide promises it for Android and the web only.
+  the User Guide promises it for Android and the web only. Before JS runs, the Android
+  service [holds such a Play itself](native-integrations.md#resumed-at-a-partial-end).
 - The end credits' Play never finishes such a book by its place
   (`queueEndsBook`): it stops, unfinished. Every check of whether a place ends the
   book goes through `placeEndsBook`, which never reads a partial queue's end as the
   book's. `queueEndsBook` is the check for a place in a queue, and also asks whether
   the files' lengths can tell the end
   ([A place at the end](end-of-book.md#a-place-at-the-end)).
-- **Online again in the same session it streams on** (`playOnPastPart`). A Play
-  pressed at that end, or the engine reaching it with the device online and the
-  server marked reachable, asks the server's chapters (for up to
+- **Online again, it streams on** (`playOnPastPart`). A Play pressed at that end, or
+  the engine reaching it with the device online and the server marked reachable, asks the server's chapters (for up to
   `SERVED_ORDER_WAIT_MS`, 3 s, under the spinner). A press asks a server marked
   down too, since the mark can predate the network coming back. When the chapters
   go on past the queue's last file, the book starts again (`playBook`) with them,
   at the next file (by index, since a file the server has not measured yet shares
-  its offset with the one after it). No network, no answer, or a book that ends
-  there now: the notice.
+  its offset with the one after it). When this device's own last record is unfinished
+  and in a later file, the book starts at that place instead (`savedPastPart`). It
+  keeps the speed the book has at that end. No network, no answer, or a book that
+  ends there now: the notice.
+- **A book Android resumed with no JS** stands at that end once `adoptLoaded` takes it
+  ([Native integrations](native-integrations.md#resumed-at-a-partial-end)). That place
+  was never checked against the server:
+  - Nothing saves the place, or a speed set there, until the play that goes on is heard
+    (`quietAdopted`, and `playBook`'s `goesOn`). The pick-up check runs before that
+    play's first save.
+  - [Removing the download](#removing-the-loaded-download) leaves the book at that end,
+    and a Play streams on from there.
+  - When a new download holds the later file this device's own record is in, the book
+    moves to that place (`ownPlaceIn`), and still saves nothing until it plays.
+  - A play still asking the server goes on through either change.
 - **A Play with the app away waits for the network first** (`isAway`: a headset, the lock
   screen or the car), for up to 3 s (`networkBack`, `NETWORK_BACK_WAIT_MS`). Android blocks
   an app's network after about ten minutes in the background. The press gives it back, but
@@ -1984,7 +1999,8 @@ download lacks builds its queue from the server's chapters
 ([The engine's file order](native-integrations.md#the-engines-file-order)).
 
 The regression tests are `store-adopt.test.ts` (play-on too),
-`store-listening.test.ts` (the length), `end-credits.test.tsx`,
+`store-listening.test.ts` (the length, the play going on), `EndAskTest.kt` and
+`LivePlaceTest.kt` (the service's side), `end-credits.test.tsx`,
 `listening-outbox.test.ts` (span recovery, the resend),
 `partial-download-notice.test.ts` (the toast) and `downloads/store.test.ts`
 (`endsBefore`, `bookDuration`).
