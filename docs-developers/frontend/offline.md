@@ -1943,8 +1943,9 @@ Its end is the downloaded part's, so:
 - **A book Android resumed with no JS** stands at that end once `adoptLoaded` takes it
   ([Native integrations](native-integrations.md#resumed-at-a-partial-end)). That place
   was never checked against the server:
-  - Neither the place nor a speed set there is saved until the book is heard playing on
-    (`quietAdopted`, and [`playBook`'s `goesOn`](playback.md#the-player-store-storets)). The
+  - Neither the place nor a speed set there is saved until the book is heard playing on, or
+    the listener moves it (`quietAdopted`, and
+    [`playBook`'s `goesOn`](playback.md#the-player-store-storets)). When it plays on, the
     [pick-up check](playback.md#picking-up-another-devices-place-place-reconcilets) runs
     before the first save.
   - When a new download holds the later file this device's own record is in, the book
@@ -1955,7 +1956,10 @@ Its end is the downloaded part's, so:
   screen or the car), for up to 3 s (`networkBack`, `NETWORK_BACK_WAIT_MS`). Android blocks
   an app's network after about ten minutes in the background. The press gives it back, but
   the app hears of that only a moment later. When the system hasn't yet said whether there
-  is a network, the store doesn't wait and asks the server.
+  is a network, the store doesn't wait and asks the server. The play asked before
+  `adoptLoaded` took the book is different. It first waits for the
+  [startup network check](state-and-data.md#starting-a-downloaded-book)
+  (`waitForDeviceOnline`), with the app in front too.
 - With the app in front, a Play with no network, or with one still unknown, shows the
   notice at once. The engine reaching the end by itself never waits either.
 - A pause, a stop, a seek back or a start of another book ends the play-on, both during

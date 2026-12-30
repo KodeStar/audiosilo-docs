@@ -571,9 +571,10 @@ snapshot writes are timers.
 The runtime runs in-process, not in a `HeadlessJsTaskService`, because Android 12+ forbids
 starting a service from the background, and we already run inside one. `release()` finishes
 the task once no car is connected, nothing plays and no
-[ask at the end of a partial download](#resumed-at-a-partial-end) stands. JS can still be
-loading the rest of the book when that ask runs out. The service then checks again every 30 s
-until the load is over.
+[ask at the end of a partial download](#resumed-at-a-partial-end) stands. The service checks
+for such an ask just after its 30 s, so a pause at that end doesn't finish the task sooner. JS
+can still be loading the rest of the book then. The service checks again every 30 s until the
+load is over.
 
 On the JS side, `index.ts` (the `package.json` `main`) imports `src/car/register-car-task`
 **before** `expo-router/entry`. On Android that file registers `AudiosiloCar` with
@@ -759,7 +760,8 @@ because a play spec holds no token. So it holds the place, and JS plays on:
 4. A Play pressed there from any controller but the app's starts nothing, so the last file
    never starts over. It renews the ask, until JS holds that end itself.
 5. `adoptNow` reads `ended` and leaves the book paused at that end, with `holdPlayAtEnd` on.
-   When `askedAtEnd` is true, the store then goes on as for
+   When `askedAtEnd` is true, the store waits for the
+   [startup network check](state-and-data.md#starting-a-downloaded-book), then goes on as for
    [a Play pressed there](offline.md#a-download-that-ends-early) (`playOnAdopted`).
 
 A snapshot written by an older app has no `endsEarly`, so the service holds no Play at that

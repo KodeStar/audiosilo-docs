@@ -937,13 +937,13 @@ timeline. Speed is clamped to 0.5–2×.
   chapter tap, a bookmark, Previously on. There the resume lookup that normally
   supplies the speed is skipped, so `knownSpeed` reads the cached progress and the
   local mirror. Otherwise the default would be saved over the book's own speed.
-- `playBook` takes **`goesOn`** when an adopted book
-  [plays on past a partial download](offline.md#a-download-that-ends-early). The listener
+- `playBook` takes **`goesOn`** when a book adopted at the end of a partial download, and not
+  heard since, [plays on past it](offline.md#a-download-that-ends-early). The listener
   didn't choose that place, and it was never checked against the server.
   - The start is a `resume`, or a `jump` past a file of unknown length. It acknowledges no
     other device's row and never marks the book unfinished.
-  - Nothing saves its place until the first `playing` (`quietAdopted`), so a play paused or
-    failed before that writes nothing.
+  - Nothing saves its place until the first `playing` or the listener's own move
+    (`quietAdopted`), so a play only paused or failed before that writes nothing.
 - **`loadingBook`** is the `contentKey` of a book `playBook` just swapped in whose
   engine load hasn't landed.
   - Until the load lands, the snapshot still holds the **previous** book's place.
