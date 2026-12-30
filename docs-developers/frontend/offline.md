@@ -1840,9 +1840,12 @@ listening event.
   the listener moves it (`quietAdopted`).
 - **Ended.** The stream is committed with no load and the book is faulted
   (`markFaulted`), so the next press reloads it.
-- **Resumed by Android at the end of [a partial download](#a-download-that-ends-early), and
-  not heard since.** The stream is committed with no load here too. The book stays at that
-  end, and a Play there streams on.
+- **Paused at the end of [a partial download](#a-download-that-ends-early).** The stream is
+  committed with no load here too, because Android's ended engine still wants to play and
+  would play the load by itself. The book stays at that end, and a Play there streams on.
+- **Moved after either of those.** The engine still holds the removed files (`filesGone`), so
+  no seek or skip in the app reaches it until a press. The move only shows and saves its
+  place. The next Play streams from there, on the web's media controls too.
 - **Offline, the server unreachable, or the load failed.** The book shows `error` at
   that place (`failedStreamLoad`), and Retry reloads the stream.
 - **No signed-in connection to the book's server.** The player saves the place on
@@ -1884,8 +1887,7 @@ sets it from the engine's own order (`noteDownloadEnd`), and leaves it alone for
 order made only of the download's own files (a JS restart after an offline start).
 
 **A partial queue.** A queue built from the download that lacks the book's last
-file is partial (`BookQueue.partial`, `{ bookDuration }`, set by `playBook` and the
-adoption):
+file is partial (`BookQueue.partial`, `{ bookDuration }`). Three places set it:
 
 - `playBook` reads `endsBefore`. With no server to stream from, such a download
   builds its queue from its own copy (the manifest's files and chapters),
@@ -1899,12 +1901,16 @@ adoption):
   copy, partial too.
 - `adoptLoaded` with no server answer reads the last file of the engine's order and
   `endsBefore`.
+- `markPartial` marks the loaded queue in place when the server's answer sets `endsBefore`
+  after that queue was built, for example when the network comes back while the book plays. A
+  book that had already shown its own end by then waits for a press.
 
 Its end is the downloaded part's, so:
 
 - The engine's `ended` there reads as a pause, never a finish. There are no
   credits, no `finishBook` and no finished save. Playback stops there unless it
   streams on (below).
+  [How long the book stands there](#standing-at-a-partial-end) has one rule.
 - The listener is told "The rest of this book isn't downloaded"
   (`onPartialDownloadEnd`, shown as a toast by `partial-download-notice.ts` once the
   app is looked at). A stop with no listener yet, such as a car start before the root
@@ -1950,8 +1956,10 @@ Its end is the downloaded part's, so:
     before the first save.
   - When a new download holds the later file this device's own record is in, the book
     moves to that place (`ownPlaceIn`).
-  - A play still asking the server goes on through that move, and through
-    [the download's removal](#removing-the-loaded-download).
+- **The download removed and made again** while a book stands at that end starts no sound by
+  itself. [The removal](#removing-the-loaded-download) loads nothing, and the new copy loads
+  paused. A play still asking the server goes on through both. After the removal it asks
+  again, and once the new copy lands it plays that copy.
 - **A Play with the app away waits for the network first** (`isAway`: a headset, the lock
   screen or the car), for up to 3 s (`networkBack`, `NETWORK_BACK_WAIT_MS`). Android blocks
   an app's network after about ten minutes in the background. The press gives it back, but
@@ -1965,8 +1973,10 @@ Its end is the downloaded part's, so:
 - A pause, a stop, a seek back or a start of another book ends the play-on, both during
   that wait and while the store asks the server. After a pause, a new Play asks again. A
   Pause on the web's media controls (`onPauseAsked`), on Android's lock screen or on a
-  headset there (`onRemotePause`) counts too. On iOS a pause arrives as another
-  `onPlayAtEnd`, since either press sends it.
+  headset there (`onRemotePause`) counts too. So does a headset's play/pause key on Android,
+  which arrives as `onPlayAtEnd` with `toggles`
+  ([A headset's keys at that end](native-integrations.md#headset-keys-at-a-partial-end)). On
+  iOS a pause arrives as another `onPlayAtEnd`, since either press sends it.
 - A span recovered after a kill in the last seconds (`mirrorSpanEnd`) never makes
   the record finished. Each mirror capture in a partial queue says so
   (`ProgressSave.partial`), and `mirrorSpanEnd` also asks the download
@@ -2008,11 +2018,34 @@ download lacks builds its queue from the server's chapters
 ([The engine's file order](native-integrations.md#the-engines-file-order)).
 
 The regression tests are `store-adopt.test.ts` (play-on too),
-`store-listening.test.ts` (the length, the play going on), `EndAskTest.kt` and
-`LivePlaceTest.kt` (the service's side), `end-credits.test.tsx`,
+`store-partial-end.test.ts` (the store at that end, over the real native bridge),
+`store-listening.test.ts` (the length, the play going on), `EndAskTest.kt`,
+`EndKeysTest.kt` and `LivePlaceTest.kt` (the service's side), `end-credits.test.tsx`,
 `listening-outbox.test.ts` (span recovery, the resend),
 `partial-download-notice.test.ts` (the toast) and `downloads/store.test.ts`
 (`endsBefore`, `bookDuration`).
+
+#### How long the book stands at that end {/* #standing-at-a-partial-end */}
+
+**The book stands at a partial download's end exactly as long as the engine's own word is
+`ended`** (`atPartialEnd`). The engine's next other state ends it, for example after a seek
+back or a load.
+
+The store reads that word from the native bridge's snapshot, which the bridge also sends for
+changes of its own. So the snapshot has to keep the engine's word:
+
+- Adopting a book that the service played out seeds the snapshot with `ended`
+  (`adoptPlace`), although the store shows the book paused. Seeded as `paused`, a speed set
+  there would tell the store that the engine had left the end, and the next Play would start
+  the last file over.
+- A load first takes the `ended` of the queue it replaces out of the snapshot
+  (`NativePlaybackService.load`). Otherwise the new queue's first report would carry it and
+  finish the book. A load that fails puts it back.
+
+There is one exception, a move made after
+[the download was removed there](#removing-the-loaded-download). The engine isn't asked, so
+its word stays `ended`, but the book no longer stands at that end (`showPlace`).
+`holdPlayAtEnd` stays on, so a Play outside the app still comes to the store.
 
 ## The PWA layer
 

@@ -31,7 +31,7 @@ each of these.
 | Car snapshot, play requests, car bookmarks, adopting | `src/car/` |
 | JS entry (registers the headless task) | `index.ts` (`package.json` `main`), then `expo-router/entry` |
 | Launch steps shared by the root layout and the car task | `src/lib/bootstrap.ts` (`bootstrapPlayback`) |
-| Android Auto | `modules/audiosilo-player/android/.../AudiosiloPlayerService.kt`, `LibraryCallback.kt`, `CarBrowseTree.kt`, `CarSnapshot.kt`, `ArtworkProvider.kt`, `JsRuntime.kt`, `PlayerBridge.kt`, `PendingBookmarks.kt`, `CarConnectionMonitor.kt`, `ResumptionReceiver.kt`, `MediaItems.kt`, `LivePlace.kt`, `EndAsk.kt` |
+| Android Auto | `modules/audiosilo-player/android/.../AudiosiloPlayerService.kt`, `LibraryCallback.kt`, `CarBrowseTree.kt`, `CarSnapshot.kt`, `ArtworkProvider.kt`, `JsRuntime.kt`, `PlayerBridge.kt`, `PendingBookmarks.kt`, `CarConnectionMonitor.kt`, `ResumptionReceiver.kt`, `MediaItems.kt`, `LivePlace.kt`, `EndAsk.kt`, `EndKeys.kt` |
 | CarPlay and the UIScene life cycle | `plugins/withCarPlay.js`; `modules/audiosilo-player/ios/AudiosiloScenes.swift`, `AudiosiloPhoneSceneDelegate.swift`, `AudiosiloCarPlaySceneDelegate.swift`, `AudiosiloCarSnapshot.swift`, `AudioEngine+CarPlay.swift` |
 | Tokens readable on a locked iPhone | `src/lib/secure-store.ts` |
 | Widgets and the Live Activity (iOS) | `src/widgets/`, `expo-widgets`, `plugins/withXcode26SwiftUICoreFix.js`, `plugins/widgets-entitlements.test.ts`; their links open through `src/app/+native-intent.tsx` |
@@ -758,14 +758,38 @@ because a play spec holds no token. So it holds the place, and JS plays on:
 3. It also boots JS and notes in `EndAsk` that a play is asked. The ask stands for 30 s, or
    until a pause, so an app opened long after never starts to play by itself.
 4. A Play pressed there from any controller but the app's starts nothing, so the last file
-   never starts over. It renews the ask, until JS holds that end itself.
-5. `adoptNow` reads `ended` and leaves the book paused at that end, with `holdPlayAtEnd` on.
+   never starts over. It renews the ask, until JS holds that end itself. A headset's
+   play/pause key ends an ask that stands, and asks for a play otherwise.
+5. `adoptNow` reads `ended` and leaves the book paused
+   [at that end](offline.md#standing-at-a-partial-end), with `holdPlayAtEnd` on.
    When `askedAtEnd` is true, the store waits for the
    [startup network check](state-and-data.md#starting-a-downloaded-book), then goes on as for
    [a Play pressed there](offline.md#a-download-that-ends-early) (`playOnAdopted`).
 
 A snapshot written by an older app has no `endsEarly`, so the service holds no Play at that
 end until JS has adopted the book.
+
+#### A headset's keys at that end {/* #headset-keys-at-a-partial-end */}
+
+Media3 treats an ended player as a stopped one, so its session offers a play and no pause.
+`LibraryCallback.onMediaButtonEvent` therefore passes two keys through `EndKeys` while the
+service or JS holds that end:
+
+- **Pause.** Media3 pauses the player itself once its notification controller has connected,
+  about 0.45 s after the service starts. Before that, Android drops the key, because the
+  session offers no pause. The app takes the key then and pauses the player
+  (`EndKeys.takesPause`).
+- **Play/pause.** Media3 turns the key into a play once its double-tap window (0.3 s) is
+  over. The app notes the key as it goes down, so it can tell that play from a Play key's.
+  Before JS holds the end, the service acts on the key (step 4 of the list above). After
+  that, the store gets `onPlayAtEnd` with `toggles`.
+
+#### Known limits with the app closed {/* #app-closed-known-limits */}
+
+- On Android 14, a play that lands more than about 10 s after the press, on a book paused for
+  over 10 minutes, can sound while the notification still shows the book paused.
+- When Android restarted the service with nothing loaded, a headset's play/pause key starts
+  nothing. A Play key does start the book.
 
 ## CarPlay
 

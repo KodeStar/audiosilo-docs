@@ -77,7 +77,10 @@ live in shared JS, so all three platforms behave identically.
     state, so it is not in the snapshot.
   - `adoptPlace(snapshot)`: seeds the merged snapshot without emitting, for
     [adopting](native-integrations.md#adopting-a-book-the-service-loaded) a book
-    the Android service loaded.
+    the Android service loaded. For a book the service played out at the end of a partial
+    download, the snapshot says `ended`
+    ([why](offline.md#standing-at-a-partial-end)). The phone's bridge keeps that. The Cast
+    route keeps `paused` for itself, so a Cast session begun there still takes the book over.
 
   A bookmark button outside the app is not an engine hook. The car controller
   listens for the module's `onRemoteBookmark` itself (see
@@ -293,7 +296,7 @@ older binary, and JS detects it.
 | Event | `onTrackChange { index, duration?, position? }` | The file index and its duration. Android also sends seconds into that file. Older binaries send only the index |
 | Event | `onRateChange { rate }` | The OS changed the speed (iOS `changePlaybackRateCommand`, CarPlay's rate button, an Android controller). Already applied |
 | Event | `onRemotePause` | Android: a controller other than the app paused (the lock screen, a headset, the car). Why `onState` isn't enough: [Android](#android-media3--exoplayer) |
-| Event | `onPlayAtEnd` | Play was pressed outside the app at the end of a held queue (`holdPlayAtEnd`), and the engine started nothing. iOS sends it for a play or a pause press, since its remote commands all toggle |
+| Event | `onPlayAtEnd { toggles? }` | Play was pressed outside the app at the end of a held queue (`holdPlayAtEnd`), and the engine started nothing. iOS sends it for a play or a pause press, since its remote commands all toggle. On Android, `toggles` is `true` for a headset's play/pause key, which ends a play still asked for |
 | Event | `onTick` | Android: the tick JS asked for with `tickIn` |
 | Event | `onRemoteBookmark { trackIndex, position, relPath?, connectionId?, libraryId?, path? }` | A bookmark button outside the app (CarPlay Now Playing, Android Auto's custom action), with the engine's own book when it has one. The car controller listens for it, not the engine |
 | Event | `onCarConnection { connected }` | CarPlay or Android Auto connected or left |
@@ -694,6 +697,10 @@ plain Bluetooth looks like headphones and follows the choice.
 - **A double tap on a headset's play/pause key** becomes a next command inside Media3, from the
   same controller as System UI's buttons. `playPauseKeyInProgress` marks the command as the
   headset's while that key's message runs, so it follows the choice.
+- **A pause or play/pause key at the end of a held queue** (`holdPlayAtEnd`, or a partial
+  download the service started) also needs handling in `onMediaButtonEvent`. The app takes a
+  pause that Media3 would lose, and notes a play/pause key
+  ([A headset's keys at that end](native-integrations.md#headset-keys-at-a-partial-end)).
 - **An LE Audio headset** sends transport commands through Android's Bluetooth service.
   `TrackKeys.fromHeadphones` knows that service by its package (`com.android.bluetooth` or
   `com.google.android.bluetooth`), and `commandSkips` makes them follow the choice. This comes
@@ -1162,8 +1169,9 @@ order of importance:
 
    Collapsing to `loading` shows a spinner and lets the action-armed watchdog
    guarantee resolution. The store's `pause` clears the start window, so its
-   `paused` reads as `paused`. On the web a Media Session Pause (`onPauseAsked`)
-   cancels a pending Media Session Play, before the engine starts. It also ends a
+   `paused` reads as `paused`. It also pauses the engine when a play was asked of it and not
+   reported yet, even if the book still shows paused. On the web a Media Session Pause
+   (`onPauseAsked`) cancels a pending Media Session Play, before the engine starts. It also ends a
    [play-on past a partial download](offline.md#a-download-that-ends-early) that is still
    asking its server. It cancels no other start.
 3. **A surfaced `error` is held against everything except `playing`.** After the
@@ -1246,8 +1254,10 @@ played over once the load lands, so `toggle` hands the press to that start
   it also pauses the engine at once (`pauseOwnBook`), a Cast receiver included, so the
   book the load replaces stops there too.
 - On Android, a Pause on the lock screen or a headset (`onRemotePause`) calls the store's
-  `pause` while a start loads. A Play there turns the start's play on again
-  (`playAskedFromOutside`), except for a start made from the car
+  `pause` while a start loads. It does the same while the engine has reported nothing yet of
+  a play the store asked for, because the pause can reach the engine before that play.
+- On Android, a Play on the lock screen or a headset while a start loads turns the start's
+  play on again (`playAskedFromOutside`), except for a start made from the car
   ([Known limits](#last-press-known-limits)).
 
 Only the latest start of the book the store holds takes the press (`pressableStart`),
