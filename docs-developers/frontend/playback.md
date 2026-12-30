@@ -567,7 +567,11 @@ even before the error shows, unless a damaged file is still playing. A failed it
 again, so one press on Play there or on a headset loads the file afresh and plays it, as Retry
 does. A skip or a scrub there loads the book at its new place.
 
-Known limit: with a damaged file, iOS reports the failure 10 to 12 s of audio before the
+Known limit: a damaged MP3 can still be passed over. iOS mostly reports it as played to its end, so
+the next file starts with no error
+([frontend#760](https://github.com/KodeStar/audiosilo-frontend/issues/760)).
+
+Known limit: with a damaged M4A, iOS reports the failure 10 to 12 s of audio before the
 damage. The book stops about 3 s later, so some good audio before the damage isn't heard. Each
 Retry plays a few seconds more, and near the damage it can move the place a few seconds into
 silence ([frontend#757](https://github.com/KodeStar/audiosilo-frontend/issues/757)).
