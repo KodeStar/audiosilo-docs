@@ -558,7 +558,7 @@ does. A skip or a scrub there loads the book at its new place.
 Known limit: with a damaged file, iOS reports the failure 10 to 12 s of audio before the
 damage. The book stops about 3 s later, so some good audio before the damage isn't heard. Each
 Retry plays a few seconds more, and near the damage it can move the place a few seconds into
-silence ([frontend#NNN](https://github.com/KodeStar/audiosilo-frontend/issues/NNN)).
+silence ([frontend#757](https://github.com/KodeStar/audiosilo-frontend/issues/757)).
 
 ### Android: Media3 / ExoPlayer
 
